@@ -58,8 +58,12 @@ export interface DataTableColumn {
    * (the full value shows on hover and is always read by screen readers). `numeric` and `money` are right-aligned with
    * tabular figures; `date` sorts by date (ISO strings, timestamps or `Date` objects); numbers and dates never wrap.
    * `actions` (since 1.6) shows the column's `actions` as buttons, right-aligned, with the heading for screen readers only.
+   * `controls` (since 1.22, tables you write as `<table>` markup: `<th data-type="controls">`) is for cells that hold a small
+   * form, such as an option group with a note field. The column is start-aligned and as wide as its controls need, so
+   * options don't wrap one per line; on phones (`mobile="cards"`) the controls take the card's full width. `actions`
+   * columns stay for buttons: they are kept as narrow as possible.
    */
-  type?: 'text' | 'numeric' | 'money' | 'date' | 'actions';
+  type?: 'text' | 'numeric' | 'money' | 'date' | 'actions' | 'controls';
   /** Heading for screen readers only, e.g. for an actions column. (It does not hide the column: see `visible`.) */
   hidden?: boolean;
   /** `false` leaves the column out (since 1.6). The column picker lists it, unticked, so the merchant can show it. */
@@ -120,6 +124,10 @@ cm-data-table > table th > button.cm-sort:focus-visible { outline: 2px solid var
 cm-data-table > table .numeric, cm-data-table > table [data-type='numeric'], cm-data-table > table [data-type='money'], cm-data-table > table [data-type='actions'] { text-align: end; font-variant-numeric: tabular-nums; }
 cm-data-table > table .numeric, cm-data-table > table [data-type='numeric'], cm-data-table > table [data-type='money'], cm-data-table > table [data-type='date'] { white-space: nowrap; }
 cm-data-table > table [data-type='actions'] { width: 1%; white-space: nowrap; }
+/* controls (1.22): a small form per cell. Start-aligned and as wide as the form needs (an actions column is 1% wide and
+   squeezed option groups to one option per line). */
+cm-data-table > table [data-type='controls'] { text-align: start; white-space: normal; }
+cm-data-table > table td[data-type='controls'] > * { min-inline-size: max-content; }
 cm-data-table > table td [data-lines] { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; }
 cm-data-table > table td [data-lines='1'] { display: block; white-space: nowrap; text-overflow: ellipsis; overflow-wrap: normal; max-inline-size: min(var(--cm-data-table-cell-max-width, 320px), 100%); }
 cm-data-table > table td [data-lines='3'] { -webkit-line-clamp: 3; line-clamp: 3; }
@@ -145,6 +153,8 @@ cm-data-table:has(> table) { container-type: inline-size; }
   cm-data-table[mobile='cards'] > table tr > :not(:first-child)[data-label]::before { content: attr(data-label); font-size: var(--cm-font-size-12); line-height: var(--cm-line-height-12); color: var(--cm-text-tertiary); text-align: start; font-weight: 400; }
   cm-data-table[mobile='cards'] > table td[data-type='actions'] { justify-content: flex-start; flex-wrap: wrap; padding-block-start: var(--cm-space-8); }
   cm-data-table[mobile='cards'] > table td[data-type='actions'] > * { opacity: 1; }
+  cm-data-table[mobile='cards'] > table td[data-type='controls'] { display: block; text-align: start; padding-block-start: var(--cm-space-8); }
+  cm-data-table[mobile='cards'] > table td[data-type='controls'] > * { min-inline-size: 0; }
 }
 `;
 function addLightStyles() {
@@ -550,7 +560,7 @@ export class CmDataTable extends CmLocalizedElement {
           if (!th) return;
           if (!cell.dataset.label) cell.dataset.label = (th.textContent ?? '').trim();
           if (th.dataset.priority && !cell.dataset.priority) cell.dataset.priority = th.dataset.priority;
-          if (th.dataset.type === 'actions' && !cell.dataset.type) cell.dataset.type = 'actions';
+          if ((th.dataset.type === 'actions' || th.dataset.type === 'controls') && !cell.dataset.type) cell.dataset.type = th.dataset.type;
         });
       }
     }

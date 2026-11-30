@@ -1,5 +1,5 @@
 import { LitElement, html, css } from 'lit';
-import { base, define } from '../base.js';
+import { base, define, ignoreAlignHint } from '../base.js';
 import { spaceRules, type SpaceStep } from '../spacing.js';
 
 /**
@@ -52,5 +52,6 @@ export class CmStack extends LitElement {
   }
 }
 define('cm-stack', CmStack);
+ignoreAlignHint('cm-stack');
 
 declare global { interface HTMLElementTagNameMap { 'cm-stack': CmStack } }
