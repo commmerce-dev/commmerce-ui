@@ -114,6 +114,9 @@ export class CmCard extends LitElement {
       .adornment { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cm-space-8); }
       .adornment[hidden] { display: none; }
       .desc { margin: var(--cm-space-4) 0 0; font-size: var(--cm-font-size-13); line-height: var(--cm-line-height-13); color: var(--cm-text-tertiary); }
+      /* A long unbroken heading or description (a reference number, a bank narration) breaks instead of widening the
+         card and the page (1.22). */
+      .title, .desc { overflow-wrap: anywhere; }
       .actions { display: flex; flex-wrap: wrap; gap: var(--cm-space-8); align-items: center; }
       /* Actions on a card without a heading or description: a row of their own, at the end. */
       .bare { display: flex; justify-content: flex-end; margin-bottom: var(--_gap); }

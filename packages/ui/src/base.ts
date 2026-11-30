@@ -23,6 +23,25 @@ export const focusRing = css`
 let uid = 0;
 export const nextId = (p: string) => `${p}-${++uid}`;
 
+/**
+ * Chromium treats the old HTML `align` attribute as a presentational hint on every element, custom elements included,
+ * so `align="end"` on a layout component also set `text-align: end`, and everything inside it inherited that (field
+ * labels and values sat at the right edge of their boxes). Components whose `align` means layout call this once. The
+ * document rule has zero specificity: it outranks the hint (hints come first in the cascade) and still loses to any
+ * rule an app writes.
+ */
+const alignTags = new Set<string>();
+let alignSheet: CSSStyleSheet | undefined;
+export function ignoreAlignHint(tag: string) {
+  if (alignTags.has(tag) || typeof document === 'undefined' || typeof CSSStyleSheet === 'undefined') return;
+  alignTags.add(tag);
+  if (!alignSheet) {
+    alignSheet = new CSSStyleSheet();
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, alignSheet];
+  }
+  alignSheet.replaceSync(`:where(${[...alignTags].map((t) => `${t}[align]`).join(', ')}) { text-align: inherit; }`);
+}
+
 /** Registers a custom element once, so two copies of the library on one page don't throw. */
 export function define(tag: string, ctor: CustomElementConstructor) {
   if (!customElements.get(tag)) customElements.define(tag, ctor);

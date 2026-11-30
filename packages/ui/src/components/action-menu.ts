@@ -1,5 +1,5 @@
 import { html, css, nothing, type PropertyValues } from 'lit';
-import { base, define, nextId } from '../base.js';
+import { base, define, nextId, ignoreAlignHint } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import { type MenuItem, readMenuItems, watchMenuItems } from './menu-item.js';
 import { TopLayer } from '../top-layer.js';
@@ -355,5 +355,6 @@ export class CmActionMenu extends CmLocalizedElement {
   }
 }
 define('cm-action-menu', CmActionMenu);
+ignoreAlignHint('cm-action-menu');
 
 declare global { interface HTMLElementTagNameMap { 'cm-action-menu': CmActionMenu } }

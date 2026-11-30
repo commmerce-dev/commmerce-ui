@@ -217,8 +217,10 @@ describe('cm-data-table: sorting extras', () => {
       <table id="other"><tbody><tr><td>y</td></tr></tbody></table>`;
     await (document.querySelector('cm-data-table') as CmDataTable).updateComplete;
     const rules = [...document.adoptedStyleSheets].flatMap((s) => [...s.cssRules].map((r) => (r as CSSStyleRule).selectorText ?? ''));
-    // The density rule (since 1.6) only applies under an opt-in data-cm-density attribute.
-    for (const sel of rules.flatMap((r) => r.split(','))) if (sel.trim() && !sel.trim().startsWith('[data-cm-density')) expect(sel.trim().startsWith('cm-data-table')).toBe(true);
+    // The density rule (since 1.6) only applies under an opt-in data-cm-density attribute, and the align-hint reset
+    // (1.22, base.ts ignoreAlignHint) only matches cm-* layout elements that carry an align attribute.
+    const own = (sel: string) => sel.startsWith('cm-data-table') || sel.startsWith('[data-cm-density') || /^:where\(cm-[a-z-]+\[align\]/.test(sel) || /^cm-[a-z-]+\[align\]\)?$/.test(sel);
+    for (const sel of rules.flatMap((r) => r.split(','))) if (sel.trim()) expect(own(sel.trim())).toBe(true);
   });
 });
 

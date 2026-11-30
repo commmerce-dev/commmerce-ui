@@ -1,5 +1,5 @@
 import { html, css, nothing, type PropertyValues } from 'lit';
-import { base, define } from '../base.js';
+import { base, define, ignoreAlignHint } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import type { MenuItem } from './menu-item.js';
 import './action-menu.js';
@@ -286,5 +286,6 @@ export class CmButtonGroup extends CmLocalizedElement {
   }
 }
 define('cm-button-group', CmButtonGroup);
+ignoreAlignHint('cm-button-group');
 
 declare global { interface HTMLElementTagNameMap { 'cm-button-group': CmButtonGroup } }
