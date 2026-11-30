@@ -1,6 +1,18 @@
 // Release notes, newest first. Cloud build sessions add an entry here when a batch ships
 // (an <h2 id="vX-Y-Z"> heading and a list). Plain HTML; internal links use href="#/path".
 export const releaseNotes = `
+  <h2 id="v1-21-4">v1.21.4</h2>
+  <ul>
+    <li>Layout fixes: align no longer sets text alignment, controls table column, long card text wraps (#17)</li>
+    <li>Revert "CmTheme.light() and CmTheme.dark() built a Material 3 ColorScheme with only a few slots se (#9)"</li>
+    <li>Revert "CmCard (Flutter) had two problems. (#10)"</li>
+    <li>Revert "The Flutter `CmBottomSheet` didn't move up for the on-screen keyboard. `showCmBottomSheet` (#11)"</li>
+    <li>Revert "CmStatusTabs (Flutter) had two problems. (#12)"</li>
+    <li>Revert "Flutter `CmLinkTabs` put its tabs in a horizontal `SingleChildScrollView`, but nothing eve (#13)"</li>
+    <li>Revert "Flutter CmSelect had two text-truncation problems. (#14)"</li>
+    <li>Revert "Flutter `CmGrid` with `minColumnWidth` always made as many columns as fit, even when there (#15)"</li>
+    <li>Revert "The Flutter `CmToggle` put its label `Text` straight into a `Row` with nothing letting it (#16)"</li>
+  </ul>
   <h2 id="v1-21-3">v1.21.3</h2>
   <ul>
     <li>Fix: CmTheme.light() and CmTheme.dark() built a Material 3 ColorScheme with only a few slots set. Flutter filled in the rest itself, so stock Material widgets drew colours that aren't in the design system. For example, a selected ChoiceChip or SegmentedButton used Material's default blue-ish secondaryContainer, surfaces picked up a Material surface tint, and the container, inverse and scrim slots fell back to Material's own colours. CmTheme._build now sets every M3 ColorScheme slot from a Commmerce token:
