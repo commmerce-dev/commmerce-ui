@@ -12,7 +12,7 @@ const version = JSON.parse(readFileSync(join(import.meta.dirname, '..', 'package
 
 test('re-exports everything @commmerce/cli exports', () => {
   assert.deepEqual(Object.keys(review).sort(), Object.keys(cli).sort());
-  assert.equal(review.search, cli.search);
+  for (const name of Object.keys(cli)) assert.equal(Reflect.get(review, name), Reflect.get(cli, name), name);
 });
 
 test('depends on @commmerce/cli at its own version', () => {
