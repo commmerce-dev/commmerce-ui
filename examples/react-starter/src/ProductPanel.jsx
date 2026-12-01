@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { SaveBar, SidePanel, Stack, TextField } from '@commmerce/ui-react';
 
 const EMPTY = { title: '', price: '', sku: '' };
@@ -14,11 +14,19 @@ function validate({ title, price }) {
 
 /** A small product form in a side panel. The save bar appears once something changes. */
 export function ProductPanel({ product, onSave, onClose }) {
-  const [draft, setDraft] = useState(EMPTY);
+  const [draft, setDraft] = useState(product ?? EMPTY);
   const [errors, setErrors] = useState({});
   const [checked, setChecked] = useState(false); // show errors only after the first Save
 
-  useEffect(() => { setDraft(product ?? EMPTY); setErrors({}); setChecked(false); }, [product]);
+  // A different product opened: start its draft in this same render. (Doing it in an effect would
+  // render once with the old draft, and the save bar would flash open as the panel opens.)
+  const [shown, setShown] = useState(product);
+  if (product !== shown) {
+    setShown(product);
+    setDraft(product ?? EMPTY);
+    setErrors({});
+    setChecked(false);
+  }
 
   const dirty = !!product && ['title', 'price', 'sku'].some((k) => draft[k] !== product[k]);
 

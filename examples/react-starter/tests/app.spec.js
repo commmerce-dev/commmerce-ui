@@ -47,6 +47,20 @@ test('selecting rows and running the bulk action shows a toast', async ({ page }
   await expect(page.getByRole('tab', { name: /Fulfilled/ })).toContainText('10');
 });
 
+test('the save bar stays closed while the product panel opens', async ({ page }) => {
+  // Records every time the bar opens or closes; a bar that opens for a few milliseconds is too quick for toBeHidden().
+  await page.evaluate(() => {
+    window.saveBarChanges = [];
+    new MutationObserver((records) => {
+      for (const r of records) if (r.target.localName === 'cm-save-bar') window.saveBarChanges.push(r.target.hasAttribute('open'));
+    }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
+  });
+  await rows(page).first().getByRole('button', { name: 'Edit product' }).click();
+  await expect(page.getByRole('dialog', { name: 'Edit product' })).toBeVisible();
+  await expect(page.locator('cm-side-panel').getByRole('textbox', { name: /^Title/ })).not.toHaveValue('');
+  expect(await page.evaluate(() => window.saveBarChanges)).toEqual([]);
+});
+
 test('the product form validates before saving', async ({ page }) => {
   await rows(page).first().getByRole('button', { name: 'Edit product' }).click();
   const dialog = page.getByRole('dialog', { name: 'Edit product' });
@@ -56,6 +70,7 @@ test('the product form validates before saving', async ({ page }) => {
   const price = panel.getByRole('spinbutton', { name: /^Price/ });
   const save = panel.getByRole('button', { name: 'Save' });
 
+  await expect(title).not.toHaveValue(''); // the form shows the product before we change it
   await title.fill('');
   await expect(save).toBeVisible(); // the save bar appears once something changed
   await save.click();
