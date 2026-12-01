@@ -1,17 +1,19 @@
 // `commmerce init`: writes a short Commmerce UI cheat sheet for coding agents into the project's AGENTS.md / CLAUDE.md.
 // Local only: it sends nothing anywhere. Non-interactive (no prompts), so agents, CI and scripts can run it.
 // It only ever replaces its own block between the markers below; the rest of the file is left exactly as it was.
-import { readFileSync, writeFileSync, lstatSync, existsSync, realpathSync } from 'node:fs';
-import { join, resolve, relative, isAbsolute } from 'node:path';
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { CliError } from './errors.mjs';
+import { projectRoot, writableTarget } from './project.mjs';
 
 export const START = '<!-- commmerce-ui:start';
 export const END = '<!-- commmerce-ui:end -->';
-const MAX_BYTES = 1024 * 1024; // refuse to rewrite instruction files bigger than 1 MB (not an agent notes file)
 const DOCS = 'https://commmerce.com/commmerceui';
 
-export class InitError extends Error {
-  /** @param {string} code @param {string} message */
-  constructor(code, message) { super(message); this.name = 'InitError'; this.code = code; }
+/** init refusals: a CliError with one of the codes in errors.mjs. */
+export class InitError extends CliError {
+  /** @param {any} code @param {string} message */
+  constructor(code, message) { super(code, message); this.name = 'InitError'; }
 }
 
 /**
@@ -57,12 +59,13 @@ export function cheatSheet({ version, stack }) {
 This project uses Commmerce UI, the Commmerce design system${web ? ' (web components named `cm-*`, design tokens named `--cm-*`)' : ''}. Docs: ${DOCS}/
 
 ${STACK_LINES[stack] ?? STACK_LINES.html}
-- Look components up before writing UI: run \`npx @commmerce/cli mcp\` as an MCP server (tools \`search_components\`, \`get_component\`), or read ${DOCS}/#components. Use a Commmerce UI component wherever one exists; don't rebuild buttons, fields, selects, menus, dialogs, tables or tabs with native elements or custom CSS.
+- Look components up before writing UI: run \`npx @commmerce/cli mcp\` as an MCP server (tools \`search_components\`, \`get_component\`), or \`npx @commmerce/cli docs <component>\` in a terminal, or read ${DOCS}/#components. Use a Commmerce UI component wherever one exists; don't rebuild buttons, fields, selects, menus, dialogs, tables or tabs with native elements or custom CSS.
 - Style only with tokens: no hex colours, no font sizes or spacing off the scale. Spacing is a 4px grid (4, 8, 12, 16, 20, 24, 32, 40, 48, 64); text is 12, 13, 14, 16, 18, 20, 24 or 30px, 14 for UI text, nothing under 12. Use the Commmerce palette only.
 - Sentence case for every label, title and button. Write short, plain words.
 - Every screen must work at 320px wide with no sideways scroll, and by keyboard alone.
 - Forms: browser validation is only for the user's convenience. Check every value again on the server.
 - Before you finish a screen, run \`npx @commmerce/cli check http://localhost:<port>/<path>\` and fix every blocker (needs Playwright: \`npm install --save-dev playwright && npx playwright install chromium\`).
+- Check the whole project with \`npx @commmerce/cli doctor\` (versions, tokens and fonts loaded, CSS on the scale). Upgrade all Commmerce UI packages together: \`npx @commmerce/cli@latest upgrade --apply\`.
 - Need a component that doesn't exist, or found a bug? \`npx @commmerce/cli request-component\` / \`feedback\` (private; needs a free key: \`npx @commmerce/cli key request\`). Agents: ${DOCS}/#start--ai
 ${END}`;
 }
@@ -92,17 +95,8 @@ export function upsertBlock(text, block) {
  * @param {string} dir @param {string} file
  */
 function safeTarget(dir, file) {
-  const root = realpathSync(dir);
-  const full = resolve(root, file);
-  const rel = relative(root, full);
-  if (rel === '' || rel.startsWith('..') || isAbsolute(rel)) throw new InitError('ERR_OUTSIDE_PROJECT', `${file}: init only writes inside the project folder.`);
-  if (!/\.md$/i.test(full)) throw new InitError('ERR_NOT_MARKDOWN', `${file}: init only writes Markdown files (.md).`);
-  let st = null;
-  try { st = lstatSync(full); } catch { /* does not exist yet */ }
-  if (st?.isSymbolicLink()) throw new InitError('ERR_SYMLINK', `${file} is a symbolic link; init doesn't follow links. Point --file at the real file.`);
-  if (st && !st.isFile()) throw new InitError('ERR_NOT_A_FILE', `${file} is not a regular file.`);
-  if (st && st.size > MAX_BYTES) throw new InitError('ERR_TOO_LARGE', `${file} is larger than 1 MB; init won't rewrite it.`);
-  return { full, rel, exists: !!st };
+  if (!/\.md$/i.test(file)) throw new InitError('ERR_NOT_MARKDOWN', `${file}: init only writes Markdown files (.md).`);
+  try { return writableTarget(dir, file); } catch (e) { throw new InitError(/** @type {any} */ (e).code, `${/** @type {any} */ (e).message}`.replace('the CLI only writes', 'init only writes')); }
 }
 
 /**
@@ -111,8 +105,8 @@ function safeTarget(dir, file) {
  * @param {{ dir?: string, files?: string[], version: string, stack?: string, dryRun?: boolean }} o
  */
 export function runInit({ dir = process.cwd(), files, version, stack, dryRun = false }) {
-  const root = resolve(dir);
-  if (!existsSync(root)) throw new InitError('ERR_NO_DIR', `${dir}: no such folder.`);
+  let root;
+  try { root = projectRoot(dir); } catch (e) { throw new InitError('ERR_NO_DIR', /** @type {any} */ (e).message); }
   const useStack = stack ?? detectStack(root);
   if (!STACK_LINES[useStack]) throw new InitError('ERR_UNKNOWN_STACK', `unknown --stack "${useStack}" (use ${Object.keys(STACK_LINES).join(', ')}).`);
   const block = cheatSheet({ version, stack: useStack });

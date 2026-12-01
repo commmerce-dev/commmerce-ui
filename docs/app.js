@@ -956,6 +956,53 @@ args = ["-y", "@commmerce/cli", "mcp"]` }])}
   ${h2('3. Check before you finish', 'check')}
   <p>After building a screen, the agent, or you, runs a check of the running page. It looks for accessibility problems, sideways scroll from 320px up, text under 12px, small targets, and native controls where a <code>cm-*</code> component exists. It exits with 1 on a blocker, so it also works in CI.</p>
   ${codeBlock([{ label: 'Terminal', lang: 'sh', code: 'npm install --save-dev playwright && npx playwright install chromium\nnpx @commmerce/cli check http://localhost:5173/orders' }])}
+  ${h2('Docs in the terminal', 'docs')}
+  <p>The same reference as these docs, as plain text for the version you have installed: a component (tag, slug or name), <code>components</code> for the list, or <code>rules</code> for the agent rules.</p>
+  ${codeBlock([{ label: 'Terminal', lang: 'sh', code: 'npx @commmerce/cli docs data-table\nnpx @commmerce/cli docs data-table --detail full   # every example, content and accessibility\nnpx @commmerce/cli docs components\nnpx @commmerce/cli docs rules --stack react' }])}
+  ${h2('Check the whole project', 'doctor')}
+  <p><code>doctor</code> checks your project without changing it. It confirms that Commmerce UI is installed, all <code>@commmerce</code> packages are on one version, <code>tokens.css</code> and <code>fonts.css</code> are loaded, and the agent rules match your version. It also looks for lines in your own CSS that are off the <a href="#/foundations/scale">scale</a> or use raw colours. It exits with 1 when a check fails, or with <code>--strict</code> on warnings too, so you can run it in CI.</p>
+  ${codeBlock([{ label: 'Terminal', lang: 'sh', code: 'npx @commmerce/cli doctor' }])}
+  <p>A line of CSS that has to stay off the scale can say why: <code>/* scale-exempt: matches the payment provider's button */</code>.</p>
+  ${h2('Upgrade', 'upgrade')}
+  <p><code>upgrade</code> moves everything to one version together: every <code>@commmerce</code> package in <code>package.json</code> (keeping <code>^</code> or <code>~</code>), pinned hosted-build addresses in your pages, and the agent rules. It shows what it would change. Add <code>--apply</code> to write the changes, then run <code>npm install</code> yourself.</p>
+  ${codeBlock([{ label: 'Terminal', lang: 'sh', code: 'npx @commmerce/cli@latest upgrade            # what would change\nnpx @commmerce/cli@latest upgrade --apply\nnpm install && npx @commmerce/cli doctor' }])}
+  <ul>
+    <li><code>--apply</code> needs a clean git working tree, so the change is one diff you can review or undo. In a folder outside git, or with uncommitted changes, it stops unless you pass <code>--force</code>.</li>
+    <li>It won't move to another major version without <code>--allow-major</code>. Read the <a href="#/releases">release notes</a> first.</li>
+    <li>It writes only inside the project, never through a symbolic link, and skips <code>node_modules</code> and build folders.</li>
+    <li>When a release renames an attribute, <code>upgrade</code> also changes your markup. No release has renamed anything yet.</li>
+  </ul>
+  ${h2('For scripts and CI', 'json')}
+  <p>Every command takes <code>--envelope</code>: one JSON object on standard output, for results and errors alike, with the same exit codes. <code>npx @commmerce/cli manifest</code> lists every command, option, MCP tool, error code and exit code as JSON. <code>--json</code> still prints just the result, as before.</p>
+  ${codeBlock([{ label: 'Envelope', lang: 'sh', code: '{ "apiVersion": 1, "type": "doctor", "ok": false, "data": { … }, "error": null, "meta": { "cli": "1.23.0", "ui": "1.23.0" } }\n{ "apiVersion": 1, "type": "docs", "ok": false, "data": null, "error": { "code": "ERR_UNKNOWN_TOPIC", "message": "…" }, "meta": { … } }' }])}
+  <p>Exit codes: 0 success; 1 problems found (check blockers, doctor failures, changes needed in a review); 2 a usage, setup or service error, or a refusal; 3 <code>wait</code> timed out. Error codes keep their meaning: new ones may be added, none are removed or renamed.</p>
+  ${table(['Error code', 'Meaning'], [
+    ['<code>ERR_USAGE</code>', 'Wrong or missing arguments or options for the command.'],
+    ['<code>ERR_UNKNOWN_COMMAND</code>', 'No such command. Run <code>commmerce help</code> or <code>commmerce manifest</code>.'],
+    ['<code>ERR_UNKNOWN_COMPONENT</code>', 'No component with that tag, slug or name.'],
+    ['<code>ERR_UNKNOWN_TOPIC</code>', 'No docs topic with that name.'],
+    ['<code>ERR_NO_KEY</code>', 'The command needs a review key in COMMMERCE_REVIEW_KEY (<code>commmerce key request</code>).'],
+    ['<code>ERR_AUTH</code>', 'The review key was refused (401 or 403).'],
+    ['<code>ERR_NOT_FOUND</code>', 'The review service has no item with that id (404).'],
+    ['<code>ERR_INVALID</code>', 'The review service refused the request as invalid (400).'],
+    ['<code>ERR_TOO_LARGE</code>', 'The request or file is too large.'],
+    ['<code>ERR_RATE_LIMITED</code>', 'Too many requests; wait for the time in the message (429).'],
+    ['<code>ERR_NETWORK</code>', 'The review service could not be reached.'],
+    ['<code>ERR_SERVICE</code>', 'The review service failed (5xx).'],
+    ['<code>ERR_SETUP</code>', 'Something the command needs is not installed (for example Playwright and Chromium).'],
+    ['<code>ERR_TIMEOUT</code>', '<code>wait</code> gave up before the item was done.'],
+    ['<code>ERR_NO_DIR</code>', 'The project folder does not exist.'],
+    ['<code>ERR_NOT_A_PROJECT</code>', 'The folder has no package.json (doctor and upgrade work on npm projects).'],
+    ['<code>ERR_OUTSIDE_PROJECT</code>', 'A path points outside the project folder.'],
+    ['<code>ERR_NOT_MARKDOWN</code>', 'init only writes Markdown (.md) files.'],
+    ['<code>ERR_SYMLINK</code>', 'The file is a symbolic link; the CLI never writes through one.'],
+    ['<code>ERR_NOT_A_FILE</code>', 'The path is not a regular file.'],
+    ['<code>ERR_MARKERS</code>', 'The Commmerce UI markers in the file are broken.'],
+    ['<code>ERR_UNKNOWN_STACK</code>', 'Unknown --stack value.'],
+    ['<code>ERR_DIRTY_TREE</code>', 'upgrade --apply needs a clean git working tree (commit or stash first, or pass --force).'],
+    ['<code>ERR_BAD_VERSION</code>', 'The version is not a valid release number, or crosses a major version without --allow-major.'],
+    ['<code>ERR_INTERNAL</code>', 'An unexpected error in the CLI. Please report it (<code>commmerce feedback --kind bug</code>).'],
+  ].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`))}
   ${h2('Where agents read Commmerce UI', 'sources')}
   ${table(['Source', 'What it has'], [
     ['<code>AGENTS.md</code> / <code>CLAUDE.md</code> (from <code>init</code>)', 'The rules, set for your stack and version.'],

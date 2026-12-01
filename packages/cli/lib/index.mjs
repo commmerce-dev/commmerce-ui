@@ -8,3 +8,8 @@ export { components } from './components.mjs';
 export { createMcp } from './mcp-protocol.mjs';
 export { localTools, INSTRUCTIONS } from './tools.mjs';
 export { runInit, cheatSheet, detectStack, upsertBlock, InitError } from './init.mjs';
+export { docsTopic, componentText } from './docs.mjs';
+export { runDoctor, formatDoctor } from './doctor.mjs';
+export { runUpgrade, formatUpgrade, CODEMODS } from './upgrade.mjs';
+export { ERROR_CODES, EXIT_CODES, CliError } from './errors.mjs';
+export { manifest, envelope, COMMANDS, API_VERSION } from './cli.mjs';

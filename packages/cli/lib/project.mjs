@@ -1,0 +1,111 @@
+// Reading and writing a user's project safely, for init, doctor and upgrade: nothing outside the project folder, never
+// through a symbolic link, skipping dependencies and build output, with limits on file count and size.
+import { readFileSync, writeFileSync, readdirSync, lstatSync, existsSync, realpathSync } from 'node:fs';
+import { join, resolve, relative, isAbsolute, extname } from 'node:path';
+import { CliError } from './errors.mjs';
+
+export const MAX_FILE_BYTES = 1024 * 1024;
+export const MAX_FILES = 5000;
+const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', 'out', '.next', '.nuxt', '.svelte-kit', '.output', '.angular',
+  'coverage', '.turbo', '.cache', '.vercel', 'vendor', '.dart_tool', 'target', '__screenshots__']);
+
+/** The project root (real path). @param {string} [dir] */
+export function projectRoot(dir = process.cwd()) {
+  const full = resolve(dir);
+  if (!existsSync(full)) throw new CliError('ERR_NO_DIR', `${dir}: no such folder.`);
+  return realpathSync(full);
+}
+
+/** package.json of the project, or null. @param {string} root */
+export function readPackageJson(root) {
+  const f = join(root, 'package.json');
+  if (!existsSync(f)) return null;
+  const text = readFileSync(f, 'utf8');
+  try { return { text, json: JSON.parse(text) }; } catch { throw new CliError('ERR_NOT_A_PROJECT', 'package.json is not valid JSON.'); }
+}
+
+/** Every @commmerce/* dependency declared in package.json: [{ name, spec, field }]. @param {any} pkg */
+export function commmerceDeps(pkg) {
+  const out = [];
+  for (const field of ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies']) {
+    for (const [name, spec] of Object.entries(pkg?.[field] ?? {})) if (name.startsWith('@commmerce/')) out.push({ name, spec: String(spec), field });
+  }
+  return out;
+}
+
+/** The installed version of a package in node_modules (no symlink following outside the project), or null. @param {string} root @param {string} name */
+export function installedVersion(root, name) {
+  const f = join(root, 'node_modules', ...name.split('/'), 'package.json');
+  try { return JSON.parse(readFileSync(f, 'utf8')).version ?? null; } catch { return null; }
+}
+
+/**
+ * Text files in the project with one of the extensions, skipping dependencies, build output, hidden folders and symlinks.
+ * @param {string} root @param {string[]} exts like ['.css', '.html'] @returns {{ files: string[], truncated: boolean }}
+ */
+export function walkFiles(root, exts) {
+  const want = new Set(exts.map((e) => e.toLowerCase()));
+  const files = [];
+  let truncated = false;
+  const walk = (d) => {
+    if (files.length >= MAX_FILES) { truncated = true; return; }
+    let entries;
+    try { entries = readdirSync(d, { withFileTypes: true }); } catch { return; }
+    for (const e of entries) {
+      if (files.length >= MAX_FILES) { truncated = true; return; }
+      const p = join(d, e.name);
+      if (e.isSymbolicLink()) continue;
+      if (e.isDirectory()) { if (!SKIP_DIRS.has(e.name) && !e.name.startsWith('.')) walk(p); continue; }
+      if (e.isFile() && want.has(extname(e.name).toLowerCase())) {
+        try { if (lstatSync(p).size <= MAX_FILE_BYTES) files.push(p); } catch { /* gone */ }
+      }
+    }
+  };
+  walk(root);
+  return { files, truncated };
+}
+
+/** A path relative to the project, for messages. @param {string} root @param {string} file */
+export const rel = (root, file) => relative(root, file) || '.';
+
+/**
+ * Checks that a file may be written: inside the project, not a symlink, a regular file (or new), under 1 MB.
+ * @param {string} root @param {string} file @returns {{ full: string, rel: string, exists: boolean }}
+ */
+export function writableTarget(root, file) {
+  const full = resolve(root, file);
+  const r = relative(root, full);
+  if (r === '' || r.startsWith('..') || isAbsolute(r)) throw new CliError('ERR_OUTSIDE_PROJECT', `${file}: the CLI only writes inside the project folder.`);
+  let st = null;
+  try { st = lstatSync(full); } catch { /* new file */ }
+  if (st?.isSymbolicLink()) throw new CliError('ERR_SYMLINK', `${file} is a symbolic link; the CLI doesn't follow links.`);
+  if (st && !st.isFile()) throw new CliError('ERR_NOT_A_FILE', `${file} is not a regular file.`);
+  if (st && st.size > MAX_FILE_BYTES) throw new CliError('ERR_TOO_LARGE', `${file} is larger than 1 MB; the CLI won't rewrite it.`);
+  return { full, rel: r, exists: !!st };
+}
+
+/** Writes files that were all checked first (so a refusal leaves everything untouched). @param {{ full: string, text: string }[]} planned */
+export function writeAll(planned) { for (const p of planned) writeFileSync(p.full, p.text); }
+
+/** Release number parts, or null. @param {string} v */
+export function parseVersion(v) {
+  const m = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/.exec(String(v ?? '').trim());
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3]), m[4] ?? ''] : null;
+}
+
+/** The version a dependency spec points at ("1.21.0", "^1.21.0", "~1.21.0", "1.21.x" -> 1.21.0), or null. @param {string} spec */
+export function specVersion(spec) {
+  const m = /^[\^~=v]*\s*(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/.exec(String(spec).trim());
+  return m ? m[1] : null;
+}
+
+/** -1, 0 or 1. Pre-releases sort before their release. @param {string} a @param {string} b */
+export function compareVersions(a, b) {
+  const x = parseVersion(a), y = parseVersion(b);
+  if (!x || !y) return 0;
+  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] < y[i] ? -1 : 1;
+  if (x[3] === y[3]) return 0;
+  if (!x[3]) return 1;
+  if (!y[3]) return -1;
+  return x[3] < y[3] ? -1 : 1;
+}
