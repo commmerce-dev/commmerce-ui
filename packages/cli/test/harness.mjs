@@ -134,7 +134,7 @@ export async function startStatic({ pages = {}, dir, mount = '/', apiBase } = {}
 /** Runs the CLI; resolves { code, stdout, stderr }. */
 export function cli(args, env = {}) {
   return new Promise((done) => {
-    const child = spawn(process.execPath, [join(import.meta.dirname, '..', 'bin', 'commmerce-review.mjs'), ...args], { env: { ...process.env, ...env } });
+    const child = spawn(process.execPath, [join(import.meta.dirname, '..', 'bin', 'commmerce.mjs'), ...args], { env: { ...process.env, ...env } });
     let stdout = '', stderr = '';
     child.stdout.on('data', (d) => { stdout += d; });
     child.stderr.on('data', (d) => { stderr += d; });

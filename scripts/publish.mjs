@@ -1,11 +1,11 @@
-// Publishes @commmerce/tokens, icons, ui, ui-react, app-bridge and review to npm, in dependency order.
+// Publishes @commmerce/tokens, icons, ui, ui-react, app-bridge, cli and review (the wrapper that depends on cli) to npm, in dependency order.
 //   node scripts/publish.mjs        dry run: builds, tests, and shows exactly what would be published
 //   node scripts/publish.mjs --yes  publishes (needs `npm login` as the npm user "commmerce", which owns the @commmerce scope)
 import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 const yes = process.argv.includes('--yes');
 const run = (cmd) => { console.log(`$ ${cmd}`); execSync(cmd, { stdio: 'inherit' }); };
-const names = ['tokens', 'icons', 'ui', 'ui-react', 'app-bridge', 'review'];
+const names = ['tokens', 'icons', 'ui', 'ui-react', 'app-bridge', 'cli', 'review'];
 const versions = names.map((n) => JSON.parse(readFileSync(`packages/${n}/package.json`, 'utf8')).version);
 if (new Set(versions).size !== 1) throw new Error(`versions differ: ${versions.join(', ')}`);
 const version = versions[0];
