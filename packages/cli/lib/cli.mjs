@@ -1,5 +1,7 @@
-// commmerce (and the commmerce-review alias in @commmerce/review): the CLI. Exit codes: 0 ok, 1 blockers / changes needed / failed review, 2 usage or setup error,
-// 3 timed out waiting.
+// commmerce (and the commmerce-review alias in @commmerce/review): the CLI. Exit codes (errors.mjs EXIT_CODES):
+// 0 ok, 1 problems found (check blockers, doctor failures, changes needed), 2 usage, setup or service error or a refusal,
+// 3 timed out waiting. Output: text; --json prints the command's data as before; --envelope prints one JSON object
+// { apiVersion, type, ok, data, error: { code, message } | null, meta } on stdout, also for errors.
 import { parseArgs } from 'node:util';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createClient, waitFor, KEY_HELP, ApiError } from './api.mjs';
@@ -9,13 +11,39 @@ import { mask } from './shoot.mjs';
 import { SetupError } from './browser.mjs';
 import { createMcp, serveStdio } from './mcp-protocol.mjs';
 import { localTools, INSTRUCTIONS, ANON_INSTRUCTIONS, ANON_TOOLS } from './tools.mjs';
-import { runInit, InitError } from './init.mjs';
+import { runInit } from './init.mjs';
+import { docsTopic } from './docs.mjs';
+import { runDoctor, formatDoctor } from './doctor.mjs';
+import { runUpgrade, formatUpgrade } from './upgrade.mjs';
+import { CliError, ERROR_CODES, EXIT_CODES, codeForStatus } from './errors.mjs';
+import { UI_VERSION } from './components.mjs';
 
 const VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
+export const API_VERSION = 1;
 
 let PROG = 'commmerce';
 // The MCP server name stays the same under both commands (existing agent setups and the remote server use it).
 const MCP_NAME = 'commmerce-review';
+
+// Every command and its options: the source for `manifest` (a test checks help and the switch below match it).
+const opt = (type, extra = {}) => ({ type, ...extra });
+const OUTPUT = { json: opt('boolean'), envelope: opt('boolean') };
+export const COMMANDS = [
+  { name: 'init', summary: 'Write the Commmerce UI rules for coding agents into AGENTS.md / CLAUDE.md.', args: [], options: { file: opt('string', { multiple: true }), stack: opt('string'), 'dry-run': opt('boolean'), dir: opt('string') }, local: true },
+  { name: 'docs', summary: 'Print the docs for a component, the component list, or the agent rules.', args: ['topic'], options: { detail: opt('string'), stack: opt('string') }, local: true },
+  { name: 'doctor', summary: 'Check a project: one version, tokens and fonts loaded, agent rules current, CSS on the scale. Exits 1 on failures.', args: [], options: { dir: opt('string'), strict: opt('boolean') }, local: true },
+  { name: 'upgrade', summary: 'Move every Commmerce UI package, hosted-build URL and the agent rules to one version. Dry run unless --apply.', args: [], options: { to: opt('string'), apply: opt('boolean'), force: opt('boolean'), 'allow-major': opt('boolean'), dir: opt('string') }, local: true },
+  { name: 'manifest', summary: 'Describe every command, MCP tool, error code and exit code as JSON.', args: [], options: {}, local: true },
+  { name: 'mcp', summary: 'Run the MCP server on stdio.', args: [], options: {}, local: true },
+  { name: 'check', summary: 'Check a running page locally. Exits 1 on blockers.', args: ['url'], options: { strict: opt('boolean'), widths: opt('string'), out: opt('string') }, local: true },
+  { name: 'submit', summary: 'Take screenshots locally and send them privately for review (needs a key).', args: ['url'], options: { screen: opt('string', { multiple: true }), images: opt('string', { multiple: true }), app: opt('string'), question: opt('string', { multiple: true }), source: opt('string', { multiple: true }), 'resubmission-of': opt('string'), yes: opt('boolean'), wait: opt('boolean'), timeout: opt('string') } },
+  { name: 'status', summary: 'Show a review, component request or feedback item (needs a key).', args: ['id'], options: {} },
+  { name: 'wait', summary: 'Poll an item until it is done (needs a key).', args: ['id'], options: { timeout: opt('string') } },
+  { name: 'key', summary: 'Request a review key by email (`key request`).', args: ['request'], options: { email: opt('string'), name: opt('string'), team: opt('string'), kind: opt('string') } },
+  { name: 'request-component', summary: 'Ask for a component Commmerce UI does not have (needs a key).', args: [], options: { name: opt('string'), need: opt('string'), app: opt('string'), example: opt('string') } },
+  { name: 'feedback', summary: 'Report a bug, suggest a refinement or ask a question (needs a key).', args: [], options: { kind: opt('string'), title: opt('string'), body: opt('string'), app: opt('string') } },
+];
+const options = (name) => ({ ...OUTPUT, ...COMMANDS.find((c) => c.name === name)?.options });
 
 /** @param {string} [prog] */
 export const help = (prog = PROG) => `${prog} ${VERSION}: set up, look up, check and review what you build with Commmerce UI, from your coding agent or CI.
@@ -27,20 +55,35 @@ Public GitHub issues are optional, only if you want to report a library bug in p
 
 Usage: ${prog} <command> [options]
 
-Commands
+Set up and look up (local, nothing is sent)
   init                        Write a short Commmerce UI cheat sheet for coding agents into AGENTS.md / CLAUDE.md
                               (every one that exists; else a new AGENTS.md). Only its own marked block is changed;
-                              run it again after upgrading. Local only, no prompts, nothing is sent.
+                              run it again after upgrading. No prompts.
       --file <path>           write to this file instead (repeat; .md, inside the project)
       --stack <name>          html, react, next, vue, angular, svelte or flutter (default: detected)
-      --dry-run               show what would change, write nothing        --json   JSON output
+      --dry-run               show what would change, write nothing
+  docs <topic>                The docs as text: a component (tag, slug or name, e.g. data-table), components (the
+                              list) or rules (the agent rules, --stack to choose).
+      --detail brief|full     brief (default): API and one example; full: every example, content, accessibility
+  doctor                      Check this project: Commmerce UI installed, all packages on one version, tokens.css and
+                              fonts.css loaded, agent rules current, your CSS on the scale with colour tokens.
+                              Exits 1 when a check fails (use it in CI).
+      --strict                also exit 1 on warnings
+  upgrade                     Move the project to one Commmerce UI version: every @commmerce package in package.json,
+                              pinned hosted-build URLs, and the agent rules. Dry run unless --apply; never runs npm install.
+      --to <version>          target version (default: this CLI's, ${VERSION})
+      --apply                 write the changes (needs a clean git tree, or --force)
+      --allow-major           allow a jump to another major version
+  manifest                    Every command, option, MCP tool, error code and exit code, as JSON.
   mcp                         Run the MCP server on stdio (for Claude Code, Codex and other agents). Without a key it
                               offers component lookup, check_page and request_key.
   check <url>                 Check a running page locally (no AI, nothing is sent): Commmerce UI present and version,
                               axe-core, sideways scroll at 320/390/768/1280px, text under 12px, targets under 24px,
                               native controls where a cm-* component exists. Exits 1 on blockers (use it in CI).
-      --json                  JSON output          --strict   also fail on major findings
+      --strict                also fail on major findings
       --widths 390,1280       widths to check      --out <file>  also write the JSON report to a file
+
+Reviews and feedback (private; need a key)
   submit <url>                Take screenshots locally at 390, 768 and 1280px and send them for review.
       --screen name=/path     a screen (path relative to <url>); repeat, up to 4. Default: the url itself.
       --images <file...>      send image files instead (name@width=path, name=path or path); up to 12.
@@ -52,7 +95,7 @@ Commands
       --wait                  wait for the result (like \`wait\`)
   status <id>                 Show a review, component request or feedback item.
   wait <id>                   Poll until done. Exits 0 approved, 1 changes needed / needs a component / failed,
-      --timeout <s>           3 timed out (default 1800s). --json for JSON.
+      --timeout <s>           3 timed out (default 1800s).
   key request                 Get a review key by email (no key needed). Commmerce emails it with the command to add it.
       --email <work email> --name <name> --team <team or app> [--kind internal|third-party]
   request-component           Ask for a component Commmerce UI doesn't have.
@@ -60,18 +103,43 @@ Commands
   feedback                    Report a bug, suggest a refinement or ask a question.
       --kind bug|refinement|question --title <t> --body <text or @file> [--app <name>]
 
+Output (every command)
+  --json                      the command's result as JSON
+  --envelope                  one JSON object for agents and CI, errors included:
+                              { apiVersion, type, ok, data, error: { code, message } | null, meta }
+                              Error codes never change meaning: \`${prog} manifest\` lists them.
+  --dir <path>                (init, doctor, upgrade) the project folder (default: the current folder)
+
 Environment
   COMMMERCE_REVIEW_KEY        your key (submit, status, wait, request-component, feedback). Get one with
-                              \`${prog} key request\`. check and component lookup need no key.
+                              \`${prog} key request\`. Everything else needs no key.
   COMMMERCE_REVIEW_URL        API base (default https://commmerce.com/commmerceui/api/v1)
 
-Docs: https://commmerce.com/commmerceui/#apps--review
+Docs: https://commmerce.com/commmerceui/#start--ai
 Feedback form (no key needed): https://commmerce.com/commmerceui/#apps--feedback`;
 
 /** @param {string | undefined} v */
 const fileOrText = (v) => (v?.startsWith('@') ? readFileSync(v.slice(1), 'utf8') : v);
 const out = (/** @type {string} */ s) => process.stdout.write(`${s}\n`);
 const err = (/** @type {string} */ s) => process.stderr.write(`${s}\n`);
+
+/** The --envelope object. @param {string} type @param {any} data @param {{ code: string, message: string } | null} error @param {boolean} ok */
+export function envelope(type, data, error, ok) {
+  let ui = null;
+  try { ui = UI_VERSION(); } catch { /* component data not bundled */ }
+  return { apiVersion: API_VERSION, type, ok, data: data ?? null, error, meta: { cli: VERSION, ui } };
+}
+
+/** The `manifest` data. */
+export function manifest() {
+  const tools = localTools(createClient()).map((t) => ({ name: t.name, title: t.title, needs_key: !ANON_TOOLS.includes(t.name) }));
+  return {
+    name: '@commmerce/cli', bin: 'commmerce', version: VERSION, apiVersion: API_VERSION,
+    commands: COMMANDS.map((c) => ({ name: c.name, summary: c.summary, args: c.args, options: Object.entries({ ...c.options, ...OUTPUT }).map(([name, o]) => ({ name: `--${name}`, ...o })), needs_key: !c.local && c.name !== 'key' })),
+    mcp_tools: tools, error_codes: ERROR_CODES, exit_codes: EXIT_CODES,
+    docs: 'https://commmerce.com/commmerceui/#start--ai',
+  };
+}
 
 /** @param {any} item */
 function formatItem(item) {
@@ -90,27 +158,62 @@ function formatItem(item) {
 /** @param {any} item */
 const exitFor = (item) => (item.status === 'done' && item.verdict !== 'changes-needed' && item.verdict !== 'needs-component' ? 0 : 1);
 
+/** The error code and message for anything thrown. @param {unknown} e */
+function classify(e) {
+  if (e instanceof CliError) return { code: e.code, message: e.message };
+  if (e instanceof SetupError) return { code: 'ERR_SETUP', message: e.message };
+  if (e instanceof ApiError) return { code: codeForStatus(e.status), message: e.message };
+  if (e instanceof Error && /** @type {any} */ (e).code?.startsWith?.('ERR_PARSE_ARGS')) return { code: 'ERR_USAGE', message: e.message };
+  return { code: 'ERR_INTERNAL', message: e instanceof Error ? e.message : String(e) };
+}
+
 /** @param {string[]} argv @param {{ prog?: string }} [opts] prog: the command name shown in help and messages @returns {Promise<number>} */
 export async function main(argv, opts = {}) {
   PROG = opts.prog ?? 'commmerce';
   const [cmd, ...rest] = argv;
-  /** @type {(options: any) => { values: any, positionals: string[] }} */
-  const parse = (options) => parseArgs({ args: rest, options: { json: { type: 'boolean' }, ...options }, allowPositionals: true });
+  const wantsEnvelope = rest.includes('--envelope');
+  /** @type {(name: string) => { values: any, positionals: string[] }} */
+  const parse = (name) => parseArgs({ args: rest, options: options(name), allowPositionals: true });
+  // Prints a result in the requested form and returns the exit code.
+  const show = (/** @type {any} */ v, /** @type {string} */ type, /** @type {any} */ data, /** @type {string} */ text, code = 0) => {
+    out(v.envelope ? JSON.stringify(envelope(type, data, null, code === 0)) : v.json ? JSON.stringify(data, null, 2) : text);
+    return code;
+  };
+  const fail = (/** @type {keyof typeof ERROR_CODES} */ code, /** @type {string} */ message) => { throw new CliError(code, message); };
   try {
     switch (cmd) {
       case undefined: case 'help': case '--help': case '-h': out(help()); return 0;
       case '--version': case '-v': case 'version': out(VERSION); return 0;
       case 'init': {
-        const { values: v } = parse({ file: { type: 'string', multiple: true }, stack: { type: 'string' }, 'dry-run': { type: 'boolean' } });
-        const r = runInit({ files: v.file, stack: v.stack, dryRun: !!v['dry-run'], version: VERSION });
-        if (v.json) { out(JSON.stringify(r, null, 2)); return 0; }
+        const { values: v } = parse('init');
+        const r = runInit({ dir: v.dir, files: v.file, stack: v.stack, dryRun: !!v['dry-run'], version: VERSION });
         const say = r.dryRun
           ? { created: 'Would create', added: 'Would add the cheat sheet to', updated: 'Would update', unchanged: 'Already up to date:' }
           : { created: 'Created', added: 'Added the cheat sheet to', updated: 'Updated', unchanged: 'Already up to date:' };
-        for (const f of r.files) out(`${say[f.action]} ${f.file} (Commmerce UI ${r.version}, ${r.stack})`);
-        if (r.dryRun) out(`\n${r.block}`);
-        if (r.hint) out(r.hint);
-        return 0;
+        const lines = r.files.map((f) => `${say[f.action]} ${f.file} (Commmerce UI ${r.version}, ${r.stack})`);
+        if (r.dryRun) lines.push('', r.block);
+        if (r.hint) lines.push(r.hint);
+        return show(v, 'init', r, lines.join('\n'));
+      }
+      case 'docs': {
+        const { values: v, positionals } = parse('docs');
+        const r = docsTopic(positionals.join(' '), { detail: v.detail ?? 'brief', stack: v.stack ?? 'html' });
+        return show(v, 'docs', { topic: r.topic, kind: r.kind, data: r.data, text: r.text }, r.text);
+      }
+      case 'doctor': {
+        const { values: v } = parse('doctor');
+        const r = runDoctor({ dir: v.dir, cliVersion: VERSION });
+        return show(v, 'doctor', r, formatDoctor(r), r.counts.fail || (v.strict && r.counts.warn) ? 1 : 0);
+      }
+      case 'upgrade': {
+        const { values: v } = parse('upgrade');
+        const r = runUpgrade({ dir: v.dir, to: v.to ?? VERSION, apply: !!v.apply, force: !!v.force, allowMajor: !!v['allow-major'] });
+        return show(v, 'upgrade', r, formatUpgrade(r));
+      }
+      case 'manifest': {
+        const { values: v } = parse('manifest');
+        const m = manifest();
+        return show({ ...v, json: !v.envelope }, 'manifest', m, '');
       }
       case 'mcp': {
         const client = createClient();
@@ -121,94 +224,90 @@ export async function main(argv, opts = {}) {
         return 0;
       }
       case 'check': {
-        const { values: v, positionals: [url] } = parse({ strict: { type: 'boolean' }, widths: { type: 'string' }, out: { type: 'string' } });
-        if (!url) { err(`usage: ${PROG} check <url> [--json] [--strict] [--widths 390,1280]`); return 2; }
+        const { values: v, positionals: [url] } = parse('check');
+        if (!url) fail('ERR_USAGE', `usage: ${PROG} check <url> [--json] [--strict] [--widths 390,1280]`);
         const widths = v.widths ? String(v.widths).split(',').map(Number) : undefined;
         const r = await checkPage(url, { widths });
         if (v.out) writeFileSync(String(v.out), JSON.stringify(r, null, 2));
-        out(v.json ? JSON.stringify(r, null, 2) : formatCheck(r));
-        return r.counts.blocker || (v.strict && r.counts.major) ? 1 : 0;
+        return show(v, 'check', r, formatCheck(r), r.counts.blocker || (v.strict && r.counts.major) ? 1 : 0);
       }
       case 'submit': {
-        const { values: v, positionals } = parse({
-          screen: { type: 'string', multiple: true }, images: { type: 'string', multiple: true }, app: { type: 'string' },
-          question: { type: 'string', multiple: true }, source: { type: 'string', multiple: true }, 'resubmission-of': { type: 'string' },
-          yes: { type: 'boolean' }, wait: { type: 'boolean' }, timeout: { type: 'string' },
-        });
+        const { values: v, positionals } = parse('submit');
         // --images a.png b.png: the extra files arrive as positionals after the first.
         const url = positionals[0];
         const images = v.images ? [...v.images, ...positionals] : undefined;
         const base = images ? undefined : url;
-        if (!v.app || (!base && !images)) { err(`usage: ${PROG} submit <url> --app <name> [--screen name=/path ...] | submit --images <file...> --app <name>`); return 2; }
+        if (!v.app || (!base && !images)) fail('ERR_USAGE', `usage: ${PROG} submit <url> --app <name> [--screen name=/path ...] | submit --images <file...> --app <name>`);
         const client = createClient();
-        if (!client.hasKey) { err(KEY_HELP); return 2; }
-        const screens = (v.screen ?? []).map((/** @type {string} */ s) => { const i = s.indexOf('='); if (i < 1) throw new Error(`--screen ${s}: use name=/path`); return { name: s.slice(0, i), path: s.slice(i + 1) }; });
+        if (!client.hasKey) fail('ERR_NO_KEY', KEY_HELP);
+        const screens = (v.screen ?? []).map((/** @type {string} */ x) => { const i = x.indexOf('='); if (i < 1) fail('ERR_USAGE', `--screen ${x}: use name=/path`); return { name: x.slice(0, i), path: x.slice(i + 1) }; });
         err(images ? `Reading ${images.length} image(s)...` : `Taking screenshots of ${screens.length || 1} screen(s) at 390, 768 and 1280px...`);
         const prep = await prepareSubmission({ app: String(v.app), url: base, screens, images, questions: v.question, sourceFiles: v.source, resubmissionOf: v['resubmission-of'] });
         const { emails, phones } = prep.personal;
         if (prep.fromFiles) err(`Reminder: ${DEMO_DATA_RULE} (image files can't be scanned.)`);
         if (emails.length || phones.length) {
           err(`Warning: ${DEMO_DATA_RULE}\nVisible on the page: ${[...emails, ...phones].slice(0, 10).map(mask).join(', ')}`);
-          if (!v.yes) { err('Not sent. Replace them with demo data (e.g. name@example.com), or re-run with --yes if they are fake.'); return 2; }
+          if (!v.yes) fail('ERR_USAGE', 'Not sent. Replace them with demo data (e.g. name@example.com), or re-run with --yes if they are fake.');
         }
-        for (const s of prep.summary) err(`  ${s}`);
+        for (const x of prep.summary) err(`  ${x}`);
         const res = await client.submitReview(prep.body);
-        if (!v.wait) { out(v.json ? JSON.stringify(res, null, 2) : `Submitted privately: ${res.id}\nOnly Commmerce and your team see it. Result: ${PROG} wait ${res.id}`); return 0; }
+        if (!v.wait) return show(v, 'submit', res, `Submitted privately: ${res.id}\nOnly Commmerce and your team see it. Result: ${PROG} wait ${res.id}`);
         err(`Submitted privately: ${res.id}. Waiting for the review...`);
-        return await doWait(client, res.id, Number(v.timeout ?? 1800), !!v.json);
+        return await doWait(client, res.id, Number(v.timeout ?? 1800), v, show);
       }
       case 'key': {
-        const { values: v, positionals: [sub] } = parse({ email: { type: 'string' }, name: { type: 'string' }, team: { type: 'string' }, kind: { type: 'string' } });
-        if (sub !== 'request' || !v.email || !v.name || !v.team) { err(`usage: ${PROG} key request --email <work email> --name <name> --team <team or app> [--kind internal|third-party]`); return 2; }
+        const { values: v, positionals: [sub] } = parse('key');
+        if (sub !== 'request' || !v.email || !v.name || !v.team) fail('ERR_USAGE', `usage: ${PROG} key request --email <work email> --name <name> --team <team or app> [--kind internal|third-party]`);
         const res = await createClient().requestKey({ email: String(v.email), name: String(v.name), team: String(v.team), ...(v.kind ? { kind: String(v.kind) } : {}) });
-        out(v.json ? JSON.stringify(res, null, 2) : `${res.message}\nKind: ${res.kind}, team ${res.team}, ${res.daily_quota} submissions a day.`);
-        return 0;
+        return show(v, 'key', res, `${res.message}\nKind: ${res.kind}, team ${res.team}, ${res.daily_quota} submissions a day.`);
       }
       case 'status': {
-        const { values: v, positionals: [id] } = parse({});
-        if (!id) { err(`usage: ${PROG} status <id>`); return 2; }
+        const { values: v, positionals: [id] } = parse('status');
+        if (!id) fail('ERR_USAGE', `usage: ${PROG} status <id>`);
         const item = await createClient().getItem(id);
-        out(v.json ? JSON.stringify(item, null, 2) : formatItem(item));
-        return 0;
+        return show(v, 'status', item, formatItem(item));
       }
       case 'wait': {
-        const { values: v, positionals: [id] } = parse({ timeout: { type: 'string' } });
-        if (!id) { err(`usage: ${PROG} wait <id> [--timeout seconds]`); return 2; }
-        return await doWait(createClient(), id, Number(v.timeout ?? 1800), !!v.json);
+        const { values: v, positionals: [id] } = parse('wait');
+        if (!id) fail('ERR_USAGE', `usage: ${PROG} wait <id> [--timeout seconds]`);
+        return await doWait(createClient(), id, Number(v.timeout ?? 1800), v, show);
       }
       case 'request-component': {
-        const { values: v } = parse({ name: { type: 'string' }, need: { type: 'string' }, app: { type: 'string' }, example: { type: 'string' } });
-        if (!v.name || !v.need || !v.app) { err(`usage: ${PROG} request-component --name <name> --need <text> --app <app> [--example <text or @file>]`); return 2; }
+        const { values: v } = parse('request-component');
+        if (!v.name || !v.need || !v.app) fail('ERR_USAGE', `usage: ${PROG} request-component --name <name> --need <text> --app <app> [--example <text or @file>]`);
         const res = await createClient().requestComponent({ name: String(v.name), need: String(fileOrText(String(v.need))), app: String(v.app), ...(v.example ? { example: fileOrText(String(v.example)) } : {}) });
-        out(v.json ? JSON.stringify(res, null, 2) : `Requested privately: ${res.id}. The reply comes back here: ${PROG} status ${res.id}`);
-        return 0;
+        return show(v, 'request-component', res, `Requested privately: ${res.id}. The reply comes back here: ${PROG} status ${res.id}`);
       }
       case 'feedback': {
-        const { values: v } = parse({ kind: { type: 'string' }, title: { type: 'string' }, body: { type: 'string' }, app: { type: 'string' } });
-        if (!v.kind || !v.title || !v.body) { err(`usage: ${PROG} feedback --kind bug|refinement|question --title <title> --body <text or @file> [--app <app>]`); return 2; }
+        const { values: v } = parse('feedback');
+        if (!v.kind || !v.title || !v.body) fail('ERR_USAGE', `usage: ${PROG} feedback --kind bug|refinement|question --title <title> --body <text or @file> [--app <app>]`);
         const res = await createClient().sendFeedback({ kind: String(v.kind), title: String(v.title), body: String(fileOrText(String(v.body))), ...(v.app ? { app: String(v.app) } : {}) });
-        out(v.json ? JSON.stringify(res, null, 2) : `Sent privately: ${res.id}. The reply comes back here: ${PROG} status ${res.id}`);
-        return 0;
+        return show(v, 'feedback', res, `Sent privately: ${res.id}. The reply comes back here: ${PROG} status ${res.id}`);
       }
       default:
-        err(`Unknown command "${cmd}".\n\n${help()}`);
+        fail('ERR_UNKNOWN_COMMAND', `Unknown command "${cmd}". Run ${PROG} help.`);
         return 2;
     }
   } catch (e) {
-    if (e instanceof InitError) { err(`init: ${e.message}`); return 2; }
-    if (e instanceof SetupError || (e instanceof ApiError && [0, 400, 401, 403, 404, 413, 429].includes(e.status))) { err(e.message); return 2; }
-    if (e instanceof Error && e.name === 'TypeError' && /** @type {any} */ (e).code?.startsWith?.('ERR_PARSE_ARGS')) { err(`${e.message}\n\n${help()}`); return 2; }
-    err(e instanceof Error ? e.message : String(e));
+    const { code, message } = classify(e);
+    if (wantsEnvelope) { out(JSON.stringify(envelope(cmd ?? 'help', null, { code, message }, false))); return 2; }
+    if (code === 'ERR_UNKNOWN_COMMAND' || code === 'ERR_USAGE' && /** @type {any} */ (e).code?.startsWith?.('ERR_PARSE_ARGS')) { err(`${message}\n\n${help()}`); return 2; }
+    err(cmd === 'init' && e instanceof CliError ? `init: ${message}` : message);
     return 2;
   }
 }
 
-/** @param {ReturnType<typeof createClient>} client @param {string} id @param {number} timeoutS @param {boolean} json */
-async function doWait(client, id, timeoutS, json) {
+/**
+ * @param {ReturnType<typeof createClient>} client @param {string} id @param {number} timeoutS @param {any} v
+ * @param {(v: any, type: string, data: any, text: string, code?: number) => number} show
+ */
+async function doWait(client, id, timeoutS, v, show) {
   let last = '';
-  const { item, timedOut } = await waitFor(client, id, { timeoutS, onPoll: (i) => { if (!json && i.status !== last) { err(`${id}: ${i.status}`); last = i.status; } } });
-  out(json ? JSON.stringify(item, null, 2) : formatItem(item));
-  if (timedOut) { err(`Still ${item.status} after ${timeoutS}s. Check later: ${PROG} status ${id}`); return 3; }
-  if (item.status === 'needs-owner') { err(`Waiting for a decision at Commmerce; you will get the reply here (${PROG} status).`); return 3; }
-  return exitFor(item);
+  const quiet = v.json || v.envelope;
+  const { item, timedOut } = await waitFor(client, id, { timeoutS, onPoll: (i) => { if (!quiet && i.status !== last) { err(`${id}: ${i.status}`); last = i.status; } } });
+  const code = timedOut || item.status === 'needs-owner' ? 3 : exitFor(item);
+  show(v, 'wait', item, formatItem(item), code);
+  if (timedOut) err(`Still ${item.status} after ${timeoutS}s. Check later: ${PROG} status ${id}`);
+  else if (item.status === 'needs-owner') err(`Waiting for a decision at Commmerce; you will get the reply here (${PROG} status).`);
+  return code;
 }

@@ -63,7 +63,7 @@ writeFileSync(`${v}/llms.txt`, `# Commmerce UI
 
 > Commmerce UI ${VERSION} is the design system for the Commmerce admin and the apps that run inside it: web components named cm-* (any framework, plus React wrappers), design tokens named --cm-*, icons, App Bridge for apps embedded in the admin, and a Flutter package.
 
-Rules for agents: use a cm-* component wherever one exists; style only with --cm-* tokens (4px spacing grid; text 12-30px, 14 for UI text; no hex colours); sentence case; every screen works at 320px and by keyboard; validate every form value again on the server. Set a project up with \`npx @commmerce/cli init\`, look components up with the MCP server (\`npx @commmerce/cli mcp\`: search_components, get_component) and check pages with \`npx @commmerce/cli check <url>\`.
+Rules for agents: use a cm-* component wherever one exists; style only with --cm-* tokens (4px spacing grid; text 12-30px, 14 for UI text; no hex colours); sentence case; every screen works at 320px and by keyboard; validate every form value again on the server. Set a project up with \`npx @commmerce/cli init\`, look components up with the MCP server (\`npx @commmerce/cli mcp\`: search_components, get_component) or as text (\`npx @commmerce/cli docs <component>\`), check pages with \`npx @commmerce/cli check <url>\` and the whole project with \`npx @commmerce/cli doctor\`, and upgrade with \`npx @commmerce/cli@latest upgrade --apply\`. Every command takes --envelope for one JSON result; \`npx @commmerce/cli manifest\` lists commands and error codes.
 
 ## Start
 - [Working with AI](${route('/start/ai')}): set up your coding agent (init, MCP server, checks)
