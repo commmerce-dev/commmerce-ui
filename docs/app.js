@@ -922,7 +922,7 @@ pages['/start/themes'] = () => ({ title: 'Themes and tokens', html: `
   <p>Use semantic tokens (<code>--cm-bg-surface</code>, <code>--cm-text-default</code>, <code>--cm-border-input</code>) so your styles follow the theme and future changes. The <code>gray-*</code> scale is raw palette and does not change between themes. Browse every token in <a href="#/foundations/tokens">Tokens</a>.</p>` });
 
 /* ---- Working with AI: coding agents (Claude Code, Codex, Cursor, ChatGPT) building with Commmerce UI ---- */
-const AI_PROMPT = `Set this project up for Commmerce UI: run "npx @commmerce/cli init" and follow the cheat sheet it writes. Before building a screen, look components up with the Commmerce MCP server (search_components, get_component). After building it, run "npx @commmerce/cli check <the page's local URL>" and fix every blocker.`;
+const AI_PROMPT = `Set this project up for Commmerce UI: run "npx @commmerce/cli init" and follow the cheat sheet it writes. Before building a screen, look components up with the Commmerce MCP server (search_components, get_component) and read the pattern for that kind of screen (get_docs, or "npx @commmerce/cli docs patterns"). After building it, run "npx @commmerce/cli check <the page's local URL>" and fix every blocker.`;
 pages['/start/ai'] = () => ({ title: 'Working with AI', html: `
   <h1>Working with AI</h1>
   <p class="lead">Commmerce UI is built to be used by coding agents such as Claude Code, Codex, Cursor and ChatGPT. Two steps set an agent up: a short cheat sheet in your project, and the Commmerce MCP server for looking components up and checking pages.</p>
@@ -957,8 +957,8 @@ args = ["-y", "@commmerce/cli", "mcp"]` }])}
   <p>After building a screen, the agent, or you, runs a check of the running page. It looks for accessibility problems, sideways scroll from 320px up, text under 12px, small targets, and native controls where a <code>cm-*</code> component exists. It exits with 1 on a blocker, so it also works in CI.</p>
   ${codeBlock([{ label: 'Terminal', lang: 'sh', code: 'npm install --save-dev playwright && npx playwright install chromium\nnpx @commmerce/cli check http://localhost:5173/orders' }])}
   ${h2('Docs in the terminal', 'docs')}
-  <p>The same reference as these docs, as plain text for the version you have installed: a component (tag, slug or name), <code>components</code> for the list, or <code>rules</code> for the agent rules.</p>
-  ${codeBlock([{ label: 'Terminal', lang: 'sh', code: 'npx @commmerce/cli docs data-table\nnpx @commmerce/cli docs data-table --detail full   # every example, content and accessibility\nnpx @commmerce/cli docs components\nnpx @commmerce/cli docs rules --stack react' }])}
+  <p>These docs as plain text, for the version you have installed: a component (tag, slug or name), a pattern, a foundation or a guide page, a list (<code>pages</code>, <code>components</code>, <code>patterns</code>, <code>foundations</code>), or <code>rules</code> for the agent rules. Long pages are cut at about 6,000 characters unless you add <code>--detail full</code>. <code>search</code> finds components for what a screen needs.</p>
+  ${codeBlock([{ label: 'Terminal', lang: 'sh', code: 'npx @commmerce/cli docs data-table\nnpx @commmerce/cli docs data-table --detail full   # every example, content and accessibility\nnpx @commmerce/cli docs patterns                   # every pattern, with its topic name\nnpx @commmerce/cli docs confirm-delete\nnpx @commmerce/cli docs scale --detail full\nnpx @commmerce/cli docs pages                      # every guide page\nnpx @commmerce/cli search "orders table with bulk actions"\nnpx @commmerce/cli docs rules --stack react' }])}
   ${h2('Check the whole project', 'doctor')}
   <p><code>doctor</code> checks your project without changing it. It confirms that Commmerce UI is installed, all <code>@commmerce</code> packages are on one version, <code>tokens.css</code> and <code>fonts.css</code> are loaded, and the agent rules match your version. It also looks for lines in your own CSS that are off the <a href="#/foundations/scale">scale</a> or use raw colours. It exits with 1 when a check fails, or with <code>--strict</code> on warnings too, so you can run it in CI.</p>
   ${codeBlock([{ label: 'Terminal', lang: 'sh', code: 'npx @commmerce/cli doctor' }])}
@@ -1006,9 +1006,11 @@ args = ["-y", "@commmerce/cli", "mcp"]` }])}
   ${h2('Where agents read Commmerce UI', 'sources')}
   ${table(['Source', 'What it has'], [
     ['<code>AGENTS.md</code> / <code>CLAUDE.md</code> (from <code>init</code>)', 'The rules, set for your stack and version.'],
-    ['MCP server', '<code>search_components</code> and <code>get_component</code>, from the same content as these docs, for the version the server runs.'],
+    ['MCP server', '<code>search_components</code>, <code>get_component</code> and <code>get_docs</code> (patterns, foundations and guide pages), from the same content as these docs, for the version the server runs.'],
+    ['<code>commmerce docs</code>', 'The same text in the terminal, for the version you installed.'],
     [`<a href="llms.txt"><code>llms.txt</code></a>`, 'A plain map of these docs: every component with a one-line summary and its link.'],
-    ['These docs', 'Everything else: patterns, foundations, App Bridge.'],
+    [`<a href="llms-full.txt"><code>llms-full.txt</code></a>`, 'All of these docs as text in one large file: every component and every guide page (not the release notes).'],
+    ['These docs', 'The same content, with live examples.'],
   ].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`))}
   ${h2('What agents get wrong most', 'mistakes')}
   <ul>
@@ -1839,7 +1841,7 @@ pages['/apps/review'] = () => ({ title: 'Review with your agent', html: `
   ${h2('Set up in one command', 'setup')}
   <p>Add the Commmerce review server to Claude Code. No key, no install:</p>
   ${codeBlock([{ label: 'Terminal', lang: 'sh', code: `claude mcp add --transport http commmerce-review ${REVIEW_MCP_URL}` }])}
-  <p>Without a key your agent can already look components up (<code>search_components</code>, <code>get_component</code>). To check pages and send reviews, ask it for a key:</p>
+  <p>Without a key your agent can already look components and patterns up (<code>search_components</code>, <code>get_component</code>, <code>get_docs</code>). To check pages and send reviews, ask it for a key:</p>
   ${codeBlock([{ label: 'Ask Claude', lang: 'sh', code: 'Get me a Commmerce UI review key. My email is asha@yourcompany.com, team "Orders app".' }])}
   <p>Commmerce emails the key to that address with the one command that adds it; the key is never shown in the chat. Remove the keyless server first, then run the command from the email:</p>
   ${codeBlock([{ label: 'Terminal', lang: 'sh', code: `claude mcp remove commmerce-review
@@ -1867,6 +1869,7 @@ env = { COMMMERCE_REVIEW_KEY = "cmr_your_key" }` }])}
     ['<code>request_key</code>', 'Asks Commmerce to email you a key (works without one).'],
     ['<code>search_components</code>', 'Finds components for what a screen needs ("orders table with bulk actions").'],
     ['<code>get_component</code>', 'The full reference for one component: attributes, slots, events, examples, do and don\'t, docs link.'],
+    ['<code>get_docs</code>', 'A docs page as text: a pattern (<code>confirm-delete</code>, <code>record-page</code>), a foundation (<code>scale</code>, <code>tokens</code>, <code>content</code>), a guide, or a list (<code>patterns</code>, <code>pages</code>). Works without a key.'],
     ['<code>check_page</code>', 'Checks a running page on your machine (localhost works): Commmerce UI present and version, accessibility (axe-core), sideways scroll at 320, 390, 768 and 1280px, text under 12px, targets under 24px, native controls where a <code>cm-*</code> component exists. Nothing is sent.'],
     ['<code>submit_review</code>', 'Takes screenshots at 390, 768 and 1280px on your machine and sends them privately for review. It stops if emails or phone numbers are visible.'],
     ['<code>get_review</code>', 'The status and findings of something you sent.'],

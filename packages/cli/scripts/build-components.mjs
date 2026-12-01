@@ -1,10 +1,12 @@
-// Bundles the component data agents look up (search_components, get_component) into dist/components.json:
+// Bundles the component data agents look up (search_components, get_component) into dist/components.json,
+// and the guide pages (get_docs) into dist/pages.json (scripts/docs-pages.mjs). components.json is
 // the docs' written content (docs/content.js) plus the generated API (packages/ui/dist/custom-elements.json).
 // Run after the ui build: `npm run build` at the repo root does both.
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync, rmSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { buildIndex } from '../lib/components-index.mjs';
+import { renderDocsPages } from './docs-pages.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..', '..');
@@ -22,3 +24,7 @@ if (missing.length) throw new Error(`cli: no API in custom-elements.json for ${m
 const { version } = JSON.parse(readFileSync(join(pkg, 'package.json'), 'utf8'));
 writeFileSync(join(pkg, 'dist', 'components.json'), JSON.stringify({ version, components: index }));
 console.log(`cli: dist/components.json, ${index.length} components (Commmerce UI ${version})`);
+// The guide pages (patterns, foundations, get started, apps, releases) as text, for `docs <page>` and get_docs.
+const pages = await renderDocsPages(root);
+writeFileSync(join(pkg, 'dist', 'pages.json'), JSON.stringify({ version, pages }));
+console.log(`cli: dist/pages.json, ${pages.length} pages`);

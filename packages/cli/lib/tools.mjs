@@ -5,18 +5,19 @@ import { components } from './components.mjs';
 import { checkPage } from './check.mjs';
 import { prepareSubmission, DEMO_DATA_RULE } from './submit.mjs';
 import { mask } from './shoot.mjs';
+import { docsTopic, DETAILS } from './docs.mjs';
 
 export const INSTRUCTIONS = `Commmerce UI review tools. Commmerce UI is the design system for apps in the Commmerce admin (web components named cm-*).
 Workflow:
-1. BEFORE building or changing a screen, call search_components with what the screen needs, then get_component for each component you will use. Use cm-* components (with their attributes and slots) instead of native controls or custom CSS.
+1. BEFORE building or changing a screen, call search_components with what the screen needs, then get_component for each component you will use. For a whole workflow (a list page, a record page, confirm delete, unsaved changes, search and filter), read its pattern first with get_docs (topic "patterns" lists them); for the rules on spacing, type, colour, content and accessibility, get_docs "scale", "tokens", "content", "accessibility". Use cm-* components (with their attributes and slots) instead of native controls or custom CSS.
 2. When a screen is done, run check_page on its URL (localhost works) and fix every blocker.
 3. Then call submit_review (screenshots are taken locally at 390, 768 and 1280px; demo data only) and poll get_review until the status is done. Apply each finding's fix (the Commmerce UI way, with the docs link) and resubmit with resubmission_of.
 4. Missing a component? request_component. Found a bug or have a suggestion? send_feedback.
 PRIVATE: everything sent through these tools (or the feedback form, https://commmerce.com/commmerceui/#apps--feedback) is seen only by Commmerce and your team, never published; replies come back only to you (get_review, or the form's private status link). Screenshots and source are deleted 30 days after the item is done. Public GitHub issues are optional, only for someone who wants to report a library bug in public. No key yet? Ask the user for their work email, name and team, then call request_key: Commmerce emails the key with the command to add it.`;
 
-export const ANON_TOOLS = ['search_components', 'get_component', 'check_page', 'request_key'];
+export const ANON_TOOLS = ['search_components', 'get_component', 'get_docs', 'check_page', 'request_key'];
 export const ANON_INSTRUCTIONS = `Commmerce UI review tools, running without a key (COMMMERCE_REVIEW_KEY is not set). Commmerce UI is the design system for apps in the Commmerce admin (web components named cm-*).
-Available now: search_components and get_component (look components up BEFORE building UI), check_page (local, nothing is sent), and request_key.
+Available now: search_components, get_component and get_docs (look components and patterns up BEFORE building UI), check_page (local, nothing is sent), and request_key.
 To send reviews and feedback the user needs a key: ask them for their work email, their name and their team (or app) name, then call request_key. Commmerce emails the key with the command to add it; it is never shown in this chat.`;
 
 const COMPONENT_HINT = 'Always look components up before building UI: Commmerce UI has ready-made, accessible cm-* components, and reviews flag native controls or custom CSS where a cm-* component exists.';
@@ -42,6 +43,17 @@ export function localTools(client) {
         const c = find(components(), name);
         if (!c) throw new Error(`No component "${name}". Closest: ${search(components(), name, 5).map((x) => x.tag).join(', ') || 'none'}. Use search_components.`);
         return c;
+      },
+    },
+    {
+      name: 'get_docs',
+      title: 'Read a Commmerce UI docs page',
+      description: 'The docs as plain text, the same as the docs site for this version. topic: a pattern (e.g. "confirm-delete", "record-page", "search-filter-sort"), a foundation ("scale", "tokens", "colors", "typography", "spacing", "content", "accessibility", "localisation"), a guide ("install", "app-bridge", "guidelines", "stability"), a component (same as get_component, as text), or a list: "pages", "patterns", "foundations", "start", "apps", "releases", "components". "rules" gives the short rules for agents. Long pages are cut unless detail is "full".',
+      inputSchema: { type: 'object', properties: { topic: { type: 'string', description: 'Page, component or list name.' }, detail: { type: 'string', enum: DETAILS, description: 'brief (default) or full.' } }, required: ['topic'] },
+      annotations: { readOnlyHint: true, openWorldHint: false },
+      handler: async (/** @type {any} */ { topic, detail }) => {
+        const r = docsTopic(topic, { detail: detail ?? 'brief' });
+        return { topic: r.topic, kind: r.kind, text: r.text };
       },
     },
     {

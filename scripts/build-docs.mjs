@@ -63,7 +63,7 @@ writeFileSync(`${v}/llms.txt`, `# Commmerce UI
 
 > Commmerce UI ${VERSION} is the design system for the Commmerce admin and the apps that run inside it: web components named cm-* (any framework, plus React wrappers), design tokens named --cm-*, icons, App Bridge for apps embedded in the admin, and a Flutter package.
 
-Rules for agents: use a cm-* component wherever one exists; style only with --cm-* tokens (4px spacing grid; text 12-30px, 14 for UI text; no hex colours); sentence case; every screen works at 320px and by keyboard; validate every form value again on the server. Set a project up with \`npx @commmerce/cli init\`, look components up with the MCP server (\`npx @commmerce/cli mcp\`: search_components, get_component) or as text (\`npx @commmerce/cli docs <component>\`), check pages with \`npx @commmerce/cli check <url>\` and the whole project with \`npx @commmerce/cli doctor\`, and upgrade with \`npx @commmerce/cli@latest upgrade --apply\`. Every command takes --envelope for one JSON result; \`npx @commmerce/cli manifest\` lists commands and error codes.
+Rules for agents: use a cm-* component wherever one exists; style only with --cm-* tokens (4px spacing grid; text 12-30px, 14 for UI text; no hex colours); sentence case; every screen works at 320px and by keyboard; validate every form value again on the server. Set a project up with \`npx @commmerce/cli init\`, look components up with the MCP server (\`npx @commmerce/cli mcp\`: search_components, get_component, get_docs) or as text (\`npx @commmerce/cli docs <component>\`; \`docs patterns\` and \`docs pages\` list the patterns and guides), check pages with \`npx @commmerce/cli check <url>\` and the whole project with \`npx @commmerce/cli doctor\`, and upgrade with \`npx @commmerce/cli@latest upgrade --apply\`. Every command takes --envelope for one JSON result; \`npx @commmerce/cli manifest\` lists commands and error codes.
 
 ## Start
 - [Working with AI](${route('/start/ai')}): set up your coding agent (init, MCP server, checks)
@@ -81,10 +81,24 @@ Rules for agents: use a cm-* component wherever one exists; style only with --cm
 ${components.map((c) => `- [${c.name}](${route(`/components/${c.slug}`)}): \`<${c.tag}>\`. ${oneLine(c.summary)}`).join('\n')}
 
 ## Optional
+- [llms-full.txt](${SITE}llms-full.txt): every component and guide page below as plain text, in one file (large)
 - [Patterns](${route('/patterns')})
 - [Release notes](${route('/releases')})
 - [Versioning and stability](${route('/releases/stability')})
 `);
+
+// llms-full.txt: the same docs as text in one file, from the CLI's bundled data (the CLI build renders the guide pages
+// from app.js, so this matches the site). pages.json is also served for the remote MCP server's get_docs.
+const { componentText, pageText } = await import('../packages/cli/lib/docs.mjs');
+const { components: cliComponents } = await import('../packages/cli/lib/components.mjs');
+const { pages: cliPages } = await import('../packages/cli/lib/pages.mjs');
+copy('packages/cli/dist/pages.json', 'pages.json');
+writeFileSync(`${v}/llms-full.txt`, [
+  `# Commmerce UI ${VERSION}: full docs as text\n\n> Every component (API, examples, rules) and every guide page (get started, apps, patterns, foundations, releases) of ${SITE}. Map: ${SITE}llms.txt. The same text is in the CLI (npx @commmerce/cli docs <topic>) and the MCP tools get_component and get_docs.`,
+  ...cliPages().filter((p) => p.path !== '/releases').map((p) => pageText(p, 'full')),
+  ...cliComponents().map((c) => componentText(c, 'full')),
+  `# Release notes\n\nSee ${route('/releases')} (not included here: it grows with every release).`,
+].join('\n\n---\n\n'));
 
 // docs/index.html is page content only: claude.ai adds the document skeleton when it is published.
 // dev.html wraps it the same way for local testing (standards mode, same as hosted).

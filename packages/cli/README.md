@@ -15,6 +15,9 @@ Working with AI: https://commmerce.com/commmerceui/#start--ai
 
 ```sh
 npx @commmerce/cli docs data-table          # a component's reference as text (--detail full for everything)
+npx @commmerce/cli docs patterns            # the patterns; also: pages, foundations, components, rules
+npx @commmerce/cli docs confirm-delete      # a pattern, foundation (scale, tokens) or guide page as text
+npx @commmerce/cli search "date filter"     # find components for what a screen needs
 npx @commmerce/cli doctor                   # check the project; exits 1 on failures (--strict: also on warnings)
 npx @commmerce/cli@latest upgrade           # what an upgrade would change; --apply to write it (needs a clean git tree)
 npx @commmerce/cli manifest                 # every command, option, MCP tool, error code and exit code, as JSON
@@ -68,7 +71,7 @@ env = { COMMMERCE_REVIEW_KEY = "cmr_your_key" }
 Remote MCP server (Streamable HTTP, same tools; `check_page` there explains how to run the check locally):
 `https://commmerce.com/commmerceui/api/mcp` with the header `Authorization: Bearer cmr_your_key`.
 
-Tools: `request_key`, `search_components`, `get_component`, `check_page`, `submit_review`, `get_review`, `request_component`, `send_feedback`.
+Tools: `request_key`, `search_components`, `get_component`, `get_docs`, `check_page`, `submit_review`, `get_review`, `request_component`, `send_feedback`.
 
 ## Command line
 

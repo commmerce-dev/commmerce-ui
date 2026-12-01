@@ -16,7 +16,8 @@ import { docsTopic } from './docs.mjs';
 import { runDoctor, formatDoctor } from './doctor.mjs';
 import { runUpgrade, formatUpgrade } from './upgrade.mjs';
 import { CliError, ERROR_CODES, EXIT_CODES, codeForStatus } from './errors.mjs';
-import { UI_VERSION } from './components.mjs';
+import { UI_VERSION, components } from './components.mjs';
+import { search } from './components-index.mjs';
 
 const VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 export const API_VERSION = 1;
@@ -26,22 +27,25 @@ let PROG = 'commmerce';
 const MCP_NAME = 'commmerce-review';
 
 // Every command and its options: the source for `manifest` (a test checks help and the switch below match it).
+// `mcp`: the MCP tools that do the same job, so the CLI and the MCP server stay in step (a test checks both ways);
+// [] for commands with no MCP twin (set-up commands that change files, and the MCP server itself).
 const opt = (type, extra = {}) => ({ type, ...extra });
 const OUTPUT = { json: opt('boolean'), envelope: opt('boolean') };
 export const COMMANDS = [
-  { name: 'init', summary: 'Write the Commmerce UI rules for coding agents into AGENTS.md / CLAUDE.md.', args: [], options: { file: opt('string', { multiple: true }), stack: opt('string'), 'dry-run': opt('boolean'), dir: opt('string') }, local: true },
-  { name: 'docs', summary: 'Print the docs for a component, the component list, or the agent rules.', args: ['topic'], options: { detail: opt('string'), stack: opt('string') }, local: true },
-  { name: 'doctor', summary: 'Check a project: one version, tokens and fonts loaded, agent rules current, CSS on the scale. Exits 1 on failures.', args: [], options: { dir: opt('string'), strict: opt('boolean') }, local: true },
-  { name: 'upgrade', summary: 'Move every Commmerce UI package, hosted-build URL and the agent rules to one version. Dry run unless --apply.', args: [], options: { to: opt('string'), apply: opt('boolean'), force: opt('boolean'), 'allow-major': opt('boolean'), dir: opt('string') }, local: true },
-  { name: 'manifest', summary: 'Describe every command, MCP tool, error code and exit code as JSON.', args: [], options: {}, local: true },
-  { name: 'mcp', summary: 'Run the MCP server on stdio.', args: [], options: {}, local: true },
-  { name: 'check', summary: 'Check a running page locally. Exits 1 on blockers.', args: ['url'], options: { strict: opt('boolean'), widths: opt('string'), out: opt('string') }, local: true },
-  { name: 'submit', summary: 'Take screenshots locally and send them privately for review (needs a key).', args: ['url'], options: { screen: opt('string', { multiple: true }), images: opt('string', { multiple: true }), app: opt('string'), question: opt('string', { multiple: true }), source: opt('string', { multiple: true }), 'resubmission-of': opt('string'), yes: opt('boolean'), wait: opt('boolean'), timeout: opt('string') } },
-  { name: 'status', summary: 'Show a review, component request or feedback item (needs a key).', args: ['id'], options: {} },
-  { name: 'wait', summary: 'Poll an item until it is done (needs a key).', args: ['id'], options: { timeout: opt('string') } },
-  { name: 'key', summary: 'Request a review key by email (`key request`).', args: ['request'], options: { email: opt('string'), name: opt('string'), team: opt('string'), kind: opt('string') } },
-  { name: 'request-component', summary: 'Ask for a component Commmerce UI does not have (needs a key).', args: [], options: { name: opt('string'), need: opt('string'), app: opt('string'), example: opt('string') } },
-  { name: 'feedback', summary: 'Report a bug, suggest a refinement or ask a question (needs a key).', args: [], options: { kind: opt('string'), title: opt('string'), body: opt('string'), app: opt('string') } },
+  { name: 'init', summary: 'Write the Commmerce UI rules for coding agents into AGENTS.md / CLAUDE.md.', args: [], options: { file: opt('string', { multiple: true }), stack: opt('string'), 'dry-run': opt('boolean'), dir: opt('string') }, local: true, mcp: [] },
+  { name: 'docs', summary: 'Print the docs for a component, pattern, foundation or guide page, a list of them, or the agent rules.', args: ['topic'], options: { detail: opt('string'), stack: opt('string') }, local: true, mcp: ['get_component', 'get_docs'] },
+  { name: 'search', summary: 'Find components for what you are building.', args: ['query'], options: { limit: opt('string') }, local: true, mcp: ['search_components'] },
+  { name: 'doctor', summary: 'Check a project: one version, tokens and fonts loaded, agent rules current, CSS on the scale. Exits 1 on failures.', args: [], options: { dir: opt('string'), strict: opt('boolean') }, local: true, mcp: [] },
+  { name: 'upgrade', summary: 'Move every Commmerce UI package, hosted-build URL and the agent rules to one version. Dry run unless --apply.', args: [], options: { to: opt('string'), apply: opt('boolean'), force: opt('boolean'), 'allow-major': opt('boolean'), dir: opt('string') }, local: true, mcp: [] },
+  { name: 'manifest', summary: 'Describe every command, MCP tool, error code and exit code as JSON.', args: [], options: {}, local: true, mcp: [] },
+  { name: 'mcp', summary: 'Run the MCP server on stdio.', args: [], options: {}, local: true, mcp: [] },
+  { name: 'check', summary: 'Check a running page locally. Exits 1 on blockers.', args: ['url'], options: { strict: opt('boolean'), widths: opt('string'), out: opt('string') }, local: true, mcp: ['check_page'] },
+  { name: 'submit', summary: 'Take screenshots locally and send them privately for review (needs a key).', args: ['url'], options: { screen: opt('string', { multiple: true }), images: opt('string', { multiple: true }), app: opt('string'), question: opt('string', { multiple: true }), source: opt('string', { multiple: true }), 'resubmission-of': opt('string'), yes: opt('boolean'), wait: opt('boolean'), timeout: opt('string') }, mcp: ['submit_review'] },
+  { name: 'status', summary: 'Show a review, component request or feedback item (needs a key).', args: ['id'], options: {}, mcp: ['get_review'] },
+  { name: 'wait', summary: 'Poll an item until it is done (needs a key).', args: ['id'], options: { timeout: opt('string') }, mcp: ['get_review'] },
+  { name: 'key', summary: 'Request a review key by email (`key request`).', args: ['request'], options: { email: opt('string'), name: opt('string'), team: opt('string'), kind: opt('string') }, mcp: ['request_key'] },
+  { name: 'request-component', summary: 'Ask for a component Commmerce UI does not have (needs a key).', args: [], options: { name: opt('string'), need: opt('string'), app: opt('string'), example: opt('string') }, mcp: ['request_component'] },
+  { name: 'feedback', summary: 'Report a bug, suggest a refinement or ask a question (needs a key).', args: [], options: { kind: opt('string'), title: opt('string'), body: opt('string'), app: opt('string') }, mcp: ['send_feedback'] },
 ];
 const options = (name) => ({ ...OUTPUT, ...COMMANDS.find((c) => c.name === name)?.options });
 
@@ -62,9 +66,15 @@ Set up and look up (local, nothing is sent)
       --file <path>           write to this file instead (repeat; .md, inside the project)
       --stack <name>          html, react, next, vue, angular, svelte or flutter (default: detected)
       --dry-run               show what would change, write nothing
-  docs <topic>                The docs as text: a component (tag, slug or name, e.g. data-table), components (the
-                              list) or rules (the agent rules, --stack to choose).
-      --detail brief|full     brief (default): API and one example; full: every example, content, accessibility
+  docs <topic>                The docs as text, the same as the docs site for this version: a component (tag, slug
+                              or name, e.g. data-table), a pattern (confirm-delete, record-page), a foundation (scale,
+                              tokens, content, accessibility) or a guide page (install, app-bridge); a list: pages,
+                              components, patterns, foundations, start, apps, releases; or rules (the agent rules,
+                              --stack to choose).
+      --detail brief|full     brief (default): a component's API and one example, a long page cut at about 6000
+                              characters; full: everything
+  search <query>              Find components for what you are building ("orders table with bulk actions").
+      --limit <n>             at most this many (default 8, up to 30)
   doctor                      Check this project: Commmerce UI installed, all packages on one version, tokens.css and
                               fonts.css loaded, agent rules current, your CSS on the scale with colour tokens.
                               Exits 1 when a check fails (use it in CI).
@@ -135,7 +145,7 @@ export function manifest() {
   const tools = localTools(createClient()).map((t) => ({ name: t.name, title: t.title, needs_key: !ANON_TOOLS.includes(t.name) }));
   return {
     name: '@commmerce/cli', bin: 'commmerce', version: VERSION, apiVersion: API_VERSION,
-    commands: COMMANDS.map((c) => ({ name: c.name, summary: c.summary, args: c.args, options: Object.entries({ ...c.options, ...OUTPUT }).map(([name, o]) => ({ name: `--${name}`, ...o })), needs_key: !c.local && c.name !== 'key' })),
+    commands: COMMANDS.map((c) => ({ name: c.name, summary: c.summary, args: c.args, mcp_tools: c.mcp, options: Object.entries({ ...c.options, ...OUTPUT }).map(([name, o]) => ({ name: `--${name}`, ...o })), needs_key: !c.local && c.name !== 'key' })),
     mcp_tools: tools, error_codes: ERROR_CODES, exit_codes: EXIT_CODES,
     docs: 'https://commmerce.com/commmerceui/#start--ai',
   };
@@ -199,6 +209,18 @@ export async function main(argv, opts = {}) {
         const { values: v, positionals } = parse('docs');
         const r = docsTopic(positionals.join(' '), { detail: v.detail ?? 'brief', stack: v.stack ?? 'html' });
         return show(v, 'docs', { topic: r.topic, kind: r.kind, data: r.data, text: r.text }, r.text);
+      }
+      case 'search': {
+        const { values: v, positionals } = parse('search');
+        const q = positionals.join(' ').trim();
+        if (!q) fail('ERR_USAGE', `usage: ${PROG} search <what the screen needs> [--limit n]`);
+        if (q.length > 200) fail('ERR_USAGE', 'The query is too long.');
+        const limit = v.limit === undefined ? 8 : Number(v.limit);
+        if (!Number.isInteger(limit) || limit < 1 || limit > 30) fail('ERR_USAGE', '--limit must be a whole number from 1 to 30.');
+        const found = search(components(), q, limit);
+        const text = found.length ? found.map((c) => `${c.tag}  ${c.name}: ${c.summary}`).join('\n') + `\n\nDetails: ${PROG} docs <tag>. Patterns: ${PROG} docs patterns.`
+          : `No component matches "${q}". Try other words, or ${PROG} docs pages for patterns and guides.`;
+        return show(v, 'search', { query: q, components: found }, text);
       }
       case 'doctor': {
         const { values: v } = parse('doctor');
