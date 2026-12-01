@@ -3,6 +3,17 @@
 The Flutter package shares its version number with the Commmerce UI web packages. Full release notes:
 https://commmerce.com/blog/commmerceui/#releases
 
+## 1.22.0
+
+* CmTheme.light() and CmTheme.dark() now set every Material 3 colour slot from Commmerce tokens, so stock Material widgets (ChoiceChip, SegmentedButton and others) no longer draw colours outside the design system.
+* CmCard: ink widgets such as ListTile and InkWell work inside a card with no Material above it, and controls inside an interactive card are reachable by screen readers again.
+* CmBottomSheet moves up above the on-screen keyboard, and its content scrolls inside the sheet when it doesn't fit.
+* CmStatusTabs: each label is a single Text (tests no longer need .last), and a tab selected from outside scrolls into view.
+* CmLinkTabs scrolls the current tab into view when the tabs are wider than the screen, like the web component.
+* CmSelect: a long selected value stays on one line with an ellipsis, and help and error text wrap to 3 lines (also in CmCombobox).
+* CmGrid with minColumnWidth no longer leaves empty columns when there are fewer items than fit, like the web component.
+* CmToggle: a long label wraps instead of overflowing.
+
 ## 1.21.4
 
 * No Flutter changes.

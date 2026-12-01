@@ -1,6 +1,21 @@
 // Release notes, newest first. Cloud build sessions add an entry here when a batch ships
 // (an <h2 id="vX-Y-Z"> heading and a list). Plain HTML; internal links use href="#/path".
 export const releaseNotes = `
+  <h2 id="v1-22-0">v1.22.0</h2>
+  <ul>
+    <li><strong>New package <code>@commmerce/cli</code></strong> (command <code>commmerce</code>) for coding agents and CI. <code>npx @commmerce/cli init</code> writes a short Commmerce UI section into <code>AGENTS.md</code> / <code>CLAUDE.md</code>, set for your stack: components instead of native controls, tokens and the scale, sentence case, phone widths, server-side validation, and checking each page. It changes only its own marked section, runs on your machine only and asks no questions. Run it again after upgrading. See <a href="#/start/ai">Working with AI</a>.</li>
+    <li>The MCP server and the <code>check</code>, <code>submit</code>, <code>status</code>, <code>wait</code>, <code>key</code>, <code>request-component</code> and <code>feedback</code> commands moved to <code>@commmerce/cli</code>. <code>@commmerce/review</code>, their earlier name, still works with the same commands as <code>commmerce-review</code>, and stays published for every 1.x release. Nothing to change in existing setups.</li>
+    <li>Docs: new page <a href="#/start/ai">Working with AI</a>, with a quick-start prompt for your agent, and <a href="llms.txt">llms.txt</a>, a plain map of these docs for agents.</li>
+    <li>Docs: the site loads again. A release note in 1.21.4 had stopped every page rendering. The docs build now fails on a broken release note instead of publishing it.</li>
+    <li>Flutter: CmTheme.light() and CmTheme.dark() now set every Material 3 colour slot from Commmerce tokens, so stock Material widgets (ChoiceChip, SegmentedButton and others) no longer draw colours outside the design system.</li>
+    <li>Flutter: CmCard: ink widgets such as ListTile and InkWell work inside a card with no Material above it, and controls inside an interactive card are reachable by screen readers again.</li>
+    <li>Flutter: CmBottomSheet moves up above the on-screen keyboard, and its content scrolls inside the sheet when it doesn't fit.</li>
+    <li>Flutter: CmStatusTabs: each label is a single Text (tests no longer need .last), and a tab selected from outside scrolls into view.</li>
+    <li>Flutter: CmLinkTabs scrolls the current tab into view when the tabs are wider than the screen, like the web component.</li>
+    <li>Flutter: CmSelect: a long selected value stays on one line with an ellipsis, and help and error text wrap to 3 lines (also in CmCombobox).</li>
+    <li>Flutter: CmGrid with minColumnWidth no longer leaves empty columns when there are fewer items than fit, like the web component.</li>
+    <li>Flutter: CmToggle: a long label wraps instead of overflowing.</li>
+  </ul>
   <h2 id="v1-21-4">v1.21.4</h2>
   <ul>
     <li>Layout fixes: align no longer sets text alignment, controls table column, long card text wraps (#17)</li>

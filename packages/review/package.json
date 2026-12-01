@@ -1,21 +1,57 @@
 {
   "name": "@commmerce/review",
-  "version": "1.21.4",
+  "version": "1.22.0",
   "description": "The earlier name of @commmerce/cli, kept so existing setups keep working: runs the same commands as commmerce-review. New projects: use @commmerce/cli.",
-  "keywords": ["commmerce", "mcp", "design-review", "accessibility", "cli"],
+  "keywords": [
+    "commmerce",
+    "mcp",
+    "design-review",
+    "accessibility",
+    "cli"
+  ],
   "author": "Commmerce",
   "homepage": "https://commmerce.com/commmerceui/#apps--review",
-  "bugs": { "url": "https://commmerce.com/commmerceui/#apps--feedback" },
+  "bugs": {
+    "url": "https://commmerce.com/commmerceui/#apps--feedback"
+  },
   "license": "SEE LICENSE IN LICENSE.md",
-  "repository": { "type": "git", "url": "git+https://github.com/commmerce-dev/commmerce-ui.git", "directory": "packages/review" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/commmerce-dev/commmerce-ui.git",
+    "directory": "packages/review"
+  },
   "type": "module",
-  "bin": { "commmerce-review": "bin/commmerce-review.mjs" },
-  "exports": { ".": "./lib/index.mjs", "./package.json": "./package.json" },
-  "files": ["bin", "lib", "LICENSE.md", "README.md"],
-  "engines": { "node": ">=18.17" },
-  "publishConfig": { "access": "public" },
-  "scripts": { "test": "node --test test/*.test.mjs" },
-  "dependencies": { "@commmerce/cli": "1.21.4" },
-  "peerDependencies": { "playwright": ">=1.40.0" },
-  "peerDependenciesMeta": { "playwright": { "optional": true } }
+  "bin": {
+    "commmerce-review": "bin/commmerce-review.mjs"
+  },
+  "exports": {
+    ".": "./lib/index.mjs",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "bin",
+    "lib",
+    "LICENSE.md",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18.17"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@commmerce/cli": "1.22.0"
+  },
+  "peerDependencies": {
+    "playwright": ">=1.40.0"
+  },
+  "peerDependenciesMeta": {
+    "playwright": {
+      "optional": true
+    }
+  }
 }
