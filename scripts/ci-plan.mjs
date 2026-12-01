@@ -23,8 +23,9 @@ const FORCE_FULL = [
   /^packages\/(tokens|icons)\//, // generated CSS, JSON and icon modules every component builds on
 ];
 
-// What the @commmerce/cli and @commmerce/review tests depend on: the packages, the docs content and the ui API cli bundles.
-const REVIEW_INPUTS = [/^packages\/(cli|review)\//, /^docs\/content\.js$/, /^packages\/ui\//];
+// What the @commmerce/cli and @commmerce/review tests depend on: the packages, the docs content and router (the docs pages
+// are opened in a browser) and the ui API cli bundles.
+const REVIEW_INPUTS = [/^packages\/(cli|review)\//, /^docs\/(content|app)\.js$/, /^packages\/ui\//];
 
 export function plan({ event, changed }) {
   const all = { tests: Object.fromEntries(PACKAGES.map((p) => [p, 'full'])), starters: STARTERS, review: true, reason: '' };

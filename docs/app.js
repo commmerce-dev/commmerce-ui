@@ -2921,7 +2921,11 @@ let first = true, currentPath = null;
 function route() {
   // A link from outside may carry parameters in the hash (#apps--review?id=…&t=…: the private review status link).
   const [hashPath, hashQuery] = location.hash.slice(1).split('?');
-  let path = fromHash(hashPath);
+  // An address written like an internal link (#/start/ai, copied from the page source or a release note) opens that
+  // page too, and the address bar switches to its plain form (#start--ai). Parameters still apply to this visit.
+  const plain = hashPath.replace(/^\/+/, '');
+  let path = fromHash(plain);
+  if (plain !== hashPath) history.replaceState(null, '', toHash(path) ? '#' + toHash(path) : location.pathname + location.search);
   if (REDIRECTS[path]) { history.replaceState(null, '', '#' + toHash(REDIRECTS[path])); path = REDIRECTS[path]; }
   const params = hashQuery ? new URLSearchParams(hashQuery) : pending; pending = new URLSearchParams();
   currentPath = path;
