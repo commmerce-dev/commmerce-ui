@@ -1,4 +1,4 @@
-// commmerce-review: the CLI. Exit codes: 0 ok, 1 blockers / changes needed / failed review, 2 usage or setup error,
+// commmerce (and the commmerce-review alias in @commmerce/review): the CLI. Exit codes: 0 ok, 1 blockers / changes needed / failed review, 2 usage or setup error,
 // 3 timed out waiting.
 import { parseArgs } from 'node:util';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -9,19 +9,31 @@ import { mask } from './shoot.mjs';
 import { SetupError } from './browser.mjs';
 import { createMcp, serveStdio } from './mcp-protocol.mjs';
 import { localTools, INSTRUCTIONS, ANON_INSTRUCTIONS, ANON_TOOLS } from './tools.mjs';
+import { runInit, InitError } from './init.mjs';
 
 const VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 
-export const HELP = `commmerce-review ${VERSION}: review what you build with Commmerce UI, from your coding agent or CI.
+let PROG = 'commmerce';
+// The MCP server name stays the same under both commands (existing agent setups and the remote server use it).
+const MCP_NAME = 'commmerce-review';
+
+/** @param {string} [prog] */
+export const help = (prog = PROG) => `${prog} ${VERSION}: set up, look up, check and review what you build with Commmerce UI, from your coding agent or CI.
 
 PRIVATE BY DEFAULT: everything you send (here, through the MCP server, or the feedback form) is seen only
-by Commmerce and your team, never published. Replies come back only to you: \`commmerce-review status <id>\` / get_review,
+by Commmerce and your team, never published. Replies come back only to you: \`${prog} status <id>\` / get_review,
 or the form's private status link. Screenshots and source are deleted 30 days after a review is done. Send demo data only.
 Public GitHub issues are optional, only if you want to report a library bug in public.
 
-Usage: commmerce-review <command> [options]
+Usage: ${prog} <command> [options]
 
 Commands
+  init                        Write a short Commmerce UI cheat sheet for coding agents into AGENTS.md / CLAUDE.md
+                              (every one that exists; else a new AGENTS.md). Only its own marked block is changed;
+                              run it again after upgrading. Local only, no prompts, nothing is sent.
+      --file <path>           write to this file instead (repeat; .md, inside the project)
+      --stack <name>          html, react, next, vue, angular, svelte or flutter (default: detected)
+      --dry-run               show what would change, write nothing        --json   JSON output
   mcp                         Run the MCP server on stdio (for Claude Code, Codex and other agents). Without a key it
                               offers component lookup, check_page and request_key.
   check <url>                 Check a running page locally (no AI, nothing is sent): Commmerce UI present and version,
@@ -50,7 +62,7 @@ Commands
 
 Environment
   COMMMERCE_REVIEW_KEY        your key (submit, status, wait, request-component, feedback). Get one with
-                              \`commmerce-review key request\`. check and component lookup need no key.
+                              \`${prog} key request\`. check and component lookup need no key.
   COMMMERCE_REVIEW_URL        API base (default https://commmerce.com/commmerceui/api/v1)
 
 Docs: https://commmerce.com/commmerceui/#apps--review
@@ -72,32 +84,45 @@ function formatItem(item) {
   }
   if (item.resolved?.length) lines.push('', `Resolved from the previous review: ${item.resolved.join(', ')}`);
   if (item.reply) lines.push('', item.reply);
-  if (item.poll_after_s) lines.push('', `Not finished yet: check again in ${item.poll_after_s}s (commmerce-review wait ${item.id}).`);
+  if (item.poll_after_s) lines.push('', `Not finished yet: check again in ${item.poll_after_s}s (${PROG} wait ${item.id}).`);
   return lines.join('\n');
 }
 /** @param {any} item */
 const exitFor = (item) => (item.status === 'done' && item.verdict !== 'changes-needed' && item.verdict !== 'needs-component' ? 0 : 1);
 
-/** @param {string[]} argv @returns {Promise<number>} */
-export async function main(argv) {
+/** @param {string[]} argv @param {{ prog?: string }} [opts] prog: the command name shown in help and messages @returns {Promise<number>} */
+export async function main(argv, opts = {}) {
+  PROG = opts.prog ?? 'commmerce';
   const [cmd, ...rest] = argv;
   /** @type {(options: any) => { values: any, positionals: string[] }} */
   const parse = (options) => parseArgs({ args: rest, options: { json: { type: 'boolean' }, ...options }, allowPositionals: true });
   try {
     switch (cmd) {
-      case undefined: case 'help': case '--help': case '-h': out(HELP); return 0;
+      case undefined: case 'help': case '--help': case '-h': out(help()); return 0;
       case '--version': case '-v': case 'version': out(VERSION); return 0;
+      case 'init': {
+        const { values: v } = parse({ file: { type: 'string', multiple: true }, stack: { type: 'string' }, 'dry-run': { type: 'boolean' } });
+        const r = runInit({ files: v.file, stack: v.stack, dryRun: !!v['dry-run'], version: VERSION });
+        if (v.json) { out(JSON.stringify(r, null, 2)); return 0; }
+        const say = r.dryRun
+          ? { created: 'Would create', added: 'Would add the cheat sheet to', updated: 'Would update', unchanged: 'Already up to date:' }
+          : { created: 'Created', added: 'Added the cheat sheet to', updated: 'Updated', unchanged: 'Already up to date:' };
+        for (const f of r.files) out(`${say[f.action]} ${f.file} (Commmerce UI ${r.version}, ${r.stack})`);
+        if (r.dryRun) out(`\n${r.block}`);
+        if (r.hint) out(r.hint);
+        return 0;
+      }
       case 'mcp': {
         const client = createClient();
         // Without a key: look components up, check pages locally, and request a key.
         const tools = localTools(client).filter((t) => client.hasKey || ANON_TOOLS.includes(t.name));
-        const handle = createMcp({ name: 'commmerce-review', version: VERSION, instructions: client.hasKey ? INSTRUCTIONS : ANON_INSTRUCTIONS, tools });
+        const handle = createMcp({ name: MCP_NAME, version: VERSION, instructions: client.hasKey ? INSTRUCTIONS : ANON_INSTRUCTIONS, tools });
         await serveStdio(handle);
         return 0;
       }
       case 'check': {
         const { values: v, positionals: [url] } = parse({ strict: { type: 'boolean' }, widths: { type: 'string' }, out: { type: 'string' } });
-        if (!url) { err('usage: commmerce-review check <url> [--json] [--strict] [--widths 390,1280]'); return 2; }
+        if (!url) { err(`usage: ${PROG} check <url> [--json] [--strict] [--widths 390,1280]`); return 2; }
         const widths = v.widths ? String(v.widths).split(',').map(Number) : undefined;
         const r = await checkPage(url, { widths });
         if (v.out) writeFileSync(String(v.out), JSON.stringify(r, null, 2));
@@ -114,7 +139,7 @@ export async function main(argv) {
         const url = positionals[0];
         const images = v.images ? [...v.images, ...positionals] : undefined;
         const base = images ? undefined : url;
-        if (!v.app || (!base && !images)) { err('usage: commmerce-review submit <url> --app <name> [--screen name=/path ...] | submit --images <file...> --app <name>'); return 2; }
+        if (!v.app || (!base && !images)) { err(`usage: ${PROG} submit <url> --app <name> [--screen name=/path ...] | submit --images <file...> --app <name>`); return 2; }
         const client = createClient();
         if (!client.hasKey) { err(KEY_HELP); return 2; }
         const screens = (v.screen ?? []).map((/** @type {string} */ s) => { const i = s.indexOf('='); if (i < 1) throw new Error(`--screen ${s}: use name=/path`); return { name: s.slice(0, i), path: s.slice(i + 1) }; });
@@ -128,50 +153,51 @@ export async function main(argv) {
         }
         for (const s of prep.summary) err(`  ${s}`);
         const res = await client.submitReview(prep.body);
-        if (!v.wait) { out(v.json ? JSON.stringify(res, null, 2) : `Submitted privately: ${res.id}\nOnly Commmerce and your team see it. Result: commmerce-review wait ${res.id}`); return 0; }
+        if (!v.wait) { out(v.json ? JSON.stringify(res, null, 2) : `Submitted privately: ${res.id}\nOnly Commmerce and your team see it. Result: ${PROG} wait ${res.id}`); return 0; }
         err(`Submitted privately: ${res.id}. Waiting for the review...`);
         return await doWait(client, res.id, Number(v.timeout ?? 1800), !!v.json);
       }
       case 'key': {
         const { values: v, positionals: [sub] } = parse({ email: { type: 'string' }, name: { type: 'string' }, team: { type: 'string' }, kind: { type: 'string' } });
-        if (sub !== 'request' || !v.email || !v.name || !v.team) { err('usage: commmerce-review key request --email <work email> --name <name> --team <team or app> [--kind internal|third-party]'); return 2; }
+        if (sub !== 'request' || !v.email || !v.name || !v.team) { err(`usage: ${PROG} key request --email <work email> --name <name> --team <team or app> [--kind internal|third-party]`); return 2; }
         const res = await createClient().requestKey({ email: String(v.email), name: String(v.name), team: String(v.team), ...(v.kind ? { kind: String(v.kind) } : {}) });
         out(v.json ? JSON.stringify(res, null, 2) : `${res.message}\nKind: ${res.kind}, team ${res.team}, ${res.daily_quota} submissions a day.`);
         return 0;
       }
       case 'status': {
         const { values: v, positionals: [id] } = parse({});
-        if (!id) { err('usage: commmerce-review status <id>'); return 2; }
+        if (!id) { err(`usage: ${PROG} status <id>`); return 2; }
         const item = await createClient().getItem(id);
         out(v.json ? JSON.stringify(item, null, 2) : formatItem(item));
         return 0;
       }
       case 'wait': {
         const { values: v, positionals: [id] } = parse({ timeout: { type: 'string' } });
-        if (!id) { err('usage: commmerce-review wait <id> [--timeout seconds]'); return 2; }
+        if (!id) { err(`usage: ${PROG} wait <id> [--timeout seconds]`); return 2; }
         return await doWait(createClient(), id, Number(v.timeout ?? 1800), !!v.json);
       }
       case 'request-component': {
         const { values: v } = parse({ name: { type: 'string' }, need: { type: 'string' }, app: { type: 'string' }, example: { type: 'string' } });
-        if (!v.name || !v.need || !v.app) { err('usage: commmerce-review request-component --name <name> --need <text> --app <app> [--example <text or @file>]'); return 2; }
+        if (!v.name || !v.need || !v.app) { err(`usage: ${PROG} request-component --name <name> --need <text> --app <app> [--example <text or @file>]`); return 2; }
         const res = await createClient().requestComponent({ name: String(v.name), need: String(fileOrText(String(v.need))), app: String(v.app), ...(v.example ? { example: fileOrText(String(v.example)) } : {}) });
-        out(v.json ? JSON.stringify(res, null, 2) : `Requested privately: ${res.id}. The reply comes back here: commmerce-review status ${res.id}`);
+        out(v.json ? JSON.stringify(res, null, 2) : `Requested privately: ${res.id}. The reply comes back here: ${PROG} status ${res.id}`);
         return 0;
       }
       case 'feedback': {
         const { values: v } = parse({ kind: { type: 'string' }, title: { type: 'string' }, body: { type: 'string' }, app: { type: 'string' } });
-        if (!v.kind || !v.title || !v.body) { err('usage: commmerce-review feedback --kind bug|refinement|question --title <title> --body <text or @file> [--app <app>]'); return 2; }
+        if (!v.kind || !v.title || !v.body) { err(`usage: ${PROG} feedback --kind bug|refinement|question --title <title> --body <text or @file> [--app <app>]`); return 2; }
         const res = await createClient().sendFeedback({ kind: String(v.kind), title: String(v.title), body: String(fileOrText(String(v.body))), ...(v.app ? { app: String(v.app) } : {}) });
-        out(v.json ? JSON.stringify(res, null, 2) : `Sent privately: ${res.id}. The reply comes back here: commmerce-review status ${res.id}`);
+        out(v.json ? JSON.stringify(res, null, 2) : `Sent privately: ${res.id}. The reply comes back here: ${PROG} status ${res.id}`);
         return 0;
       }
       default:
-        err(`Unknown command "${cmd}".\n\n${HELP}`);
+        err(`Unknown command "${cmd}".\n\n${help()}`);
         return 2;
     }
   } catch (e) {
+    if (e instanceof InitError) { err(`init: ${e.message}`); return 2; }
     if (e instanceof SetupError || (e instanceof ApiError && [0, 400, 401, 403, 404, 413, 429].includes(e.status))) { err(e.message); return 2; }
-    if (e instanceof Error && e.name === 'TypeError' && /** @type {any} */ (e).code?.startsWith?.('ERR_PARSE_ARGS')) { err(`${e.message}\n\n${HELP}`); return 2; }
+    if (e instanceof Error && e.name === 'TypeError' && /** @type {any} */ (e).code?.startsWith?.('ERR_PARSE_ARGS')) { err(`${e.message}\n\n${help()}`); return 2; }
     err(e instanceof Error ? e.message : String(e));
     return 2;
   }
@@ -182,7 +208,7 @@ async function doWait(client, id, timeoutS, json) {
   let last = '';
   const { item, timedOut } = await waitFor(client, id, { timeoutS, onPoll: (i) => { if (!json && i.status !== last) { err(`${id}: ${i.status}`); last = i.status; } } });
   out(json ? JSON.stringify(item, null, 2) : formatItem(item));
-  if (timedOut) { err(`Still ${item.status} after ${timeoutS}s. Check later: commmerce-review status ${id}`); return 3; }
-  if (item.status === 'needs-owner') { err('Waiting for a decision at Commmerce; you will get the reply here (commmerce-review status).'); return 3; }
+  if (timedOut) { err(`Still ${item.status} after ${timeoutS}s. Check later: ${PROG} status ${id}`); return 3; }
+  if (item.status === 'needs-owner') { err(`Waiting for a decision at Commmerce; you will get the reply here (${PROG} status).`); return 3; }
   return exitFor(item);
 }

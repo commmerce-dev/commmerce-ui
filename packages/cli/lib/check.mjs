@@ -1,4 +1,4 @@
-// `commmerce-review check <url>`: deterministic checks of a running page, no AI, nothing leaves the machine.
+// `commmerce check <url>`: deterministic checks of a running page, no AI, nothing leaves the machine.
 // The same rules as the docs site's own checks (scripts/check-responsive.mjs, scripts/a11y-audit.mjs):
 //   - Commmerce UI present, which version, cm-* tags used but never defined
 //   - axe-core, WCAG 2.0/2.1/2.2 A and AA (at 390 and 1280px)
@@ -175,7 +175,7 @@ export async function checkPage(url, opts = {}) {
   }
   const counts = { blocker: 0, major: 0, minor: 0 };
   for (const f of findings) counts[/** @type {'blocker'|'major'|'minor'} */ (f.severity)]++;
-  return { url, ok: counts.blocker === 0, ui, widths, counts, findings, tool: `@commmerce/review ${UI_VERSION()}` };
+  return { url, ok: counts.blocker === 0, ui, widths, counts, findings, tool: `@commmerce/cli ${UI_VERSION()}` };
 }
 
 /** @param {string} a @param {string} b */

@@ -80,7 +80,7 @@ test('submit --images, request-component, feedback', async () => {
 });
 
 test('stdio MCP server: tools work through the protocol', async () => {
-  const child = spawn(process.execPath, [join(import.meta.dirname, '..', 'bin', 'commmerce-review.mjs'), 'mcp'], { env: { ...process.env, ...env } });
+  const child = spawn(process.execPath, [join(import.meta.dirname, '..', 'bin', 'commmerce.mjs'), 'mcp'], { env: { ...process.env, ...env } });
   let buf = ''; const waiting = new Map();
   child.stdout.on('data', (d) => { buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { const m = JSON.parse(buf.slice(0, i)); buf = buf.slice(i + 1); waiting.get(m.id)?.(m); } });
   let n = 0;
@@ -124,7 +124,7 @@ test('key request: by email through the remote request_key, never prints a key; 
 });
 
 test('stdio MCP without a key: lookup, check_page and request_key only', async () => {
-  const child = spawn(process.execPath, [join(import.meta.dirname, '..', 'bin', 'commmerce-review.mjs'), 'mcp'], { env: { ...process.env, COMMMERCE_REVIEW_KEY: '', COMMMERCE_REVIEW_URL: `${svc.base}/v1` } });
+  const child = spawn(process.execPath, [join(import.meta.dirname, '..', 'bin', 'commmerce.mjs'), 'mcp'], { env: { ...process.env, COMMMERCE_REVIEW_KEY: '', COMMMERCE_REVIEW_URL: `${svc.base}/v1` } });
   let buf = ''; const waiting = new Map();
   child.stdout.on('data', (d) => { buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { const m = JSON.parse(buf.slice(0, i)); buf = buf.slice(i + 1); waiting.get(m.id)?.(m); } });
   let n = 0;

@@ -4,7 +4,8 @@
 //   import graph), every test of the packages downstream of it, and only the starters whose folder changed.
 // - Lockfiles, package.json, configs, CI files, scripts and the generated packages (tokens, icons) force a full run.
 // Writes `tests` (JSON: suite -> "full" | "changed" | "skip"), `starters` (JSON array) and `review` ("true" when the
-// @commmerce/review suite can be reached: packages/review, the component docs it bundles, or packages/ui) to $GITHUB_OUTPUT.
+// @commmerce/cli suite (and the @commmerce/review wrapper) can be reached: packages/cli, packages/review, the component docs
+// it bundles, or packages/ui) to $GITHUB_OUTPUT.
 // Locally: node scripts/ci-plan.mjs [base-ref]  (prints the plan for the diff against base-ref).
 import { execSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
@@ -22,8 +23,8 @@ const FORCE_FULL = [
   /^packages\/(tokens|icons)\//, // generated CSS, JSON and icon modules every component builds on
 ];
 
-// What the @commmerce/review tests depend on: the package, the docs content and the ui API it bundles.
-const REVIEW_INPUTS = [/^packages\/review\//, /^docs\/content\.js$/, /^packages\/ui\//];
+// What the @commmerce/cli and @commmerce/review tests depend on: the packages, the docs content and the ui API cli bundles.
+const REVIEW_INPUTS = [/^packages\/(cli|review)\//, /^docs\/content\.js$/, /^packages\/ui\//];
 
 export function plan({ event, changed }) {
   const all = { tests: Object.fromEntries(PACKAGES.map((p) => [p, 'full'])), starters: STARTERS, review: true, reason: '' };

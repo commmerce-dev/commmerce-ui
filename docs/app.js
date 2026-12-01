@@ -174,6 +174,7 @@ const orderedComponents = [...components].sort((a, b) => groupsOrder.indexOf(a.g
 const SECTIONS = [
   { id: 'start', title: 'Get started', pages: [
     { path: '/start', title: 'Quickstart' },
+    { path: '/start/ai', title: 'Working with AI' },
     { path: '/start/install', title: 'Install and frameworks' },
     { path: '/start/frameworks', title: 'Vue, Angular, Svelte, Next.js' },
     { path: '/start/typescript', title: 'TypeScript' },
@@ -399,6 +400,7 @@ pages['/'] = () => ({ wide: true, side: false, title: 'Commmerce UI', html: `
       ${p.also ? `<p class="path-also">Before you ship: ${p.also.map(([t, h]) => `<a href="#${h}">${t}</a>`).join(' and ')}</p>` : ''}
       <span class="path-go" aria-hidden="true">${p.go} →</span></div>`).join('')}</div>
     <p class="bridge-line"><a href="#/apps/app-bridge"><strong>App Bridge</strong></a> ${BRIDGE_LINE}</p>
+    <p class="bridge-line"><a href="#/start/ai"><strong>Building with a coding agent?</strong></a> One command gives Claude Code, Codex or Cursor the Commmerce UI rules for your project: <code>npx @commmerce/cli init</code>.</p>
     <p><a class="more" href="#/components">Explore components →</a></p>
   </section>
 
@@ -918,6 +920,58 @@ pages['/start/themes'] = () => ({ title: 'Themes and tokens', html: `
   <p>Both looks work in light, dark and auto themes and use the same tokens, so your CSS needs no changes. Status colours (success, critical, attention) are the same in both. Apps shown inside the admin should follow the admin and not set a look of their own.</p>
   ${h2('Use tokens in your CSS')}
   <p>Use semantic tokens (<code>--cm-bg-surface</code>, <code>--cm-text-default</code>, <code>--cm-border-input</code>) so your styles follow the theme and future changes. The <code>gray-*</code> scale is raw palette and does not change between themes. Browse every token in <a href="#/foundations/tokens">Tokens</a>.</p>` });
+
+/* ---- Working with AI: coding agents (Claude Code, Codex, Cursor, ChatGPT) building with Commmerce UI ---- */
+const AI_PROMPT = `Set this project up for Commmerce UI: run "npx @commmerce/cli init" and follow the cheat sheet it writes. Before building a screen, look components up with the Commmerce MCP server (search_components, get_component). After building it, run "npx @commmerce/cli check <the page's local URL>" and fix every blocker.`;
+pages['/start/ai'] = () => ({ title: 'Working with AI', html: `
+  <h1>Working with AI</h1>
+  <p class="lead">Commmerce UI is built to be used by coding agents such as Claude Code, Codex, Cursor and ChatGPT. Two steps set an agent up: a short cheat sheet in your project, and the Commmerce MCP server for looking components up and checking pages.</p>
+  ${h2('Quick start', 'quick-start')}
+  <p>Connect the MCP server (step 2 below), then paste this into your agent:</p>
+  ${codeBlock([{ label: 'Ask your agent', lang: 'sh', code: AI_PROMPT }])}
+  ${h2('1. Give your agent the rules', 'init')}
+  <p>Run this in your project folder. Node 18 or later, no install:</p>
+  ${codeBlock([{ label: 'Terminal', lang: 'sh', code: 'npx @commmerce/cli init' }])}
+  <p>It writes a short Commmerce UI section into <code>AGENTS.md</code> and <code>CLAUDE.md</code>, whichever your project has, or creates <code>AGENTS.md</code>. Agents read these files before they start. The section covers how to set Commmerce UI up for your stack, which it detects, plus using components instead of native controls, tokens and the scale, sentence case, phone widths, server-side validation, and checking each page.</p>
+  <ul>
+    <li>Only the part between its <code>&lt;!-- commmerce-ui:start --&gt;</code> and <code>&lt;!-- commmerce-ui:end --&gt;</code> markers is written. The rest of the file stays exactly as you left it.</li>
+    <li>Run it again after upgrading Commmerce UI: it updates the section to the new version.</li>
+    <li>It runs on your machine only and sends nothing. It asks no questions, so agents and CI can run it too.</li>
+    <li>It writes only Markdown files inside the project folder, never through a symbolic link, and stops without changing anything if a file's markers are broken.</li>
+  </ul>
+  ${table(['Option', 'What it does'], [
+    ['<code>--file &lt;path&gt;</code>', 'Write to this file instead (repeat for more). For example <code>--file CLAUDE.md</code> when you only have <code>AGENTS.md</code>.'],
+    ['<code>--stack &lt;name&gt;</code>', '<code>html</code>, <code>react</code>, <code>next</code>, <code>vue</code>, <code>angular</code>, <code>svelte</code> or <code>flutter</code>, if the detected one is wrong.'],
+    ['<code>--dry-run</code>', 'Show what would change and the section itself, without writing.'],
+    ['<code>--json</code>', 'Print the result as JSON.'],
+  ].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`))}
+  ${h2('2. Connect the MCP server', 'mcp')}
+  <p>The server lets your agent find the right component for what a screen needs and read its full reference: attributes, slots, events, examples, and do and don't. For Claude Code, nothing to install:</p>
+  ${codeBlock([{ label: 'Terminal', lang: 'sh', code: `claude mcp add --transport http commmerce-review ${REVIEW_MCP_URL}` }])}
+  <p>The local server can also check pages on your machine (localhost works). It needs Playwright in your project:</p>
+  ${codeBlock([{ label: 'Terminal', lang: 'sh', code: 'claude mcp add commmerce-review -- npx -y @commmerce/cli mcp' }, { label: '~/.codex/config.toml', lang: 'sh', code: `[mcp_servers.commmerce-review]
+command = "npx"
+args = ["-y", "@commmerce/cli", "mcp"]` }])}
+  <p>Keys, private design reviews, every tool and other agents: <a href="#/apps/review">Review with your agent</a>.</p>
+  ${h2('3. Check before you finish', 'check')}
+  <p>After building a screen, the agent, or you, runs a check of the running page. It looks for accessibility problems, sideways scroll from 320px up, text under 12px, small targets, and native controls where a <code>cm-*</code> component exists. It exits with 1 on a blocker, so it also works in CI.</p>
+  ${codeBlock([{ label: 'Terminal', lang: 'sh', code: 'npm install --save-dev playwright && npx playwright install chromium\nnpx @commmerce/cli check http://localhost:5173/orders' }])}
+  ${h2('Where agents read Commmerce UI', 'sources')}
+  ${table(['Source', 'What it has'], [
+    ['<code>AGENTS.md</code> / <code>CLAUDE.md</code> (from <code>init</code>)', 'The rules, set for your stack and version.'],
+    ['MCP server', '<code>search_components</code> and <code>get_component</code>, from the same content as these docs, for the version the server runs.'],
+    [`<a href="llms.txt"><code>llms.txt</code></a>`, 'A plain map of these docs: every component with a one-line summary and its link.'],
+    ['These docs', 'Everything else: patterns, foundations, App Bridge.'],
+  ].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`))}
+  ${h2('What agents get wrong most', 'mistakes')}
+  <ul>
+    <li>Building a native <code>&lt;select&gt;</code>, <code>&lt;button&gt;</code> or table with custom CSS when a <code>cm-*</code> component exists.</li>
+    <li>Hard-coded colours, and sizes or spacing off the <a href="#/foundations/scale">scale</a>.</li>
+    <li>Title Case or UPPERCASE labels. Commmerce UI uses sentence case everywhere.</li>
+    <li>Screens that scroll sideways on a phone.</li>
+    <li>Trusting browser validation. Check every value again on the server.</li>
+  </ul>
+  ${note('<code>@commmerce/cli</code> was called <code>@commmerce/review</code> before 1.22.0. The old name still works, with the same commands as <code>commmerce-review</code>, and stays published for every 1.x release, so setups that use it don\'t need to change.')}` });
 
 pages['/start/troubleshooting'] = () => ({ title: 'Troubleshooting', html: `
   <h1>Troubleshooting</h1>
@@ -1747,18 +1801,17 @@ claude mcp add --transport http commmerce-review ${REVIEW_MCP_URL} --header "Aut
   <ul>
     <li>Work addresses at commmerce.com or outdoinc.com get an internal key for the team you name, so your team's reviews stay together. Any other address gets a third-party key for your company (on personal mail such as Gmail, for you alone), with 10 submissions a day.</li>
     <li>Use a work address that receives mail: disposable addresses are refused. You can ask 3 times a day; asking again for the same team replaces a key not yet sent.</li>
-    <li>Without an agent: <code>npx @commmerce/review key request --email you@company.com --name "Your name" --team "Your team"</code>.</li>
+    <li>Without an agent: <code>npx @commmerce/cli key request --email you@company.com --name "Your name" --team "Your team"</code>.</li>
     <li>Keep the key secret, like a password. Looking up components and checking a page on your machine need no key.</li>
   </ul>
-  ${note('The <code>@commmerce/review</code> package (command line and the local MCP server below) is published to npm with the next Commmerce UI release. Until then, use the remote server above or the feedback form.')}
   ${h2('Claude Code with the local server', 'claude-code')}
   <p>The local server also checks pages on your machine (localhost works) and takes screenshots for reviews. It needs Node 18 or later and Playwright.</p>
-  ${codeBlock([{ label: 'Terminal', lang: 'sh', code: `claude mcp add commmerce-review --env COMMMERCE_REVIEW_KEY=cmr_your_key -- npx -y @commmerce/review mcp` }])}
+  ${codeBlock([{ label: 'Terminal', lang: 'sh', code: `claude mcp add commmerce-review --env COMMMERCE_REVIEW_KEY=cmr_your_key -- npx -y @commmerce/cli mcp` }])}
   ${h2('Codex', 'codex')}
   <p>Add the server to <code>~/.codex/config.toml</code> (leave out <code>env</code> until you have a key; then ask Codex to request one):</p>
   ${codeBlock([{ label: '~/.codex/config.toml', lang: 'sh', code: `[mcp_servers.commmerce-review]
 command = "npx"
-args = ["-y", "@commmerce/review", "mcp"]
+args = ["-y", "@commmerce/cli", "mcp"]
 env = { COMMMERCE_REVIEW_KEY = "cmr_your_key" }` }])}
   ${h2('ChatGPT', 'chatgpt')}
   <p>Where your ChatGPT plan lets you add a custom MCP connector, add <code>${REVIEW_MCP_URL}</code>. Without a key it can look components up and request a key. To send reviews it needs the header <code>Authorization: Bearer cmr_your_key</code>; the server doesn't offer OAuth sign-in yet, so if your connector settings only offer OAuth, use the command line or the <a href="${FEEDBACK_HREF}">feedback form</a>.</p>
@@ -1776,26 +1829,26 @@ env = { COMMMERCE_REVIEW_KEY = "cmr_your_key" }` }])}
   ${h2('Command line', 'cli')}
   <p>Node 18 or later. <code>check</code> and <code>submit</code> open your page in Chromium through Playwright: add it to your project with <code>npm install --save-dev playwright</code> and <code>npx playwright install chromium</code>.</p>
   ${codeBlock([{ label: 'Terminal', lang: 'sh', code: `# Check a page locally: no key, nothing is sent
-npx @commmerce/review check http://localhost:5173/orders
+npx @commmerce/cli check http://localhost:5173/orders
 
 # Send screens for review (screenshots at 390, 768 and 1280px), then wait for the result
 export COMMMERCE_REVIEW_KEY=cmr_your_key
-npx @commmerce/review submit http://localhost:5173 --app "Orders app" \\
+npx @commmerce/cli submit http://localhost:5173 --app "Orders app" \\
   --screen orders=/orders --screen order=/orders/1001 --question "Is the table right on phones?"
-npx @commmerce/review wait rv_abc123
+npx @commmerce/cli wait rv_abc123
 
 # Or send image files
-npx @commmerce/review submit --images orders@390=orders-phone.png orders@1280=orders.png --app "Orders app"
+npx @commmerce/cli submit --images orders@390=orders-phone.png orders@1280=orders.png --app "Orders app"
 
 # Ask for a component, or send feedback
-npx @commmerce/review request-component --name "Kanban swimlanes" --need "Group board columns by owner" --app "CRM"
-npx @commmerce/review feedback --kind bug --title "Select clips at 320px" --body "Steps: …"` }])}
-  <p><code>submit</code> warns when it sees emails or phone numbers on the page and sends only with <code>--yes</code> (use it only when they are fake). <code>npx @commmerce/review help</code> lists every option.</p>
+npx @commmerce/cli request-component --name "Kanban swimlanes" --need "Group board columns by owner" --app "CRM"
+npx @commmerce/cli feedback --kind bug --title "Select clips at 320px" --body "Steps: …"` }])}
+  <p><code>submit</code> warns when it sees emails or phone numbers on the page and sends only with <code>--yes</code> (use it only when they are fake). <code>npx @commmerce/cli help</code> lists every option. The earlier package name, <code>@commmerce/review</code>, runs the same commands.</p>
   ${h2('In CI', 'ci')}
   <p><code>check</code> exits with 1 when it finds a blocker (sideways scroll, a serious accessibility problem, a <code>cm-*</code> element that isn't loaded), so it can fail a pull request. <code>--strict</code> also fails on major findings; <code>--json</code> prints a report.</p>
   ${codeBlock([{ label: '.github/workflows/ui-check.yml', lang: 'sh', code: `- run: npm ci && npx playwright install --with-deps chromium
 - run: npm run build && (npx vite preview --port 4173 &) && sleep 2
-- run: npx @commmerce/review check http://localhost:4173/ --json --out ui-check.json` }])}
+- run: npx @commmerce/cli check http://localhost:4173/ --json --out ui-check.json` }])}
   ${h2('What happens to what you send', 'privacy')}
   <ul>
     <li>It goes to Commmerce's review service over HTTPS and is stored privately. Commmerce reviews it (with the help of Claude, working only on what you sent) and the result comes back only to you.</li>

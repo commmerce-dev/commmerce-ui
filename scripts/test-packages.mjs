@@ -12,7 +12,7 @@ const browsers = (process.argv[2] ?? 'chromium,webkit').split(',');
 const sh = (cmd, cwd) => execSync(cmd, { cwd, stdio: ['ignore', 'pipe', 'inherit'] }).toString().trim();
 const work = mkdtempSync(join(tmpdir(), 'commmerce-pkg-'));
 const tars = join(work, 'tarballs'); mkdirSync(tars);
-const names = ['tokens', 'icons', 'ui', 'ui-react', 'app-bridge', 'review'];
+const names = ['tokens', 'icons', 'ui', 'ui-react', 'app-bridge', 'cli', 'review'];
 
 // 1. Pack, and check each tarball has what the package promises.
 const packed = {};
@@ -61,11 +61,18 @@ function App() {
 }
 createRoot(document.getElementById('root')).render(<App />);
 `);
-// @commmerce/review: its bin runs from the installed tarball and has the bundled component data.
+// @commmerce/cli: its bin runs from the installed tarball, has the bundled component data, and init writes AGENTS.md.
+// @commmerce/review (the earlier name, a wrapper around cli) still runs as commmerce-review.
+const cliVersion = JSON.parse(readFileSync(join(root, 'packages/cli/package.json'), 'utf8')).version;
+const cliBin = join(app, 'node_modules', '.bin', 'commmerce');
 const reviewBin = join(app, 'node_modules', '.bin', 'commmerce-review');
-if (sh(`${reviewBin} --version`, app) !== JSON.parse(readFileSync(join(root, 'packages/review/package.json'), 'utf8')).version) throw new Error('@commmerce/review: --version differs from its package.json');
-if (!existsSync(join(app, 'node_modules/@commmerce/review/dist/components.json'))) throw new Error('@commmerce/review: dist/components.json missing from the package');
-console.log('@commmerce/review: bin runs, component data bundled');
+if (sh(`${cliBin} --version`, app) !== cliVersion) throw new Error('@commmerce/cli: --version differs from its package.json');
+if (sh(`${reviewBin} --version`, app) !== cliVersion) throw new Error('@commmerce/review: --version differs from @commmerce/cli');
+if (!sh(`${reviewBin} help`, app).startsWith('commmerce-review ')) throw new Error('@commmerce/review: help no longer says commmerce-review');
+if (!existsSync(join(app, 'node_modules/@commmerce/cli/dist/components.json'))) throw new Error('@commmerce/cli: dist/components.json missing from the package');
+sh(`${cliBin} init`, app);
+if (!readFileSync(join(app, 'AGENTS.md'), 'utf8').includes(`<!-- commmerce-ui:start v${cliVersion}`)) throw new Error('@commmerce/cli: init did not write AGENTS.md');
+console.log('@commmerce/cli: bin runs, component data bundled, init writes AGENTS.md; @commmerce/review: runs as commmerce-review');
 
 const esbuild = join(root, 'node_modules', '.bin', 'esbuild');
 sh(`${esbuild} plain.js --bundle --format=esm --outfile=dist/plain.js --log-level=error`, app);

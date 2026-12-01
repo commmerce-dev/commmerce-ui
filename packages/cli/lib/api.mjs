@@ -1,9 +1,9 @@
 // Client for the Commmerce review service (API v1). The key comes from COMMMERCE_REVIEW_KEY; keys are issued by
-// Commmerce by email: `commmerce-review key request` (or ask your agent: request_key).
+// Commmerce by email: `commmerce key request` (or ask your agent: request_key).
 
 export const FEEDBACK_FORM = 'https://commmerce.com/commmerceui/#apps--feedback';
 export const DEFAULT_BASE = 'https://commmerce.com/commmerceui/api/v1';
-export const KEY_HELP = 'Set COMMMERCE_REVIEW_KEY to your review key. Get one by email: npx @commmerce/review key request --email you@company.com --name "Your name" --team "Your team"';
+export const KEY_HELP = 'Set COMMMERCE_REVIEW_KEY to your review key. Get one by email: npx @commmerce/cli key request --email you@company.com --name "Your name" --team "Your team"';
 
 export class ApiError extends Error {
   /** @param {number} status @param {string} code @param {string} message */

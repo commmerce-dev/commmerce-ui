@@ -110,9 +110,10 @@ jobs:
           path: test-reports/
           retention-days: 14
 
-  # @commmerce/review (CLI + MCP server, node:test): component data, the page check and screenshots in Chromium, the CLI
-  # and stdio MCP server against an in-memory review service, and the docs page's review form. The end-to-end run
-  # against the real review service (private repo) is local: COMMMERCE_REVIEW_SERVICE_DIR=... npm test in packages/review.
+  # @commmerce/cli (CLI + MCP server, node:test): init, component data, the page check and screenshots in Chromium, the CLI
+  # and stdio MCP server against an in-memory review service, and the docs page's review form; then the @commmerce/review
+  # wrapper (old name, same commands). The end-to-end run against the real review service (private repo) is local:
+  # COMMMERCE_REVIEW_SERVICE_DIR=... npm test in packages/cli.
   review:
     needs: plan
     if: needs.plan.outputs.review == 'true'
@@ -133,6 +134,8 @@ jobs:
         run: npx playwright install-deps chromium
       - run: npm run build
       - run: node scripts/build-docs.mjs
+      - run: npm test
+        working-directory: packages/cli
       - run: npm test
         working-directory: packages/review
 
