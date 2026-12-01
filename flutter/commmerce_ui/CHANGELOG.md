@@ -3,6 +3,10 @@
 The Flutter package shares its version number with the Commmerce UI web packages. Full release notes:
 https://commmerce.com/blog/commmerceui/#releases
 
+## 1.23.0
+
+* No Flutter changes in this release.
+
 ## 1.22.0
 
 * CmTheme.light() and CmTheme.dark() now set every Material 3 colour slot from Commmerce tokens, so stock Material widgets (ChoiceChip, SegmentedButton and others) no longer draw colours outside the design system.
