@@ -1,5 +1,5 @@
 // Component data for agents: built from the docs' written content (docs/content.js `components`) and the generated API
-// (packages/ui custom-elements.json). The same file is in the public repo (packages/review/lib/components-index.mjs):
+// (packages/ui custom-elements.json). The same file is in the public repo (packages/cli/lib/components-index.mjs):
 // keep both copies identical.
 
 export const DOCS_BASE = 'https://commmerce.com/commmerceui/';

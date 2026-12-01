@@ -1,5 +1,5 @@
 // Minimal MCP server core (tools only), transport-agnostic. The same file is in the public repo
-// (packages/review/lib/mcp-protocol.mjs): keep both copies identical.
+// (packages/cli/lib/mcp-protocol.mjs): keep both copies identical.
 //
 // createMcp({ name, version, instructions, tools }) returns handle(message, ctx) -> response | null.
 // A tool is { name, title?, description, inputSchema, annotations?, handler(args, ctx) }. The handler returns a string
