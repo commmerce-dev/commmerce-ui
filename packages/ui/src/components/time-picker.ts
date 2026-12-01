@@ -4,6 +4,7 @@ import { base, define, nextId } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import { FieldValidity } from '../validation.js';
 import { TopLayer, topLayerStyles } from '../top-layer.js';
+import { onRealMove } from '../popover.js';
 import { optionStyles } from '../field.js';
 import { timeToMinutes, minutesToTime, timeFormat, timePattern, parseTime, resolveLocale, dateFieldStyles, type TimeFormat } from '../calendar.js';
 import './icon.js';
@@ -336,7 +337,7 @@ export class CmTimePicker extends CmLocalizedElement {
           <ul role="listbox" id=${listId} part="listbox" aria-label=${this.t(name ? 'timesFor' : 'times', { label: name })}>
             ${times.map((m, i) => html`<li role="option" id="${this.#id}-o${m}" data-value=${minutesToTime(m)}
               class=${i === this._active ? 'active' : ''} aria-selected=${m === chosen ? 'true' : 'false'}
-              @pointerenter=${() => { this._active = i; }} @click=${() => this.#pick(m)}>${tf.format(m)}</li>`)}
+              @pointermove=${onRealMove(() => { this._active = i; })} @click=${() => this.#pick(m)}>${tf.format(m)}</li>`)}
           </ul>
         </div>
       </div>

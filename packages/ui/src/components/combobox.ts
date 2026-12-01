@@ -4,7 +4,7 @@ import { fieldStyles, optionStyles } from '../field.js';
 import { base, define, nextId, logicalKey } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import { FieldValidity } from '../validation.js';
-import { popoverStyles, groupStyles, sortByGroup, groupRuns, closeOnOutsidePointer } from '../popover.js';
+import { popoverStyles, groupStyles, sortByGroup, groupRuns, closeOnOutsidePointer, onRealMove } from '../popover.js';
 import { TopLayer, topLayerStyles } from '../top-layer.js';
 import type { SelectOption } from './select.js';
 import './icon.js';
@@ -530,7 +530,7 @@ export class CmCombobox extends CmLocalizedElement {
     const selected = (v: string) => (this.multiple ? this.values.includes(v) : v === this.value);
     const option = (o: SelectOption & { create?: boolean }, i: number) => html`<li role="option" id="${this.#id}-o${i}" class=${i === this._active ? 'active' : ''}
         aria-selected=${o.create ? 'false' : selected(o.value) ? 'true' : 'false'} aria-disabled=${o.disabled ? 'true' : nothing}
-        @pointerenter=${() => !o.disabled && (this._active = i)} @click=${() => this.#choose(i)}>
+        @pointermove=${onRealMove(() => { if (!o.disabled) this._active = i; })} @click=${() => this.#choose(i)}>
         ${o.create
           ? html`<cm-icon name="plus" size="16"></cm-icon><span class="create">${this.t('add', { value: o.label })}</span>`
           : html`${this.multiple ? html`<cm-icon class="check" name="check" size="16"></cm-icon>` : nothing}<span>${this.#highlight(o.label)}</span>`}</li>`;

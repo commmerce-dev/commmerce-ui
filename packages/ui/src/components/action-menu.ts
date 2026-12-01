@@ -3,6 +3,7 @@ import { base, define, nextId, ignoreAlignHint } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import { type MenuItem, readMenuItems, watchMenuItems } from './menu-item.js';
 import { TopLayer } from '../top-layer.js';
+import { onRealMove } from '../popover.js';
 import './icon.js';
 import './spinner.js';
 
@@ -306,9 +307,9 @@ export class CmActionMenu extends CmLocalizedElement {
     };
     return it.href && !it.disabled
       ? html`<a class=${cls} part="item" role="menuitem" tabindex="-1" data-i=${i} href=${it.href}
-          aria-keyshortcuts=${it.shortcut || nothing} @pointerenter=${common.over} @click=${common.click}>${inner}</a>`
+          aria-keyshortcuts=${it.shortcut || nothing} @pointermove=${onRealMove(common.over)} @click=${common.click}>${inner}</a>`
       : html`<button type="button" class=${cls} part="item" role="menuitem" tabindex="-1" data-i=${i}
-          aria-disabled=${it.disabled ? 'true' : nothing} aria-keyshortcuts=${it.shortcut || nothing} @pointerenter=${common.over} @click=${common.click}>${inner}</button>`;
+          aria-disabled=${it.disabled ? 'true' : nothing} aria-keyshortcuts=${it.shortcut || nothing} @pointermove=${onRealMove(common.over)} @click=${common.click}>${inner}</button>`;
   }
 
   /** Rows: choices and separators, with each heading and the choices after it (up to a divider or heading) in a group. */

@@ -2,7 +2,7 @@ import { LitElement, html, css, nothing } from 'lit';
 import { base, define, nextId } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import { FieldValidity } from '../validation.js';
-import { groupStyles, sortByGroup, groupRuns } from '../popover.js';
+import { groupStyles, sortByGroup, groupRuns, onRealMove } from '../popover.js';
 import { fieldStyles, optionStyles } from '../field.js';
 import { TopLayer, topLayerStyles } from '../top-layer.js';
 import './icon.js';
@@ -317,7 +317,7 @@ export class CmSelect extends CmLocalizedElement {
     const hostLabel = this.getAttribute('aria-label');
     const option = (o: SelectOption, i: number) => html`<li role="option" id="${this.#id}-o${i}" class=${i === this._active ? 'active' : ''}
       aria-selected=${o.value === this.value ? 'true' : 'false'} aria-disabled=${o.disabled ? 'true' : nothing}
-      @pointerenter=${() => !o.disabled && (this._active = i)} @click=${() => this.#commit(i)}>${o.label}</li>`;
+      @pointermove=${onRealMove(() => { if (!o.disabled) this._active = i; })} @click=${() => this.#commit(i)}>${o.label}</li>`;
     return html`<div class="field">
       ${this.label
         ? html`<span class="label" id="${this.#id}-l" part="label" @click=${this.#focusBox}>${this.label}${this.required ? html`<span class="req" aria-hidden="true">*</span>` : nothing}</span>`
