@@ -114,7 +114,10 @@ describe('cm-notification-panel (1.1 additions)', () => {
 
 describe('cm-global-search', () => {
   const mount = async (attrs = '') => {
-    document.body.innerHTML = `<cm-global-search label="Search the CRM" placeholder="Search leads, deals" ${attrs}></cm-global-search><button id="after">after</button>`;
+    document.body.innerHTML = `<cm-global-search label="Search the CRM" placeholder="Search leads, deals" ${attrs}></cm-global-search><button id="after">after</button><p id="away" style="margin-top: 600px">away</p>`;
+    // Earlier test files leave the real pointer wherever they last moved it. A result row that opens under it gets
+    // pointerenter and becomes active, which raced the arrow keys in Firefox. Park it well below the results.
+    await userEvent.hover(document.getElementById('away')!);
     const el = document.querySelector('cm-global-search') as CmGlobalSearch;
     await el.updateComplete;
     return el;
