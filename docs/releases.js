@@ -6,12 +6,12 @@ export const releaseNotes = `
     <li>Layout fixes: align no longer sets text alignment, controls table column, long card text wraps (#17)</li>
     <li>Revert "CmTheme.light() and CmTheme.dark() built a Material 3 ColorScheme with only a few slots se (#9)"</li>
     <li>Revert "CmCard (Flutter) had two problems. (#10)"</li>
-    <li>Revert "The Flutter `CmBottomSheet` didn't move up for the on-screen keyboard. `showCmBottomSheet` (#11)"</li>
+    <li>Revert "The Flutter <code>CmBottomSheet</code> didn't move up for the on-screen keyboard. <code>showCmBottomSheet</code> (#11)"</li>
     <li>Revert "CmStatusTabs (Flutter) had two problems. (#12)"</li>
-    <li>Revert "Flutter `CmLinkTabs` put its tabs in a horizontal `SingleChildScrollView`, but nothing eve (#13)"</li>
+    <li>Revert "Flutter <code>CmLinkTabs</code> put its tabs in a horizontal <code>SingleChildScrollView</code>, but nothing eve (#13)"</li>
     <li>Revert "Flutter CmSelect had two text-truncation problems. (#14)"</li>
-    <li>Revert "Flutter `CmGrid` with `minColumnWidth` always made as many columns as fit, even when there (#15)"</li>
-    <li>Revert "The Flutter `CmToggle` put its label `Text` straight into a `Row` with nothing letting it (#16)"</li>
+    <li>Revert "Flutter <code>CmGrid</code> with <code>minColumnWidth</code> always made as many columns as fit, even when there (#15)"</li>
+    <li>Revert "The Flutter <code>CmToggle</code> put its label <code>Text</code> straight into a <code>Row</code> with nothing letting it (#16)"</li>
   </ul>
   <h2 id="v1-21-3">v1.21.3</h2>
   <ul>

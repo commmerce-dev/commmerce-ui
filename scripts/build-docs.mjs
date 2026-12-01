@@ -5,6 +5,11 @@ const { components } = await import('../docs/content.js');
 for (const c of components) for (const k of ['slug', 'tag', 'name', 'group', 'summary']) {
   if (typeof c[k] !== 'string' || !c[k]) throw new Error(`docs/content.js: ${c.slug ?? '?'} has no ${k}`);
 }
+// The release notes are a JavaScript template string that app.js imports: one stray backtick (e.g. a commit title with
+// `code` in it) makes the module fail to parse and the whole docs site stop rendering (happened with 1.21.4). Importing it
+// here fails the build, and so the deploy, instead.
+const { releaseNotes } = await import('../docs/releases.js');
+if (typeof releaseNotes !== 'string' || !releaseNotes.includes('<h2 id="v')) throw new Error('docs/releases.js: releaseNotes is missing or has no release heading');
 const v = 'docs/vendor';
 rmSync(v, { recursive: true, force: true });
 mkdirSync(v, { recursive: true });
