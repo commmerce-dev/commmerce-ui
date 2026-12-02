@@ -118,6 +118,15 @@ export function resultContent(it: ResultContent, after: unknown = nothing) {
 }
 
 /**
+ * A row listener that runs only when the pointer really moved. A list that opens (or scrolls) under a resting
+ * pointer gets pointerenter/pointermove with no movement; reacting to those let the row under the mouse take the
+ * highlight from the arrow keys. Rows use it as `@pointermove=${onRealMove(() => (this._active = i))}`.
+ */
+export function onRealMove(fn: () => void): (e: PointerEvent) => void {
+  return (e) => { if (e.movementX || e.movementY) fn(); };
+}
+
+/**
  * One option of a results listbox: a link when it has an `href` (choosing it follows the link unless `cm-select`
  * is cancelled), otherwise a plain option for an action your app runs.
  */
@@ -128,9 +137,9 @@ export function resultOption(o: {
   const cls = `${o.cls ?? ''}${o.active ? ' active' : ''}`;
   return o.href
     ? html`<a role="option" id=${o.id} class=${cls} href=${o.href} tabindex="-1" aria-selected=${o.active ? 'true' : 'false'}
-        aria-keyshortcuts=${o.keyshortcuts || nothing} @pointerenter=${o.onHover} @click=${o.onChoose}>${content}</a>`
+        aria-keyshortcuts=${o.keyshortcuts || nothing} @pointermove=${onRealMove(o.onHover)} @click=${o.onChoose}>${content}</a>`
     : html`<div role="option" id=${o.id} class=${cls} tabindex="-1" aria-selected=${o.active ? 'true' : 'false'}
-        aria-keyshortcuts=${o.keyshortcuts || nothing} @pointerenter=${o.onHover} @click=${o.onChoose}>${content}</div>`;
+        aria-keyshortcuts=${o.keyshortcuts || nothing} @pointermove=${onRealMove(o.onHover)} @click=${o.onChoose}>${content}</div>`;
 }
 
 /** The next highlighted row for a step (wrapping), or -1 when there are no rows. */
