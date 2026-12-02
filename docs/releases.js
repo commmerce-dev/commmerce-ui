@@ -1,6 +1,16 @@
 // Release notes, newest first. Cloud build sessions add an entry here when a batch ships
 // (an <h2 id="vX-Y-Z"> heading and a list). Plain HTML; internal links use href="#/path".
 export const releaseNotes = `
+  <h2 id="v1-24-0">v1.24.0</h2>
+  <ul>
+    <li><strong><code>commmerce docs</code> covers the guide pages:</strong> every pattern, foundation (scale, tokens, colour, content, accessibility and the rest), get-started, apps and release page, as plain text from the same page code as this site. Ask for one by name, such as <code>commmerce docs confirm-delete</code> or <code>commmerce docs scale --detail full</code>, or list them with <code>docs pages</code>, <code>docs patterns</code> or <code>docs foundations</code>. Long pages are cut at about 6,000 characters unless you add <code>--detail full</code>.</li>
+    <li><strong>New MCP tool <code>get_docs</code></strong>, with no key needed: the same text as <code>commmerce docs</code>, for a component, a guide page, a section or the rules.</li>
+    <li><strong><code>commmerce search &lt;words&gt;</code></strong> finds components from the terminal, like the <code>search_components</code> tool. <code>commmerce manifest</code> now names the MCP tool behind each command.</li>
+    <li><a href="llms-full.txt">llms-full.txt</a>: every guide page and every component in one text file, for agents that read a whole site at once. <a href="llms.txt">llms.txt</a> links to it.</li>
+    <li>Fix: select, combobox, time picker, action menu, global search and command palette lists no longer move the highlight to the row under a resting mouse when they open or scroll; rows follow the pointer only when it really moves, so the arrow keys keep their place.</li>
+    <li>Fix: the <code>pin</code> icon is a closed push pin; its head was drawn open.</li>
+    <li>Flutter: the CmDataTable column picker sizes to its content and stays under the Columns button, and CmTheme fields are drawn at full height on desktop. See the Flutter changelog.</li>
+  </ul>
   <h2 id="v1-23-1">v1.23.1</h2>
   <ul>
     <li>Fix: The &#96;settings&#96; icon was drawn as a small circle with eight separate short rays, so it looked like a sun or brightness icon instead of a gear. In the icon source (packages/icons/src/icons.json) it is now a 24×24 stroke cog in the same line style as the other icons: the same 3px-radius centre hole, plus one closed outline with eight teeth (7px root radius, 9px tip radius). The generated Flutter icon map (icons.g.dart) has the same path, matching what scripts/build-flutter.mjs would output. No other icons and no component code changed.</li>

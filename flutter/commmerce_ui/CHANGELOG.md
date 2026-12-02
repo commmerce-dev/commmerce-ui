@@ -3,6 +3,12 @@
 The Flutter package shares its version number with the Commmerce UI web packages. Full release notes:
 https://commmerce.com/blog/commmerceui/#releases
 
+## 1.24.0
+
+* CmDataTable: the column picker sizes to its content (200 to 320 px wide, scrolling when the list is long) and stays anchored under the Columns button, also in RTL. Its shadow no longer draws over its checkboxes.
+* CmTheme sets a standard visual density, so on desktop (Windows, macOS, Linux and desktop web) the outlines of CmTextField, CmSelect, CmSearch and the other fields are drawn at the token height, not 8px shorter.
+* The `pin` icon is a closed push pin; its head was drawn open.
+
 ## 1.23.1
 
 * No Flutter changes.
