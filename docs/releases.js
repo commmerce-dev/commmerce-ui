@@ -1,6 +1,11 @@
 // Release notes, newest first. Cloud build sessions add an entry here when a batch ships
 // (an <h2 id="vX-Y-Z"> heading and a list). Plain HTML; internal links use href="#/path".
 export const releaseNotes = `
+  <h2 id="v1-23-1">v1.23.1</h2>
+  <ul>
+    <li>Fix: The &#96;settings&#96; icon was drawn as a small circle with eight separate short rays, so it looked like a sun or brightness icon instead of a gear. In the icon source (packages/icons/src/icons.json) it is now a 24×24 stroke cog in the same line style as the other icons: the same 3px-radius centre hole, plus one closed outline with eight teeth (7px root radius, 9px tip radius). The generated Flutter icon map (icons.g.dart) has the same path, matching what scripts/build-flutter.mjs would output. No other icons and no component code changed.</li>
+    <li>The &#96;settings&#96; icon was drawn as a small circle with eight separate short rays, so it look (#23)</li>
+  </ul>
   <h2 id="v1-23-0">v1.23.0</h2>
   <ul>
     <li><strong><code>commmerce docs &lt;topic&gt;</code></strong> prints a component reference as plain text in the terminal, from the same data as the docs site for your version: attributes, slots, events, an example, and do and don&#39;t. Add <code>--detail full</code> for every example plus content, accessibility and responsive notes. <code>commmerce docs components</code> lists every component, and <code>commmerce docs rules</code> prints the agent rules. A misspelt name suggests the closest components.</li>
