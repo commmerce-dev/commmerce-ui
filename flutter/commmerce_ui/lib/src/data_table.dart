@@ -899,7 +899,10 @@ class _CmDataTableState extends State<CmDataTable> {
         link: _pickerLink,
         child: OverlayPortal(
           controller: _pickerPortal,
+          // Positioned at a corner so the follower gets loose constraints and sizes to its content.
           overlayChildBuilder: (context) => Positioned(
+            left: 0,
+            top: 0,
             child: CompositedTransformFollower(
               link: _pickerLink,
               showWhenUnlinked: false,
@@ -916,37 +919,47 @@ class _CmDataTableState extends State<CmDataTable> {
                       container: true,
                       explicitChildNodes: true,
                       label: s.tableShowColumns,
-                      child: Material(
-                        color: c.bgSurface,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(side: BorderSide(color: c.borderSubtle), borderRadius: BorderRadius.circular(CmRadius.md)),
-                        child: Container(
-                          constraints: const BoxConstraints(minWidth: 200),
-                          decoration: BoxDecoration(borderRadius: BorderRadius.circular(CmRadius.md), boxShadow: CmShadow.md),
-                          padding: const EdgeInsets.all(CmSpace.s8),
-                          child: StatefulBuilder(
-                            builder: (context, setLocal) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                              for (final col in _columns)
-                                ConstrainedBox(
-                                  constraints: BoxConstraints(minHeight: h),
-                                  child: Align(
-                                    alignment: AlignmentDirectional.centerStart,
-                                    child: Padding(
-                                      padding: const EdgeInsets.symmetric(horizontal: CmSpace.s8),
-                                      child: CmCheckbox(
-                                        label: col.label,
-                                        value: col.visible,
-                                        onChanged: col == primary
-                                            ? null
-                                            : (v) {
-                                                _setVisible(col.key, v ?? false);
-                                                setLocal(() {});
-                                              },
+                      // One surface carries the colour, border and shadow, so the shadow is never painted over the
+                      // checkboxes; the transparent Material inside is only there for ink effects.
+                      child: Container(
+                        clipBehavior: Clip.antiAlias,
+                        decoration: BoxDecoration(
+                          color: c.bgSurface,
+                          border: Border.all(color: c.borderSubtle),
+                          borderRadius: BorderRadius.circular(CmRadius.md),
+                          boxShadow: CmShadow.md,
+                        ),
+                        constraints: BoxConstraints(minWidth: 200, maxWidth: 320, maxHeight: MediaQuery.sizeOf(context).height * 0.6),
+                        child: Material(
+                          type: MaterialType.transparency,
+                          child: IntrinsicWidth(
+                            child: SingleChildScrollView(
+                              padding: const EdgeInsets.all(CmSpace.s8),
+                              child: StatefulBuilder(
+                                builder: (context, setLocal) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                                  for (final col in _columns)
+                                    ConstrainedBox(
+                                      constraints: BoxConstraints(minHeight: h),
+                                      child: Align(
+                                        alignment: AlignmentDirectional.centerStart,
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(horizontal: CmSpace.s8),
+                                          child: CmCheckbox(
+                                            label: col.label,
+                                            value: col.visible,
+                                            onChanged: col == primary
+                                                ? null
+                                                : (v) {
+                                                    _setVisible(col.key, v ?? false);
+                                                    setLocal(() {});
+                                                  },
+                                          ),
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                ),
-                            ]),
+                                ]),
+                              ),
+                            ),
                           ),
                         ),
                       ),
