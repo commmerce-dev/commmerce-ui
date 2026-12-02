@@ -274,6 +274,45 @@ void main() {
       expect(find.text('Mumbai'), findsOneWidget, reason: 'new columns from the page reset the choice');
     });
 
+    for (final rtl in [false, true]) {
+      testWidgets('column picker panel is a small card under the Columns button (${rtl ? 'RTL' : 'LTR'})', (t) async {
+        t.view.physicalSize = const Size(1200, 800);
+        t.view.devicePixelRatio = 1;
+        addTearDown(t.view.reset);
+        Widget table = CmDataTable(caption: 'Customers', columns: people, rows: rows, columnPicker: true);
+        if (rtl) table = Directionality(textDirection: TextDirection.rtl, child: table);
+        await t.pumpWidget(app(table, width: 500));
+        await t.tap(find.text('Columns'));
+        await t.pumpAndSettle();
+        expect(t.takeException(), isNull);
+        final button = t.getRect(find.byType(CmButton).first);
+        final panelFinder = find.descendant(of: find.byType(CompositedTransformFollower), matching: find.byType(DecoratedBox)).first;
+        final panel = t.getRect(panelFinder);
+        expect(panel.width, lessThanOrEqualTo(320));
+        expect(panel.height, lessThan(800));
+        for (final e in find.byType(CmCheckbox).evaluate()) {
+          final r = t.getRect(find.byWidget(e.widget));
+          expect(r.left, greaterThanOrEqualTo(0));
+          expect(r.right, lessThanOrEqualTo(1200));
+          expect(panel.contains(r.center), isTrue);
+        }
+        if (rtl) {
+          expect(panel.left, moreOrLessEquals(button.left, epsilon: 1));
+        } else {
+          expect(panel.right, moreOrLessEquals(button.right, epsilon: 1));
+        }
+        expect(panel.top, moreOrLessEquals(button.bottom + CmSpace.s4, epsilon: 1));
+        // The shadow sits on the outer surface, not over the panel's own content.
+        final shadowed = find.descendant(
+          of: panelFinder,
+          matching: find.byWidgetPredicate((w) => w is DecoratedBox && w.decoration is BoxDecoration && ((w.decoration as BoxDecoration).boxShadow?.isNotEmpty ?? false)),
+        );
+        expect(shadowed, findsNothing);
+        final outer = t.widget<DecoratedBox>(panelFinder).decoration as BoxDecoration;
+        expect(outer.boxShadow, isNotEmpty);
+      });
+    }
+
     testWidgets('priority layout: low columns hidden on narrow widths behind View all fields', (t) async {
       final handle = t.ensureSemantics();
       await t.pumpWidget(app(CmDataTable(caption: 'Customers', columns: people, rows: rows, mobile: CmDataTableMobile.priority), width: 400));
