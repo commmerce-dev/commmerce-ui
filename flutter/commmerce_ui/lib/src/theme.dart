@@ -88,6 +88,9 @@ class CmTheme extends ThemeExtension<CmTheme> {
       focusColor: c.borderStrong.withValues(alpha: 0.12),
       hoverColor: c.bgHover,
       splashFactory: NoSplash.splashFactory,
+      // Fields size themselves to the control-height tokens; Material's compact desktop default would draw
+      // their outlines 8px shorter than the box they take up.
+      visualDensity: VisualDensity.standard,
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: c.bgSurface,
