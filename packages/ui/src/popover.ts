@@ -192,7 +192,8 @@ export class ScrollFade {
         this.#el = next;
         next.setAttribute('data-cm-fade', '');
         next.addEventListener('scroll', this.update, { passive: true });
-        if (typeof ResizeObserver === 'function') { this.#ro = new ResizeObserver(this.update); this.#ro.observe(next); }
+        // Next frame: changing layout inside the callback is a 'ResizeObserver loop' error in Firefox and WebKit.
+        if (typeof ResizeObserver === 'function') { this.#ro = new ResizeObserver(() => requestAnimationFrame(() => this.update())); this.#ro.observe(next); }
       }
     }
     this.update();

@@ -113,7 +113,8 @@ export class TopLayer {
   #observe(anchor: HTMLElement) {
     if (typeof ResizeObserver !== 'function') return;
     this.#ro?.disconnect();
-    this.#ro = new ResizeObserver(() => this.place());
+    // Next frame: placing inside the callback is a 'ResizeObserver loop' error in Firefox and WebKit.
+    this.#ro = new ResizeObserver(() => requestAnimationFrame(() => this.place()));
     this.#ro.observe(anchor, { box: 'border-box' });
   }
 }
