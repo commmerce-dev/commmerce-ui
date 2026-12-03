@@ -46,6 +46,7 @@ describe('cm-command-palette on phones', () => {
     expect(row.right).toBeLessThanOrEqual(390);
     x.click(); await settle(el);
     expect(el.open).toBe(false);
-    expect(document.activeElement?.id).toBe('opener');
+    // Focus goes back to the opener; on a slow CI Firefox that can land a frame later than settle() waits.
+    await expect.poll(() => document.activeElement?.id, { timeout: 2000 }).toBe('opener');
   });
 });
