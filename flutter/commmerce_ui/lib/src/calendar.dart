@@ -524,7 +524,9 @@ class CmCalendarState extends State<CmCalendar> {
   void scrollToHour(int hour) {
     if (_view == CmCalendarView.month || !_timeScroll.hasClients) return;
     final p = _timeScroll.position;
-    p.jumpTo((hour.clamp(0, 23) * widget.hourHeight).clamp(p.minScrollExtent, p.maxScrollExtent));
+    // 12px of room above the hour: its label sits 8px above the line, so without it the first label ("8 AM") is
+    // half cut off at the top of the grid (as on the web, 1.26).
+    p.jumpTo((hour.clamp(0, 23) * widget.hourHeight - 12).clamp(p.minScrollExtent, p.maxScrollExtent));
   }
 
   /// Picks up an event for moving with the arrow keys, as Space does: e.g. from a "Move" item in your own menu.
@@ -1883,7 +1885,9 @@ class CmCalendarState extends State<CmCalendar> {
 
     final weeks = days.length ~/ 7;
     final table = Container(
-      decoration: BoxDecoration(color: c.bgSurface, border: Border.all(color: c.borderSubtle)),
+      // Rounded like the week and day grids (1.26); the clip keeps the corner days' fills inside the curve.
+      decoration: BoxDecoration(color: c.bgSurface, border: Border.all(color: c.borderSubtle), borderRadius: BorderRadius.circular(CmRadius.md)),
+      clipBehavior: Clip.antiAlias,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
         heads,
         for (var w = 0; w < weeks; w++)

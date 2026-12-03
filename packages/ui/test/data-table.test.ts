@@ -248,3 +248,49 @@ describe('cm-data-table: review fixes', () => {
     expect([...el.querySelectorAll('tbody td')].map((t) => t.textContent)).toEqual(['1', '3']);
   });
 });
+
+describe('cm-data-table: frame and cards (1.26)', () => {
+  const light = (attrs: string) => `<cm-data-table ${attrs}><table><caption>Stock by location this week</caption>
+      <thead><tr><th scope="col">Location</th><th scope="col" data-type="numeric">On hand</th></tr></thead>
+      <tbody><tr><td>Bengaluru warehouse</td><td data-type="numeric">24</td></tr><tr><td>Indiranagar</td><td data-type="numeric">7</td></tr></tbody></table></cm-data-table>`;
+
+  it('closes the frame: body sides and rounded bottom corners, like the heading band', async () => {
+    const el = await mount();
+    const last = sr(el).querySelector('tbody tr:last-child')!;
+    const first = getComputedStyle(last.firstElementChild!);
+    expect(first.borderInlineStartWidth).toBe('1px');
+    expect(first.borderEndStartRadius).toBe('8px');
+    expect(getComputedStyle(last.lastElementChild!).borderEndEndRadius).toBe('8px');
+  });
+
+  it('inside a flush card, drops its own frame and insets its first column like the card heading', async () => {
+    document.body.innerHTML = '<cm-card heading="Sales" flush style="width:900px"><cm-data-table caption="Sales" caption-hidden></cm-data-table></cm-card>';
+    const el = document.querySelector('cm-data-table') as CmDataTable;
+    Object.assign(el, { columns: COLUMNS, rows: ROWS });
+    await el.updateComplete;
+    expect(el.hasAttribute('data-cm-in-card')).toBe(true);
+    const th = getComputedStyle(sr(el).querySelector('thead th')!);
+    expect(th.borderInlineStartWidth).toBe('0px');
+    expect(th.borderStartStartRadius).toBe('0px');
+    // The same inset as the card's heading (24px, or 16px on a phone-width test window).
+    const cardPad = getComputedStyle(document.querySelector('cm-card')!.shadowRoot!.querySelector('header')!).paddingInlineStart;
+    expect(th.paddingInlineStart).toBe(cardPad);
+    const lastCell = getComputedStyle(sr(el).querySelector('tbody tr:last-child > :first-child')!);
+    expect(lastCell.borderBlockEndWidth).toBe('0px');
+  });
+
+  it('a server-rendered table in cards keeps its caption on one line and lays cards out like the built-in cards', async () => {
+    document.body.innerHTML = `<div style="width:360px">${light('mobile="cards"')}</div>`;
+    const el = document.querySelector('cm-data-table') as CmDataTable;
+    await el.updateComplete;
+    const caption = el.querySelector('caption')!;
+    expect(getComputedStyle(caption).display).toBe('block');
+    expect(caption.getBoundingClientRect().height).toBeLessThanOrEqual(32); // one 24px line + 8px below
+    const cell = el.querySelector('tbody tr td[data-type="numeric"]')!;
+    expect(getComputedStyle(cell).paddingTop).toBe('0px');
+    const label = getComputedStyle(cell, '::before');
+    // The label takes two fifths of the row (less the 12px gap), as the built-in cards' 2fr / 3fr grid.
+    const row = cell.getBoundingClientRect().width;
+    expect(Math.abs(parseFloat(label.width) - (row - 12) * 0.4)).toBeLessThanOrEqual(1);
+  });
+});

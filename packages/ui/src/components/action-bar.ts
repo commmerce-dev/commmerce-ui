@@ -13,6 +13,8 @@ declare module '../localize.js' { interface CmStrings { actionBar: typeof string
  * Bar at the bottom of a long form or record page that repeats what the page is about and its
  * main actions, so they stay in reach. The Figma file calls this the "Bottom Tab".
  * With `tone="critical"` it explains a blocking error and offers the action that fixes it.
+ * When the bar is 640px wide or less (a phone, a narrow column) it is tighter, and the actions stack under the text as
+ * full-width buttons in their order, so the primary action (last) is at the bottom, nearest the thumb.
  * @element cm-action-bar
  * @slot - Extra content under the heading, such as an amount.
  * @slot adornment - Badge next to the eyebrow (for example the order status).
@@ -41,7 +43,8 @@ export class CmActionBar extends CmLocalizedElement {
   static styles = [
     base,
     css`
-      :host { display: block; }
+      /* A size container: the narrow layout follows the bar's own width, not the window's. */
+      :host { display: block; container-type: inline-size; }
       :host([sticky]) { position: sticky; bottom: 0; z-index: 10; }
       .bar {
         display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--cm-space-20);
@@ -63,13 +66,15 @@ export class CmActionBar extends CmLocalizedElement {
         border-radius: var(--cm-radius-full); background: var(--cm-bg-surface); color: var(--cm-icon-critical);
       }
       .actions { flex: 0 1 auto; min-width: 0; max-width: 100%; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--cm-space-8); margin-inline-start: auto; }
-      @media (max-width: 640px) {
+      @container (max-width: 640px) {
         .bar { min-height: 56px; padding: var(--cm-space-8) var(--cm-space-12); gap: var(--cm-space-8); }
         .heading { font-size: var(--cm-font-size-14); line-height: var(--cm-line-height-14); }
         .eyebrow { font-size: var(--cm-font-size-12); line-height: var(--cm-line-height-12); }
         .icon { width: 32px; height: 32px; }
-
-        .actions { gap: var(--cm-space-8); }
+        /* The actions take a row of their own and stack full width, instead of wrapping into a ragged end-aligned pile. */
+        .lead { flex-basis: 100%; }
+        .actions { flex: 1 1 100%; flex-direction: column; align-items: stretch; margin-inline-start: 0; }
+        .actions ::slotted(*) { inline-size: 100%; }
       }
     `,
   ];

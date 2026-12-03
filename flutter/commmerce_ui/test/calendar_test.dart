@@ -257,7 +257,7 @@ void main() {
       expect(find.text('All day'), findsOneWidget);
       expect(find.text('3 pm'), findsOneWidget);
       final scroll = find.byType(SingleChildScrollView).last;
-      expect(t.widget<SingleChildScrollView>(scroll).controller!.offset, 8 * 48);
+      expect(t.widget<SingleChildScrollView>(scroll).controller!.offset, 8 * 48 - 12);
       // 15:00 to 15:30: 15 hours down the column, half an hour tall.
       final c = t.getRect(chip('Call Ravi Stores').first);
       final demo = t.getRect(chip('Demo for Asha Mart').first);
@@ -715,20 +715,20 @@ void main() {
     testWidgets('changing dayStart after render scrolls again; scrollToHour scrolls on demand', (t) async {
       final p = await pumpPlanner(t, const Planner(view: CmCalendarView.week));
       ScrollController ctl() => t.widget<SingleChildScrollView>(find.byType(SingleChildScrollView).last).controller!;
-      expect(ctl().offset, 8 * 48);
+      expect(ctl().offset, 8 * 48 - 12);
       p.setDayStart(10);
       await t.pump();
       await t.pump();
-      expect(ctl().offset, 10 * 48);
+      expect(ctl().offset, 10 * 48 - 12);
       p.key.currentState!.scrollToHour(6);
-      expect(ctl().offset, 6 * 48);
+      expect(ctl().offset, 6 * 48 - 12);
       p.key.currentState!.setView(CmCalendarView.month);
       await t.pump();
       p.key.currentState!.scrollToHour(3);
       p.key.currentState!.setView(CmCalendarView.day);
       await t.pump();
       await t.pump();
-      expect(ctl().offset, 10 * 48, reason: 'coming back to a time view opens at day start');
+      expect(ctl().offset, 10 * 48 - 12, reason: 'coming back to a time view opens at day start');
     });
   });
 }

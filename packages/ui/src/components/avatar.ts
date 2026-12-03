@@ -51,7 +51,7 @@ export class CmAvatar extends LitElement {
         font-size: calc(var(--_size) * 0.4); font-weight: 500; line-height: 1; user-select: none;
       }
       :host([shape='square']) .avatar { border-radius: var(--cm-radius-sm); }
-      .icon { background: var(--cm-bg-input-filled); color: var(--cm-icon-selected); }
+      .icon { background: var(--cm-thumb-bg); color: var(--cm-icon-selected); }
       img { inline-size: 100%; block-size: 100%; object-fit: cover; display: block; }
       @media (forced-colors: active) { .avatar { border: 1px solid CanvasText; } }
     `,

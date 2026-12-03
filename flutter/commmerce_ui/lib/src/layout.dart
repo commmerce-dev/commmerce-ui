@@ -205,10 +205,12 @@ class CmActionBar extends StatelessWidget {
           if (box.maxWidth >= 560) {
             return Row(children: [Expanded(child: lead), SizedBox(width: gap), buttons]);
           }
+          // Narrow (1.26, as the web): the actions stack full width under the text, in their order (primary last),
+          // instead of wrapping into a ragged end-aligned pile.
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
             lead,
             SizedBox(height: gap),
-            Align(alignment: Alignment.centerRight, child: buttons),
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, spacing: CmSpace.s8, children: actions),
           ]);
         }),
       ),

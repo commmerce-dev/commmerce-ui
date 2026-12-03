@@ -15,16 +15,19 @@ import 'theme.dart';
 
 /// Heading used above option groups and file uploads: heading-sm semibold with a red asterisk when required.
 class _GroupLabel extends StatelessWidget {
-  const _GroupLabel(this.label, {this.required = false, this.hint});
+  const _GroupLabel(this.label, {this.required = false, this.hint, this.field = false});
   final String label;
   final bool required;
   final String? hint;
+
+  /// A field label (13/18, 500, like CmTextField's) instead of a heading: the file upload's label (1.26).
+  final bool field;
 
   @override
   Widget build(BuildContext context) {
     final c = CmTheme.colorsOf(context);
     return Text.rich(TextSpan(children: [
-      TextSpan(text: label, style: CmText.of(context).headingSm.copyWith(fontWeight: FontWeight.w600, color: c.textDefault)),
+      TextSpan(text: label, style: field ? CmText.of(context).label.copyWith(color: c.textDefault) : CmText.of(context).headingSm.copyWith(fontWeight: FontWeight.w600, color: c.textDefault)),
       if (required) TextSpan(text: ' *', style: TextStyle(color: c.textCritical), semanticsLabel: CmStrings.of(context).requiredSuffix),
       if (hint != null && hint!.isNotEmpty) TextSpan(text: '  $hint', style: CmType.bodySm.copyWith(color: c.textTertiary)),
     ]));
@@ -790,7 +793,7 @@ class CmFileUploadState extends State<CmFileUpload> {
       if (hasLabel || hasHint)
         Padding(
           padding: const EdgeInsets.only(bottom: CmSpace.s8),
-          child: ExcludeSemantics(child: hasLabel ? _GroupLabel(widget.label!, required: widget.required, hint: hasHint ? widget.hint : null) : Text(widget.hint!, style: CmType.bodyXs.copyWith(color: c.textTertiary))),
+          child: ExcludeSemantics(child: hasLabel ? _GroupLabel(widget.label!, required: widget.required, hint: hasHint ? widget.hint : null, field: true) : Text(widget.hint!, style: CmType.bodyXs.copyWith(color: c.textTertiary))),
         ),
       if (files.isEmpty)
         _zone(context, tile: false, msg: msg)

@@ -153,9 +153,13 @@ class CmCheckbox extends StatelessWidget {
                   onChanged: onChanged,
                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   visualDensity: VisualDensity.compact,
-                  side: BorderSide(color: enabled ? c.borderStrong : c.borderSubtle),
-                  fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.disabled) ? c.bgInputFilled : c.bgSurface),
-                  checkColor: c.textDefault,
+                  side: BorderSide(color: enabled ? c.borderStrong : c.textSecondary),
+                  // Checked and mixed boxes are filled (owner decision, Dec 2026), like the web: the primary action colour with
+                  // its text colour for the mark; disabled: the outline and a ticked fill in text-secondary, as on CmRadio.
+                  fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected)
+                      ? (s.contains(WidgetState.disabled) ? c.textSecondary : c.actionPrimary)
+                      : s.contains(WidgetState.disabled) ? c.bgInputFilled : c.bgSurface),
+                  checkColor: c.actionPrimaryText,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CmRadius.xs)),
                 ),
               ),

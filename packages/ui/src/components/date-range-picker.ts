@@ -286,6 +286,11 @@ export class CmDateRangePicker extends CmLocalizedElement {
       .sep { flex: none; color: var(--cm-text-tertiary); }
       input { flex: 0 1 6.6em; }
       :host([size='small']) input { flex-basis: 6.6em; }
+      /* Each box is as wide as its text (or its placeholder), so the dash sits the same 4px from both dates (1.26; the
+         start box kept the placeholder's width, leaving ~27px before the dash). --_chars is the text's length, set in
+         render; ch is a digit's width (tabular numerals). Browsers with field-sizing size the box exactly. */
+      .box input { flex: 0 1 auto; inline-size: calc(var(--_chars, 10) * 1ch + 2px); font-variant-numeric: tabular-nums; }
+      @supports (field-sizing: content) { .box input { field-sizing: content; inline-size: auto; min-inline-size: 1ch; } }
       .trigger { margin-inline-start: auto; }
       .body { display: flex; gap: var(--cm-space-12); }
       .presets { display: flex; flex-direction: column; gap: 2px; min-width: 140px; margin: 0; padding: 0; padding-inline-end: var(--cm-space-12); list-style: none; border-inline-end: var(--cm-border-1) solid var(--cm-border-subtle); }
@@ -842,7 +847,7 @@ export class CmDateRangePicker extends CmLocalizedElement {
     const input = (which: 'start' | 'end') => {
       const text = which === 'start' ? this._startText : this._endText;
       return html`<input id="${this.#id}-${which}" type="text" autocomplete="off" spellcheck="false"
-        .value=${live(text)} placeholder=${this.#pattern}
+        style="--_chars:${Math.max(1, (text || this.#pattern).length)}" .value=${live(text)} placeholder=${this.#pattern}
         aria-label=${which === 'start' ? this.startLabel || this.t('start') : this.endLabel || this.t('end')}
         ?required=${this.required} ?disabled=${this.disabled}
         aria-invalid=${message ? 'true' : nothing} aria-describedby=${described || nothing}
