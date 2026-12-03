@@ -1,6 +1,19 @@
 // Release notes, newest first. Cloud build sessions add an entry here when a batch ships
 // (an <h2 id="vX-Y-Z"> heading and a list). Plain HTML; internal links use href="#/path".
 export const releaseNotes = `
+  <h2 id="v1-26-0">v1.26.0</h2>
+  <ul>
+    <li><strong>A full visual review.</strong> Every example of every component (light and dark, desktop and phone width), every overlay they open and every page of these docs were measured and checked by eye, and everything found is fixed in this release. A new check runs on every change so these problems can't come back.</li>
+    <li><strong>Components adapt to their own width, not only the window's:</strong> pagination, page header, report tile, skeleton display, info panel, metric, flash offer bar, action bar, empty state, comment box, app card, nested list, resource list and its table header, status tabs and link tabs now fold up properly in side panels, cards and narrow columns as well as on phones.</li>
+    <li><strong>Popovers follow their field</strong> when it changes size or moves (for example a multi-select combobox growing as it opens), and sit 4px from it everywhere. Long lists fade at an edge while there is more to scroll.</li>
+    <li><strong>One look for the same job:</strong> the calendar's Month/Week/Day switcher and the colour picker's Solid/Gradient tabs look like <a href="#/components/segmented-control">Segmented control</a>; link tabs match status tabs; the signature field's buttons and tabs match the library's; pagination arrows match the page header's; the command palette and date range presets use the same highlighted row as select and menus; resource list checkboxes match <a href="#/components/checkbox">Checkbox</a>.</li>
+    <li>Checked checkboxes are drawn filled (black box, white tick), and disabled checkboxes and radios stay visible.</li>
+    <li>Fixes: the account menu avatar is centred in its ring; header bar icons keep a gap on phones; thumbnails draw their frame over the image; skeletons, placeholder avatars, empty-state icons and progress tracks are visible on the page; table header sort labels end with "…"; long emails in resource lists no longer break mid-word; cards in a row are the same height; data tables have a closed frame and fit inside flush cards; calendar hour labels and event chips are no longer cut off; the date range dash is evenly spaced; the date picker's time box looks like the time picker; narrow nested list rows keep a readable label; empty board columns and nested lists show a dashed "drag here" area; bottom navigation labels never touch; the radio group error sits under the options; modal and side panel titles line up with their content.</li>
+    <li>Words: built-in text in sentence case ("View details", "902 reviews"); validation messages as plain instructions ("Fill in this field.", "Tick this box.", "Choose one of these options."); hints keep their case ("Rs. 1").</li>
+    <li>New: the <code>lock</code> icon, the read-only <code>--cm-card-padding</code> custom property for content inside flush cards, and <code>flush</code> on <a href="#/components/metric">Metric</a> (automatic inside a card).</li>
+    <li>Flutter: the same fixes where the widgets had the same problems. See the Flutter changelog.</li>
+    <li>Docs: the Desktop preview is wide enough to show desktop layouts; logos show in dark theme; dates are Indian format and money is Rs. throughout; every example and pattern is in sentence case and built from components; release notes 1.21.3, 1.21.4 and 1.23.1 are rewritten cleanly.</li>
+  </ul>
   <h2 id="v1-25-1">v1.25.1</h2>
   <ul>
     <li>Fix: <code>cm-side-navigation</code> opens the section the current page moves into and closes the one it left. Before, a section opened only the first time it was seen, so after moving between sections the menu no longer showed where you were. Sections opened by hand stay as they are.</li>

@@ -3,6 +3,13 @@
 The Flutter package shares its version number with the Commmerce UI web packages. Full release notes:
 https://commmerce.com/blog/commmerceui/#releases
 
+## 1.26.0
+
+* Visual consistency pass, matching the web components: calendar view switcher and command palette rows match the segmented control and menus; checked checkboxes are filled and disabled checkboxes and radios stay visible; pagination arrows, link tabs and signature field tabs match the rest of the library.
+* Page header, report tiles, nested list, action bar and app card lay out by their own width where they had window-based rules; app card, smart tip, side navigation, progress bar, empty state and avatar fixes as on the web.
+* Modal and side panel titles line up with their content; combobox list sits 4px under the field; time picker and combobox keep the chosen row black.
+* New: the lock icon (CmIcons), CmMetric flush.
+
 ## 1.25.1
 
 * No Flutter changes.
