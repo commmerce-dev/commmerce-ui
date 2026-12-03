@@ -87,7 +87,7 @@ class CmStrings {
     this.boardColumnCount = _boardColumnCount,
     this.boardColumnLoadMore = 'Load more',
     this.boardColumnLoading = _boardColumnLoading,
-    this.boardColumnEmpty = 'No cards',
+    this.boardColumnEmpty = 'Drag cards here',
     this.boardCardRoleDescription = 'movable card',
     this.boardCardInstructions = 'Press Space to pick up. Then use the arrow keys to choose a column and a position, Space or Enter to drop, and Escape to cancel.',
     this.boardCardOpenHint = 'Press Enter to open.',

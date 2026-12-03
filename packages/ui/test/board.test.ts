@@ -508,7 +508,8 @@ describe('cm-board: paging and empty columns', () => {
     const b = await mount(`<cm-board><cm-board-column heading="A"></cm-board-column>
       <cm-board-column heading="B"><p slot="empty">Nothing booked</p></cm-board-column><cm-board-column heading="C" loading></cm-board-column></cm-board>`);
     const [a, bb, c] = b.columns;
-    expect(shadow(a, '.empty').textContent!.trim()).toBe('No cards');
+    expect(shadow(a, '.empty').textContent!.trim()).toBe('Drag cards here');
+    expect(getComputedStyle(shadow(a, '.empty')).borderTopStyle).toBe('dashed');
     expect((shadow(bb, 'slot.empty') as HTMLSlotElement).assignedElements()[0].textContent).toBe('Nothing booked');
     expect(shadow(c, '.loading')).toBeTruthy();
     expect(shadow(c, '.empty').hidden).toBe(true);

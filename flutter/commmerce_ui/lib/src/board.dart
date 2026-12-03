@@ -258,7 +258,7 @@ class CmBoardColumn {
   /// Small controls at the end of the heading row, e.g. an "Add" button.
   final List<Widget> actions;
 
-  /// Shown in a column with no cards, instead of "No cards".
+  /// Shown in the dashed drop area of a column with no cards, instead of "Drag cards here".
   final Widget? empty;
 
   /// The number shown in the heading: [total], or the cards loaded.
@@ -890,9 +890,15 @@ class CmBoardState extends State<CmBoard> {
             ]),
           ),
         if (cards.isEmpty && !col.loading && !more && !showDrop)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: CmSpace.s8, vertical: CmSpace.s16),
-            child: Center(child: col.empty ?? Text(s.boardColumnEmpty, textAlign: TextAlign.center, style: CmType.bodySm.copyWith(fontSize: 12, color: c.textTertiary))),
+          // An empty column stays a normal column with a dashed drop area (owner decision), like the nested list's.
+          CustomPaint(
+            foregroundPainter: _DashedRect(color: c.borderInput, radius: CmRadius.md, width: 1),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 48),
+              padding: const EdgeInsets.symmetric(horizontal: CmSpace.s16, vertical: CmSpace.s12),
+              alignment: Alignment.center,
+              child: col.empty ?? Text(s.boardColumnEmpty, textAlign: TextAlign.center, style: CmType.bodySm.copyWith(fontSize: 13, height: 18 / 13, color: c.textTertiary)),
+            ),
           ),
         if (more)
           Padding(

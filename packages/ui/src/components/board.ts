@@ -24,8 +24,8 @@ const columnStrings = defineStrings('boardColumn', {
   loadMore: 'Load more',
   /** Announced while `loading`. `{column}` is the heading. */
   loading: 'Loading {column}',
-  /** Shown in a column with no cards (when nothing is in the `empty` slot). */
-  empty: 'No cards',
+  /** Shown in the dashed drop area of a column with no cards (when nothing is in the `empty` slot). */
+  empty: 'Drag cards here',
 });
 const boardStrings = defineStrings('board', {
   /** Accessible name of the board. */
@@ -233,7 +233,7 @@ define('cm-board-card', CmBoardCard);
  * @element cm-board-column
  * @slot - `cm-board-card` elements, in order. Other children are not shown.
  * @slot actions - A small control at the end of the heading row, e.g. an icon-only "Add" button.
- * @slot empty - Shown in a column with no cards, instead of "No cards".
+ * @slot empty - Shown in the dashed drop area of a column with no cards, instead of "Drag cards here".
  * @fires cm-load-more - When "Load more" is pressed. `detail: { column, value }`. Set `loading`, append the cards, then clear `loading` (and `has-more` on the last page).
  * @csspart header - The heading row.
  * @csspart count - The count.
@@ -304,7 +304,13 @@ export class CmBoardColumn extends CmLocalizedElement {
         border: 2px dashed var(--cm-border-strong); border-radius: var(--cm-radius-md); background: var(--cm-bg-surface);
         color: var(--cm-text-tertiary); font-size: 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
       }
-      .empty { padding: var(--cm-space-12) var(--cm-space-8); font-size: 12px; color: var(--cm-text-tertiary); text-align: center; }
+      /* An empty column stays a normal column with a dashed drop area (owner decision: board empty stage), drawn like the
+         nested list's: a border-input edge (3:1) and 13px tertiary text. */
+      .empty {
+        display: flex; align-items: center; justify-content: center; min-height: 48px; padding: var(--cm-space-12) var(--cm-space-16);
+        border: var(--cm-border-1) dashed var(--cm-border-input); border-radius: var(--cm-radius-md);
+        font-size: var(--cm-font-size-13); line-height: var(--cm-line-height-13); color: var(--cm-text-tertiary); text-align: center;
+      }
       .loading { display: grid; gap: var(--cm-space-8); }
       .loading cm-skeleton { --cm-skeleton-height: 72px; }
       .more { display: flex; justify-content: center; padding-block-start: var(--cm-space-8); }
