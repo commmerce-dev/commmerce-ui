@@ -22,7 +22,7 @@ after(() => { svc.close(); site.close(); });
 
 test('no key: clear message, exit 2', async () => {
   const r = await cli(['status', 'rv_x'], { COMMMERCE_REVIEW_KEY: '', COMMMERCE_REVIEW_URL: `${svc.base}/v1` });
-  assert.equal(r.code, 2); assert.match(r.stderr, /COMMMERCE_REVIEW_KEY.*key request/s);
+  assert.equal(r.code, 2); assert.match(r.stderr, /COMMMERCE_REVIEW_KEY.*#apps--key/s);
   const bad = await cli(['status', 'rv_x'], { ...env, COMMMERCE_REVIEW_KEY: 'cmr_wrong' });
   assert.equal(bad.code, 2); assert.match(bad.stderr, /not valid/);
 });
@@ -112,21 +112,27 @@ test('stdio MCP server: tools work through the protocol', async () => {
   } finally { child.kill(); }
 });
 
-test('key request: by email through the remote request_key, never prints a key; bad input exits 2', async () => {
-  const r = await cli(['key', 'request', '--email', 'dev@acme-shop.com', '--name', 'Dev', '--team', 'Orders app'], { COMMMERCE_REVIEW_KEY: '', COMMMERCE_REVIEW_URL: `${svc.base}/v1` });
-  if (svc.kind === 'real') {
-    // The real service checks MX records: acme-shop.com may not have one, so accept either answer but never a key.
-    assert.ok(!/cm[ar]_/.test(r.stdout + r.stderr));
-  } else {
-    assert.equal(r.code, 0, r.stderr); assert.match(r.stdout, /Check your inbox/); assert.match(r.stdout, /third-party/);
-    assert.ok(!/cm[ar]_/.test(r.stdout));
-  }
-  const bad = await cli(['key', 'request', '--email', 'nope', '--name', 'D', '--team', 'T'], { COMMMERCE_REVIEW_KEY: '', COMMMERCE_REVIEW_URL: `${svc.base}/v1` });
-  assert.equal(bad.code, 2); assert.match(bad.stderr, /email/);
-  assert.equal((await cli(['key', 'request'], {})).code, 2);
+test('key request: prints the key form link with the details filled in, sends nothing; anything but `request` exits 2', async () => {
+  // A service URL that would fail if contacted: the command must not call it.
+  const noSvc = { COMMMERCE_REVIEW_KEY: '', COMMMERCE_REVIEW_URL: 'http://127.0.0.1:9/v1' };
+  const r = await cli(['key', 'request', '--email', 'dev@acme-shop.com', '--name', 'Dev Ops', '--team', 'Orders & co', '--envelope'], noSvc);
+  assert.equal(r.code, 0, r.stderr);
+  const url = JSON.parse(r.stdout).data.form_url;
+  assert.equal(url, 'https://commmerce.com/commmerceui/#apps--key?email=dev%40acme-shop.com&name=Dev+Ops&team=Orders+%26+co');
+  const params = new URLSearchParams(url.split('?')[1]);
+  assert.deepEqual([...params], [['email', 'dev@acme-shop.com'], ['name', 'Dev Ops'], ['team', 'Orders & co']]);
+  // No details: the bare form. --kind (from older scripts) is still accepted.
+  const bare = await cli(['key', 'request', '--kind', 'internal'], noSvc);
+  assert.equal(bare.code, 0, bare.stderr); assert.match(bare.stdout, /https:\/\/commmerce\.com\/commmerceui\/#apps--key\n/); assert.match(bare.stdout, /anti-spam/);
+  // Values are trimmed and capped (200 / 100 / 60), so the link stays a sane length.
+  const long = JSON.parse((await cli(['key', 'request', '--email', ` ${'a'.repeat(300)}@x.com `, '--team', 't'.repeat(100), '--envelope'], noSvc)).stdout).data.form_url;
+  const lp = new URLSearchParams(long.split('?')[1]);
+  assert.equal(lp.get('email').length, 200); assert.equal(lp.get('team').length, 60); assert.equal(lp.get('name'), null);
+  assert.equal((await cli(['key'], {})).code, 2);
+  assert.equal((await cli(['key', 'send'], {})).code, 2);
 });
 
-test('stdio MCP without a key: lookup, check_page and request_key only', async () => {
+test('stdio MCP without a key: lookup, check_page and request_key (the key form link) only', async () => {
   const child = spawn(process.execPath, [join(import.meta.dirname, '..', 'bin', 'commmerce.mjs'), 'mcp'], { env: { ...process.env, COMMMERCE_REVIEW_KEY: '', COMMMERCE_REVIEW_URL: `${svc.base}/v1` } });
   let buf = ''; const waiting = new Map();
   child.stdout.on('data', (d) => { buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { const m = JSON.parse(buf.slice(0, i)); buf = buf.slice(i + 1); waiting.get(m.id)?.(m); } });
@@ -136,9 +142,9 @@ test('stdio MCP without a key: lookup, check_page and request_key only', async (
     const init = await rpc('initialize', { protocolVersion: '2025-06-18' });
     assert.match(init.result.instructions, /without a key/); assert.match(init.result.instructions, /request_key/);
     assert.deepEqual((await rpc('tools/list')).result.tools.map((t) => t.name), ['search_components', 'get_component', 'get_docs', 'request_key', 'check_page']);
-    if (svc.kind === 'fake') {
-      const r = await rpc('tools/call', { name: 'request_key', arguments: { email: 'a@commmerce.com', name: 'A', team: 'Connect' } });
-      assert.equal(JSON.parse(r.result.content[0].text).kind, 'internal');
-    }
+    const r = await rpc('tools/call', { name: 'request_key', arguments: { email: 'a@commmerce.com', name: 'A', team: 'Connect' } });
+    assert.equal(JSON.parse(r.result.content[0].text).form_url, 'https://commmerce.com/commmerceui/#apps--key?email=a%40commmerce.com&name=A&team=Connect');
+    const none = await rpc('tools/call', { name: 'request_key', arguments: {} });
+    assert.equal(JSON.parse(none.result.content[0].text).form_url, 'https://commmerce.com/commmerceui/#apps--key');
   } finally { child.kill(); }
 });

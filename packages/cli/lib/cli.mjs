@@ -4,7 +4,7 @@
 // { apiVersion, type, ok, data, error: { code, message } | null, meta } on stdout, also for errors.
 import { parseArgs } from 'node:util';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { createClient, waitFor, KEY_HELP, ApiError } from './api.mjs';
+import { createClient, waitFor, KEY_HELP, ApiError, keyFormAnswer } from './api.mjs';
 import { checkPage, formatCheck } from './check.mjs';
 import { prepareSubmission, DEMO_DATA_RULE } from './submit.mjs';
 import { mask } from './shoot.mjs';
@@ -43,7 +43,7 @@ export const COMMANDS = [
   { name: 'submit', summary: 'Take screenshots locally and send them privately for review (needs a key).', args: ['url'], options: { screen: opt('string', { multiple: true }), images: opt('string', { multiple: true }), app: opt('string'), question: opt('string', { multiple: true }), source: opt('string', { multiple: true }), 'resubmission-of': opt('string'), yes: opt('boolean'), wait: opt('boolean'), timeout: opt('string') }, mcp: ['submit_review'] },
   { name: 'status', summary: 'Show a review, component request or feedback item (needs a key).', args: ['id'], options: {}, mcp: ['get_review'] },
   { name: 'wait', summary: 'Poll an item until it is done (needs a key).', args: ['id'], options: { timeout: opt('string') }, mcp: ['get_review'] },
-  { name: 'key', summary: 'Request a review key by email (`key request`).', args: ['request'], options: { email: opt('string'), name: opt('string'), team: opt('string'), kind: opt('string') }, mcp: ['request_key'] },
+  { name: 'key', summary: 'Print the review key form link, details filled in (`key request`).', args: ['request'], options: { email: opt('string'), name: opt('string'), team: opt('string'), kind: opt('string') }, mcp: ['request_key'] },
   { name: 'request-component', summary: 'Ask for a component Commmerce UI does not have (needs a key).', args: [], options: { name: opt('string'), need: opt('string'), app: opt('string'), example: opt('string') }, mcp: ['request_component'] },
   { name: 'feedback', summary: 'Report a bug, suggest a refinement or ask a question (needs a key).', args: [], options: { kind: opt('string'), title: opt('string'), body: opt('string'), app: opt('string') }, mcp: ['send_feedback'] },
 ];
@@ -86,7 +86,7 @@ Set up and look up (local, nothing is sent)
       --allow-major           allow a jump to another major version
   manifest                    Every command, option, MCP tool, error code and exit code, as JSON.
   mcp                         Run the MCP server on stdio (for Claude Code, Codex and other agents). Without a key it
-                              offers component lookup, check_page and request_key.
+                              offers component and docs lookup, check_page and request_key (the key form link).
   check <url>                 Check a running page locally (no AI, nothing is sent): Commmerce UI present and version,
                               axe-core, sideways scroll at 320/390/768/1280px, text under 12px, targets under 24px,
                               native controls where a cm-* component exists. Exits 1 on blockers (use it in CI).
@@ -106,8 +106,9 @@ Reviews and feedback (private; need a key)
   status <id>                 Show a review, component request or feedback item.
   wait <id>                   Poll until done. Exits 0 approved, 1 changes needed / needs a component / failed,
       --timeout <s>           3 timed out (default 1800s).
-  key request                 Get a review key by email (no key needed). Commmerce emails it with the command to add it.
-      --email <work email> --name <name> --team <team or app> [--kind internal|third-party]
+  key request                 Print the link to the key form, with your details filled in. Send the form (it has an
+      [--email <work email>]  anti-spam check); Commmerce emails the key with the command to add it.
+      [--name <name>] [--team <team or app>]
   request-component           Ask for a component Commmerce UI doesn't have.
       --name <n> --need <text> --app <name> [--example <text or @file>]
   feedback                    Report a bug, suggest a refinement or ask a question.
@@ -122,7 +123,7 @@ Output (every command)
 
 Environment
   COMMMERCE_REVIEW_KEY        your key (submit, status, wait, request-component, feedback). Get one with
-                              \`${prog} key request\`. Everything else needs no key.
+                              the key form (\`${prog} key request\` prints its link). Everything else needs no key.
   COMMMERCE_REVIEW_URL        API base (default https://commmerce.com/commmerceui/api/v1)
 
 Docs: https://commmerce.com/commmerceui/#start--ai
@@ -239,7 +240,7 @@ export async function main(argv, opts = {}) {
       }
       case 'mcp': {
         const client = createClient();
-        // Without a key: look components up, check pages locally, and request a key.
+        // Without a key: look components and docs up, check pages locally, and get the key form link.
         const tools = localTools(client).filter((t) => client.hasKey || ANON_TOOLS.includes(t.name));
         const handle = createMcp({ name: MCP_NAME, version: VERSION, instructions: client.hasKey ? INSTRUCTIONS : ANON_INSTRUCTIONS, tools });
         await serveStdio(handle);
@@ -279,9 +280,10 @@ export async function main(argv, opts = {}) {
       }
       case 'key': {
         const { values: v, positionals: [sub] } = parse('key');
-        if (sub !== 'request' || !v.email || !v.name || !v.team) fail('ERR_USAGE', `usage: ${PROG} key request --email <work email> --name <name> --team <team or app> [--kind internal|third-party]`);
-        const res = await createClient().requestKey({ email: String(v.email), name: String(v.name), team: String(v.team), ...(v.kind ? { kind: String(v.kind) } : {}) });
-        return show(v, 'key', res, `${res.message}\nKind: ${res.kind}, team ${res.team}, ${res.daily_quota} submissions a day.`);
+        // --kind is still accepted (1.22 to 1.24 scripts pass it); the form decides the kind from the email.
+        if (sub !== 'request') fail('ERR_USAGE', `usage: ${PROG} key request [--email <work email>] [--name <name>] [--team <team or app>]`);
+        const res = keyFormAnswer(v);
+        return show(v, 'key', res, `${res.message}\n${res.form_url}`);
       }
       case 'status': {
         const { values: v, positionals: [id] } = parse('status');

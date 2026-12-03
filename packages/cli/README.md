@@ -41,8 +41,9 @@ Docs: https://commmerce.com/commmerceui/#apps--review
 ## Key
 
 `submit`, `status`, `wait`, `request-component` and `feedback` need a review key in `COMMMERCE_REVIEW_KEY`. Get one by
-email: `npx @commmerce/cli key request --email you@company.com --name "Your name" --team "Your team"` (or ask your
-agent: the MCP server's `request_key`). `check` and the component lookup need no key.
+email from the key form, https://commmerce.com/commmerceui/#apps--key (it has an anti-spam check, so you send it
+yourself; `npx @commmerce/cli key request --email you@company.com` prints its link with your details filled in, and so
+does the MCP tool `request_key`). `check` and the component lookup need no key.
 
 ## Agents
 
@@ -82,7 +83,7 @@ Tools: `request_key`, `search_components`, `get_component`, `get_docs`, `check_p
 npx @commmerce/cli check http://localhost:5173/orders           # exits 1 on blockers; --json, --strict
 npx @commmerce/cli submit http://localhost:5173 --app "Orders app" --screen orders=/orders --wait
 npx @commmerce/cli submit --images orders@390=phone.png orders@1280=desktop.png --app "Orders app"
-npx @commmerce/cli key request --email you@company.com --name "Your name" --team "Orders app"
+npx @commmerce/cli key request --email you@company.com --name "Your name" --team "Orders app"   # prints the key form link
 npx @commmerce/cli status rv_abc123
 npx @commmerce/cli request-component --name "Swimlanes" --need "Group board columns by owner" --app "CRM"
 npx @commmerce/cli feedback --kind bug --title "Select clips at 320px" --body "Steps: ..."

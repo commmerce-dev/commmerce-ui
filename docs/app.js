@@ -192,6 +192,7 @@ const SECTIONS = [
     { path: '/apps/review-checklist', title: 'Marketplace review checklist' },
     { path: '/apps/review', title: 'Review with your agent' },
     { path: '/apps/feedback', title: 'Send feedback' },
+    { path: '/apps/key', title: 'Get a review key' },
   ] },
   { id: 'components', title: 'Components', pages: [{ path: '/components', title: 'All components' },
     ...orderedComponents.map((c) => ({ path: `/components/${c.slug}`, title: c.name, group: c.group })),
@@ -981,7 +982,7 @@ args = ["-y", "@commmerce/cli", "mcp"]` }])}
     ['<code>ERR_UNKNOWN_COMMAND</code>', 'No such command. Run <code>commmerce help</code> or <code>commmerce manifest</code>.'],
     ['<code>ERR_UNKNOWN_COMPONENT</code>', 'No component with that tag, slug or name.'],
     ['<code>ERR_UNKNOWN_TOPIC</code>', 'No docs topic with that name.'],
-    ['<code>ERR_NO_KEY</code>', 'The command needs a review key in COMMMERCE_REVIEW_KEY (<code>commmerce key request</code>).'],
+    ['<code>ERR_NO_KEY</code>', 'The command needs a review key in COMMMERCE_REVIEW_KEY (get one with the <a href="#/apps/key">key form</a>, or <code>commmerce key request</code> for its link).'],
     ['<code>ERR_AUTH</code>', 'The review key was refused (401 or 403).'],
     ['<code>ERR_NOT_FOUND</code>', 'The review service has no item with that id (404).'],
     ['<code>ERR_INVALID</code>', 'The review service refused the request as invalid (400).'],
@@ -1633,6 +1634,32 @@ const reviewApi = () => {
   const i = location.pathname.indexOf('/commmerceui/');
   return i >= 0 ? `${location.pathname.slice(0, i)}/commmerceui/api/v1` : 'https://commmerce.com/commmerceui/api/v1';
 };
+// Cloudflare Turnstile (anti-spam) when the review service has it on: GET /public/config names the site key and the
+// action for each form. Loaded only on the form pages, rendered explicitly, managed mode; the token goes with the
+// submission and is good for one. With the check off (or the docs not on commmerce.com) token() is undefined.
+function turnstileFor(main, boxId, form, api, actionKey) {
+  let challenge = null;
+  // Only where the API is same-origin (commmerce.com, blog.commmerce.com): elsewhere the browser blocks it anyway.
+  (api.startsWith('/') ? fetch(`${api}/public/config`) : Promise.reject(new Error('cross-origin'))).then((r) => (r.ok ? r.json() : {})).then((cfg) => {
+    if (!cfg.turnstile || !form.isConnected) return;
+    const render = () => {
+      const box = $(`#${boxId}`, main);
+      if (!box || !window.turnstile) return;
+      challenge = window.turnstile.render(box, { sitekey: cfg.turnstile.site_key, action: cfg.turnstile[actionKey] ?? cfg.turnstile.action, theme: 'auto', size: innerWidth < 360 ? 'compact' : 'flexible' });
+    };
+    if (window.turnstile) { render(); return; }
+    const sc = document.createElement('script');
+    sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    sc.async = true;
+    sc.addEventListener('load', render);
+    document.head.append(sc);
+  }).catch(() => { /* no config: the service decides */ });
+  return {
+    on: () => challenge !== null,
+    token: () => (challenge !== null ? window.turnstile.getResponse(challenge) : undefined),
+    reset: () => { if (challenge !== null) window.turnstile.reset(challenge); },
+  };
+}
 const PRIVATE_NOTE = note(`<strong>Private by default.</strong> What you send is seen only by Commmerce (and your team, if you use your team's key). It is never published. Replies come back only to you: on your private status link, or through your agent (<code>get_review</code>). Screenshots and source files are deleted 30 days after the item is done. Send demo data only. Public <a href="https://github.com/commmerce-dev/commmerce-ui/issues">GitHub issues</a> are optional, only if you want to report a library bug in public.`);
 const ITEM_STATUS = { queued: ['Received', 'information'], reviewing: ['In progress', 'attention'], done: ['Done', 'success'], 'needs-owner': ['Waiting for Commmerce', 'attention'], failed: ['Could not finish', 'critical'] };
 const VERDICT = { approved: 'Approved', 'changes-needed': 'Changes needed', 'needs-component': 'Needs a component' };
@@ -1744,24 +1771,7 @@ pages['/apps/feedback'] = (params) => ({ title: 'Send feedback', html: `
     };
     typeGroup.addEventListener('change', adapt);
     adapt();
-    // Cloudflare Turnstile (anti-spam) when the review service has it on: GET /public/config names the site key.
-    // Loaded only on this page, rendered explicitly, managed mode; its token goes with the submission.
-    let challenge = null;
-    // Only where the API is same-origin (commmerce.com, blog.commmerce.com): elsewhere the browser blocks it anyway.
-    (api.startsWith('/') ? fetch(`${api}/public/config`) : Promise.reject(new Error('cross-origin'))).then((r) => (r.ok ? r.json() : {})).then((cfg) => {
-      if (!cfg.turnstile || !form.isConnected) return;
-      const render = () => {
-        const box = $('#fb-turnstile', main);
-        if (!box || !window.turnstile) return;
-        challenge = window.turnstile.render(box, { sitekey: cfg.turnstile.site_key, action: cfg.turnstile.action, theme: 'auto', size: innerWidth < 360 ? 'compact' : 'flexible' });
-      };
-      if (window.turnstile) { render(); return; }
-      const sc = document.createElement('script');
-      sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-      sc.async = true;
-      sc.addEventListener('load', render);
-      document.head.append(sc);
-    }).catch(() => { /* no config: the service decides */ });
+    const challenge = turnstileFor(main, 'fb-turnstile', form, api, 'action');
     const readImage = (file) => new Promise((resolve, reject) => {
       const fr = new FileReader();
       fr.addEventListener('load', async () => {
@@ -1782,8 +1792,8 @@ pages['/apps/feedback'] = (params) => ({ title: 'Send feedback', html: `
       if (!form.checkValidity()) { form.reportValidity(); show('critical', 'Fill in the required fields.'); return; }
       if (t === 'review' && !val('url') && !files.length) { show('critical', 'Add the URL of your build or at least one screenshot.'); return; }
       if (files.length > 12) { show('critical', 'Add at most 12 screenshots.'); return; }
-      const turnstileToken = challenge !== null ? window.turnstile.getResponse(challenge) : undefined;
-      if (challenge !== null && !turnstileToken) { show('critical', 'Wait for the anti-spam check above to finish, then send again.'); return; }
+      const turnstileToken = challenge.token();
+      if (challenge.on() && !turnstileToken) { show('critical', 'Wait for the anti-spam check above to finish, then send again.'); return; }
       send.loading = true;
       try {
         const images = await Promise.all(files.map(readImage));
@@ -1808,7 +1818,7 @@ pages['/apps/feedback'] = (params) => ({ title: 'Send feedback', html: `
           <p class="rv-link"><a href="${esc(out.status_url)}">${esc(out.status_url)}</a></p></cm-banner></div>`);
       } catch (err) {
         show('critical', esc(err instanceof TypeError ? 'Could not reach Commmerce. Check your connection and try again.' : err.message));
-        if (challenge !== null) window.turnstile.reset(challenge); // a token is good for one submission
+        challenge.reset(); // a token is good for one submission
       } finally {
         send.loading = false;
       }
@@ -1833,6 +1843,74 @@ pages['/apps/feedback'] = (params) => ({ title: 'Send feedback', html: `
     }
   } });
 
+// Get a review key (/apps/key): the one way to ask for a key without one. Posts to the review service's
+// /public/keys (Turnstile with its own action, a honeypot, and limits of 3 a day per email, 10 per IP and 50 overall).
+// `commmerce key request` and the MCP request_key send people here with ?email=&name=&team= filled in.
+const KEY_HREF = '#/apps/key';
+const KEY_MAX = { email: 200, name: 100, team: 60 };
+pages['/apps/key'] = (params) => {
+  const pre = (k) => esc(String(params.get(k) ?? '').slice(0, KEY_MAX[k]));
+  return { title: 'Get a review key', html: `
+  <h1>Get a review key</h1>
+  <p class="lead">A review key lets you and your coding agent send screens for review and send feedback, privately. Commmerce emails it to you with the one command that adds it. It's free.</p>
+  ${h2('Request a key', 'form')}
+  <form id="key-form" class="rv-form" novalidate>
+    <cm-text-field name="email" type="email" label="Work email" autocomplete="email" required maxlength="${KEY_MAX.email}" value="${pre('email')}" help-text="We send the key here, once. Use an address that receives mail."></cm-text-field>
+    <cm-text-field name="name" label="Your name" autocomplete="name" required maxlength="${KEY_MAX.name}" value="${pre('name')}"></cm-text-field>
+    <cm-text-field name="team" label="Team or app" required maxlength="${KEY_MAX.team}" value="${pre('team')}" help-text="For example: Orders app. Reviews sent with the key are shared with this team."></cm-text-field>
+    <div class="rv-hp" aria-hidden="true" inert><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
+    <div id="key-turnstile" class="fb-turnstile"></div>
+    <div id="key-result" role="status"></div>
+    <div><cm-button id="key-send" type="submit" variant="primary">Email me a key</cm-button></div>
+  </form>
+  ${h2('About keys', 'about')}
+  <ul>
+    <li>Work addresses at commmerce.com or outdoinc.com get an internal key for the team you name, so your team's reviews stay together. Any other address gets a third-party key for your company (on personal mail such as Gmail, for you alone), with 10 submissions a day.</li>
+    <li>Disposable addresses are refused. You can ask 3 times a day; asking again for the same team replaces a key not yet sent.</li>
+    <li>The key is never shown on this page. Keep it secret, like a password.</li>
+    <li>Looking up components and docs, and checking a page on your machine, need no key.</li>
+  </ul>
+  ${h2('Add it to your agent', 'add')}
+  <p>The email has the exact command. For Claude Code it looks like this (remove a keyless server first):</p>
+  ${codeBlock([{ label: 'Terminal', lang: 'sh', code: `claude mcp remove commmerce-review
+claude mcp add --transport http commmerce-review ${REVIEW_MCP_URL} --header "Authorization: Bearer cmr_…"` }])}
+  <p>For other agents and the command line, see <a href="#/apps/review">Review with your agent</a>.</p>`,
+  after(main) {
+    const form = $('#key-form', main);
+    const result = $('#key-result', main);
+    const send = $('#key-send', main);
+    const api = reviewApi();
+    const show = (tone, html) => { result.innerHTML = `<cm-banner tone="${tone}">${html}</cm-banner>`; };
+    // Details from a link (?email=…) are in the form now; keep them out of the address bar and history.
+    if (location.hash.includes('?')) history.replaceState(null, '', '#apps--key');
+    const challenge = turnstileFor(main, 'key-turnstile', form, api, 'key_action');
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      result.innerHTML = '';
+      const data = new FormData(form);
+      const val = (k) => String(data.get(k) ?? '').trim();
+      if (!form.checkValidity()) { form.reportValidity(); show('critical', 'Fill in the required fields.'); return; }
+      const turnstileToken = challenge.token();
+      if (challenge.on() && !turnstileToken) { show('critical', 'Wait for the anti-spam check above to finish, then send again.'); return; }
+      send.loading = true;
+      try {
+        const body = { email: val('email').slice(0, KEY_MAX.email), name: val('name').slice(0, KEY_MAX.name), team: val('team').slice(0, KEY_MAX.team), website: val('website') || undefined, turnstile_token: turnstileToken };
+        const res = await fetch(`${api}/public/keys`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+        const out = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(out.error?.message ?? `The service answered ${res.status}.`);
+        form.hidden = true;
+        result.remove();
+        form.insertAdjacentHTML('afterend', `<div id="key-sent" role="status"><cm-banner tone="success" heading="Check your inbox">${esc(out.message ?? 'Commmerce emails your key with the command to add it, usually within a few minutes.')}</cm-banner></div>`);
+      } catch (err) {
+        show('critical', esc(err instanceof TypeError ? 'Could not reach Commmerce. Check your connection and try again.' : err.message));
+        challenge.reset(); // a token is good for one request
+      } finally {
+        send.loading = false;
+      }
+    });
+  } };
+};
+
 pages['/apps/review'] = () => ({ title: 'Review with your agent', html: `
   <h1>Review with your agent</h1>
   <p class="lead">Everything you send is private. Set up your coding agent (Claude Code, Codex, ChatGPT) with one command: it looks Commmerce UI components up before building, checks your pages, and sends screens to Commmerce for review. Findings come back to your agent: what to change, the Commmerce UI way, with links to the docs.</p>
@@ -1841,32 +1919,26 @@ pages['/apps/review'] = () => ({ title: 'Review with your agent', html: `
   ${h2('Set up in one command', 'setup')}
   <p>Add the Commmerce review server to Claude Code. No key, no install:</p>
   ${codeBlock([{ label: 'Terminal', lang: 'sh', code: `claude mcp add --transport http commmerce-review ${REVIEW_MCP_URL}` }])}
-  <p>Without a key your agent can already look components and patterns up (<code>search_components</code>, <code>get_component</code>, <code>get_docs</code>). To check pages and send reviews, ask it for a key:</p>
-  ${codeBlock([{ label: 'Ask Claude', lang: 'sh', code: 'Get me a Commmerce UI review key. My email is asha@yourcompany.com, team "Orders app".' }])}
-  <p>Commmerce emails the key to that address with the one command that adds it; the key is never shown in the chat. Remove the keyless server first, then run the command from the email:</p>
+  <p>Without a key your agent can already look components and patterns up (<code>search_components</code>, <code>get_component</code>, <code>get_docs</code>). To send reviews and feedback, <a href="${KEY_HREF}">get a review key</a> (a short form, free).</p>
+  <p>Commmerce emails the key to you with the one command that adds it. Remove the keyless server first, then run the command from the email:</p>
   ${codeBlock([{ label: 'Terminal', lang: 'sh', code: `claude mcp remove commmerce-review
 claude mcp add --transport http commmerce-review ${REVIEW_MCP_URL} --header "Authorization: Bearer cmr_…"` }])}
   ${h2('About keys', 'key')}
-  <ul>
-    <li>Work addresses at commmerce.com or outdoinc.com get an internal key for the team you name, so your team's reviews stay together. Any other address gets a third-party key for your company (on personal mail such as Gmail, for you alone), with 10 submissions a day.</li>
-    <li>Use a work address that receives mail: disposable addresses are refused. You can ask 3 times a day; asking again for the same team replaces a key not yet sent.</li>
-    <li>Without an agent: <code>npx @commmerce/cli key request --email you@company.com --name "Your name" --team "Your team"</code>.</li>
-    <li>Keep the key secret, like a password. Looking up components and checking a page on your machine need no key.</li>
-  </ul>
+  <p>Request one with the <a href="${KEY_HREF}">key form</a>: it has an anti-spam check, so your agent can't fill it in for you, but <code>npx @commmerce/cli key request</code> and the <code>request_key</code> tool give you its link with your details filled in. Keep the key secret, like a password. Looking up components and checking a page on your machine need no key.</p>
   ${h2('Claude Code with the local server', 'claude-code')}
   <p>The local server also checks pages on your machine (localhost works) and takes screenshots for reviews. It needs Node 18 or later and Playwright.</p>
   ${codeBlock([{ label: 'Terminal', lang: 'sh', code: `claude mcp add commmerce-review --env COMMMERCE_REVIEW_KEY=cmr_your_key -- npx -y @commmerce/cli mcp` }])}
   ${h2('Codex', 'codex')}
-  <p>Add the server to <code>~/.codex/config.toml</code> (leave out <code>env</code> until you have a key; then ask Codex to request one):</p>
+  <p>Add the server to <code>~/.codex/config.toml</code> (leave out <code>env</code> until you have a key from the <a href="${KEY_HREF}">key form</a>):</p>
   ${codeBlock([{ label: '~/.codex/config.toml', lang: 'sh', code: `[mcp_servers.commmerce-review]
 command = "npx"
 args = ["-y", "@commmerce/cli", "mcp"]
 env = { COMMMERCE_REVIEW_KEY = "cmr_your_key" }` }])}
   ${h2('ChatGPT', 'chatgpt')}
-  <p>Where your ChatGPT plan lets you add a custom MCP connector, add <code>${REVIEW_MCP_URL}</code>. Without a key it can look components up and request a key. To send reviews it needs the header <code>Authorization: Bearer cmr_your_key</code>; the server doesn't offer OAuth sign-in yet, so if your connector settings only offer OAuth, use the command line or the <a href="${FEEDBACK_HREF}">feedback form</a>.</p>
+  <p>Where your ChatGPT plan lets you add a custom MCP connector, add <code>${REVIEW_MCP_URL}</code>. Without a key it can look components and docs up; for reviews, <a href="${KEY_HREF}">get a key</a>. To send reviews it needs the header <code>Authorization: Bearer cmr_your_key</code>; the server doesn't offer OAuth sign-in yet, so if your connector settings only offer OAuth, use the command line or the <a href="${FEEDBACK_HREF}">feedback form</a>.</p>
   ${h2('What your agent can do', 'tools')}
   ${table(['Tool', 'What it does'], [
-    ['<code>request_key</code>', 'Asks Commmerce to email you a key (works without one).'],
+    ['<code>request_key</code>', 'Without a key: gives you the key form link with your details filled in. On the hosted server with a key: emails a key to a teammate.'],
     ['<code>search_components</code>', 'Finds components for what a screen needs ("orders table with bulk actions").'],
     ['<code>get_component</code>', 'The full reference for one component: attributes, slots, events, examples, do and don\'t, docs link.'],
     ['<code>get_docs</code>', 'A docs page as text: a pattern (<code>confirm-delete</code>, <code>record-page</code>), a foundation (<code>scale</code>, <code>tokens</code>, <code>content</code>), a guide, or a list (<code>patterns</code>, <code>pages</code>). Works without a key.'],

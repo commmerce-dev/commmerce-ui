@@ -5,7 +5,7 @@ export const ERROR_CODES = {
   ERR_UNKNOWN_COMMAND: 'No such command. Run `commmerce help` or `commmerce manifest`.',
   ERR_UNKNOWN_COMPONENT: 'No component with that tag, slug or name.',
   ERR_UNKNOWN_TOPIC: 'No docs topic with that name.',
-  ERR_NO_KEY: 'The command needs a review key in COMMMERCE_REVIEW_KEY (`commmerce key request`).',
+  ERR_NO_KEY: 'The command needs a review key in COMMMERCE_REVIEW_KEY (key form: https://commmerce.com/commmerceui/#apps--key; `commmerce key request` prints its link).',
   ERR_AUTH: 'The review key was refused (401 or 403).',
   ERR_NOT_FOUND: 'The review service has no item with that id (404).',
   ERR_INVALID: 'The review service refused the request as invalid (400).',

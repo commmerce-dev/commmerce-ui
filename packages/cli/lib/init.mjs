@@ -66,7 +66,7 @@ ${STACK_LINES[stack] ?? STACK_LINES.html}
 - Forms: browser validation is only for the user's convenience. Check every value again on the server.
 - Before you finish a screen, run \`npx @commmerce/cli check http://localhost:<port>/<path>\` and fix every blocker (needs Playwright: \`npm install --save-dev playwright && npx playwright install chromium\`).
 - Check the whole project with \`npx @commmerce/cli doctor\` (versions, tokens and fonts loaded, CSS on the scale). Upgrade all Commmerce UI packages together: \`npx @commmerce/cli@latest upgrade --apply\`.
-- Need a component that doesn't exist, or found a bug? \`npx @commmerce/cli request-component\` / \`feedback\` (private; needs a free key: \`npx @commmerce/cli key request\`). Agents: ${DOCS}/#start--ai
+- Need a component that doesn't exist, or found a bug? \`npx @commmerce/cli request-component\` / \`feedback\` (private; needs a free key from ${DOCS}/#apps--key). Agents: ${DOCS}/#start--ai
 ${END}`;
 }
 

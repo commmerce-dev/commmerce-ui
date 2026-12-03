@@ -1,9 +1,29 @@
 // Client for the Commmerce review service (API v1). The key comes from COMMMERCE_REVIEW_KEY; keys are issued by
-// Commmerce by email: `commmerce key request` (or ask your agent: request_key).
+// Commmerce by email, after a request on the key form (KEY_FORM; `commmerce key request` and request_key give its link).
 
 export const FEEDBACK_FORM = 'https://commmerce.com/commmerceui/#apps--feedback';
 export const DEFAULT_BASE = 'https://commmerce.com/commmerceui/api/v1';
-export const KEY_HELP = 'Set COMMMERCE_REVIEW_KEY to your review key. Get one by email: npx @commmerce/cli key request --email you@company.com --name "Your name" --team "Your team"';
+export const KEY_FORM = 'https://commmerce.com/commmerceui/#apps--key';
+export const KEY_HELP = `Set COMMMERCE_REVIEW_KEY to your review key. Get one by email with the key form: ${KEY_FORM}`;
+const KEY_MAX = { email: 200, name: 100, team: 60 };
+/**
+ * The key form's address with the person's details filled in. The form has an anti-spam check, so neither the CLI nor an
+ * agent can send it: the person opens the link and sends it. Values travel in the # part, which browsers never send to
+ * a server. @param {{ email?: unknown, name?: unknown, team?: unknown }} [v]
+ */
+export function keyFormUrl(v = {}) {
+  const q = new URLSearchParams();
+  for (const k of /** @type {const} */ (['email', 'name', 'team'])) {
+    const x = typeof v[k] === 'string' ? v[k].trim().slice(0, KEY_MAX[k]) : '';
+    if (x) q.set(k, x);
+  }
+  const qs = q.toString();
+  return qs ? `${KEY_FORM}?${qs}` : KEY_FORM;
+}
+export const keyFormAnswer = (/** @type {{ email?: unknown, name?: unknown, team?: unknown }} */ v) => ({
+  form_url: keyFormUrl(v),
+  message: 'Open the key form, check your details and send it (it has an anti-spam check, so only you can send it). Commmerce then emails the key with the one command that adds it.',
+});
 
 export class ApiError extends Error {
   /** @param {number} status @param {string} code @param {string} message */
@@ -52,22 +72,10 @@ export function createClient(opts = {}) {
     /** @param {{kind: string, title: string, body: string, app?: string, images?: string[]}} body */
     sendFeedback: (body) => call('POST', '/feedback', body),
     /**
-     * Asks Commmerce to email a key (no key needed). Goes through the remote MCP endpoint's request_key tool, which has
-     * the same rules and limits as the form. The answer never contains the key.
-     * @param {{email: string, name: string, team: string, kind?: string}} args
+     * Since 1.25.0 keys are requested on the key form (it has an anti-spam check): this returns its link with the
+     * details filled in, and sends nothing. @param {{email?: string, name?: string, team?: string}} [args]
      */
-    async requestKey(args) {
-      const mcpUrl = base.replace(/\/v1$/, '/mcp');
-      let res;
-      try {
-        res = await f(mcpUrl, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'request_key', arguments: args } }) });
-      } catch (e) { throw new ApiError(0, 'network', `Could not reach ${mcpUrl}: ${e instanceof Error ? e.message : e}`); }
-      const data = await res.json().catch(() => null);
-      const result = data?.result;
-      if (!res.ok || !result) throw new ApiError(res.status, 'http', data?.error?.message ?? `HTTP ${res.status}`);
-      if (result.isError) throw new ApiError(400, 'invalid', result.content?.[0]?.text ?? 'Request refused');
-      return JSON.parse(result.content[0].text);
-    },
+    requestKey: async (args) => keyFormAnswer(args ?? {}),
   };
 }
 
