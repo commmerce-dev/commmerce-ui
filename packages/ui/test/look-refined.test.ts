@@ -102,6 +102,15 @@ describe('1.19: phone navigation marks the current page (was a CRM-only patch)',
     await nextFrame();
     expect(getComputedStyle(cur.querySelector('.icon')!).backgroundColor).not.toBe(getComputedStyle(other.querySelector('.icon')!).backgroundColor);
   });
+  it('bottom navigation: the primary item\'s label lines up with the others', async () => {
+    await mount(`<cm-bottom-navigation label="Main">
+      <cm-nav-item label="Home" icon="home" href="#home"></cm-nav-item>
+      <cm-nav-item label="Quick add" icon="plus" primary value="add"></cm-nav-item>
+      <cm-nav-item label="Orders" icon="bag" href="#orders"></cm-nav-item></cm-bottom-navigation>`);
+    const labels = [...document.querySelector('cm-bottom-navigation')!.shadowRoot!.querySelectorAll('.label')].map((l) => l.getBoundingClientRect().top);
+    expect(Math.abs(labels[1] - labels[0])).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(labels[2] - labels[0])).toBeLessThanOrEqual(0.5);
+  });
   it('mobile menu: the current row is tinted and bold', async () => {
     await mount(`<cm-mobile-menu label="Menu"><cm-nav-item label="Panels">
       <cm-nav-item label="Orders" icon="bag" href="#orders" current></cm-nav-item>

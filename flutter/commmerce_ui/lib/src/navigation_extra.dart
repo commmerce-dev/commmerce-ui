@@ -64,13 +64,19 @@ class _BottomItemState extends State<_BottomItem> {
     final c = CmTheme.colorsOf(context);
     final it = widget.item;
     final fg = widget.current || _hover ? c.textDefault : c.textTertiary;
+    // Every icon box is 26px tall (the primary 24px square centred in it), so all the labels line up.
     final icon = it.icon == null
-        ? const SizedBox.square(dimension: 24)
+        ? const SizedBox.square(dimension: 26)
         : it.primary
-            ? Container(
-                width: 24, height: 24,
-                decoration: BoxDecoration(color: c.actionPrimary, borderRadius: BorderRadius.circular(CmRadius.xs)),
-                child: Center(child: CmIcon(it.icon!, size: 16, color: c.actionPrimaryText)),
+            ? SizedBox(
+                height: 26,
+                child: Center(
+                  child: Container(
+                    width: 24, height: 24,
+                    decoration: BoxDecoration(color: c.actionPrimary, borderRadius: BorderRadius.circular(CmRadius.xs)),
+                    child: Center(child: CmIcon(it.icon!, size: 16, color: c.actionPrimaryText)),
+                  ),
+                ),
               )
             : SizedBox.square(dimension: 26, child: Center(child: CmIcon(it.icon!, size: 24, color: widget.current ? c.iconSelected : fg)));
     return Semantics(

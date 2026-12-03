@@ -73,7 +73,8 @@ export class CmBottomNavigation extends CmLocalizedElement {
       .item.on:not(.primary) .icon { background: var(--cm-bg-selected); color: var(--cm-icon-selected); }
       .item:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 0; }
       .icon { display: grid; place-items: center; width: calc(var(--cm-space-48) + var(--cm-space-8)); height: calc(var(--cm-space-24) + var(--cm-space-4)); border-radius: var(--cm-radius-full); }
-      .primary .icon { width: var(--cm-icon-size-lg); height: var(--cm-icon-size-lg); }
+      /* The primary (quick add) square is 24px, centred in the same 28px row as the other icons so every label lines up. */
+      .primary .icon { width: var(--cm-icon-size-lg); height: var(--cm-icon-size-lg); margin-block: calc((var(--cm-space-24) + var(--cm-space-4) - var(--cm-icon-size-lg)) / 2); }
       .primary .icon { color: var(--cm-action-primary-text); background: var(--cm-action-primary); border-radius: var(--cm-radius-xs); }
       .label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     `,
