@@ -329,7 +329,7 @@ class CmSmartTips extends StatelessWidget {
         Container(
           constraints: const BoxConstraints(minHeight: 60),
           padding: const EdgeInsets.fromLTRB(CmSpace.s20, CmSpace.s12, CmSpace.s12, CmSpace.s12),
-          decoration: BoxDecoration(color: c.bgPanelHeader, borderRadius: BorderRadius.circular(CmRadius.md)),
+          decoration: BoxDecoration(color: c.bgPanelHeader, border: Border.all(color: c.borderSubtle), borderRadius: BorderRadius.circular(CmRadius.md)), // the edge stays visible on a dark page
           child: Row(children: [
             Container(width: 36, height: 36, decoration: BoxDecoration(color: c.navActive, shape: BoxShape.circle), child: Center(child: CmIcon(CmIcons.rocket, size: 18, color: c.textOnDark))),
             const SizedBox(width: CmSpace.s8),

@@ -31,7 +31,7 @@ export const fieldStyles = css`
     color: var(--cm-text-default);
   }
   .req { color: var(--cm-text-critical); margin-inline-start: 2px; }
-  .hint { margin-inline-start: var(--cm-space-8); font-size: var(--cm-type-body-xs-size); font-weight: 400; color: var(--cm-text-tertiary); text-transform: lowercase; }
+  .hint { margin-inline-start: var(--cm-space-8); font-size: var(--cm-type-body-xs-size); font-weight: 400; color: var(--cm-text-tertiary); }
   .help, .error { margin: 0; font-size: var(--cm-type-body-xs-size); line-height: var(--cm-type-body-xs-line-height); color: var(--cm-text-tertiary); }
   .error { color: var(--cm-text-critical); }
   :host([size='small']) .field { gap: var(--cm-space-4); }

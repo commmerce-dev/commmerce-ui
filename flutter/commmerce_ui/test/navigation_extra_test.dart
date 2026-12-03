@@ -69,7 +69,7 @@ void main() {
           onSelected: (i) => set(() => current = i.id),
           tabs: const [CmNavItem(id: 'details', label: 'Details'), CmNavItem(id: 'variants', label: 'Variants', count: 12), CmNavItem(id: 'inventory', label: 'Inventory')],
         ))));
-    expect(find.text('(12)'), findsOneWidget);
+    expect(find.text('12'), findsOneWidget);
     final details = t.getSemantics(find.bySemanticsLabel('Details')).getSemanticsData();
     expect(details.hasFlag(SemanticsFlag.isSelected), isTrue);
     expect(details.hasFlag(SemanticsFlag.isLink), isTrue);

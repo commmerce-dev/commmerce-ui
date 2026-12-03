@@ -12,7 +12,8 @@ declare module '../localize.js' { interface CmStrings { linkTabs: typeof strings
 /**
  * A row of links between sibling pages, such as the sections of Settings or the parts of a product
  * (Details, Variants, Inventory). It looks like Status tabs but each tab is a link to its own page:
- * the current page is black and underlined. Too many tabs for the width scroll sideways: the row fades at the edge that
+ * the current page is black, semibold and underlined, and counts are pills, exactly as in Status tabs. Narrower than
+ * 640px (its own width, not the window's) the tabs sit 16px apart instead of 24. Too many tabs for the width scroll sideways: the row fades at the edge that
  * has more tabs past it (1.20.1), and the current tab is scrolled into view.
  *
  * To filter one list without leaving the page, use Status tabs instead.
@@ -26,12 +27,21 @@ export class CmLinkTabs extends CmLocalizedElement {
     label: { string: 'label' },
     _slotted: { state: true },
     _more: { state: true },
+    _narrow: { state: true },
   };
 
   /** Tabs as data (`{ label, href, current }`). Used instead of `cm-nav-item` children when set. */
   items: NavItem[] = [];
   /** Accessible name of the navigation, e.g. "Settings sections". Default: the built-in string `label` ("Sections"). */
   label!: string;
+
+  // Narrow by the tabs' own width (not the window's): a ResizeObserver, not a CSS container, so the tabs can still
+  // size to their content in a flex row.
+  _narrow = false;
+  #hostResize = new ResizeObserver(([e]) => {
+    const w = e.contentRect.width, narrow = w > 0 && w <= 640;
+    if (narrow !== this._narrow) this._narrow = narrow;
+  });
 
   _slotted: NavItem[] = [];
   _more = '';
@@ -43,21 +53,33 @@ export class CmLinkTabs extends CmLocalizedElement {
     base,
     css`
       :host { display: block; }
+      /* The same row as Status tabs: 40px tabs, 14px labels (medium; semibold when current) over a 2px underline drawn
+         inside the row on a hairline (an underline below the row was clipped to 1px by the scrolling row). */
       ul {
         display: flex; gap: var(--cm-space-24); margin: 0; padding: 2px 2px 0; list-style: none; overflow-x: auto;
-        border-bottom: var(--cm-border-1) solid var(--cm-border-subtle); white-space: nowrap;
+        box-shadow: inset 0 calc(-1 * var(--cm-border-1)) 0 var(--cm-border-subtle); white-space: nowrap;
       }
       li { flex: none; display: flex; }
       a {
-        position: relative; display: inline-flex; align-items: center; gap: var(--cm-space-8); padding: var(--cm-space-4) 0 var(--cm-space-12);
+        position: relative; display: inline-flex; align-items: center; gap: var(--cm-space-8); min-block-size: var(--cm-control-height-lg); padding: 0;
         font-size: var(--cm-font-size-14); line-height: var(--cm-line-height-14); font-weight: 500; color: var(--cm-text-tertiary); text-decoration: none;
       }
-      a::after { content: ''; position: absolute; inset-inline: 0; bottom: -1px; height: 2px; border-radius: var(--cm-radius-full); background: transparent; }
+      a::after { content: ''; position: absolute; inset-inline: 0; bottom: 0; height: 2px; border-radius: var(--cm-radius-full); background: transparent; }
       a:hover { color: var(--cm-text-default); }
-      a[aria-current='page'] { color: var(--cm-text-default); }
+      a[aria-current='page'] { color: var(--cm-text-default); font-weight: 600; }
       a[aria-current='page']::after { background: var(--cm-tab-indicator); }
+      /* The current tab's bold label takes no extra room: each label reserves the width of its bold version. */
+      .label { display: inline-grid; }
+      .label::after { content: attr(data-text); content: attr(data-text) / ''; font-weight: 600; block-size: 0; overflow: hidden; visibility: hidden; }
       a:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; border-radius: var(--cm-radius-xs); }
-      .badge { font-size: var(--cm-font-size-12); color: var(--cm-text-tertiary); font-variant-numeric: tabular-nums; }
+      /* Counts are pills, as in Status tabs. */
+      .badge {
+        display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
+        min-inline-size: var(--cm-space-20); block-size: var(--cm-space-20); padding: 0 var(--cm-space-4);
+        border-radius: var(--cm-radius-full); background: var(--cm-bg-tag); color: var(--cm-text-default);
+        font-size: var(--cm-font-size-12); line-height: var(--cm-line-height-12); font-weight: 500; font-variant-numeric: tabular-nums;
+      }
+      .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
       /* Scroll affordance, as in Status tabs: the edge with more tabs past it fades out over 32px, so a cut-off row reads
          as one that scrolls. The mask is a gradient of opacity, so it works on any background and theme. */
       ul.more-end { mask-image: linear-gradient(to right, #000 calc(100% - var(--cm-space-32)), transparent); }
@@ -65,13 +87,14 @@ export class CmLinkTabs extends CmLocalizedElement {
       ul.more-both { mask-image: linear-gradient(to right, transparent, #000 var(--cm-space-32), #000 calc(100% - var(--cm-space-32)), transparent); }
       :host(:dir(rtl)) ul.more-end { mask-image: linear-gradient(to left, #000 calc(100% - var(--cm-space-32)), transparent); }
       :host(:dir(rtl)) ul.more-start { mask-image: linear-gradient(to right, #000 calc(100% - var(--cm-space-32)), transparent); }
-      @media (max-width: 640px) { ul { gap: var(--cm-space-16); } }
+      ul.narrow { gap: var(--cm-space-16); } /* 640px wide or less (its own width, from a ResizeObserver) */
 
     `,
   ];
 
   connectedCallback() {
     super.connectedCallback();
+    this.#hostResize.observe(this);
     this.#read();
     this.#observer = watchNavItems(this, () => this.#read());
   }
@@ -79,6 +102,7 @@ export class CmLinkTabs extends CmLocalizedElement {
     super.disconnectedCallback();
     this.#observer?.disconnect();
     this.#resize.disconnect();
+    this.#hostResize.disconnect();
   }
 
   firstUpdated() {
@@ -128,8 +152,9 @@ export class CmLinkTabs extends CmLocalizedElement {
 
   render() {
     return html`<nav part="nav" aria-label=${this.label || this.t('label')}>
-      <ul part="tabs" class=${this._more ? `more-${this._more}` : ''}>${this.tabs.map((t) => html`<li><a part="tab" href=${t.href || '#'} aria-current=${t.current ? 'page' : nothing}
-          @click=${(e: Event) => { if (!fireNavigate(this, t)) e.preventDefault(); }}>${t.label}${t.badge ? html`<span class="badge">(${t.badge})</span>` : nothing}</a></li>`)}</ul>
+      <ul part="tabs" class=${`${this._more ? `more-${this._more}` : ''}${this._narrow ? ' narrow' : ''}`}>${this.tabs.map((t) => html`<li><a part="tab" href=${t.href || '#'} aria-current=${t.current ? 'page' : nothing}
+          @click=${(e: Event) => { if (!fireNavigate(this, t)) e.preventDefault(); }}><span class="label" data-text=${t.label}>${t.label}</span>${t.badge
+            ? html`<span class="sr">, </span><span class="badge" part="count">${t.badge}</span>` : nothing}</a></li>`)}</ul>
       <slot hidden></slot>
     </nav>`;
   }

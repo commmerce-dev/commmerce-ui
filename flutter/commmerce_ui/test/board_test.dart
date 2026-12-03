@@ -90,7 +90,7 @@ void main() {
     expect(find.bySemanticsLabel('New, 2 cards'), findsOneWidget);
     expect(find.bySemanticsLabel('Won, 0 cards'), findsOneWidget);
     expect(find.text('12'), findsOneWidget, reason: 'total, not the cards loaded');
-    expect(find.text('No cards'), findsOneWidget);
+    expect(find.text('Drag cards here'), findsOneWidget);
     expect(find.text('Load more'), findsOneWidget);
     final card = t.getSemantics(find.bySemanticsLabel('Ravi Stores')).getSemanticsData();
     expect(card.hasFlag(SemanticsFlag.isButton), isTrue);
@@ -263,7 +263,7 @@ void main() {
   testWidgets('hide empty: empty columns are 48px rails that still take cards from the keyboard', (t) async {
     await t.pumpWidget(app(const Pipeline(hideEmpty: true)));
     final s = t.state<PipelineState>(find.byType(Pipeline));
-    expect(find.text('No cards'), findsNothing);
+    expect(find.text('Drag cards here'), findsNothing);
     final rail = find.ancestor(of: find.text('Won'), matching: find.byType(SizedBox)).first;
     expect(t.getSize(rail).width, 48);
     expect(find.ancestor(of: find.text('Won'), matching: find.byType(RotatedBox)), findsOneWidget);

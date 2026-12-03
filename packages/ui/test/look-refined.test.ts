@@ -102,6 +102,25 @@ describe('1.19: phone navigation marks the current page (was a CRM-only patch)',
     await nextFrame();
     expect(getComputedStyle(cur.querySelector('.icon')!).backgroundColor).not.toBe(getComputedStyle(other.querySelector('.icon')!).backgroundColor);
   });
+  it('bottom navigation: the primary item\'s label lines up with the others', async () => {
+    await mount(`<cm-bottom-navigation label="Main">
+      <cm-nav-item label="Home" icon="home" href="#home"></cm-nav-item>
+      <cm-nav-item label="Quick add" icon="plus" primary value="add"></cm-nav-item>
+      <cm-nav-item label="Orders" icon="bag" href="#orders"></cm-nav-item></cm-bottom-navigation>`);
+    const labels = [...document.querySelector('cm-bottom-navigation')!.shadowRoot!.querySelectorAll('.label')].map((l) => l.getBoundingClientRect().top);
+    expect(Math.abs(labels[1] - labels[0])).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(labels[2] - labels[0])).toBeLessThanOrEqual(0.5);
+  });
+  it('bottom navigation: neighbouring labels never touch at 320px', async () => {
+    await mount(`<div style="width:320px"><cm-bottom-navigation label="Main">
+      <cm-nav-item label="Home" icon="home" href="#home"></cm-nav-item>
+      <cm-nav-item label="Get started" icon="bag" href="#a"></cm-nav-item>
+      <cm-nav-item label="Components" icon="box" href="#b"></cm-nav-item>
+      <cm-nav-item label="Patterns" icon="box" href="#c"></cm-nav-item>
+      <cm-nav-item label="More" icon="more" value="more"></cm-nav-item></cm-bottom-navigation></div>`);
+    const labels = [...document.querySelector('cm-bottom-navigation')!.shadowRoot!.querySelectorAll('.label')].map((l) => l.getBoundingClientRect());
+    for (let i = 1; i < labels.length; i++) expect(labels[i].left - labels[i - 1].right).toBeGreaterThanOrEqual(8);
+  });
   it('mobile menu: the current row is tinted and bold', async () => {
     await mount(`<cm-mobile-menu label="Menu"><cm-nav-item label="Panels">
       <cm-nav-item label="Orders" icon="bag" href="#orders" current></cm-nav-item>

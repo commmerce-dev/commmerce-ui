@@ -67,6 +67,7 @@ class CmStrings {
     this.movedTo = _movedTo,
     this.showSection = _showSection,
     this.hideSection = _hideSection,
+    this.nestedDropHint = 'Drag items here',
     this.reorder = _reorder,
     this.reorderHint = 'Press up or down arrow to move.',
     this.moveUp = 'Move up',
@@ -86,7 +87,7 @@ class CmStrings {
     this.boardColumnCount = _boardColumnCount,
     this.boardColumnLoadMore = 'Load more',
     this.boardColumnLoading = _boardColumnLoading,
-    this.boardColumnEmpty = 'No cards',
+    this.boardColumnEmpty = 'Drag cards here',
     this.boardCardRoleDescription = 'movable card',
     this.boardCardInstructions = 'Press Space to pick up. Then use the arrow keys to choose a column and a position, Space or Enter to drop, and Escape to cancel.',
     this.boardCardOpenHint = 'Press Enter to open.',
@@ -191,7 +192,7 @@ class CmStrings {
     this.byDeveloper = _byDeveloper,
     this.rated = _rated,
     this.offer = _offer,
-    this.viewDetails = 'View Details',
+    this.viewDetails = 'View details',
     this.viewDetailsOf = _viewDetailsOf,
     this.mainNavigation = 'Main navigation',
     this.openNavigation = 'Open navigation',
@@ -512,6 +513,9 @@ class CmStrings {
   /// Collapsible list section button while shown: "Hide Pinned reports".
   final String Function(String heading) hideSection;
 
+  /// Text in the drop area of an empty [CmNestedList] in a group: "Drag items here".
+  final String nestedDropHint;
+
   /// Drag handle name: "Reorder Shoes".
   final String Function(String label) reorder;
 
@@ -783,7 +787,7 @@ class CmStrings {
 
   // Marketplace
 
-  /// App card review count: "1,204 Reviews".
+  /// App card review count: "1,204 reviews".
   final String Function(int count) reviews;
 
   /// App card developer line: "By Commmerce".
@@ -1136,7 +1140,7 @@ class CmStrings {
   static String _retakePhotoOf(String name) => 'Retake $name';
   static String _removePhotoOf(String name) => 'Remove $name';
   static String _grouped(String group, String label) => '$group: $label';
-  static String _reviews(int count) => '${groupDigits(count)} ${count == 1 ? 'Review' : 'Reviews'}';
+  static String _reviews(int count) => '${groupDigits(count)} ${count == 1 ? 'review' : 'reviews'}';
   static String _byDeveloper(String developer) => 'By $developer';
   static String _rated(double rating) => 'Rated ${rating.toStringAsFixed(1)} out of 5';
   static String _offer(String offer) => 'Offer: $offer';

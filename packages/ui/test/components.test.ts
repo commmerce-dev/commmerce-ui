@@ -1521,7 +1521,13 @@ describe('cm-link-tabs', () => {
     expect(links.map((a) => a.getAttribute('href'))).toEqual(['#general', '#payments', '#shipping']);
     expect(links[0].getAttribute('aria-current')).toBe('page');
     expect(links[1].hasAttribute('aria-current')).toBe(false);
-    expect(links[2].textContent).toBe('Shipping(2)');
+    expect(links[2].textContent).toBe('Shipping, 2');
+    expect(shadow(el, '.badge').textContent).toBe('2');
+    // Like Status tabs: semibold current tab, and the 2px underline fully inside the row (not clipped to 1px).
+    expect(getComputedStyle(links[0]).fontWeight).toBe('600');
+    const line = getComputedStyle(links[0], '::after');
+    expect(line.height).toBe('2px');
+    expect(links[0].getBoundingClientRect().bottom).toBeLessThanOrEqual(shadow(el, 'ul').getBoundingClientRect().bottom + 0.5);
     let got = '';
     el.addEventListener('cm-navigate', (e) => { got = (e as CustomEvent).detail.href; e.preventDefault(); });
     const before = location.hash;
@@ -1536,7 +1542,7 @@ describe('cm-app-card', () => {
     const el = await mount<CmAppCard>(`<cm-app-card name="Cashfree Payments" developer="Appsell" rating="4.3" reviews="902" reviews-href="/apps/cashfree#reviews"
         pricing="Free plan available. 7-day free trial." offer="Bundle offer" href="/apps/cashfree">
       <img slot="logo" alt="Cashfree Payments" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">
-      <cm-button slot="actions" variant="primary">Sign Up</cm-button>
+      <cm-button slot="actions" variant="primary">Sign up</cm-button>
     </cm-app-card>`);
     expect(shadow(el, 'article').getAttribute('aria-labelledby')).toBe('name');
     const h = shadow(el, '[role="heading"]');
@@ -1544,7 +1550,7 @@ describe('cm-app-card', () => {
     expect(h.getAttribute('aria-level')).toBe('3');
     expect(shadow(el, '.by').textContent).toBe('By Appsell');
     expect(shadow(el, '.rating').textContent!.replace(/\s+/g, ' ')).toContain('Rated 4.3 out of 5');
-    expect(shadow(el, '.rating a').textContent).toBe('902 Reviews');
+    expect(shadow(el, '.rating a').textContent).toBe('902 reviews');
     expect(shadow(el, '.offer').textContent).toContain('Offer: Bundle offer');
     const d = shadow(el, '.details') as HTMLAnchorElement;
     expect(d.getAttribute('href')).toBe('/apps/cashfree');

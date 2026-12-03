@@ -40,8 +40,8 @@ void main() {
     expect(find.text('Showing 21–40 of 290 items'), findsOneWidget);
     expect(find.text('Page 2 of 15'), findsOneWidget);
     expect(find.bySemanticsLabel('Remove Wholesale'), findsOneWidget);
-    expect(find.text('1 Review'), findsOneWidget);
-    expect(find.text('1,284 Reviews'), findsOneWidget);
+    expect(find.text('1 review'), findsOneWidget);
+    expect(find.text('1,284 reviews'), findsOneWidget);
     handle.dispose();
   });
 
@@ -77,7 +77,7 @@ void main() {
     })));
     expect(s.saveBarSave, 'Save');
     expect(s.paginationSummary(1, 20, 50, 'orders'), 'Showing 1–20 of 50 orders');
-    expect(s.reviews(2), '2 Reviews');
+    expect(s.reviews(2), '2 reviews');
     expect(s.itemsSelected(1, 'order'), '1 order selected');
     expect(s.itemsSelected(3, 'order'), '3 orders selected');
     expect(s.monthsShort.length, 12);

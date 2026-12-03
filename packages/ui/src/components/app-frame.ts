@@ -88,6 +88,8 @@ export class CmAppFrame extends LitElement {
       main { display: block; min-inline-size: 0; padding-block-end: calc(var(--_bottom) + var(--cm-app-frame-bottom-offset, 0px)); }
       /* Panel: the page in a white rounded card with a gutter on the grey page (the merchant dashboard frame). */
       :host([panel]) main { background: var(--cm-bg-surface); }
+      /* Narrow: the white page runs down to the bottom navigation (its padding sits behind the bar), with no grey band. */
+      :host([panel]) .frame:not(.wide) main { box-sizing: border-box; min-block-size: calc(var(--cm-app-frame-height, 100dvh) - var(--_header)); }
       :host([panel]) .wide main {
         box-sizing: border-box; margin: var(--_gutter); min-block-size: calc(var(--cm-app-frame-height, 100dvh) - var(--_header) - 2 * var(--_gutter));
         border: var(--cm-border-1) solid var(--cm-border-subtle); border-radius: var(--cm-radius-lg);

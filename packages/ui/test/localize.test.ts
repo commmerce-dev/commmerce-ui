@@ -210,9 +210,9 @@ describe('built-in text: globally', () => {
 
   it('plural forms pick by count in the locale', async () => {
     const card = await mount<CmAppCard>('<cm-app-card name="Shiprocket" rating="4.5" reviews="1"></cm-app-card>');
-    expect(card.shadowRoot!.textContent).toContain('1 Review');
+    expect(card.shadowRoot!.textContent).toContain('1 review');
     card.reviews = 1200; await card.updateComplete;
-    expect(card.shadowRoot!.textContent).toContain('1,200 Reviews');
+    expect(card.shadowRoot!.textContent).toContain('1,200 reviews');
     configure({ locale: 'pl' });
     setStrings({ appCard: { reviews: { one: '{count} opinia', few: '{count} opinie', many: '{count} opinii', other: '{count} opinii' } } });
     card.reviews = 3; await card.updateComplete;

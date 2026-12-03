@@ -81,13 +81,13 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('right to left: the icon is on the right; dark theme tone colours', (t) async {
+    testWidgets('right to left: the icon is on the right; icons stay neutral whatever the tone', (t) async {
       await t.pumpWidget(app(CmTimeline(items: [CmTimelineItem(heading: 'Deal won', icon: CmIcons.check, tone: CmTone.success, time: 'now', now: now)]), dir: TextDirection.rtl, theme: CmTheme.dark()));
       final circle = find.descendant(of: find.byType(CmTimelineItem), matching: find.byType(Container)).first;
       expect(t.getRect(circle).right, t.getRect(find.byType(CmTimeline)).right);
       expect(t.getRect(find.text('Deal won')).right, lessThan(t.getRect(circle).left));
       final icon = t.widget<CmIcon>(find.byType(CmIcon).first);
-      expect(icon.color, CmColors.dark.textSuccess);
+      expect(icon.color, CmColors.dark.iconDefault); // no coloured icons: the badge carries the tone
     });
   });
 

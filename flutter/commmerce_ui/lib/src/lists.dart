@@ -97,7 +97,7 @@ class CmNestedList extends StatefulWidget {
   /// Called after a move with the parent's id (null at the top level) and the old and new positions.
   final void Function(String? parentId, int from, int to)? onReorder;
 
-  /// Adds a round button to the bar that shows and hides the rows.
+  /// Adds an icon button (no fill until hovered) to the bar that shows and hides the rows.
   final bool collapsible;
 
   /// Controls whether the rows are shown when [collapsible]. Leave null to let the list manage it.
@@ -332,12 +332,19 @@ class _CmNestedListState extends State<CmNestedList> {
     }
     if (over && d.index >= others.length && others.isNotEmpty) children.add(Padding(padding: const EdgeInsets.only(top: CmSpace.s8 - 2), child: line()));
     if (items.isEmpty) {
+      // The drop area: border-input meets 3:1 against the page, and the text says what it is for.
       return Container(
         key: _rowsKey,
         constraints: const BoxConstraints(minHeight: 60),
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: CmSpace.s16, vertical: CmSpace.s12),
         decoration: BoxDecoration(
-          border: Border.all(color: over ? c.borderStrong : c.borderSubtle, width: over ? 2 : 1),
+          border: Border.all(color: over ? c.borderStrong : c.borderInput, width: over ? 2 : 1),
           borderRadius: BorderRadius.circular(CmRadius.md),
+        ),
+        child: ExcludeSemantics(
+          child: Text(CmStrings.of(context).nestedDropHint, textAlign: TextAlign.center,
+              style: TextStyle(fontFamily: cmFontFamily, package: cmFontPackage, fontSize: 13, height: 18 / 13, color: c.textTertiary)),
         ),
       );
     }
@@ -357,7 +364,12 @@ class _CmNestedListState extends State<CmNestedList> {
           constraints: BoxConstraints(minHeight: phone ? 50 : 60),
           padding: EdgeInsets.symmetric(horizontal: phone ? CmSpace.s8 : CmSpace.s20),
           decoration: BoxDecoration(color: c.bgSurface, border: Border.all(color: c.borderSubtle), borderRadius: BorderRadius.circular(CmRadius.md)),
-          child: Row(children: [
+          // A narrow row puts its actions on a line of their own under the label, so the label never collapses
+          // to one letter per line.
+          child: LayoutBuilder(builder: (context, box) {
+            final narrow = item.actions.isNotEmpty && box.maxWidth < 360;
+            final label = Text(item.label, style: TextStyle(fontFamily: cmFontFamily, package: cmFontPackage, fontSize: phone ? 14 : 16, fontWeight: FontWeight.w500, color: c.textDefault));
+            final head = Row(children: [
             if (widget.sortable) ...[
               _Handle(
                 label: item.label,
@@ -381,9 +393,22 @@ class _CmNestedListState extends State<CmNestedList> {
               ),
               SizedBox(width: gap - 6),
             ],
-            Expanded(child: Text(item.label, style: TextStyle(fontFamily: cmFontFamily, package: cmFontPackage, fontSize: phone ? 14 : 16, fontWeight: FontWeight.w500, color: c.textDefault))),
-            for (final a in item.actions) ...[SizedBox(width: gap), a],
-          ]),
+            Expanded(child: label),
+            if (!narrow) for (final a in item.actions) ...[SizedBox(width: gap), a],
+            ]);
+            if (!narrow) return head;
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: CmSpace.s8),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+                head,
+                const SizedBox(height: CmSpace.s8),
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: Wrap(spacing: CmSpace.s8, runSpacing: CmSpace.s8, crossAxisAlignment: WrapCrossAlignment.center, children: item.actions),
+                ),
+              ]),
+            );
+          }),
         ),
         if (item.children.isNotEmpty)
           Padding(
@@ -425,7 +450,8 @@ class _CmNestedListState extends State<CmNestedList> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
       Container(
         constraints: BoxConstraints(minHeight: phone ? 60 : 90),
-        padding: EdgeInsets.symmetric(horizontal: phone ? CmSpace.s8 : CmSpace.s20),
+        // The end padding adds the rows' 1px border, so the bar's controls line up with the rows' controls.
+        padding: EdgeInsetsDirectional.only(start: phone ? CmSpace.s8 : CmSpace.s20, end: (phone ? CmSpace.s8 : CmSpace.s20) + 1),
         decoration: BoxDecoration(color: c.bgPage, borderRadius: BorderRadius.circular(CmRadius.md)),
         child: Row(children: [
           Expanded(
@@ -442,16 +468,17 @@ class _CmNestedListState extends State<CmNestedList> {
               expanded: shown,
               label: shown ? CmStrings.of(context).hideSection(widget.heading) : CmStrings.of(context).showSection(widget.heading),
               excludeSemantics: true, onTap: _toggle,
+              // A tertiary icon button (no fill until hovered), as tall as a large button; it was a black circle
+              // that competed with the bar's primary action.
               child: Material(
-                color: c.actionPrimary,
-                shape: const CircleBorder(),
+                type: MaterialType.transparency,
                 child: InkWell(
-                  customBorder: const CircleBorder(),
-                  hoverColor: c.actionPrimaryHover,
+                  borderRadius: BorderRadius.circular(CmRadius.sm),
+                  hoverColor: c.bgHover,
                   onTap: _toggle,
                   child: SizedBox.square(
-                    dimension: phone ? 30 : 34,
-                    child: Center(child: CmIcon(shown ? CmIcons.chevronUp : CmIcons.chevronDown, size: 14, color: c.actionPrimaryText)),
+                    dimension: phone ? CmControlHeight.touch : CmControlHeight.lg,
+                    child: Center(child: CmIcon(shown ? CmIcons.chevronUp : CmIcons.chevronDown, size: 16, color: c.iconSelected)),
                   ),
                 ),
               ),
