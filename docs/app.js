@@ -331,7 +331,7 @@ let langPref = 'HTML';
 try { langPref = localStorage.getItem('cm-docs-lang') || 'HTML'; } catch {}
 function codeBlock(sources, opts = {}) { // sources: [{label, lang, code}]
   const pick = Math.max(0, sources.findIndex((s) => s.label === langPref));
-  return `<div class="code${opts.flush ? ' code--flush' : ''}">
+  return `<div class="code${opts.flush ? ' code--flush' : ''}${opts.wrap ? ' code--wrap' : ''}">
     <div class="code-bar">${sources.length > 1
       ? `<div class="tabs" role="tablist" aria-label="Code language">${sources.map((s, i) => `<button role="tab" aria-selected="${i === pick}" data-i="${i}" data-label="${s.label}">${s.label}</button>`).join('')}</div>`
       : `<span class="code-label">${sources[0].label}</span>`}
@@ -515,16 +515,20 @@ const FLUTTER_WIDGETS = [
 /** Widgets in the table above, counted (Foundations are tokens and helpers, not widgets). */
 const FLUTTER_WIDGET_COUNT = FLUTTER_WIDGETS.filter(([g]) => g !== 'Foundations').reduce((n, [, w]) => n + w.split(', ').length, 0);
 
+/** Rows: [setup, status, notes, short name for the component pages' Frameworks row (web elements only)]. */
 const FRAMEWORKS = [
-  ['Plain HTML and server-rendered pages (EJS, PHP)', 'ready', 'Use the elements directly. These docs and their tests run this way.'],
-  ['React 18 and 19', 'ready', 'Use the `@commmerce/ui-react` wrappers (`npm install @commmerce/ui-react`). They are generated from the components, and the same wrapper test suite runs with React 18.3.1 and with React 19.3.1, in Chromium, Firefox and WebKit, on every change: every wrapper\'s props and events, children, refs, controlled values, attributes versus properties, and adding and removing props and handlers. React 17 is allowed by the package but not tested.'],
-  ['Vue 3', 'ready', 'Use the elements in templates: set `isCustomElement` for `cm-` tags and import `@commmerce/ui` before mounting. `v-model` works on `cm-text-field`; bind `:checked` and `@change` on `cm-checkbox`; listen with `@cm-close` on overlays. Tested with Vue 3.5.44: the [[Vue starter|/start/frameworks?s=vue]]\'s browser tests run in Chromium on every change.'],
-  ['Angular', 'ready', 'Standalone components with `CUSTOM_ELEMENTS_SCHEMA`; `[prop]` and `(event)` bindings. `ngModel` works on `cm-text-field` and `cm-select` with `ngDefaultControl`. Importing `FormsModule` adds `novalidate` to forms, so use `<form ngNoForm>` to keep `required`. Bindings on cm-* elements are not type-checked. Tested with Angular 22.2.4: the [[Angular starter|/start/frameworks?s=angular]]\'s browser tests run in Chromium on every change.'],
-  ['Svelte 5', 'ready', 'Use the elements in markup and import `@commmerce/ui` before `mount()`. `value` with `oninput` (`bind:value` is for native inputs only), `oncm-close` for overlays. Svelte\'s a11y check warns about click handlers on `cm-button`; filter those warnings. Tested with Svelte 5.57.3: the [[Svelte starter|/start/frameworks?s=svelte]]\'s browser tests run in Chromium on every change.'],
-  ['Next.js (App Router)', 'ready', 'Use `@commmerce/ui-react` in client components (`\'use client\'`); a wrapper imported into a server component fails the build. No `next/dynamic` or `ssr: false` needed; elements get their properties at hydration. Tested with Next.js 16.4.3 and React 19.3.1: the [[Next.js starter|/start/frameworks?s=next]]\'s browser tests run in Chromium on every change, against `next start`.'],
+  ['Plain HTML and server-rendered pages (EJS, PHP)', 'ready', 'Use the elements directly. These docs and their tests run this way.', 'plain HTML and server-rendered pages'],
+  ['React 18 and 19', 'ready', 'Use the `@commmerce/ui-react` wrappers (`npm install @commmerce/ui-react`). They are generated from the components, and the same wrapper test suite runs with React 18.3.1 and with React 19.3.1, in Chromium, Firefox and WebKit, on every change: every wrapper\'s props and events, children, refs, controlled values, attributes versus properties, and adding and removing props and handlers. React 17 is allowed by the package but not tested.', 'React 18 and 19'],
+  ['Vue 3', 'ready', 'Use the elements in templates: set `isCustomElement` for `cm-` tags and import `@commmerce/ui` before mounting. `v-model` works on `cm-text-field`; bind `:checked` and `@change` on `cm-checkbox`; listen with `@cm-close` on overlays. Tested with Vue 3.5.44: the [[Vue starter|/start/frameworks?s=vue]]\'s browser tests run in Chromium on every change.', 'Vue 3'],
+  ['Angular', 'ready', 'Standalone components with `CUSTOM_ELEMENTS_SCHEMA`; `[prop]` and `(event)` bindings. `ngModel` works on `cm-text-field` and `cm-select` with `ngDefaultControl`. Importing `FormsModule` adds `novalidate` to forms, so use `<form ngNoForm>` to keep `required`. Bindings on cm-* elements are not type-checked. Tested with Angular 22.2.4: the [[Angular starter|/start/frameworks?s=angular]]\'s browser tests run in Chromium on every change.', 'Angular 22'],
+  ['Svelte 5', 'ready', 'Use the elements in markup and import `@commmerce/ui` before `mount()`. `value` with `oninput` (`bind:value` is for native inputs only), `oncm-close` for overlays. Svelte\'s a11y check warns about click handlers on `cm-button`; filter those warnings. Tested with Svelte 5.57.3: the [[Svelte starter|/start/frameworks?s=svelte]]\'s browser tests run in Chromium on every change.', 'Svelte 5'],
+  ['Next.js (App Router)', 'ready', 'Use `@commmerce/ui-react` in client components (`\'use client\'`); a wrapper imported into a server component fails the build. No `next/dynamic` or `ssr: false` needed; elements get their properties at hydration. Tested with Next.js 16.4.3 and React 19.3.1: the [[Next.js starter|/start/frameworks?s=next]]\'s browser tests run in Chromium on every change, against `next start`.', 'Next.js (App Router)'],
   ['Vue 2, Angular before 22, Svelte 4, Nuxt, SvelteKit, the Next.js Pages Router', 'planned', 'Not tested. They should work the same way.'],
   ['Flutter (web, desktop, mobile, tablet)', 'ready', (STABLE ? '' : 'Preview. ') + 'The `commmerce_ui` Flutter package: the same tokens, a Material theme, the icons and ' + FLUTTER_WIDGET_COUNT + ' widgets, including the admin side navigation, header and an adaptive admin shell. [[Flutter guide|/start/flutter]]'],
 ];
+const FRAMEWORK_NAMES = FRAMEWORKS.filter((f) => f[1] === 'ready' && f[3]).map((f) => f[3]);
+/** "Plain HTML …, React 18 and 19, … and Next.js (App Router)": the component pages' Frameworks row. */
+const FRAMEWORK_LINE = (FRAMEWORK_NAMES.slice(0, -1).join(', ') + ' and ' + FRAMEWORK_NAMES.at(-1)).replace(/^./, (c) => c.toUpperCase());
 pages['/start/install'] = () => ({ title: 'Install and frameworks', html: `
   <h1>Install and frameworks</h1>
   <p class="lead">Two ways to install Commmerce UI: the hosted, versioned build (one link and one script, any website), or the npm packages for apps with a build step.</p>
@@ -929,7 +933,7 @@ pages['/start/ai'] = () => ({ title: 'Working with AI', html: `
   <p class="lead">Commmerce UI is built to be used by coding agents such as Claude Code, Codex, Cursor and ChatGPT. Two steps set an agent up: a short cheat sheet in your project, and the Commmerce MCP server for looking components up and checking pages.</p>
   ${h2('Quick start', 'quick-start')}
   <p>Connect the MCP server (step 2 below), then paste this into your agent:</p>
-  ${codeBlock([{ label: 'Ask your agent', lang: 'sh', code: AI_PROMPT }])}
+  ${codeBlock([{ label: 'Ask your agent', lang: 'sh', code: AI_PROMPT }], { wrap: true })}
   ${h2('1. Give your agent the rules', 'init')}
   <p>Run this in your project folder. Node 18 or later, no install:</p>
   ${codeBlock([{ label: 'Terminal', lang: 'sh', code: 'npx @commmerce/cli init' }])}
@@ -1646,6 +1650,14 @@ function turnstileFor(main, boxId, form, api, actionKey) {
       const box = $(`#${boxId}`, main);
       if (!box || !window.turnstile) return;
       challenge = window.turnstile.render(box, { sitekey: cfg.turnstile.site_key, action: cfg.turnstile[actionKey] ?? cfg.turnstile.action, theme: 'auto', size: innerWidth < 360 ? 'compact' : 'flexible' });
+      // Leaving the page replaces its HTML: remove the widget too, or Turnstile keeps polling it and warns in the console.
+      const onHash = () => setTimeout(() => {
+        if (form.isConnected || challenge === null) return;
+        window.removeEventListener('hashchange', onHash);
+        try { window.turnstile.remove(challenge); } catch { /* already gone */ }
+        challenge = null;
+      });
+      window.addEventListener('hashchange', onHash);
     };
     if (window.turnstile) { render(); return; }
     const sc = document.createElement('script');
@@ -2146,12 +2158,12 @@ pages['/components'] = (params) => {
   const want = params.get('status');
   return { wide: true, title: 'Components', html: `
   <h1>Components</h1>
-  <p class="lead">${FACTS.ready} components ready to use, ${FACTS.inProgress} in progress and ${FACTS.planned} planned. Each ready component is a web component with a React wrapper.</p>
-  ${statusKey()}
+  <p class="lead">${FACTS.inProgress || FACTS.planned ? `${FACTS.ready} components ready to use, ${FACTS.inProgress} in progress and ${FACTS.planned} planned. Each ready component` : `${FACTS.ready} components, all ready to use. Each one`} is a web component with a React wrapper.</p>
+  ${FACTS.inProgress || FACTS.planned ? statusKey() : ''}
   <div class="toolbar catalog-tools">
     <div class="search" style="position:relative"><cm-icon name="search" size="16"></cm-icon><input id="cq" type="search" placeholder="Search components" aria-label="Search components" autocomplete="off"></div>
     <label class="sel"><span>Category</span><select id="cgroup"><option value="">All categories</option>${groups.map((g) => `<option>${g}</option>`).join('')}</select></label>
-    <div class="seg" role="group" aria-label="Status">${[['', 'All'], ['ready', 'Ready'], ['in-progress', 'In progress'], ['planned', 'Planned']].map(([v, l]) => `<button data-st="${v}" aria-pressed="${(want ?? '') === v}">${l}</button>`).join('')}</div>
+    ${FACTS.inProgress || FACTS.planned ? `<div class="seg" role="group" aria-label="Status">${[['', 'All'], ['ready', 'Ready'], ['in-progress', 'In progress'], ['planned', 'Planned']].map(([v, l]) => `<button data-st="${v}" aria-pressed="${(want ?? '') === v}">${l}</button>`).join('')}</div>` : ''}
     <span class="muted" id="ccount" role="status"></span>
   </div>
   <div id="catalog"></div>`,
@@ -2206,7 +2218,7 @@ function componentPage(c) {
   const api = (tag, many) => {
     const d = decl(tag);
     if (!d) return '';
-    const props = d.members.filter((m) => m.kind === 'field' && m.privacy !== 'private' && m.attribute && !m.static);
+    const props = d.members.filter((m) => m.kind === 'field' && m.privacy !== 'private' && m.attribute && !m.static && !m.name.startsWith('_'));
     const sfx = many ? ` of ${tag}` : '';
     return `<h3 id="props-${tag}">Properties${sfx}</h3>
   ${table(['Attribute', 'Type', 'Default', 'Description'], props.map((p) => `<tr><td><code>${p.attribute}</code>${p.attribute !== p.name ? `<br><small class="muted">${p.name}</small>` : ''}</td><td class="type"><code>${esc(p.type?.text ?? '')}</code></td><td>${builtInDefault(p) ? `<code>${esc(builtInDefault(p))}</code>` : '—'}</td><td>${md(p.description ?? '')}</td></tr>`), 'api')}
@@ -2245,7 +2257,7 @@ function componentPage(c) {
     `<tr><th scope="row">HTML element</th><td>${tags.map((t) => `<code>&lt;${t}&gt;</code>`).join(' ')}</td></tr>`,
     `<tr><th scope="row">React</th><td>${reacts.map((r) => `<code>${r}</code>`).join(' ')} from <code>@commmerce/ui-react</code> (<code>npm install @commmerce/ui-react</code>)</td></tr>`,
     `<tr><th scope="row">Load it</th><td>Included in the <a href="#/start">hosted build</a> and <code>@commmerce/ui</code>; no separate import.</td></tr>`,
-    `<tr><th scope="row">Frameworks</th><td>Plain HTML and server-rendered pages; React. Others not tested. <a href="#/start/install">Details</a></td></tr>`,
+    `<tr><th scope="row">Frameworks</th><td>${FRAMEWORK_LINE}. Others not tested yet. <a href="#/start/install">Details</a></td></tr>`,
   ], 'kv')}
   ${h2('API')}
   <p class="muted">Set attributes in HTML (kebab-case, <code>help-text</code>) or properties in JavaScript and React (camelCase, <code>helpText</code>). Generated from the component source.</p>
@@ -2456,11 +2468,11 @@ pages['/foundations/accessibility'] = () => ({ title: 'Accessibility', html: `
   ${table(['Check', 'Status', 'What it covers'], [
     ['Automated colour contrast', badge('ready'), 'Every foreground and background token pair the components use, in light and dark. The token build fails if one drops below AA.'],
     ['Automated browser tests', badge('ready'), 'Every ready component has tests for keyboard use, ARIA roles and names, events and form behaviour. They run in Chromium, Firefox and WebKit on every change.'],
-    ['Automated accessibility audit', badge('ready'), 'axe-core 4.10.2 with the WCAG 2.0, 2.1 and 2.2 A and AA rules, run on every example of every component page, the overlays the examples open and the States sections, in light and dark (338 checks), plus a keyboard sweep of every example (254 tab stops) for a visible focus indicator and no keyboard traps. Last run on 1.0.0-rc.2: no violations. Automated tools find only part of the problems people meet.'],
+    ['Automated accessibility audit', badge('ready'), 'axe-core 4.10.2 with the WCAG 2.0, 2.1 and 2.2 A and AA rules, run on every example of every component page, the overlays the examples open and the States sections, in light and dark (726 checks on 72 components), plus a keyboard sweep of every example (671 tab stops) for a visible focus indicator and no keyboard traps. It runs in CI on every change to the components, tokens, icons or these docs, and any violation fails the build. 1.25.0: no violations. Automated tools find only part of the problems people meet.'],
     ['Safari (WebKit)', badge('ready'), 'The full component, React wrapper (React 18 and 19) and App Bridge test suites run in WebKit 18.2, the engine behind Safari, on every change; every docs page and its live components were also checked in WebKit.'],
     ['Firefox', badge('ready'), 'The full component, React wrapper (React 18 and 19) and App Bridge test suites run in Firefox on every change (Playwright\'s Firefox build, on Linux).'],
     ['Screen reader testing (VoiceOver, NVDA, TalkBack)', `<cm-badge>Not done yet</cm-badge>`, 'Accessible names and roles are tested in code, not yet with real screen readers.'],
-    ['Full WCAG 2.2 AA audit', `<cm-badge>Not done yet</cm-badge>`, 'A review by people (screen readers, zoom and reflow, speech input) is planned before 1.0.0. Commmerce UI does not claim conformance until it is done.'],
+    ['Full WCAG 2.2 AA audit', `<cm-badge>Not done yet</cm-badge>`, 'A review by people (screen readers, zoom and reflow, speech input) has not been done yet. Commmerce UI does not claim conformance until it is done.'],
   ].map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`))}
   ${h2('What the "AA contrast" check means')}
   <ul>
@@ -2499,11 +2511,11 @@ pages['/foundations/content'] = () => ({ title: 'Content', html: `
   ${h2('Conventions')}
   ${table(['Element', 'Rule', 'Example'], [
     ['Field labels', 'Nouns, sentence case', '<code>Name</code>, <code>Subject</code>, <code>Redeemed</code>'],
-    ['Hints', 'Lowercase, in brackets after the label', '<code>Ordered [points earned per rupee (rs. 1) spent]</code>'],
-    ['Help text', 'One sentence under the control, no full stop needed', '<code>Phone otp is only for Indian numbers</code>'],
-    ['Buttons', 'Title case, verb first, short', '<code>Save</code>, <code>Send Preview</code>, <code>Add Product</code>'],
-    ['Breadcrumbs', 'Above the page title', '<code>Dashboard / Products / Add Product</code>'],
-    ['Text actions', 'Uppercase with wide tracking', '<code>ADD</code>, <code>REMOVE</code>, <code>UPGRADE</code>'],
+    ['Hints', 'Lowercase, in brackets after the label', '<code>Ordered [points earned per rupee (Rs. 1) spent]</code>'],
+    ['Help text', 'One sentence under the control, no full stop needed', '<code>Phone OTP is only for Indian numbers</code>'],
+    ['Buttons', 'Sentence case, verb first, short', '<code>Save</code>, <code>Send preview</code>, <code>Add product</code>'],
+    ['Breadcrumbs', 'Above the page title', '<code>Dashboard / Products / Add product</code>'],
+    ['Text actions', 'Sentence case, like buttons (no capitals or letter-spacing)', '<code>Add</code>, <code>Remove</code>, <code>Upgrade</code>'],
     ['Money', 'Rupees as "Rs." with Indian digit grouping', '<code>Rs. 1,24,999</code>'],
     ['Errors', 'What happened and how to fix it', '<code>Enter a price above 0</code>'],
     ['Statuses', 'One word for one state, everywhere', '<code>Paid</code>, <code>Processing</code>, <code>Delivered</code>'],
@@ -2755,7 +2767,7 @@ pages['/foundations/tokens'] = (params) => {
     <div class="seg" role="group" aria-label="Token family">${fams.map((f, i) => `<button data-fam="${f}" aria-pressed="${i === 0}">${f === 'all' ? 'All' : f[0].toUpperCase() + f.slice(1)}</button>`).join('')}</div>
     <span class="muted" id="tcount" role="status"></span>
   </div>
-  ${table(TOKEN_HEAD, []).replace('<tbody role="rowgroup">', '<tbody role="rowgroup" id="tbody">')}
+  ${table(TOKEN_HEAD, [], 'tokens').replace('<tbody role="rowgroup">', '<tbody role="rowgroup" id="tbody">')}
   ${h2('Formats')}
   <p>The hosted build ships the CSS. The JavaScript and JSON forms come with the <code>@commmerce/tokens</code> npm package.</p>
   ${codeBlock([
@@ -2778,6 +2790,7 @@ pages['/foundations/tokens'] = (params) => {
       body.innerHTML = list.map((t) => labelRow(`<tr><td>${t.cssVar ? `<button class="copyable" data-copy="var(${t.cssVar})" aria-label="Copy var(${t.cssVar})"><code>${t.cssVar}</code></button>` : `<code>${t.name}</code><br><small class="muted">--cm-${t.name}-size, -weight, -line-height</small>`}</td>
         <td>${val(t, 'light')}</td><td>${t.family === 'color' ? val(t, 'dark') : '<span class="muted">same</span>'}</td><td>${md(t.usage ?? '')}</td></tr>`, TOKEN_HEAD)).join('') || `<tr role="row"><td colspan="4" class="muted" role="cell">No tokens match.</td></tr>`;
       $('#tcount', main).textContent = `${list.length} of ${tokens.length}`;
+      markWideTables(); // the rows arrive after the page renders
     };
     q.addEventListener('input', draw);
     main.querySelectorAll('[data-fam]').forEach((b) => b.addEventListener('click', () => {

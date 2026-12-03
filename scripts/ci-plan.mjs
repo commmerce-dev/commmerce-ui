@@ -5,7 +5,8 @@
 // - Lockfiles, package.json, configs, CI files, scripts and the generated packages (tokens, icons) force a full run.
 // Writes `tests` (JSON: suite -> "full" | "changed" | "skip"), `starters` (JSON array) and `review` ("true" when the
 // @commmerce/cli suite (and the @commmerce/review wrapper) can be reached: packages/cli, packages/review, the docs content
-// it bundles, or packages/ui) to $GITHUB_OUTPUT.
+// it bundles, or packages/ui) and `a11y` ("true" when the accessibility audit can be reached: the components, tokens,
+// icons or anything under docs/, where the examples it audits live) to $GITHUB_OUTPUT.
 // Locally: node scripts/ci-plan.mjs [base-ref]  (prints the plan for the diff against base-ref).
 import { execSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
@@ -26,9 +27,11 @@ const FORCE_FULL = [
 // What the @commmerce/cli and @commmerce/review tests depend on: the packages, the docs content and router (the docs pages
 // are opened in a browser), the docs pages the cli bundles as text (app.js, site.js, releases.js, starters.js) and the ui API.
 const REVIEW_INPUTS = [/^packages\/(cli|review)\//, /^docs\/(content|app|site|releases|starters)\.js$/, /^packages\/ui\//];
+// What scripts/a11y-audit.mjs checks: every docs example of every component, styled by the tokens, with the icons.
+const A11Y_INPUTS = [/^packages\/(ui|tokens|icons)\//, /^docs\//];
 
 export function plan({ event, changed }) {
-  const all = { tests: Object.fromEntries(PACKAGES.map((p) => [p, 'full'])), starters: STARTERS, review: true, reason: '' };
+  const all = { tests: Object.fromEntries(PACKAGES.map((p) => [p, 'full'])), starters: STARTERS, review: true, a11y: true, reason: '' };
   if (event !== 'pull_request') return { ...all, reason: `${event}: everything runs` };
   const forced = changed.find((f) => FORCE_FULL.some((re) => re.test(f)));
   if (forced) return { ...all, reason: `${forced} changed: everything runs` };
@@ -40,7 +43,8 @@ export function plan({ event, changed }) {
   }
   const starters = STARTERS.filter((s) => changed.some((f) => f.startsWith(`examples/${s}/`)));
   const review = changed.some((f) => REVIEW_INPUTS.some((re) => re.test(f)));
-  return { tests, starters, review, reason: `pull request: ${changed.length} files changed` };
+  const a11y = changed.some((f) => A11Y_INPUTS.some((re) => re.test(f)));
+  return { tests, starters, review, a11y, reason: `pull request: ${changed.length} files changed` };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
@@ -51,10 +55,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     : [];
   const p = plan({ event, changed });
   console.log(p.reason);
-  console.log(JSON.stringify({ tests: p.tests, starters: p.starters, review: p.review }, null, 2));
+  console.log(JSON.stringify({ tests: p.tests, starters: p.starters, review: p.review, a11y: p.a11y }, null, 2));
   if (process.env.GITHUB_OUTPUT) {
     appendFileSync(process.env.GITHUB_OUTPUT,
-      `tests=${JSON.stringify(p.tests)}\nstarters=${JSON.stringify(p.starters)}\nreview=${p.review}\n` +
+      `tests=${JSON.stringify(p.tests)}\nstarters=${JSON.stringify(p.starters)}\nreview=${p.review}\na11y=${p.a11y}\n` +
       `any_tests=${Object.values(p.tests).some((m) => m !== 'skip')}\n`);
   }
 }

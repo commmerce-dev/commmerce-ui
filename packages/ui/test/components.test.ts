@@ -1339,6 +1339,33 @@ describe('cm-side-navigation', () => {
     await userEvent.keyboard('{End}');
     expect(el.shadowRoot!.activeElement!.textContent!.trim()).toContain('Apps');
   });
+  it('opens the section the current page moves into and closes the one it left, leaving other sections alone', async () => {
+    const el = await mount<CmSideNavigation>('<cm-side-navigation></cm-side-navigation>');
+    const nav = (path: string) => [
+      { label: 'Home', href: '#/', current: path === '/' || undefined },
+      { label: 'Catalog', value: 'catalog', items: [{ label: 'Products', href: '#/products', current: path === '/products' || undefined }] },
+      { label: 'Orders', value: 'orders', items: [{ label: 'All orders', href: '#/orders', current: path === '/orders' || undefined }] },
+      { label: 'Reports', value: 'reports', items: [{ label: 'Sales', href: '#/sales', current: path === '/sales' || undefined }] },
+    ];
+    const open = () => ([...el.shadowRoot!.querySelectorAll('button.parent')] as HTMLButtonElement[]).map((b) => b.getAttribute('aria-expanded'));
+    el.items = nav('/products');
+    await el.updateComplete;
+    expect(open()).toEqual(['true', 'false', 'false']);
+    // Every section has now been seen once; moving to a page in another section must still open it.
+    el.items = nav('/orders');
+    await el.updateComplete;
+    expect(open()).toEqual(['false', 'true', 'false']);
+    // A section opened by hand stays open when the current page moves elsewhere.
+    el.toggle(3, true);
+    await el.updateComplete;
+    el.items = nav('/products');
+    await el.updateComplete;
+    expect(open()).toEqual(['true', 'false', 'true']);
+    // Leaving every section (back to Home) closes the one that held the page.
+    el.items = nav('/');
+    await el.updateComplete;
+    expect(open()).toEqual(['false', 'false', 'true']);
+  });
   it('fires a cancelable cm-navigate and accepts an items property', async () => {
     const el = await mount<CmSideNavigation>('<cm-side-navigation label="Store"></cm-side-navigation>');
     el.items = [{ label: 'Reports', icon: 'chart', href: '#reports' }, { label: 'Settings', value: 'settings' }];

@@ -58,6 +58,8 @@ export class CmSideNavigation extends CmLocalizedElement {
   _slotted: NavItem[] = [];
   _open = new Set<string>();
   #seen = new Set<string>();
+  /** Key of the section that held the current page at the last update. */
+  #currentSection?: string;
   #observer?: MutationObserver;
   #id = nextId('cm-sidenav');
 
@@ -128,12 +130,23 @@ export class CmSideNavigation extends CmLocalizedElement {
 
   willUpdate() {
     // Sections open when they hold the current page or ask to, the first time they are seen.
+    let holder: string | undefined;
     this.navItems.forEach((it, i) => {
+      if (!it.items?.length) return;
       const k = this.#key(it, i);
-      if (this.#seen.has(k) || !it.items?.length) return;
+      const current = hasCurrent(it);
+      if (current) holder ??= k;
+      if (this.#seen.has(k)) return;
       this.#seen.add(k);
-      if (it.expanded || hasCurrent(it)) this._open.add(k);
+      if (it.expanded || current) this._open.add(k);
     });
+    // The current page moved to another section (or out of one): open the section that holds it now and close the
+    // one it left, so the menu shows where the merchant is. Sections opened or closed by hand otherwise stay as they are.
+    if (holder !== this.#currentSection) {
+      if (this.#currentSection) this._open.delete(this.#currentSection);
+      if (holder) this._open.add(holder);
+      this.#currentSection = holder;
+    }
   }
 
   #key(it: NavItem, i: number) { return `${i}:${navValue(it)}`; }

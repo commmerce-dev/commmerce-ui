@@ -25,6 +25,7 @@ declare module '../localize.js' { interface CmStrings { accountMenu: typeof stri
  * @csspart trigger - The avatar button.
  * @csspart profile - The signed-in person's row.
  * @csspart org - The business row.
+ * @hideprops triggerLabel iconOnly icon heading subheading
  */
 export class CmAccountMenu extends CmActionMenu {
   static properties = {
@@ -56,10 +57,8 @@ export class CmAccountMenu extends CmActionMenu {
   /** The plan, shown under the business with a check ("POS Standard"). */
   plan = '';
 
-  constructor() {
-    super();
-    this.align = 'end';
-  }
+  /** Which trigger edge the menu lines up with: `end` (default here, for the end of the header bar) or `start`. */
+  align: 'start' | 'end' = 'end';
 
   static styles = [
     ...CmActionMenu.styles,

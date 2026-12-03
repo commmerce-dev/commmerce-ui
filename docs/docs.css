@@ -60,7 +60,9 @@ p, li { max-width: 72ch; }
 
 /* Home */
 .eyebrow { margin: 0 0 var(--cm-space-12); font-size: var(--cm-font-size-13); line-height: var(--cm-line-height-13); font-weight: 500; color: var(--cm-text-tertiary); font-variant-numeric: tabular-nums; }
-.hero { padding: var(--cm-space-40) 0 var(--cm-space-8); max-width: 760px; }
+.hero { padding: var(--cm-space-40) 0 var(--cm-space-8); }
+/* Text keeps a reading width; the facts box spans the content width like the cards and admin frame below it. */
+.hero > :not(.facts) { max-width: 760px; }
 .hero h1 { font-size: var(--cm-type-display-lg-size); line-height: var(--cm-type-display-lg-line-height); font-weight: 600; letter-spacing: -0.02em; text-wrap: balance; margin-bottom: var(--cm-space-12); }
 .hero .lead { font-size: var(--cm-font-size-18); line-height: var(--cm-line-height-18); max-width: 680px; margin-bottom: var(--cm-space-24); }
 .hero-actions { display: flex; gap: var(--cm-space-8); flex-wrap: wrap; }
@@ -123,6 +125,9 @@ p, li { max-width: 72ch; }
 .ccard-link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
 .ccard-link:focus-visible { outline: none; }
 .ccard:has(.ccard-link:focus-visible) { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; }
+/* Previews never get wider than the card: a component then adapts as it would in a narrow column (a button group
+   folds into More) instead of being cut off on both sides. */
+.ccard .thumb > * { max-width: 100%; min-width: 0; }
 /* The App frame example is a tall box: show its top (header bar) in the catalogue card. */
 .ccard .thumb > [style*='--cm-app-frame-height'] { align-self: start; width: 100%; }
 .catalog-tools .sel { display: inline-flex; align-items: center; gap: var(--cm-space-8); font-size: var(--cm-font-size-13); color: var(--cm-text-tertiary); }
@@ -183,6 +188,8 @@ p, li { max-width: 72ch; }
 .code pre, .tbl-wrap, .icon-detail code, .toc--side, .rv-findings pre { scrollbar-width: none; }
 .code pre::-webkit-scrollbar, .tbl-wrap::-webkit-scrollbar, .icon-detail code::-webkit-scrollbar, .toc--side::-webkit-scrollbar, .rv-findings pre::-webkit-scrollbar { display: none; }
 .code pre { margin: 0; padding: var(--cm-space-16); overflow: auto; max-width: 100%; font-size: var(--cm-font-size-13); line-height: var(--cm-line-height-14); max-height: 420px; tab-size: 2; }
+/* Prose meant to be read, not typed exactly (the "Ask your agent" prompt): wrap instead of scrolling sideways. */
+.code--wrap pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .code pre:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: -2px; }
 .steps .code { max-width: 100%; }
 .tk-tag { color: var(--cm-text-attention); } .tk-attr { color: var(--cm-text-information); } .tk-str { color: var(--cm-text-success); } .tk-com { color: var(--cm-text-tertiary); }
@@ -367,6 +374,15 @@ h1 cm-badge { vertical-align: middle; margin-left: var(--cm-space-8); }
 .tbl-wrap.overflows:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; }
 /* In real tables, identifiers keep their shape (they break only where they have spaces); stacked cards may break anywhere. */
 .tbl-wrap td code { overflow-wrap: normal; }
+/* Tokens: fixed columns so Usage wraps inside the content width instead of being pushed off the edge;
+   from 601 to 720px the table scrolls sideways with the usual hint (600px and less stacks rows as cards).
+   Long values (shadows, font stacks) wrap. */
+@media (min-width: 601px) {
+  .tbl-wrap.tokens table { table-layout: fixed; width: 100%; min-width: 720px; }
+  .tbl-wrap.tokens th:nth-child(1) { width: 32%; }
+  .tbl-wrap.tokens th:nth-child(2), .tbl-wrap.tokens th:nth-child(3) { width: 20%; }
+}
+.tbl-wrap.tokens td code:not(.nobr) { white-space: normal; overflow-wrap: anywhere; }
 .tbl-wrap.scroll td code { white-space: nowrap; }
 
 /* On this page */

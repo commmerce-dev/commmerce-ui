@@ -19,6 +19,7 @@ jobs:
       any_tests: ${{ steps.plan.outputs.any_tests }}
       starters: ${{ steps.plan.outputs.starters }}
       review: ${{ steps.plan.outputs.review }}
+      a11y: ${{ steps.plan.outputs.a11y }}
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }  # the diff against the pull request's base
@@ -138,6 +139,39 @@ jobs:
         working-directory: packages/cli
       - run: npm test
         working-directory: packages/review
+
+  # Accessibility audit (scripts/a11y-audit.mjs): axe-core with the WCAG 2.0/2.1/2.2 A and AA rules on every example of
+  # every component page, the overlays they open and the States sections, in light and dark, plus a keyboard sweep for
+  # visible focus and no traps. Fails on any violation not in its ACCEPTED list. Its result is what the docs page
+  # Foundations > Accessibility reports, so it runs on every change that can reach it, not by hand.
+  a11y:
+    needs: plan
+    if: needs.plan.outputs.a11y == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ hashFiles('package-lock.json') }}
+      - if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+      - if: steps.pw-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+      - run: npm run build
+      - run: node scripts/build-docs.mjs
+      - run: node scripts/a11y-audit.mjs --json a11y-report.json
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: a11y-report
+          path: a11y-report.json
+          if-no-files-found: ignore
+          retention-days: 14
 
   # The starters against the PUBLISHED npm packages: each installs from the public registry with its own
   # package-lock.json (not the workspace), builds the app and checks it in Chromium. On pull requests only the
