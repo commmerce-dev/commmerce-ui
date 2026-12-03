@@ -406,7 +406,7 @@ export class CmDataTable extends CmLocalizedElement {
       :host([data-cm-in-card]) :is(tbody:last-child, tfoot) > tr:last-child > * { border-block-end: 0; }
       :host([data-cm-in-card]) :is(tbody:last-child, tfoot) > tr:last-child > :first-child { border-end-start-radius: calc(var(--cm-radius-md) - var(--cm-border-1)); }
       :host([data-cm-in-card]) :is(tbody:last-child, tfoot) > tr:last-child > :last-child { border-end-end-radius: calc(var(--cm-radius-md) - var(--cm-border-1)); }
-      :host([data-cm-in-card]) caption, :host([data-cm-in-card]) .cards-caption, :host([data-cm-in-card]) .tools, :host([data-cm-in-card]) .hint { padding-inline: var(--cm-card-padding, var(--cm-space-24)); }
+      :host([data-cm-in-card]:not([caption-hidden])) caption, :host([data-cm-in-card]) .cards-caption, :host([data-cm-in-card]) .tools, :host([data-cm-in-card]) .hint { padding-inline: var(--cm-card-padding, var(--cm-space-24)); }
       :host([data-cm-in-card]) .hint { padding-block-end: var(--cm-space-8); }
       :host([data-cm-in-card]) .cards { padding: 0 var(--cm-card-padding, var(--cm-space-24)) var(--cm-space-16); }
       @media (pointer: coarse) {

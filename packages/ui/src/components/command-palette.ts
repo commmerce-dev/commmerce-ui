@@ -192,7 +192,7 @@ export class CmCommandPalette extends CmOverlay {
       .x:hover { background: var(--cm-bg-hover); }
       .x:focus-visible { outline: 2px solid var(--cm-border-strong); }
       .list { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-inline: var(--cm-space-8); padding-block-end: var(--cm-space-4); }
-      [role='option'] { border-radius: var(--cm-radius-sm); }
+      [role='option'] { border-radius: var(--cm-radius-xs); }
       /* The highlighted row is the same black row with white text as a cm-action-menu item (1.26; was a grey fill with
          a 2px bar on the start edge, which curved with the row's corners). */
       [role='option'].active, [role='option'].active:dir(rtl) { background: var(--cm-bg-panel-header); color: var(--cm-text-on-dark); box-shadow: none; }

@@ -128,7 +128,7 @@ export class CmActionMenu extends CmLocalizedElement {
       [role='menu'] { display: flex; flex-direction: column; outline: none; }
       .item {
         display: flex; align-items: center; gap: var(--cm-space-8); width: 100%; min-height: var(--cm-control-height-md, 36px); padding: var(--cm-space-4) var(--cm-space-12); font: inherit; font-size: var(--cm-font-size-14); line-height: var(--cm-line-height-14);
-        color: var(--cm-text-default); text-align: start; text-decoration: none; background: none; border: 0; border-radius: var(--cm-radius-sm);
+        color: var(--cm-text-default); text-align: start; text-decoration: none; background: none; border: 0; border-radius: var(--cm-radius-xs);
         cursor: pointer; outline: none;
       }
       :host([density='compact']) .item { min-height: var(--cm-control-height-sm, 32px); }

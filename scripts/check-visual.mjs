@@ -123,6 +123,7 @@ function measure(mode = 'example') {
     const s = cs(e);
     if (!['hidden', 'clip'].includes(s.overflowX) || s.textOverflow === 'ellipsis' || s.webkitLineClamp !== 'none' && s.webkitLineClamp) continue;
     if (![...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+    if (s.clip !== 'auto' || s.clipPath !== 'none') continue; // visually hidden text for screen readers
     if (e.scrollWidth > e.clientWidth + 1) out.push({ check: 'clipped', what: `${name(e)}: text ${e.scrollWidth}px wide in a ${e.clientWidth}px box` });
   }
 

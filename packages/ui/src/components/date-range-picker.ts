@@ -296,7 +296,7 @@ export class CmDateRangePicker extends CmLocalizedElement {
       .body { display: flex; gap: var(--cm-space-12); }
       .presets { display: flex; flex-direction: column; gap: 2px; min-width: 140px; margin: 0; padding: 0; padding-inline-end: var(--cm-space-12); list-style: none; border-inline-end: var(--cm-border-1) solid var(--cm-border-subtle); }
       .preset {
-        width: 100%; min-height: var(--cm-control-height-sm, 32px); padding: var(--cm-space-4) var(--cm-space-8); border: 0; border-radius: var(--cm-radius-sm);
+        width: 100%; min-height: var(--cm-control-height-sm, 32px); padding: var(--cm-space-4) var(--cm-space-8); border: 0; border-radius: var(--cm-radius-xs);
         background: none; font: inherit; font-size: 14px; text-align: start; color: var(--cm-text-default); cursor: pointer;
       }
       .preset:hover { background: var(--cm-bg-hover); }
