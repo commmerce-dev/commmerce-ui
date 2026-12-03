@@ -228,8 +228,21 @@ class _LinkTabState extends State<_LinkTab> {
           padding: const EdgeInsets.only(top: 4, bottom: 12),
           decoration: BoxDecoration(border: Border(bottom: BorderSide(color: widget.current ? c.borderStrong : Colors.transparent, width: 2))),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Text(t.label, style: TextStyle(fontFamily: cmFontFamily, package: cmFontPackage, fontSize: widget.phone ? 14 : 16, fontWeight: FontWeight.w500, color: fg)),
-            if (t.count != null) ...[const SizedBox(width: CmSpace.s4), Text('(${t.count})', style: CmType.bodySm.copyWith(color: c.textTertiary))],
+            // As in CmStatusTabs: semibold when current, and the count in a pill.
+            Text(t.label, style: TextStyle(fontFamily: cmFontFamily, package: cmFontPackage, fontSize: widget.phone ? 14 : 16, fontWeight: widget.current ? FontWeight.w600 : FontWeight.w500, color: fg)),
+            if (t.count != null) ...[
+              const SizedBox(width: CmSpace.s8),
+              Container(
+                constraints: const BoxConstraints(minWidth: CmSpace.s20),
+                height: CmSpace.s20,
+                padding: const EdgeInsets.symmetric(horizontal: CmSpace.s4),
+                decoration: BoxDecoration(color: c.bgTag, borderRadius: BorderRadius.circular(CmRadius.full)),
+                child: Center(
+                  widthFactor: 1,
+                  child: Text('${t.count}', style: CmType.bodyXs.copyWith(height: 1, fontWeight: FontWeight.w500, color: c.textDefault, fontFeatures: const [FontFeature.tabularFigures()])),
+                ),
+              ),
+            ],
           ]),
         ),
       ),

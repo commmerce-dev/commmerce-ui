@@ -1511,7 +1511,13 @@ describe('cm-link-tabs', () => {
     expect(links.map((a) => a.getAttribute('href'))).toEqual(['#general', '#payments', '#shipping']);
     expect(links[0].getAttribute('aria-current')).toBe('page');
     expect(links[1].hasAttribute('aria-current')).toBe(false);
-    expect(links[2].textContent).toBe('Shipping(2)');
+    expect(links[2].textContent).toBe('Shipping, 2');
+    expect(shadow(el, '.badge').textContent).toBe('2');
+    // Like Status tabs: semibold current tab, and the 2px underline fully inside the row (not clipped to 1px).
+    expect(getComputedStyle(links[0]).fontWeight).toBe('600');
+    const line = getComputedStyle(links[0], '::after');
+    expect(line.height).toBe('2px');
+    expect(links[0].getBoundingClientRect().bottom).toBeLessThanOrEqual(shadow(el, 'ul').getBoundingClientRect().bottom + 0.5);
     let got = '';
     el.addEventListener('cm-navigate', (e) => { got = (e as CustomEvent).detail.href; e.preventDefault(); });
     const before = location.hash;

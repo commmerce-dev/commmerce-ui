@@ -58,7 +58,7 @@ export class CmStatusTabs extends CmLocalizedElement {
   /** `large` (the default: 14px labels, page-level statuses) or `small` (13px, tighter, inside a card, e.g. review sorting). */
   size: 'large' | 'small' = 'large';
   /**
-   * What the tabs become on screens 640px wide or less: `scroll` (default: the row scrolls sideways, with a fade at the
+   * What the tabs become when they are 640px wide or less (their own width, not the window's): `scroll` (default: the row scrolls sideways, with a fade at the
    * edge that has more tabs) or `select` (a dropdown of the same choices, with the counts; one control instead of a long
    * row). Since 1.6.
    */
@@ -74,7 +74,7 @@ export class CmStatusTabs extends CmLocalizedElement {
   static styles = [
     base,
     css`
-      :host { display: block; }
+      :host { display: block; container-type: inline-size; }
       /* A 40px row: 14px labels (medium; semibold when chosen) over a 2px underline on a hairline. */
       .tabs {
         display: flex; gap: var(--cm-space-24); overflow-x: auto; padding: 2px 2px 0;
@@ -127,7 +127,7 @@ export class CmStatusTabs extends CmLocalizedElement {
       .pick select:focus-visible { outline: none; border-color: var(--cm-border-strong); box-shadow: 0 0 0 1px var(--cm-border-strong); }
       .pick cm-icon { position: absolute; inset-inline-end: var(--cm-space-12); inset-block-start: 50%; translate: 0 -50%; pointer-events: none; color: var(--cm-icon-selected); }
       @media (pointer: coarse) { .pick select { height: var(--cm-control-height-touch); font-size: var(--cm-font-size-16); } }
-      @media (max-width: 640px) {
+      @container (max-width: 640px) {
         .tabs { gap: var(--cm-space-16); }
         :host([mobile='select']) .tabs { display: none; }
         :host([mobile='select']) .pick { display: block; }
