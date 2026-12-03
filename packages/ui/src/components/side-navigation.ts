@@ -70,6 +70,9 @@ export class CmSideNavigation extends CmLocalizedElement {
       nav {
         background: var(--cm-bg-dashboard); color: var(--cm-text-on-dark-secondary); border-radius: var(--cm-radius-lg);
         padding: var(--cm-space-12) 0; font-size: var(--cm-font-size-14); line-height: var(--cm-line-height-14);
+        /* A hairline edge: in the dark theme the black card on the near-black page had no visible edge; in light it
+           sits next to bg-page in almost the same grey, so the card looks as before. */
+        border: var(--cm-border-1) solid var(--cm-border-subtle);
       }
       ul { list-style: none; margin: 0; padding: 0; }
       .item {
@@ -103,6 +106,10 @@ export class CmSideNavigation extends CmLocalizedElement {
       :host([collapsed]) { width: var(--cm-side-navigation-collapsed-width, 72px); }
       :host([collapsed]) cm-tooltip { display: block; color: inherit; }
       :host([collapsed]) .item { position: relative; justify-content: center; min-height: var(--cm-control-height-lg); padding: 0; }
+      /* In the rail the current item is a nav-active pill, so hover is a quieter half-tone of it: the current item stays
+         recognisable while the pointer is on another one. */
+      :host([collapsed]) .item:hover { background: color-mix(in srgb, var(--cm-nav-active) 50%, var(--cm-bg-dashboard)); }
+      :host([collapsed]) .item:active { background: var(--cm-nav-active); }
       :host([collapsed]) .item[aria-current='page'], :host([collapsed]) .parent.has-current { background: var(--cm-nav-active); }
       .initial { display: grid; place-items: center; width: var(--cm-icon-size-md); height: var(--cm-icon-size-md); font-size: var(--cm-font-size-14); font-weight: 600; }
       .dot {

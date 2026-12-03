@@ -524,6 +524,18 @@ describe('pagination', () => {
     await frame();
     for (const c of el.shadowRoot!.querySelectorAll('input, button')) expect(h(c)).toBe(touch() ? 44 : 36);
   });
+  it('the arrows look like cm-button secondary icon-only (and cm-page-header record arrows): white, field outline, 16px chevron', async () => {
+    document.body.innerHTML = '<div style="width:900px"><cm-pagination total="290" page="2"></cm-pagination></div><cm-button icon-only label="x" icon="chevron-left"></cm-button>';
+    const el = document.querySelector('cm-pagination') as CmPagination;
+    const ref = document.querySelector('cm-button') as any;
+    await el.updateComplete; await ref.updateComplete; await frame();
+    const arrow = el.shadowRoot!.querySelector('.next') as HTMLElement;
+    const btn = ref.shadowRoot.querySelector('.btn') as HTMLElement;
+    expect(getComputedStyle(arrow).backgroundColor).toBe(getComputedStyle(btn).backgroundColor);
+    expect(getComputedStyle(arrow).borderTopColor).toBe(getComputedStyle(btn).borderTopColor);
+    expect(w(arrow.querySelector('cm-icon')!)).toBe(16);
+    expect(w(arrow)).toBe(h(arrow));
+  });
 });
 
 describe('cm-data-table lines (1.7, CRM At risk feedback)', () => {

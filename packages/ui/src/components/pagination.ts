@@ -23,8 +23,9 @@ declare module '../localize.js' { interface CmStrings { pagination: typeof strin
 /**
  * Moves through a long list one page at a time. A 48px bar under a list or table: rows per page on
  * the left, "Showing 21–40 of 290" in the middle, and "Page [n] of N" with previous/next arrows on
- * the right. 13px text in tabular figures and compact 32px controls (36px when the window is 640px wide or less,
- * 44px on touch screens; since 1.6, before: 14px text in a 52px bar). On phones only the page field and arrows remain.
+ * the right. 13px text in tabular figures and compact 32px controls (36px when the pagination itself is 520px wide or
+ * less, 44px on touch screens; since 1.6, before: 14px text in a 52px bar). It adapts to its own width, not the window's:
+ * under 720px the summary goes, under 520px only the page field and arrows remain.
  *
  * The component does not load data: listen for `cm-page-change` and `cm-page-size-change`, fetch,
  * then set `page` (and `total`) yourself.
@@ -82,13 +83,16 @@ export class CmPagination extends CmLocalizedElement {
       input::-webkit-inner-spin-button, input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
       select:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; }
       .arrows { display: flex; gap: var(--cm-space-8); margin-inline-start: var(--cm-space-8); }
+      /* The arrows look like cm-button secondary icon-only and cm-page-header's record arrows (same job): white with the
+         field outline, grey on hover, a 16px chevron; square at the pagination's control height. */
       button {
-        width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; padding: 0; cursor: pointer;
-        color: var(--cm-icon-selected); background: var(--cm-bg-hover);
-        border: var(--cm-border-1) solid var(--cm-border-subtle); border-radius: var(--cm-radius-sm);
+        position: relative; width: var(--cm-control-height-sm); height: var(--cm-control-height-sm); display: inline-flex; align-items: center; justify-content: center; padding: 0; cursor: pointer;
+        color: var(--cm-icon-selected); background: var(--cm-bg-surface);
+        border: var(--cm-border-1) solid var(--cm-border-input); border-radius: var(--cm-radius-sm);
       }
-      button:hover:not(:disabled) { border-color: var(--cm-border-strong); }
-      button:disabled { color: var(--cm-text-secondary); cursor: not-allowed; }
+      button:hover:not(:disabled) { background: var(--cm-bg-hover); }
+      button:active:not(:disabled) { background: color-mix(in srgb, var(--cm-bg-hover), var(--cm-text-default) 8%); }
+      button:disabled { color: var(--cm-text-secondary); border-color: var(--cm-border-subtle); cursor: not-allowed; }
       .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
       /* Not enough room for the whole row: drop the summary first (the page box already says where you are). */
       @container (max-width: 720px) {
@@ -170,9 +174,9 @@ export class CmPagination extends CmLocalizedElement {
           </span>
           <span class="arrows">
             <button class="prev" type="button" part="previous" aria-label=${this.t('previous')} ?disabled=${page <= 1}
-              @click=${() => this.goTo(page - 1)}><cm-icon name="chevron-left" size="12"></cm-icon></button>
+              @click=${() => this.goTo(page - 1)}><cm-icon name="chevron-left" size="16"></cm-icon></button>
             <button class="next" type="button" part="next" aria-label=${this.t('next')} ?disabled=${page >= count}
-              @click=${() => this.goTo(page + 1)}><cm-icon name="chevron-right" size="12"></cm-icon></button>
+              @click=${() => this.goTo(page + 1)}><cm-icon name="chevron-right" size="16"></cm-icon></button>
           </span>
         </div>
       </nav>
