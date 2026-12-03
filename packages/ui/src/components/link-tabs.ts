@@ -38,10 +38,12 @@ export class CmLinkTabs extends CmLocalizedElement {
   // Narrow by the tabs' own width (not the window's): a ResizeObserver, not a CSS container, so the tabs can still
   // size to their content in a flex row.
   _narrow = false;
-  #hostResize = new ResizeObserver(([e]) => {
-    const w = e.contentRect.width, narrow = w > 0 && w <= 640;
+  // Applied in the next frame: changing layout inside a ResizeObserver callback makes WebKit report a
+  // "ResizeObserver loop" error when that change resizes another observed element.
+  #hostResize = new ResizeObserver(() => requestAnimationFrame(() => {
+    const w = this.getBoundingClientRect().width, narrow = w > 0 && w <= 640;
     if (narrow !== this._narrow) this._narrow = narrow;
-  });
+  }));
 
   _slotted: NavItem[] = [];
   _more = '';

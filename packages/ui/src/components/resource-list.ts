@@ -381,7 +381,9 @@ export class CmResourceList extends CmLocalizedElement {
   // and on the rows (and headers) it owns, which style themselves with :host([narrow]). A container query can't be used:
   // WebKit doesn't resolve a row's query against the list across the shadow boundary.
   #narrow = false;
-  #ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => this.#measure()) : null;
+  // Applied in the next frame: changing layout inside a ResizeObserver callback makes WebKit report a
+  // "ResizeObserver loop" error when that change resizes another observed element.
+  #ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => requestAnimationFrame(() => this.#measure())) : null;
 
   /** Reads the list's width now (also before the first observation, so the first paint is already right). */
   #measure() {
