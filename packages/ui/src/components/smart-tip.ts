@@ -107,6 +107,9 @@ export class CmSmartTips extends CmLocalizedElement {
       .tour {
         display: flex; align-items: center; gap: var(--cm-space-8); min-height: 56px; padding-block: var(--cm-space-12); padding-inline: var(--cm-space-16) var(--cm-space-12);
         border-radius: var(--cm-radius-md); background: var(--cm-bg-panel-header); color: var(--cm-text-on-dark);
+        /* A hairline edge: in the dark theme the black banner would otherwise vanish into the near-black page. On a light
+           page the light grey line is lost against white, so the banner looks as before. */
+        border: var(--cm-border-1) solid var(--cm-border-subtle);
       }
       .tour-icon {
         flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px;
