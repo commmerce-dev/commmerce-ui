@@ -67,6 +67,7 @@ class CmStrings {
     this.movedTo = _movedTo,
     this.showSection = _showSection,
     this.hideSection = _hideSection,
+    this.nestedDropHint = 'Drag items here',
     this.reorder = _reorder,
     this.reorderHint = 'Press up or down arrow to move.',
     this.moveUp = 'Move up',
@@ -511,6 +512,9 @@ class CmStrings {
 
   /// Collapsible list section button while shown: "Hide Pinned reports".
   final String Function(String heading) hideSection;
+
+  /// Text in the drop area of an empty [CmNestedList] in a group: "Drag items here".
+  final String nestedDropHint;
 
   /// Drag handle name: "Reorder Shoes".
   final String Function(String label) reorder;
