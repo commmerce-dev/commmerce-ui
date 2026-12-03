@@ -2253,7 +2253,7 @@ function componentPage(c) {
   // A long lead (more than three sentences, or one that opens with a version) would push the example below the first
   // screen on phones: the page shows the one-line summary as the lead, and the full description moves into Specs
   // ("How it looks"; sentences that start "Since x.y" go to "History"). The data keeps the full lead (CLI, search).
-  const sentences = c.lead.split(/(?<=[.!?])\s+(?=[A-Z`"(\[])/);
+  const sentences = c.lead.split(/(?<=[.!?])\s+(?=[A-Z`"([])/);
   const longLead = sentences.length > 3 || /^Since \d/.test(c.lead);
   const history = longLead ? sentences.filter((x) => /^Since \d/.test(x)) : [];
   const look = longLead ? sentences.filter((x) => !/^Since \d/.test(x)) : [];
