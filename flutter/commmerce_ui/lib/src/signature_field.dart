@@ -859,7 +859,8 @@ class _CmSignatureFieldState extends State<CmSignatureField> {
                       right: 0,
                       bottom: 2,
                       height: 2,
-                      child: DecoratedBox(decoration: BoxDecoration(color: c.borderStrong, borderRadius: BorderRadius.circular(CmRadius.full))),
+                      // The status tabs' indicator (web 1.25 review): tabIndicator, black or the refined look's blue.
+                      child: DecoratedBox(decoration: BoxDecoration(color: c.tabIndicator, borderRadius: BorderRadius.circular(CmRadius.full))),
                     ),
                   if (focused)
                     Positioned(

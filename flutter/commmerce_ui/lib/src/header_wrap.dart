@@ -16,6 +16,7 @@ class CmHeaderWrap extends MultiChildRenderObjectWidget {
     this.runGap = 8,
     this.center = false,
     this.trailingAtEnd = false,
+    this.leadFitsContent = false,
   }) : super(children: [lead, trailing]);
 
   /// The narrowest the lead may get on the shared row.
@@ -33,8 +34,12 @@ class CmHeaderWrap extends MultiChildRenderObjectWidget {
   /// When stacked, puts the trailing part at the end side instead of the start.
   final bool trailingAtEnd;
 
+  /// The lead needs only its natural (one-line) width when that is under [minLeadWidth] (page header: a short title
+  /// keeps a wide action group beside it). Capped at [minLeadWidth], so a long title or description changes nothing.
+  final bool leadFitsContent;
+
   @override
-  RenderObject createRenderObject(BuildContext context) => _RenderHeaderWrap(minLeadWidth, gap, runGap, center, trailingAtEnd, Directionality.of(context));
+  RenderObject createRenderObject(BuildContext context) => _RenderHeaderWrap(minLeadWidth, gap, runGap, center, trailingAtEnd, Directionality.of(context), leadFitsContent);
 
   @override
   void updateRenderObject(BuildContext context, RenderObject renderObject) {
@@ -44,6 +49,7 @@ class CmHeaderWrap extends MultiChildRenderObjectWidget {
       ..runGap = runGap
       ..center = center
       ..trailingAtEnd = trailingAtEnd
+      ..leadFitsContent = leadFitsContent
       ..textDirection = Directionality.of(context);
   }
 }
@@ -52,10 +58,10 @@ class _WrapParentData extends ContainerBoxParentData<RenderBox> {}
 
 class _RenderHeaderWrap extends RenderBox
     with ContainerRenderObjectMixin<RenderBox, _WrapParentData>, RenderBoxContainerDefaultsMixin<RenderBox, _WrapParentData> {
-  _RenderHeaderWrap(this._minLeadWidth, this._gap, this._runGap, this._center, this._trailingAtEnd, this._textDirection);
+  _RenderHeaderWrap(this._minLeadWidth, this._gap, this._runGap, this._center, this._trailingAtEnd, this._textDirection, this._leadFitsContent);
 
   double _minLeadWidth, _gap, _runGap;
-  bool _center, _trailingAtEnd;
+  bool _center, _trailingAtEnd, _leadFitsContent;
   TextDirection _textDirection;
 
   set minLeadWidth(double v) { if (v != _minLeadWidth) { _minLeadWidth = v; markNeedsLayout(); } }
@@ -63,6 +69,7 @@ class _RenderHeaderWrap extends RenderBox
   set runGap(double v) { if (v != _runGap) { _runGap = v; markNeedsLayout(); } }
   set center(bool v) { if (v != _center) { _center = v; markNeedsLayout(); } }
   set trailingAtEnd(bool v) { if (v != _trailingAtEnd) { _trailingAtEnd = v; markNeedsLayout(); } }
+  set leadFitsContent(bool v) { if (v != _leadFitsContent) { _leadFitsContent = v; markNeedsLayout(); } }
   set textDirection(TextDirection v) { if (v != _textDirection) { _textDirection = v; markNeedsLayout(); } }
 
   @override
@@ -91,7 +98,9 @@ class _RenderHeaderWrap extends RenderBox
     final rtl = _textDirection == TextDirection.rtl;
     final emptyTrailing = t.width == 0 && t.height == 0;
     final room = width - (emptyTrailing ? 0 : t.width + _gap);
-    if (room >= math.min(_minLeadWidth, width) || emptyTrailing) {
+    var need = math.min(_minLeadWidth, width);
+    if (_leadFitsContent && need.isFinite) need = math.min(need, _lead.getMaxIntrinsicWidth(double.infinity));
+    if (room >= need || emptyTrailing) {
       final l = layoutChild(_lead, BoxConstraints.tightFor(width: math.max(0, room)));
       final h = math.max(l.height, t.height);
       final ly = _center ? (h - l.height) / 2 : 0.0;
