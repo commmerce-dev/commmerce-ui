@@ -110,6 +110,20 @@ cm-data-table > table thead th:first-child { border-inline-start: var(--cm-borde
 cm-data-table > table thead th:last-child { border-inline-end: var(--cm-border-1) solid var(--cm-border-subtle); border-start-end-radius: var(--cm-radius-md); }
 cm-data-table > table tbody td, cm-data-table > table tbody th, cm-data-table > table tfoot td, cm-data-table > table tfoot th { height: var(--cm-table-row-height, 48px); padding: 10px var(--cm-space-12); border-block-end: var(--cm-border-1) solid var(--cm-border-subtle); vertical-align: middle; text-align: start; }
 cm-data-table > table tbody th { font-weight: 400; }
+/* The frame (1.26): the heading band and the body share one border-subtle outline, rounded on all four corners (the
+   body had no sides and a square bottom). */
+cm-data-table > table tbody > tr > :first-child, cm-data-table > table tfoot > tr > :first-child { border-inline-start: var(--cm-border-1) solid var(--cm-border-subtle); }
+cm-data-table > table tbody > tr > :last-child, cm-data-table > table tfoot > tr > :last-child { border-inline-end: var(--cm-border-1) solid var(--cm-border-subtle); }
+cm-data-table > table tbody:last-child > tr:last-child > :first-child, cm-data-table > table tfoot > tr:last-child > :first-child { border-end-start-radius: var(--cm-radius-md); }
+cm-data-table > table tbody:last-child > tr:last-child > :last-child, cm-data-table > table tfoot > tr:last-child > :last-child { border-end-end-radius: var(--cm-radius-md); }
+/* Directly inside a flush cm-card the card is the frame: no outline of its own, rows edge to edge, and the first and
+   last columns inset like the card's heading. */
+cm-data-table[data-cm-in-card] > table tr > :first-child { border-inline-start: 0; border-start-start-radius: 0; padding-inline-start: var(--cm-card-padding, var(--cm-space-24)); }
+cm-data-table[data-cm-in-card] > table tr > :last-child { border-inline-end: 0; border-start-end-radius: 0; padding-inline-end: var(--cm-card-padding, var(--cm-space-24)); }
+cm-data-table[data-cm-in-card] > table tbody:last-child > tr:last-child > *, cm-data-table[data-cm-in-card] > table tfoot > tr:last-child > * { border-block-end: 0; }
+cm-data-table[data-cm-in-card] > table tbody:last-child > tr:last-child > :first-child, cm-data-table[data-cm-in-card] > table tfoot > tr:last-child > :first-child { border-end-start-radius: calc(var(--cm-radius-md) - var(--cm-border-1)); }
+cm-data-table[data-cm-in-card] > table tbody:last-child > tr:last-child > :last-child, cm-data-table[data-cm-in-card] > table tfoot > tr:last-child > :last-child { border-end-end-radius: calc(var(--cm-radius-md) - var(--cm-border-1)); }
+cm-data-table[data-cm-in-card] > table caption { padding-inline: var(--cm-card-padding, var(--cm-space-24)); }
 cm-data-table[density="compact"] { --cm-table-row-height: 40px; }
 cm-data-table[density="comfortable"] { --cm-table-row-height: 48px; }
 @media (pointer: coarse) { cm-data-table > table tbody td, cm-data-table > table tbody th, cm-data-table > table tfoot td { height: max(var(--cm-table-row-height, 48px), var(--cm-control-height-touch, 44px)); } }
@@ -142,16 +156,28 @@ cm-data-table[sticky-header] > table thead th { position: sticky; top: var(--cm-
 cm-data-table:has(> table) { container-type: inline-size; }
 @container (max-width: 640px) {
   cm-data-table[mobile='priority'] > table [data-priority='low'] { display: none; }
+  cm-data-table[mobile='priority'] > table tr > :not([data-priority='low']):has(~ [data-priority='low']):not(:has(~ :not([data-priority='low']))) { border-inline-end: var(--cm-border-1) solid var(--cm-border-subtle); }
+  cm-data-table[mobile='priority'] > table thead tr > :not([data-priority='low']):has(~ [data-priority='low']):not(:has(~ :not([data-priority='low']))) { border-start-end-radius: var(--cm-radius-md); }
   cm-data-table[mobile='cards'] > table, cm-data-table[mobile='cards'] > table tbody, cm-data-table[mobile='cards'] > table tfoot { display: block; }
+  /* A block table keeps a table-caption caption as wide as its longest word (one word per line): make it a block too. */
+  cm-data-table[mobile='cards'] > table caption { display: block; }
+  cm-data-table[data-cm-in-card][mobile='cards'] > table { box-sizing: border-box; padding: 0 var(--cm-card-padding, var(--cm-space-24)) var(--cm-space-16); }
+  cm-data-table[data-cm-in-card][mobile='cards'] > table caption { padding-inline: 0; }
+  cm-data-table[mobile='cards'][data-cm-in-card] > table tr > * { padding-inline: 0; }
   cm-data-table[mobile='cards'] > table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  cm-data-table[mobile='cards'] > table tr { display: block; margin-block-end: var(--cm-space-8); padding: var(--cm-space-12) var(--cm-space-16); border: var(--cm-border-1) solid var(--cm-border-subtle); border-radius: var(--cm-radius-md); background: var(--cm-bg-surface); }
-  cm-data-table[mobile='cards'] > table tr > * { display: flex; justify-content: space-between; gap: var(--cm-space-12); height: auto; padding: var(--cm-space-4) 0; border: 0; background: none; text-align: end; white-space: normal; }
+  /* Laid out like the shadow cards (.card, .pairs): 12/16 padding, the title, 8px, then label/value rows 4px apart with
+     the label in the first two fifths and the value start-aligned (numbers end-aligned). */
+  cm-data-table[mobile='cards'] > table tr { display: flex; flex-direction: column; gap: var(--cm-space-4); margin-block-end: var(--cm-space-8); padding: var(--cm-space-12) var(--cm-space-16); border: var(--cm-border-1) solid var(--cm-border-subtle); border-radius: var(--cm-radius-md); background: var(--cm-bg-surface); }
+  cm-data-table[mobile='cards'] > table thead > tr > *, cm-data-table[mobile='cards'] > table tbody > tr > *, cm-data-table[mobile='cards'] > table tfoot > tr > * { display: flex; justify-content: flex-start; align-items: baseline; gap: var(--cm-space-12); height: auto; padding: 0; border: 0; border-radius: 0; background: none; text-align: start; white-space: normal; overflow-wrap: anywhere; }
+  cm-data-table[mobile='cards'] > table tr > .numeric:not(:first-child), cm-data-table[mobile='cards'] > table tr > [data-type='numeric']:not(:first-child), cm-data-table[mobile='cards'] > table tr > [data-type='money']:not(:first-child) { justify-content: space-between; text-align: end; white-space: nowrap; }
   cm-data-table[mobile='cards'] > table tbody tr:hover > * { background: none; }
   /* The value side of a card row may shrink, so one-line [data-lines] items end in "…" inside the card (CRM 1.7.1). */
   cm-data-table[mobile='cards'] > table tr > * > * { min-inline-size: 0; max-inline-size: 100%; box-sizing: border-box; }
-  cm-data-table[mobile='cards'] > table tr > :first-child { font-size: var(--cm-font-size-14); line-height: var(--cm-line-height-14); font-weight: 600; text-align: start; }
-  cm-data-table[mobile='cards'] > table tr > :not(:first-child)[data-label]::before { content: attr(data-label); font-size: var(--cm-font-size-12); line-height: var(--cm-line-height-12); color: var(--cm-text-tertiary); text-align: start; font-weight: 400; }
-  cm-data-table[mobile='cards'] > table td[data-type='actions'] { justify-content: flex-start; flex-wrap: wrap; padding-block-start: var(--cm-space-8); }
+  cm-data-table[mobile='cards'] > table tr > :first-child { font-size: var(--cm-font-size-14); line-height: var(--cm-line-height-14); font-weight: 600; text-align: start; padding-block-end: var(--cm-space-4); }
+  cm-data-table[mobile='cards'] > table tr > :not(:first-child)[data-label]::before { content: attr(data-label); flex: 0 0 calc((100% - var(--cm-space-12)) * 0.4); min-inline-size: 0; font-size: var(--cm-font-size-12); line-height: var(--cm-line-height-13); color: var(--cm-text-tertiary); text-align: start; font-weight: 400; white-space: normal; }
+  cm-data-table[mobile='cards'] > table td[data-type='actions'] { justify-content: flex-start; flex-wrap: wrap; gap: var(--cm-space-8); padding-block-start: var(--cm-space-8); }
+  cm-data-table[mobile='cards'] > table td[data-type='actions']::before { content: none; }
+  cm-data-table[mobile='cards'] > table td[data-type='actions'] > * + * { margin-inline-start: 0; }
   cm-data-table[mobile='cards'] > table td[data-type='actions'] > * { opacity: 1; }
   cm-data-table[mobile='cards'] > table td[data-type='controls'] { display: block; text-align: start; padding-block-start: var(--cm-space-8); }
   cm-data-table[mobile='cards'] > table td[data-type='controls'] > * { min-inline-size: 0; }
@@ -367,6 +393,22 @@ export class CmDataTable extends CmLocalizedElement {
         border-block-end: var(--cm-border-1) solid var(--cm-border-subtle); background: var(--cm-bg-surface);
       }
       tbody td, tbody th { font-weight: 400; }
+      /* The frame (1.26): the heading band and the body share one border-subtle outline, rounded on all four corners
+         (the body had no sides and a square bottom). */
+      :is(tbody, tfoot) > tr > :first-child { border-inline-start: var(--cm-border-1) solid var(--cm-border-subtle); }
+      :is(tbody, tfoot) > tr > :last-child { border-inline-end: var(--cm-border-1) solid var(--cm-border-subtle); }
+      :is(tbody:last-child, tfoot) > tr:last-child > :first-child { border-end-start-radius: var(--cm-radius-md); }
+      :is(tbody:last-child, tfoot) > tr:last-child > :last-child { border-end-end-radius: var(--cm-radius-md); }
+      /* Directly inside a flush cm-card (1.26) the card is the frame: no outline of its own, rows edge to edge, and the
+         first and last columns inset like the card's heading (--cm-card-padding comes from the card: 24px, 16px narrow). */
+      :host([data-cm-in-card]) tr > :first-child { border-inline-start: 0; border-start-start-radius: 0; padding-inline-start: var(--cm-card-padding, var(--cm-space-24)); }
+      :host([data-cm-in-card]) tr > :last-child { border-inline-end: 0; border-start-end-radius: 0; padding-inline-end: var(--cm-card-padding, var(--cm-space-24)); }
+      :host([data-cm-in-card]) :is(tbody:last-child, tfoot) > tr:last-child > * { border-block-end: 0; }
+      :host([data-cm-in-card]) :is(tbody:last-child, tfoot) > tr:last-child > :first-child { border-end-start-radius: calc(var(--cm-radius-md) - var(--cm-border-1)); }
+      :host([data-cm-in-card]) :is(tbody:last-child, tfoot) > tr:last-child > :last-child { border-end-end-radius: calc(var(--cm-radius-md) - var(--cm-border-1)); }
+      :host([data-cm-in-card]:not([caption-hidden])) caption, :host([data-cm-in-card]) .cards-caption, :host([data-cm-in-card]) .tools, :host([data-cm-in-card]) .hint { padding-inline: var(--cm-card-padding, var(--cm-space-24)); }
+      :host([data-cm-in-card]) .hint { padding-block-end: var(--cm-space-8); }
+      :host([data-cm-in-card]) .cards { padding: 0 var(--cm-card-padding, var(--cm-space-24)) var(--cm-space-16); }
       @media (pointer: coarse) {
         tbody td, tbody th, tfoot td { block-size: max(var(--cm-table-row-height, 48px), var(--cm-control-height-touch, 44px)); }
       }
@@ -418,7 +460,7 @@ export class CmDataTable extends CmLocalizedElement {
       th:last-child > .h > .rz { inset-inline-end: 0; }
       .rz::after { content: ''; inline-size: 2px; block-size: 100%; background: transparent; }
       .rz:hover::after, .rz:focus-visible::after, .rz[data-dragging]::after { background: var(--cm-border-strong); }
-      .empty td { padding: var(--cm-space-20); border-block-end: 0; block-size: auto; }
+      .empty td { padding: var(--cm-space-20); block-size: auto; }
       .light { display: contents; }
       /* Scroll affordance: faded edges where there is more, and a hint under the table. */
       .fade {
@@ -481,12 +523,19 @@ export class CmDataTable extends CmLocalizedElement {
       }
       .card-title { margin: 0; font-size: var(--cm-font-size-14); line-height: var(--cm-line-height-14); font-weight: 600; overflow-wrap: anywhere; }
       .card.total .card-title { font-weight: 500; }
-      .card-actions { display: flex; flex-wrap: wrap; gap: var(--cm-space-8); padding-block-start: var(--cm-space-4); }
+      .card-actions { display: flex; flex-wrap: wrap; gap: var(--cm-space-8); padding-block-start: var(--cm-space-8); }
+  cm-data-table[mobile='cards'] > table td[data-type='actions']::before { content: none; }
+  cm-data-table[mobile='cards'] > table td[data-type='actions'] > * + * { margin-inline-start: 0; }
       @container (max-width: 640px) {
         :host([mobile='cards']) .frame[data-cards] .wrap, :host([mobile='cards']) .frame[data-cards] .hint { display: none; }
         :host([mobile='cards']) .frame[data-cards] .cards { display: grid; }
         :host([mobile='cards']:not([caption-hidden])) .frame[data-cards] .cards-caption { display: block; }
         :host([mobile='priority']) .low { display: none; }
+        /* With the low-priority columns hidden, the last column still shown closes the frame. */
+        :host([mobile='priority']) tr > :not(.low):has(~ .low):not(:has(~ :not(.low))) { border-inline-end: var(--cm-border-1) solid var(--cm-border-subtle); }
+        :host([mobile='priority']) thead tr > :not(.low):has(~ .low):not(:has(~ :not(.low))) { border-start-end-radius: var(--cm-radius-md); }
+        :host([mobile='priority']) :is(tbody:last-child, tfoot) > tr:last-child > :not(.low):has(~ .low):not(:has(~ :not(.low))) { border-end-end-radius: var(--cm-radius-md); }
+        :host([mobile='priority'][data-cm-in-card]) tr > :not(.low):has(~ .low):not(:has(~ :not(.low))) { border-inline-end: 0; border-radius: 0; padding-inline-end: var(--cm-card-padding, var(--cm-space-24)); }
         :host([mobile='priority']) .more-btn { display: inline-flex; }
         :host([mobile='priority']) tr.more { display: table-row; }
       }
@@ -500,6 +549,9 @@ export class CmDataTable extends CmLocalizedElement {
     super.connectedCallback();
     this.addEventListener('pointerover', this.#lightOver); // server-rendered tables: hover title on [data-lines]
     adoptDensity(this);
+    // Directly inside a flush card, the table drops its own frame and lines up with the card (styles above).
+    const parent = this.parentElement;
+    this.toggleAttribute('data-cm-in-card', parent?.localName === 'cm-card' && parent.hasAttribute('flush'));
     this.#readLight();
     // subtree: while the page is still being parsed, the table's head and rows arrive after the table itself.
     this.#observer.observe(this, { childList: true, subtree: true });
@@ -693,7 +745,10 @@ export class CmDataTable extends CmLocalizedElement {
     const head = table?.tHead;
     if (this.stickyHeader && !ownHeight && overflows && table && head) {
       const current = this.#shift > 0 ? this.#shift : 0;
-      const headTop = head.getBoundingClientRect().top - current;
+      // Measured on a heading cell, not the thead: the cells are the sticky ones, and a sticky-top offset already moves
+      // them down inside the sideways-scrolling box (the thead's box doesn't move, so it read that offset twice).
+      const cell = head.rows[0]?.cells[0];
+      const headTop = (cell ?? head).getBoundingClientRect().top - current;
       const tableBottom = table.getBoundingClientRect().bottom - current;
       let top = 0;
       for (let a = up(this); a && a !== document.documentElement && a !== document.body; a = up(a)) {
@@ -701,7 +756,10 @@ export class CmDataTable extends CmLocalizedElement {
         const cs = getComputedStyle(a);
         if (/(auto|scroll|overlay|hidden|clip)/.test(cs.overflowY)) top = Math.max(top, a.getBoundingClientRect().top + a.clientTop + (parseFloat(cs.paddingTop) || 0));
       }
-      top += parseFloat(getComputedStyle(this).getPropertyValue('--cm-data-table-sticky-top')) || 0;
+      // The offset as the browser resolved it: a sticky heading cell's computed top is its used length in px, so a
+      // calc() or var() offset (calc(-1 * var(--cm-space-16))) counts too. Reading the custom property itself gave
+      // the unresolved text, which parseFloat turned into 0 or a wrong number.
+      top += (cell && parseFloat(getComputedStyle(cell).top)) || 0;
       shift = Math.max(0, Math.min(top - headTop, tableBottom - headTop - head.getBoundingClientRect().height));
     }
     // Resize handles say their column's width (set or measured), as a separator's value.

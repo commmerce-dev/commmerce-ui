@@ -390,3 +390,22 @@ describe('cm-signature-field: forms', () => {
     expect(el.empty).toBe(true);
   });
 });
+
+describe('cm-signature-field looks like the library (by-eye review, Dec 2026)', () => {
+  it('label uses the field label weight; Undo/Clear look like cm-button secondary slim; the tab line is tab-indicator', async () => {
+    const el = await mount('<cm-signature-field label="Signature"></cm-signature-field><cm-button size="slim">Ref</cm-button><cm-text-field label="Ref"></cm-text-field>');
+    const btn = document.querySelector('cm-button') as any;
+    const field = document.querySelector('cm-text-field') as any;
+    await btn.updateComplete; await field.updateComplete;
+    const ref = btn.shadowRoot.querySelector('.btn') as HTMLElement;
+    expect(getComputedStyle(sh(el, '.label')).fontWeight).toBe(getComputedStyle(field.shadowRoot.querySelector('.label')).fontWeight);
+    await stroke(el, line(0.2, 0.4, 0.7, 0.5));
+    const act = sh(el, 'button.act');
+    for (const p of ['backgroundColor', 'borderTopColor', 'height', 'fontSize', 'fontWeight', 'borderRadius'] as const) {
+      expect(getComputedStyle(act)[p], p).toBe(getComputedStyle(ref)[p]);
+    }
+    const probe = document.createElement('div'); probe.style.color = 'var(--cm-tab-indicator)'; document.body.append(probe);
+    const indicator = getComputedStyle(probe).color; probe.remove();
+    expect(getComputedStyle(sh(el, '[role="tab"][aria-selected="true"]'), '::after').backgroundColor).toBe(indicator);
+  });
+});

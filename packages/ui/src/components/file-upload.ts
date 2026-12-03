@@ -156,8 +156,13 @@ export class CmFileUpload extends CmLocalizedElement {
     base,
     css`
       :host { display: block; }
-      .head { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: var(--cm-space-8); margin-bottom: var(--cm-space-12); }
-      .label { font-size: var(--cm-type-heading-sm-size); line-height: var(--cm-type-heading-sm-line-height); font-weight: 600; }
+      /* The label is a field label (13/18, 500, like cm-text-field's), 8px above the zone (1.26: it was a 16px semibold
+         card heading, out of step with the fields beside it). */
+      .head { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: var(--cm-space-8); margin-bottom: var(--cm-space-8); }
+      .label {
+        font-size: var(--cm-type-label-size); line-height: var(--cm-type-label-line-height); font-weight: var(--cm-type-label-weight);
+        color: var(--cm-text-default);
+      }
       .req { color: var(--cm-text-critical); margin-inline-start: 2px; }
       .hint { font-size: 12px; color: var(--cm-text-tertiary); }
       .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 140px)); gap: var(--cm-space-16); }
@@ -196,7 +201,7 @@ export class CmFileUpload extends CmLocalizedElement {
         position: relative; aspect-ratio: 1; border-radius: var(--cm-radius-md); background: var(--cm-bg-inset);
         border: var(--cm-border-1) solid var(--cm-border-subtle);
       }
-      .file img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block; }
+      .file img { width: 100%; height: 100%; object-fit: cover; border-radius: calc(var(--cm-radius-md) - var(--cm-border-1)); display: block; } /* inside the 1px border */
       .doc { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--cm-space-4); height: 100%; padding: var(--cm-space-8); text-align: center; }
       .doc .name { font-size: 12px; word-break: break-all; }
       .doc .size, .tile .size { font-size: 12px; color: var(--cm-text-tertiary); }
@@ -210,7 +215,8 @@ export class CmFileUpload extends CmLocalizedElement {
       :host([disabled]) .zone { cursor: not-allowed; background: var(--cm-bg-input-filled); color: var(--cm-text-secondary); border-color: var(--cm-border-subtle); }
       :host([disabled]) .remove { display: none; }
       /* variant="photo" (1.3) */
-      /* Empty, the tile is 4:3 up to 120px tall (1.6): a 160px-wide tile, or a full-width strip in a wider column. */
+      /* Empty, the tile is 4:3 up to 120px tall (1.6): max-height turns into a 160px max-width through the aspect ratio,
+         so it is 160 x 120 in a wider column (lay several out on fixed 160px tracks, not 1fr). */
       .zone.photo { min-height: 0; aspect-ratio: 4 / 3; max-height: 120px; gap: var(--cm-space-4); font-size: 14px; }
       .zone.photo .hint { font-size: 12px; }
       .shot { position: relative; }
@@ -235,9 +241,6 @@ export class CmFileUpload extends CmLocalizedElement {
       .action:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; }
       @media (pointer: coarse) { .action { min-height: var(--cm-control-height-touch); } }
       @media (prefers-reduced-motion: reduce) { .zone, .bar span { transition: none; } }
-      @media (max-width: 640px) {
-        .label { font-size: var(--cm-type-heading-sm-resp-size); }
-      }
     `,
   ];
 

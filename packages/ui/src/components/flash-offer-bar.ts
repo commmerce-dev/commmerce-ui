@@ -14,6 +14,7 @@ declare module '../localize.js' { interface CmStrings { flashOfferBar: typeof st
 /**
  * A dark strip across the top of the page with one short offer or call to action, such as
  * "Publish your store with a Commmerce plan - Click here to pick a plan". Links inside it are green.
+ * The text is centred; when the bar is 640px wide or less (a phone, a narrow frame) it starts at the start edge.
  * @element cm-flash-offer-bar
  * @slot - The message. Put one `<a>` inside it for the action.
  * @slot icon - Replaces the leading icon.
@@ -36,7 +37,7 @@ export class CmFlashOfferBar extends CmLocalizedElement {
   static styles = [
     base,
     css`
-      :host { display: block; }
+      :host { display: block; container-type: inline-size; }
       .bar {
         position: relative; display: flex; align-items: center; justify-content: center; gap: var(--cm-space-8); min-height: 48px;
         padding: var(--cm-space-8) var(--cm-space-20); background: var(--cm-bg-flash-bar); color: var(--cm-text-on-dark);
@@ -54,7 +55,7 @@ export class CmFlashOfferBar extends CmLocalizedElement {
       }
       .close:hover { background: var(--cm-nav-active); }
       .close:focus-visible { outline: 2px solid var(--cm-text-on-dark); outline-offset: 0; }
-      @media (max-width: 640px) {
+      @container (max-width: 640px) {
         .bar { min-height: 44px; justify-content: flex-start; text-align: start; }
       }
     `,

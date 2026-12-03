@@ -39,10 +39,14 @@ export class CmReportTile extends CmLocalizedElement {
   static styles = [
     base,
     css`
-      :host { display: block; }
+      /* The tile adapts to its own width (a narrow tile in a three-across phone grid, a side panel or a phone preview),
+         not the window's. */
+      :host { display: block; container-type: inline-size; }
+      /* Content sits at the top, not centred: a name that wraps onto two lines then doesn't lift its icon above the
+         icons of the tiles beside it. */
       .tile {
-        position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--cm-space-12);
-        width: 100%; height: 120px; padding: var(--cm-space-8); font: inherit; font-size: var(--cm-font-size-14); line-height: var(--cm-line-height-14); font-weight: 500; text-align: center;
+        position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: var(--cm-space-12);
+        width: 100%; height: 120px; padding: var(--cm-space-20) var(--cm-space-8) var(--cm-space-8); font: inherit; font-size: var(--cm-font-size-14); line-height: var(--cm-line-height-14); font-weight: 500; text-align: center;
         color: var(--cm-text-default); text-decoration: none; background: var(--cm-bg-surface); cursor: pointer;
         border: var(--cm-border-1) solid var(--cm-border-subtle); border-radius: var(--cm-radius-md);
       }
@@ -52,8 +56,9 @@ export class CmReportTile extends CmLocalizedElement {
       ::slotted([slot='icon']) { width: 40px; height: 40px; }
       .pin { position: absolute; top: var(--cm-space-8); inset-inline-end: var(--cm-space-8); color: var(--cm-icon-selected); }
       .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-      @media (max-width: 640px) {
-        .tile { height: 104px; gap: var(--cm-space-8); font-size: var(--cm-font-size-13); line-height: var(--cm-line-height-13); }
+      /* Narrower than the 146px desktop tile (three across in a phone-width group): compact. */
+      @container (max-width: 145px) {
+        .tile { height: 104px; gap: var(--cm-space-8); padding-block-start: var(--cm-space-16); font-size: var(--cm-font-size-13); line-height: var(--cm-line-height-13); }
         .icon cm-icon::part(svg) { width: 32px; height: 32px; }
         ::slotted([slot='icon']) { width: 32px; height: 32px; }
       }
@@ -75,8 +80,8 @@ export class CmReportTile extends CmLocalizedElement {
 define('cm-report-tile', CmReportTile);
 
 /**
- * A titled group of report tiles, e.g. "Sales". Tiles are 146px wide, 12px apart, and wrap;
- * on phones three fit a row.
+ * A titled group of report tiles, e.g. "Sales". Tiles are at least 146px wide, 12px apart, and share each row so
+ * the grid fills the card; when the group is 640px wide or less (its own width, not the window's) three fit a row.
  * @element cm-report-tiles
  * @slot - `cm-report-tile` elements.
  */
@@ -94,12 +99,15 @@ export class CmReportTiles extends LitElement {
   static styles = [
     base,
     css`
-      :host { display: block; padding: var(--cm-space-20); background: var(--cm-bg-surface); border-radius: var(--cm-radius-md); }
+      /* It adapts to its own width, not the window's (container query on the host; the padding lives on .body, since a
+         container can't restyle itself). */
+      :host { display: block; container-type: inline-size; background: var(--cm-bg-surface); border-radius: var(--cm-radius-md); }
+      .body { padding: var(--cm-space-20); }
       .title { margin: 0 0 var(--cm-space-16); font-size: var(--cm-type-heading-sm-size); line-height: var(--cm-type-heading-sm-line-height); font-weight: 600; }
+      /* Tiles at least 146px, stretched to share the row, so the grid fills the card (fixed 146px tracks left a gap at the end). */
       .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(146px, 1fr)); gap: var(--cm-space-12); }
-      @media (min-width: 641px) { .grid { grid-template-columns: repeat(auto-fill, 146px); } }
-      @media (max-width: 640px) {
-        :host { padding: var(--cm-space-8); }
+      @container (max-width: 640px) {
+        .body { padding: var(--cm-space-8); }
         .title { margin-bottom: var(--cm-space-8); }
         .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--cm-space-8); }
       }
@@ -113,10 +121,10 @@ export class CmReportTiles extends LitElement {
 
   render() {
     const level = Math.min(6, Math.max(1, this.headingLevel || 2));
-    return html`
+    return html`<div class="body">
       ${this.heading ? html`<div class="title" part="heading" role="heading" aria-level=${level} id="h">${this.heading}</div>` : nothing}
       <div class="grid" part="grid" role="list" aria-labelledby=${this.heading ? 'h' : nothing}><slot @slotchange=${() => this.firstUpdated()}></slot></div>
-    `;
+    </div>`;
   }
 }
 define('cm-report-tiles', CmReportTiles);

@@ -252,7 +252,7 @@
      "light": "#9e9e9e",
      "dark": "#707070"
     },
-    "usage": "Disabled text ONLY (WCAG exempts disabled controls). Never for placeholders or copy: use text-tertiary."
+    "usage": "Disabled text only (WCAG exempts disabled controls). Never for placeholders or copy: use text-tertiary."
    },
    {
     "name": "text-tertiary",
@@ -580,7 +580,7 @@
      "light": "rgba(241, 169, 83, 0.16)",
      "dark": "rgba(241, 169, 83, 0.16)"
     },
-    "usage": "Information status pill fill (\"ORDER PLACED\"). Text: text-information."
+    "usage": "Information status pill fill (\"Order placed\"). Text: text-information."
    },
    {
     "name": "bg-success-soft",
@@ -588,7 +588,7 @@
      "light": "rgba(129, 187, 71, 0.16)",
      "dark": "rgba(129, 187, 71, 0.16)"
     },
-    "usage": "Success status pill fill (\"ACCEPTED\"). Text: text-success."
+    "usage": "Success status pill fill (\"Accepted\"). Text: text-success."
    },
    {
     "name": "bg-attention-soft",
@@ -973,7 +973,7 @@
    {
     "name": "space-32",
     "value": "32px",
-    "usage": "Gap between page sections."
+    "usage": "Roomy spacing inside empty states and other large, sparse blocks. Page sections are space-24 apart."
    },
    {
     "name": "space-40",

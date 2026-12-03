@@ -5,7 +5,7 @@ import { FieldValidity } from '../validation.js';
 
 const strings = defineStrings('checkbox', {
   /** Validation message when `required` and not ticked. */
-  required: 'Please tick this box.',
+  required: 'Tick this box.',
 });
 declare module '../localize.js' { interface CmStrings { checkbox: typeof strings } }
 
@@ -65,16 +65,24 @@ export class CmCheckbox extends CmLocalizedElement {
         border: var(--cm-border-1) solid var(--cm-border-strong); border-radius: var(--cm-radius-xs);
         background: var(--cm-bg-surface); color: transparent;
       }
-      input:checked + .box, input:indeterminate + .box { color: var(--cm-text-default); }
+      /* Checked and mixed boxes are filled (owner decision, Dec 2026: "Checked checkboxes always draw their box
+         (filled)"): the primary action colour with its text colour for the mark, in both themes. */
+      input:checked + .box, input:indeterminate + .box { background: var(--cm-action-primary); border-color: var(--cm-action-primary); color: var(--cm-action-primary-text); }
       @media (pointer: coarse) { .box { width: 18px; height: 18px; margin-block: 1px; } } /* scale-exempt: owner standard (#33), checkbox mark 18px on touch screens */
       label:hover input:not(:disabled) + .box { border-color: var(--cm-text-default); background: var(--cm-bg-hover); }
       label:active input:not(:disabled) + .box { background: color-mix(in srgb, var(--cm-bg-hover), var(--cm-text-default) 8%); }
+      label:hover input:not(:disabled):is(:checked, :indeterminate) + .box, label:active input:not(:disabled):is(:checked, :indeterminate) + .box {
+        background: var(--cm-action-primary-hover); border-color: var(--cm-action-primary-hover);
+      }
       input:focus-visible + .box { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; }
       .text { display: flex; flex-direction: column; gap: 2px; }
       .label { font-size: var(--cm-type-body-md-size); line-height: var(--cm-type-body-md-line-height); }
       .desc { font-size: var(--cm-type-body-xs-size); line-height: var(--cm-type-body-xs-line-height); color: var(--cm-text-tertiary); }
       :host([disabled]) label { cursor: not-allowed; }
-      :host([disabled]) .box { background: var(--cm-bg-input-filled); border-color: var(--cm-border-subtle); }
+      /* Disabled (1.26): the outline (and a ticked box's fill) in text-secondary, as on cm-radio, so a disabled box still
+         shows on the page (border-subtle was about 1.15:1 there). */
+      :host([disabled]) .box { background: var(--cm-bg-input-filled); border-color: var(--cm-text-secondary); }
+      :host([disabled]) input:is(:checked, :indeterminate) + .box { background: var(--cm-text-secondary); border-color: var(--cm-text-secondary); color: var(--cm-action-primary-text); }
       :host([disabled]) .label { color: var(--cm-text-secondary); }
       /* 1.14: the field's own message, under the label text (past the box and its gap). */
       .error { margin: 0; padding-inline-start: var(--cm-space-24); font-size: var(--cm-type-body-xs-size); line-height: var(--cm-type-body-xs-line-height); color: var(--cm-text-critical); }

@@ -7,7 +7,7 @@ import { FieldValidity } from '../validation.js';
 
 const strings = defineStrings('textField', {
   /** Validation message when `required` and empty. */
-  required: 'Please fill in this field.',
+  required: 'Fill in this field.',
   /** Validation: a date or time before `min`. `{min}` is the min in the page language, e.g. "16 Nov 2026, 3:30 pm". */
   rangeUnderflow: 'Enter {min} or later.',
   /** Validation: a date or time after `max`. */

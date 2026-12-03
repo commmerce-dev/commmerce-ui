@@ -3,6 +3,10 @@ import { base, define, nextId } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import './icon.js';
 
+/** The same 2px tick and dash as cm-checkbox (checkbox.ts). */
+const tick = html`<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.2 4.8 9 10 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const dash = html`<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
+
 const strings = defineStrings('tableHeader', {
   /** Accessible name of the select-all box. */
   selectAll: 'Select all',
@@ -98,10 +102,12 @@ export class CmTableHeader extends CmLocalizedElement {
       .cell[data-align='end'] { text-align: end; }
       .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
       button {
-        display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 2px 0; font: inherit; color: inherit;
+        display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; padding: 2px 0; font: inherit; color: inherit;
         background: none; border: 0; cursor: pointer;
       }
-      button cm-icon { color: var(--cm-icon-selected); opacity: 0; }
+      /* The label inside a sort button ellipsises like a plain cell (text in a flex button doesn't take .cell's). */
+      button .lbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      button cm-icon { flex: none; color: var(--cm-icon-selected); opacity: 0; }
       button:hover cm-icon, button.on cm-icon { opacity: 1; }
       button:focus-visible, input:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; }
       .check { display: inline-flex; position: relative; width: 20px; height: 20px; }
@@ -110,7 +116,7 @@ export class CmTableHeader extends CmLocalizedElement {
         width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; pointer-events: none;
         border: var(--cm-border-1) solid var(--cm-border-strong); border-radius: var(--cm-radius-xs); background: var(--cm-bg-surface);
       }
-      .dash { width: 10px; height: 2px; background: var(--cm-icon-selected); }
+      .box { color: var(--cm-text-default); }
       input:focus-visible + .box { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; }
       slot { display: none; }
       /* In a cm-resource-list (resource-rows): the bar's content box matches a row's content box, so the same
@@ -126,17 +132,19 @@ export class CmTableHeader extends CmLocalizedElement {
         border: 0; border-radius: 0;
         box-shadow: inset 0 var(--cm-border-1) 0 var(--cm-border-subtle), inset 0 calc(-1 * var(--cm-border-1)) 0 var(--cm-border-subtle);
       }
+      /* First in the list: round the top corners with the list's, instead of square corners poking out of it. */
+      :host([resource-rows]:first-child) .bar { border-radius: var(--cm-radius-md) var(--cm-radius-md) 0 0; }
       :host([resource-rows='selectable']) .bar:not(.sel) { padding-inline-start: calc(var(--_rl) + var(--_rp) + 16px + var(--cm-space-12)); }
       :host([resource-rows]) .bar.sel { grid-template-columns: calc(16px + var(--cm-space-12) - var(--cm-space-20)) var(--cm-table-columns, var(--_cols)); }
       :host([resource-rows]) .bar.sel > .cell:first-child { overflow: visible; }
-      @media (max-width: 640px) {
-        :host([resource-rows]) .bar { padding-inline: var(--_rl) calc(var(--_rl) + var(--cm-space-8)); }
-        :host([resource-rows='selectable']) .bar:not(.sel) { padding-inline-start: calc(var(--_rl) + 20px + var(--cm-space-8)); }
-        :host([resource-rows]) .bar.sel { grid-template-columns: calc(20px + var(--cm-space-8) - var(--cm-space-20)) var(--cm-table-columns, var(--_cols)); }
-        /* The list's mobile="stack" (1.13): names wrap like the stacked rows, the first on a line of its own. */
-        :host([resource-rows][mobile='stack']) .bar:not(.sel) { display: flex; flex-wrap: wrap; gap: var(--cm-space-4) var(--cm-space-12); padding-block: var(--cm-space-8); }
-        :host([resource-rows][mobile='stack']) .bar:not(.sel) > .cell:first-child { flex: 1 1 100%; }
-      }
+      /* Narrow by the list's own width, in step with its rows: cm-resource-list sets "narrow" on its header when it is
+         640px wide or less. */
+      :host([resource-rows][narrow]) .bar { padding-inline: var(--_rl) calc(var(--_rl) + var(--cm-space-8)); }
+      :host([resource-rows='selectable'][narrow]) .bar:not(.sel) { padding-inline-start: calc(var(--_rl) + 20px + var(--cm-space-8)); }
+      :host([resource-rows][narrow]) .bar.sel { grid-template-columns: calc(20px + var(--cm-space-8) - var(--cm-space-20)) var(--cm-table-columns, var(--_cols)); }
+      /* The list's mobile="stack" (1.13): names wrap like the stacked rows, the first on a line of its own. */
+      :host([resource-rows][narrow][mobile='stack']) .bar:not(.sel) { display: flex; flex-wrap: wrap; gap: var(--cm-space-4) var(--cm-space-12); padding-block: var(--cm-space-8); }
+      :host([resource-rows][narrow][mobile='stack']) .bar:not(.sel) > .cell:first-child { flex: 1 1 100%; }
     `,
   ];
 
@@ -189,7 +197,7 @@ export class CmTableHeader extends CmLocalizedElement {
           ? html`<span class="cell" role=${t ? 'columnheader' : nothing}><span class="check">
               <input id="${this.#id}-all" type="checkbox" aria-label=${this.t('selectAll')} .checked=${this.checked} .indeterminate=${this.indeterminate}
                 @change=${this.#onSelectAll} />
-              <span class="box" aria-hidden="true">${this.indeterminate ? html`<span class="dash"></span>` : this.checked ? html`<cm-icon name="check" size="14"></cm-icon>` : nothing}</span>
+              <span class="box" aria-hidden="true">${this.indeterminate ? dash : this.checked ? tick : nothing}</span>
             </span></span>`
           : nothing}
         ${items.map((c) => {
@@ -198,7 +206,7 @@ export class CmTableHeader extends CmLocalizedElement {
           const label = c.hidden ? html`<span class="sr">${c.label}</span>` : c.label;
           return html`<span class="cell" part="cell" data-align=${c.align ?? 'start'} role=${t ? 'columnheader' : nothing}
             aria-sort=${t && c.sortable ? state : nothing}>${c.sortable
-              ? html`<button type="button" class=${on ? 'on' : ''} @click=${() => this.#onSort(c)}>${label}${!t
+              ? html`<button type="button" class=${on ? 'on' : ''} @click=${() => this.#onSort(c)}>${c.hidden ? label : html`<span class="lbl">${label}</span>`}${!t
                   ? html`<span class="sr">${on ? this.t('sorted', { direction: this.t(state) }) : this.t('sortable')}</span>` : nothing}<cm-icon
                   name=${on && this.direction === 'descending' ? 'chevron-down' : 'chevron-up'} size="12"></cm-icon></button>`
               : label}</span>`;

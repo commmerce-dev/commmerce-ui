@@ -473,3 +473,25 @@ describe('cm-app-frame panel with a wrapped page (issue #30)', () => {
     expect(getComputedStyle(cmPage).backgroundColor).not.toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
   });
 });
+
+describe('cm-app-frame panel and header bar on a phone', () => {
+  beforeEach(async () => { await page.viewport(390, 844); });
+
+  it('a short page still fills the white panel down to the bottom navigation', async () => {
+    const el = await mount(markup('panel', '', 0, 120));
+    const main = shadow(el, 'main'), bar = bottomNav(el);
+    expect(el.wide).toBe(false);
+    expect(Math.abs(rect(main).bottom - rect(bar).bottom)).toBeLessThanOrEqual(1); // white behind the bar, no grey band above it
+  });
+
+  it('the store name gives way before the logo shrinks', async () => {
+    const svg = `<svg slot="logo" xmlns="http://www.w3.org/2000/svg" width="260" height="20" viewBox="0 0 260 20" role="img" aria-label="Store logo"><rect width="260" height="20"/></svg>`;
+    document.body.innerHTML = `<cm-header-bar store="A very long store name that cannot fit" user-name="Asha Rao" style="width:360px">${svg}</cm-header-bar>`;
+    const bar = document.querySelector('cm-header-bar') as any;
+    await bar.updateComplete; await frames();
+    const logo = rect(bar.querySelector('svg')!);
+    expect(logo.height).toBeGreaterThanOrEqual(14);
+    expect(logo.width).toBeGreaterThanOrEqual(180);
+    expect(rect(shadow(bar, '.store')).width).toBeLessThan(80);
+  });
+});

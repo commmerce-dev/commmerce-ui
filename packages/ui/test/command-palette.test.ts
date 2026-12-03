@@ -322,11 +322,11 @@ describe('cm-command-palette', () => {
     el.close(); await settle(el);
   });
 
-  it('RTL: the highlight bar is on the start (right) edge and keycaps sit at the left end', async () => {
+  it('RTL: the highlighted row is the black menu row (no start-edge bar) and keycaps sit at the left end', async () => {
     const el = await mount('', (s) => `<div dir="rtl">${s}</div>`);
     el.show(); await settle(el);
     const row = all(el, '[role="option"]')[0];
-    expect(getComputedStyle(row).boxShadow).toMatch(/-2px 0px 0px 0px inset|inset -2px/);
+    expect(getComputedStyle(row).boxShadow).toBe('none');
     const r = row.getBoundingClientRect();
     const keys = row.querySelector('.keys')!.getBoundingClientRect();
     const title = row.querySelector('.title')!.getBoundingClientRect();
@@ -344,8 +344,9 @@ describe('cm-command-palette', () => {
     const color = (v: string) => { const p = document.createElement('div'); p.style.color = v; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; };
     expect(getComputedStyle(shadow(el, '.panel')).backgroundColor).toBe(color(root.getPropertyValue('--cm-bg-surface')));
     const row = all(el, '[role="option"]')[0];
-    expect(getComputedStyle(row).color).toBe(color(root.getPropertyValue('--cm-text-default')));
-    expect(getComputedStyle(row).backgroundColor).toBe(color(root.getPropertyValue('--cm-bg-hover')));
+    // The highlighted row is the action menu's: bg-panel-header with text-on-dark (1.26).
+    expect(getComputedStyle(row).color).toBe(color(root.getPropertyValue('--cm-text-on-dark')));
+    expect(getComputedStyle(row).backgroundColor).toBe(color(root.getPropertyValue('--cm-bg-panel-header')));
     // Dark surface really is dark.
     const [r, g, b] = getComputedStyle(shadow(el, '.panel')).backgroundColor.match(/\d+/g)!.map(Number);
     expect(r + g + b).toBeLessThan(200);

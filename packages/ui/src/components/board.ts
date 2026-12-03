@@ -24,8 +24,8 @@ const columnStrings = defineStrings('boardColumn', {
   loadMore: 'Load more',
   /** Announced while `loading`. `{column}` is the heading. */
   loading: 'Loading {column}',
-  /** Shown in a column with no cards (when nothing is in the `empty` slot). */
-  empty: 'No cards',
+  /** Shown in the dashed drop area of a column with no cards (when nothing is in the `empty` slot). */
+  empty: 'Drag cards here',
 });
 const boardStrings = defineStrings('board', {
   /** Accessible name of the board. */
@@ -104,6 +104,7 @@ export class CmBoardCard extends CmLocalizedElement {
     pending: { type: Boolean, reflect: true },
     moving: { type: Boolean, reflect: true },
     _badges: { state: true },
+    _end: { state: true },
     _slottedTitle: { state: true },
   };
 
@@ -123,6 +124,7 @@ export class CmBoardCard extends CmLocalizedElement {
   moving = false;
 
   _badges = false;
+  _end = false;
   _slottedTitle = '';
   #id = nextId('cm-bc');
 
@@ -145,6 +147,10 @@ export class CmBoardCard extends CmLocalizedElement {
       .lines { display: flex; flex-direction: column; font-size: 12px; line-height: 16px; color: var(--cm-text-tertiary); overflow-wrap: anywhere; }
       .badges { display: flex; flex-wrap: wrap; gap: var(--cm-space-4); margin-block-start: var(--cm-space-8); }
       .badges[hidden] { display: none; }
+      /* The avatar and the actions sit in a box one title line tall and overflow it evenly above and below, so a 36px
+         menu button neither makes the title row taller (pushing the lines down) nor sits off the title's first line. */
+      .end { display: flex; align-items: center; gap: var(--cm-space-8); flex: none; height: var(--cm-line-height-14, 20px); }
+      .end:not(.has) { display: none; }
       ::slotted([slot='avatar']), ::slotted([slot='actions']) { flex: none; }
       .spin { position: absolute; z-index: 2; inset-block-start: var(--cm-space-8); inset-inline-end: var(--cm-space-8); }
       :host([pending]) .card { background: var(--cm-bg-page); cursor: progress; }
@@ -191,6 +197,8 @@ export class CmBoardCard extends CmLocalizedElement {
     return true;
   }
 
+  #onEnd = () => { this._end = !!this.querySelector(':scope > [slot="avatar"], :scope > [slot="actions"]'); };
+
   #slotted(e: Event, prop: '_badges') {
     this[prop] = (e.target as HTMLSlotElement).assignedElements({ flatten: true }).length > 0;
   }
@@ -207,8 +215,7 @@ export class CmBoardCard extends CmLocalizedElement {
         <div class="head">
           <div class="title" part="title"><slot name="heading" @slotchange=${() => this.requestUpdate()}>${this.href
             ? html`<a href=${this.href} tabindex="-1">${this.heading}</a>` : this.heading}</slot></div>
-          <slot name="avatar"></slot>
-          <slot name="actions"></slot>
+          <span class="end ${this._end ? 'has' : ''}"><slot name="avatar" @slotchange=${this.#onEnd}></slot><slot name="actions" @slotchange=${this.#onEnd}></slot></span>
         </div>
         <div class="lines"><slot></slot></div>
         <div class="badges" ?hidden=${!this._badges}><slot name="badges" @slotchange=${(e: Event) => this.#slotted(e, '_badges')}></slot></div>
@@ -226,7 +233,7 @@ define('cm-board-card', CmBoardCard);
  * @element cm-board-column
  * @slot - `cm-board-card` elements, in order. Other children are not shown.
  * @slot actions - A small control at the end of the heading row, e.g. an icon-only "Add" button.
- * @slot empty - Shown in a column with no cards, instead of "No cards".
+ * @slot empty - Shown in the dashed drop area of a column with no cards, instead of "Drag cards here".
  * @fires cm-load-more - When "Load more" is pressed. `detail: { column, value }`. Set `loading`, append the cards, then clear `loading` (and `has-more` on the last page).
  * @csspart header - The heading row.
  * @csspart count - The count.
@@ -297,7 +304,13 @@ export class CmBoardColumn extends CmLocalizedElement {
         border: 2px dashed var(--cm-border-strong); border-radius: var(--cm-radius-md); background: var(--cm-bg-surface);
         color: var(--cm-text-tertiary); font-size: 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
       }
-      .empty { padding: var(--cm-space-12) var(--cm-space-8); font-size: 12px; color: var(--cm-text-tertiary); text-align: center; }
+      /* An empty column stays a normal column with a dashed drop area (owner decision: board empty stage), drawn like the
+         nested list's: a border-input edge (3:1) and 13px tertiary text. */
+      .empty {
+        display: flex; align-items: center; justify-content: center; min-height: 48px; padding: var(--cm-space-12) var(--cm-space-16);
+        border: var(--cm-border-1) dashed var(--cm-border-input); border-radius: var(--cm-radius-md);
+        font-size: var(--cm-font-size-13); line-height: var(--cm-line-height-13); color: var(--cm-text-tertiary); text-align: center;
+      }
       .loading { display: grid; gap: var(--cm-space-8); }
       .loading cm-skeleton { --cm-skeleton-height: 72px; }
       .more { display: flex; justify-content: center; padding-block-start: var(--cm-space-8); }

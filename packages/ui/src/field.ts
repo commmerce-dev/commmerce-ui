@@ -31,7 +31,7 @@ export const fieldStyles = css`
     color: var(--cm-text-default);
   }
   .req { color: var(--cm-text-critical); margin-inline-start: 2px; }
-  .hint { margin-inline-start: var(--cm-space-8); font-size: var(--cm-type-body-xs-size); font-weight: 400; color: var(--cm-text-tertiary); text-transform: lowercase; }
+  .hint { margin-inline-start: var(--cm-space-8); font-size: var(--cm-type-body-xs-size); font-weight: 400; color: var(--cm-text-tertiary); }
   .help, .error { margin: 0; font-size: var(--cm-type-body-xs-size); line-height: var(--cm-type-body-xs-line-height); color: var(--cm-text-tertiary); }
   .error { color: var(--cm-text-critical); }
   :host([size='small']) .field { gap: var(--cm-space-4); }
@@ -50,7 +50,7 @@ export const optionStyles = css`
   [role='option'] {
     display: flex; align-items: center; min-height: var(--cm-control-height-md, 36px); padding: var(--cm-space-4) var(--cm-space-12);
     font-size: var(--cm-font-size-14); line-height: var(--cm-line-height-14); color: var(--cm-text-default);
-    border-radius: var(--cm-radius-sm); cursor: pointer;
+    border-radius: var(--cm-radius-xs); cursor: pointer;
   }
   [role='option']:not([aria-disabled='true']):not([aria-selected='true']):active { background: color-mix(in srgb, var(--cm-bg-hover), var(--cm-text-default) 8%); }
   :host([size='small']) [role='option'] { min-height: var(--cm-control-height-sm, 32px); }

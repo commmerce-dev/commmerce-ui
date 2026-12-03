@@ -26,8 +26,7 @@ export const releaseNotes = `
   </ul>
   <h2 id="v1-23-1">v1.23.1</h2>
   <ul>
-    <li>Fix: The &#96;settings&#96; icon was drawn as a small circle with eight separate short rays, so it looked like a sun or brightness icon instead of a gear. In the icon source (packages/icons/src/icons.json) it is now a 24×24 stroke cog in the same line style as the other icons: the same 3px-radius centre hole, plus one closed outline with eight teeth (7px root radius, 9px tip radius). The generated Flutter icon map (icons.g.dart) has the same path, matching what scripts/build-flutter.mjs would output. No other icons and no component code changed.</li>
-    <li>The &#96;settings&#96; icon was drawn as a small circle with eight separate short rays, so it look (#23)</li>
+    <li>Fix: the <code>settings</code> icon was drawn as a small circle with eight separate short rays, so it looked like a sun or brightness icon instead of a gear. It is now a 24×24 stroke cog in the same line style as the other icons: the same 3px-radius centre hole, plus one closed outline with eight teeth (7px root radius, 9px tip radius). The Flutter icon map has the same path. No other icons and no component code changed.</li>
   </ul>
   <h2 id="v1-23-0">v1.23.0</h2>
   <ul>
@@ -53,68 +52,30 @@ export const releaseNotes = `
   </ul>
   <h2 id="v1-21-4">v1.21.4</h2>
   <ul>
-    <li>Layout fixes: align no longer sets text alignment, controls table column, long card text wraps (#17)</li>
-    <li>Revert "CmTheme.light() and CmTheme.dark() built a Material 3 ColorScheme with only a few slots se (#9)"</li>
-    <li>Revert "CmCard (Flutter) had two problems. (#10)"</li>
-    <li>Revert "The Flutter <code>CmBottomSheet</code> didn't move up for the on-screen keyboard. <code>showCmBottomSheet</code> (#11)"</li>
-    <li>Revert "CmStatusTabs (Flutter) had two problems. (#12)"</li>
-    <li>Revert "Flutter <code>CmLinkTabs</code> put its tabs in a horizontal <code>SingleChildScrollView</code>, but nothing eve (#13)"</li>
-    <li>Revert "Flutter CmSelect had two text-truncation problems. (#14)"</li>
-    <li>Revert "Flutter <code>CmGrid</code> with <code>minColumnWidth</code> always made as many columns as fit, even when there (#15)"</li>
-    <li>Revert "The Flutter <code>CmToggle</code> put its label <code>Text</code> straight into a <code>Row</code> with nothing letting it (#16)"</li>
+    <li>Layout fixes: <code>align</code> no longer sets text alignment, and long card text wraps.</li>
+    <li>Flutter: the 1.21.3 fixes are reverted, so these widgets behave as they did in 1.21.2: the <code>CmTheme</code> colour scheme, <code>CmCard</code>, <code>CmBottomSheet</code> with the on-screen keyboard, <code>CmStatusTabs</code>, <code>CmLinkTabs</code> scrolling, <code>CmSelect</code> text truncation, <code>CmGrid</code> column count and <code>CmToggle</code> label wrapping.</li>
   </ul>
   <h2 id="v1-21-3">v1.21.3</h2>
+  <p>Flutter fixes (reverted in 1.21.4).</p>
   <ul>
-    <li>Fix: CmTheme.light() and CmTheme.dark() built a Material 3 ColorScheme with only a few slots set. Flutter filled in the rest itself, so stock Material widgets drew colours that aren't in the design system. For example, a selected ChoiceChip or SegmentedButton used Material's default blue-ish secondaryContainer, surfaces picked up a Material surface tint, and the container, inverse and scrim slots fell back to Material's own colours. CmTheme._build now sets every M3 ColorScheme slot from a Commmerce token:
-- primary/secondaryContainer → bgSelected, with textDefault on top
-- tertiary → textInformation, with bgSurface on top
-- tertiaryContainer → bgInformationSoft
-- errorContainer → bgCritical, with textCritical on top
-- surfaceDim → bgPage; surfaceBright → bgSurface
-- surfaceContainerLowest/Low/(default)/High/Highest → bgSurface/bgPage/bgInset/bgHover/bgHover
-- inverseSurface → textDefault, with bgSurface on top; inversePrimary → actionPrimaryText
-- shadow → black; scrim → overlay; surfaceTint → transparent
-
-The slots that were already set keep their values. Commmerce's own widgets don't read colorScheme, so only stock Material widgets used inside apps look different.</li>
-    <li>Fix: CmCard (Flutter) had two problems.
-
-1. Ink widgets inside a card, such as ListTile and InkWell, threw "No Material widget found" when nothing above the card provided a Material (no Scaffold, for example). The card now puts its content on a transparent \`Material\` inside the decorated container, so ink draws on the card's surface. The card looks the same.
-
-2. An interactive card (\`CmCard.interactive\`) with no header actions set \`excludeSemantics\`, which hid every control in its body from screen readers. That flag is removed. The card stays one container button named by its heading or \`semanticLabel\`. Body controls are now separate nodes that screen readers can reach. So the name isn't read twice, only the heading and description text is excluded from semantics on interactive cards. The doc comment now says this and mentions the Material surface.</li>
-    <li>Fix: The Flutter \`CmBottomSheet\` didn't move up for the on-screen keyboard. \`showCmBottomSheet\` opens it with \`showGeneralDialog\`, which doesn't account for the keyboard. The sheet only used the safe-area bottom padding, so it stayed at the bottom of the screen and any text field in it was hidden behind the keyboard.
-
-What changed in \`CmBottomSheet.build\`:
-- The sheet now has bottom padding equal to the keyboard height (\`MediaQuery.viewInsetsOf(context).bottom\`), so it sits on top of the keyboard.
-- The panel's maximum height now also subtracts the keyboard height. When the content doesn't fit, it scrolls inside the sheet instead of running off the top of the screen.
-- The safe-area bottom inset is only applied when the keyboard is closed, because the keyboard already covers that area. The 20px minimum padding stays.
-- The class documentation now describes this behaviour.
-
-Nothing changes when the keyboard is closed.</li>
-    <li>Fix: CmStatusTabs (Flutter) had two problems.
-
-1. Each tab drew a hidden semibold copy of its label (an \`Opacity(0)\` Text in a Stack) so that the label keeps the same width when the tab is selected. Because of that copy, \`find.text('Open')\` found two widgets, so app tests had to use \`.last\`. The label is now a single Text. The semibold width is measured with a TextPainter (same style, ambient text scaler and direction) and kept as a minimum width with \`ConstrainedBox\`. Selecting a tab still doesn't move the tabs after it.
-
-2. A tab selected from outside (the initial \`value\`, or a parent changing \`value\`) was not scrolled into view in a row too wide for its box. Now the selected tab is scrolled into view (centred), only if it is cut off and without moving focus: at once on the first frame, and with the standard motion duration when \`value\` changes. This matches the web status tabs. While fixing this I found that the scroll offset was being reset when the edge fade first wrapped the scroll view in a ShaderMask (the subtree was rebuilt). The scroll view now has a GlobalKey so it keeps its offset.</li>
-    <li>Fix: Flutter \`CmLinkTabs\` put its tabs in a horizontal \`SingleChildScrollView\`, but nothing ever scrolled that row. When the tabs were wider than the screen and the current tab was far along the row, it stayed off screen. The web \`&amp;lt;cm-link-tabs&amp;gt;\` already scrolls the current tab into view (since 1.20.1).
-
-\`CmLinkTabs\` is now a \`StatefulWidget\`. Each tab has its own \`GlobalKey\`, keyed by tab id, so a tab keeps its own state when the selection moves. After the first frame, and whenever \`selectedId\` changes, the widget calls \`Scrollable.ensureVisible(alignment: 0.5)\` to centre the current tab. On first build it jumps there; on a change it animates with the \`CmMotion.base\` duration and the \`CmMotion.standard\` curve. The public API and how the tabs look are unchanged. The class doc comment now describes this behaviour.</li>
-    <li>Fix: Flutter CmSelect had two text-truncation problems.
-
-1. A long selected value wrapped and got clipped. Unless the options were grouped or \`showGroup\` was set, the closed field reused the menu item's \`Text\`, which has no \`maxLines\`. A long value wrapped onto a second line inside the 24px dense button, and the second line was cut off. The field now always uses \`selectedItemBuilder\`, and the value shows on one line (\`maxLines: 1\`, \`softWrap: false\`) ending in an ellipsis. Menu items and item heights are unchanged.
-
-2. Help and error text was cut to one line. CmSelect's \`InputDecoration\` didn't set \`helperMaxLines\` or \`errorMaxLines\`, so Flutter kept them to one line with an ellipsis. They are now set to 3, the same as CmTextField. CmCombobox had the same omission and gets the same fix. The date field already set \`helperMaxLines\` but not \`errorMaxLines\`, so it now sets \`errorMaxLines: 3\` as well, matching CmTextField and CmTimePicker.
-
-Added widget tests in \`test/forms_extra_test.dart\`: a long CmSelect value renders on one line with an ellipsis, and help or error text wraps in CmSelect and CmCombobox.</li>
-    <li>Fix: Flutter \`CmGrid\` with \`minColumnWidth\` always made as many columns as fit, even when there were fewer children than that. A few items then sat in narrow columns with empty slots after them. The web \`&amp;lt;cm-grid&amp;gt;\` uses \`repeat(auto-fit, minmax(...))\`, which drops empty tracks so the items share the row. \`CmGrid.build\` now caps the column count at \`children.length\` when \`minColumnWidth\` is set. For example, 4 items in a 1280px grid now get 4 columns of 305 instead of 5 columns of 240 with an empty fifth slot. Grids with a fixed \`columns\` count are unchanged, since the web's \`repeat(n, 1fr)\` keeps its empty slots too. \`CmGrid.columnsFor\` is unchanged. The dartdoc for \`minColumnWidth\` and \`columnsFor\` now describes this.</li>
-    <li>Fix: The Flutter \`CmToggle\` put its label \`Text\` straight into a \`Row\` with nothing letting it shrink. In a narrow container, a long label overflowed (RenderFlex overflow) instead of wrapping. The label now sits in a \`Flexible\` column, so it wraps onto more lines. The row is top-aligned, so the track stays next to the label's first line, the same way \`CmCheckbox\` lays out. Single-line toggles look the same as before, because the label line height (20) equals the track height. To match the web \`&amp;lt;cm-toggle&amp;gt;\`, \`CmToggle\` also gets an optional \`description\`. It is drawn under the label in \`bodyXs\` / \`textTertiary\`, like \`CmCheckbox\`, and is given to screen readers as the semantics hint.</li>
-    <li>The Flutter \`CmToggle\` put its label \`Text\` straight into a \`Row\` with nothing letting it (#16)</li>
-    <li>Flutter \`CmGrid\` with \`minColumnWidth\` always made as many columns as fit, even when there (#15)</li>
-    <li>Flutter CmSelect had two text-truncation problems. (#14)</li>
-    <li>Flutter \`CmLinkTabs\` put its tabs in a horizontal \`SingleChildScrollView\`, but nothing eve (#13)</li>
-    <li>CmStatusTabs (Flutter) had two problems. (#12)</li>
-    <li>The Flutter \`CmBottomSheet\` didn't move up for the on-screen keyboard. \`showCmBottomSheet\` (#11)</li>
-    <li>CmCard (Flutter) had two problems. (#10)</li>
-    <li>CmTheme.light() and CmTheme.dark() built a Material 3 ColorScheme with only a few slots se (#9)</li>
+    <li><code>CmTheme.light()</code> and <code>CmTheme.dark()</code> built a Material 3 <code>ColorScheme</code> with only a few slots set, so stock Material widgets drew colours that aren't in the design system (a selected <code>ChoiceChip</code> or <code>SegmentedButton</code> used Material's blue-ish <code>secondaryContainer</code>, and surfaces picked up a surface tint). Every slot is now set from a Commmerce token:
+      <ul>
+        <li><code>primary</code>/<code>secondaryContainer</code> → <code>bgSelected</code>, with <code>textDefault</code> on top</li>
+        <li><code>tertiary</code> → <code>textInformation</code>, with <code>bgSurface</code> on top; <code>tertiaryContainer</code> → <code>bgInformationSoft</code></li>
+        <li><code>errorContainer</code> → <code>bgCritical</code>, with <code>textCritical</code> on top</li>
+        <li><code>surfaceDim</code> → <code>bgPage</code>; <code>surfaceBright</code> → <code>bgSurface</code></li>
+        <li><code>surfaceContainerLowest</code>/<code>Low</code>/(default)/<code>High</code>/<code>Highest</code> → <code>bgSurface</code>/<code>bgPage</code>/<code>bgInset</code>/<code>bgHover</code>/<code>bgHover</code></li>
+        <li><code>inverseSurface</code> → <code>textDefault</code>, with <code>bgSurface</code> on top; <code>inversePrimary</code> → <code>actionPrimaryText</code></li>
+        <li><code>shadow</code> → black; <code>scrim</code> → overlay; <code>surfaceTint</code> → transparent</li>
+      </ul>
+      Slots that were already set keep their values. Commmerce's own widgets don't read <code>colorScheme</code>, so only stock Material widgets look different.</li>
+    <li><code>CmCard</code>: ink widgets inside a card (<code>ListTile</code>, <code>InkWell</code>) threw "No Material widget found" when nothing above the card provided a <code>Material</code>; the content now sits on a transparent <code>Material</code>, and the card looks the same. An interactive card with no header actions hid every control in its body from screen readers; body controls are now reachable, and the card is still one button named by its heading or <code>semanticLabel</code>.</li>
+    <li><code>CmBottomSheet</code> moves up for the on-screen keyboard: bottom padding equals the keyboard height, the maximum height subtracts it (content that doesn't fit scrolls inside the sheet), and the safe-area inset applies only while the keyboard is closed. Nothing changes when the keyboard is closed.</li>
+    <li><code>CmStatusTabs</code>: each label is a single <code>Text</code> (it used to draw a hidden semibold copy, so <code>find.text</code> found two widgets); selecting a tab still doesn't move the tabs after it. A tab selected from outside (the initial <code>value</code> or a new one) is scrolled into view, centred, only if it is cut off and without moving focus, like the web status tabs. The scroll offset is no longer reset when the edge fade first appears.</li>
+    <li><code>CmLinkTabs</code> scrolls the current tab into view (centred) on the first frame and whenever <code>selectedId</code> changes, as <code>&lt;cm-link-tabs&gt;</code> has done since 1.20.1. The public API and the look are unchanged.</li>
+    <li><code>CmSelect</code>: a long selected value shows on one line ending in an ellipsis instead of wrapping and being clipped. Help and error text wrap up to 3 lines, as in <code>CmTextField</code>; <code>CmCombobox</code> gets the same fix, and the date field sets <code>errorMaxLines: 3</code>.</li>
+    <li><code>CmGrid</code> with <code>minColumnWidth</code> makes no more columns than it has children, so a few items share the row instead of sitting in narrow columns with empty slots, like <code>&lt;cm-grid&gt;</code>'s <code>auto-fit</code>. For example, 4 items in a 1280px grid get 4 columns of 305 instead of 5 columns of 240. Grids with a fixed <code>columns</code> count are unchanged.</li>
+    <li><code>CmToggle</code>: a long label wraps instead of overflowing in a narrow container, with the track next to the label's first line, like <code>CmCheckbox</code>. Single-line toggles look the same. New optional <code>description</code>, drawn under the label and given to screen readers as the hint, as in <code>&lt;cm-toggle&gt;</code>.</li>
   </ul>
   <h2 id="v1-21-2">v1.21.2</h2>
   <ul>

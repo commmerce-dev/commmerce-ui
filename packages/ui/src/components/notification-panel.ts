@@ -133,10 +133,12 @@ export class CmNotificationPanel extends CmOverlay {
         width: min(380px, calc(100vw - 32px));
       }
       .panel { max-height: calc(100dvh - var(--cm-notification-panel-top, 64px) - 16px); border-radius: var(--cm-radius-md); box-shadow: var(--cm-shadow-md); }
+      /* One 16px inset for the header title, the rows' icons and the footer (1.26: the header was 16 and the rows 12). */
+      .head { padding-inline-start: var(--cm-space-16); }
       .list { flex: 1 1 auto; min-height: 0; overflow: auto; margin: 0; padding: 0; list-style: none; }
       .list li:nth-child(even) .row { background: var(--cm-bg-hover); }
       .row {
-        display: flex; align-items: center; gap: var(--cm-space-8); width: 100%; min-height: 40px; padding: var(--cm-space-8) var(--cm-space-12);
+        display: flex; align-items: center; gap: var(--cm-space-8); width: 100%; min-height: 40px; padding: var(--cm-space-8) var(--cm-space-16);
         font: inherit; font-size: var(--cm-font-size-13); line-height: var(--cm-line-height-13); color: var(--cm-text-default); text-align: start; text-decoration: none;
         background: var(--cm-bg-surface); border: 0; cursor: pointer;
       }
@@ -159,11 +161,11 @@ export class CmNotificationPanel extends CmOverlay {
       .mark:hover { text-decoration-thickness: 2px; }
       .mark:focus-visible { outline: 2px solid var(--cm-text-on-dark); outline-offset: 0; }
       .loading { flex: 1 1 auto; min-height: 0; margin: 0; padding: 0; list-style: none; }
-      .loading li { display: flex; align-items: center; gap: var(--cm-space-8); min-height: 40px; padding: var(--cm-space-8) var(--cm-space-12); }
+      .loading li { display: flex; align-items: center; gap: var(--cm-space-8); min-height: 40px; padding: var(--cm-space-8) var(--cm-space-16); }
       .loading li:nth-child(even) { background: var(--cm-bg-hover); }
       .loading .sk-ic { flex: none; width: 24px; }
       .loading .sk-text { flex: 1; }
-      .footer { flex: none; padding: var(--cm-space-8) var(--cm-space-12); font-size: 13px; border-top: var(--cm-border-1) solid var(--cm-border-subtle); }
+      .footer { flex: none; padding: var(--cm-space-8) var(--cm-space-16); font-size: 13px; border-top: var(--cm-border-1) solid var(--cm-border-subtle); }
       .footer[hidden] { display: none; }
       time { flex: none; font-size: var(--cm-font-size-12); line-height: var(--cm-line-height-12); color: var(--cm-text-tertiary); font-variant-numeric: tabular-nums; }
       .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

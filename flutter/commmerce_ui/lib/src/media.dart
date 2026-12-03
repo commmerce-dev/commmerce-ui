@@ -56,7 +56,8 @@ class CmAvatar extends StatelessWidget {
             child: Text(letters, maxLines: 1, style: TextStyle(fontFamily: cmFontFamily, package: cmFontPackage, fontSize: d * 0.4, height: 1, fontWeight: FontWeight.w500, color: c.textDefault)),
           )
         : Container(
-            color: c.bgInputFilled,
+            // thumb-bg, not input-filled: input-filled is lighter than the page, so the circle vanished on it.
+            color: c.thumbBg,
             alignment: Alignment.center,
             child: CmIcon(shape == CmAvatarShape.square ? CmIcons.store : CmIcons.user, size: 18, color: c.iconSelected),
           );

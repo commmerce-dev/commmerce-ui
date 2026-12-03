@@ -220,6 +220,16 @@ describe('sticky heading row', () => {
     expect($(el, 'thead th').getBoundingClientRect().bottom).toBeLessThanOrEqual($(el, 'table').getBoundingClientRect().bottom + 1);
   });
 
+  it('reads a calc() --cm-data-table-sticky-top when it scrolls sideways (1.26)', async () => {
+    const el = await table('sticky-header', tall, (m) => `<div id="box" style="height:400px;width:360px;overflow:auto">${m}</div>`);
+    el.style.setProperty('--cm-data-table-sticky-top', 'calc(-1 * var(--cm-space-16) + 72px)');
+    const box = document.getElementById('box')!;
+    box.scrollTop = 500;
+    box.dispatchEvent(new Event('scroll'));
+    await frame(); await frame(); await frame();
+    expect(Math.abs($(el, 'thead th').getBoundingClientRect().top - (box.getBoundingClientRect().top + 56))).toBeLessThanOrEqual(1);
+  });
+
   it('inside its own max height (--cm-data-table-max-height)', async () => {
     const el = await table('sticky-header', tall);
     el.style.setProperty('--cm-data-table-max-height', '300px');
@@ -480,7 +490,7 @@ describe('phone strategies, by the table\'s own width (640px)', () => {
     document.body.innerHTML = light('cards', 390);
     let el = document.querySelector('cm-data-table') as CmDataTable;
     await settle(el);
-    expect(getComputedStyle(el.querySelector('tbody tr')!).display).toBe('block');
+    expect(getComputedStyle(el.querySelector('tbody tr')!).display).toBe('flex');
     // Firefox reports the rule unresolved (attr(data-label)); the label itself is what counts.
     expect(el.querySelector('tbody td:nth-child(2)')!.getAttribute('data-label')).toBe('Owner');
     expect(getComputedStyle(el.querySelector('tbody td:nth-child(2)')!, '::before').content).toMatch(/^("Owner"|attr\(data-label\))$/);
@@ -523,6 +533,18 @@ describe('pagination', () => {
     await page.viewport(390, 800);
     await frame();
     for (const c of el.shadowRoot!.querySelectorAll('input, button')) expect(h(c)).toBe(touch() ? 44 : 36);
+  });
+  it('the arrows look like cm-button secondary icon-only (and cm-page-header record arrows): white, field outline, 16px chevron', async () => {
+    document.body.innerHTML = '<div style="width:900px"><cm-pagination total="290" page="2"></cm-pagination></div><cm-button icon-only label="x" icon="chevron-left"></cm-button>';
+    const el = document.querySelector('cm-pagination') as CmPagination;
+    const ref = document.querySelector('cm-button') as any;
+    await el.updateComplete; await ref.updateComplete; await frame();
+    const arrow = el.shadowRoot!.querySelector('.next') as HTMLElement;
+    const btn = ref.shadowRoot.querySelector('.btn') as HTMLElement;
+    expect(getComputedStyle(arrow).backgroundColor).toBe(getComputedStyle(btn).backgroundColor);
+    expect(getComputedStyle(arrow).borderTopColor).toBe(getComputedStyle(btn).borderTopColor);
+    expect(w(arrow.querySelector('cm-icon')!)).toBe(16);
+    expect(w(arrow)).toBe(h(arrow));
   });
 });
 

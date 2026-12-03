@@ -508,7 +508,8 @@ describe('cm-board: paging and empty columns', () => {
     const b = await mount(`<cm-board><cm-board-column heading="A"></cm-board-column>
       <cm-board-column heading="B"><p slot="empty">Nothing booked</p></cm-board-column><cm-board-column heading="C" loading></cm-board-column></cm-board>`);
     const [a, bb, c] = b.columns;
-    expect(shadow(a, '.empty').textContent!.trim()).toBe('No cards');
+    expect(shadow(a, '.empty').textContent!.trim()).toBe('Drag cards here');
+    expect(getComputedStyle(shadow(a, '.empty')).borderTopStyle).toBe('dashed');
     expect((shadow(bb, 'slot.empty') as HTMLSlotElement).assignedElements()[0].textContent).toBe('Nothing booked');
     expect(shadow(c, '.loading')).toBeTruthy();
     expect(shadow(c, '.empty').hidden).toBe(true);
@@ -646,5 +647,19 @@ describe('move model (shared with the future calendar)', () => {
     expect(a.text).toBe('Column New, position 1 of 1.');
     await new Promise((r) => setTimeout(r, 80));
     expect(a.element.textContent).toBe('Column New, position 1 of 1.');
+  });
+});
+
+describe('cm-board-card: actions in the title row', () => {
+  it('a ⋯ menu neither makes the title row taller nor sits off the title line', async () => {
+    const b = await mount(`<cm-board><cm-board-column heading="A" value="a">
+      <cm-board-card value="m1" heading="Ravi Stores"><span>Owner: Asha</span><cm-action-menu slot="actions" icon-only label="Actions for Ravi Stores"><cm-menu-item value="move">Move</cm-menu-item></cm-action-menu></cm-board-card>
+      <cm-board-card value="m2" heading="Asha Textiles"><span>Owner: Asha</span></cm-board-card>
+    </cm-board-column></cm-board>`);
+    const gap = (k: CmBoardCard) => k.querySelector('span')!.getBoundingClientRect().top - shadow(k, '.title').getBoundingClientRect().top;
+    const [withMenu, plain] = [b.card('m1')!, b.card('m2')!];
+    expect(Math.abs(gap(withMenu) - gap(plain))).toBeLessThanOrEqual(0.5);
+    const title = shadow(withMenu, '.title').getBoundingClientRect(), trig = withMenu.querySelector('cm-action-menu')!.getBoundingClientRect();
+    expect(Math.abs((trig.top + trig.bottom) / 2 - (title.top + 10))).toBeLessThanOrEqual(1); // centred on the first 20px line
   });
 });

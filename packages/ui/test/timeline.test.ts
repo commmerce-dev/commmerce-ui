@@ -87,6 +87,19 @@ describe('cm-timeline-item: content', () => {
     expect(shadow(entry, '.actions').hidden).toBe(false);
   });
 
+  it('keeps toned icons neutral (no coloured icons) and lines the time up with the title next to a badge', async () => {
+    const el = await mount(`<cm-timeline>${item('icon="mail" tone="information" heading="Email sent" datetime="2026-01-01T10:00:00Z"', '<cm-badge slot="badge" tone="information">Email</cm-badge>')}${item('icon="note" heading="Note added"')}</cm-timeline>`);
+    const [toned, plain] = el.items;
+    await toned.updateComplete; await plain.updateComplete;
+    const style = (e: Element) => getComputedStyle(shadow(e, '.icon'));
+    expect(style(toned).color).toBe(style(plain).color);
+    expect(style(toned).backgroundColor).toBe(style(plain).backgroundColor);
+    // Same baseline: the descent is about a quarter of each line box (16px time, 20px title).
+    const title = shadow(toned, '.title').getBoundingClientRect(), time = shadow(toned, 'time').getBoundingClientRect();
+    expect(Math.abs((time.bottom - 16 * 0.25) - (title.bottom - 20 * 0.25))).toBeLessThanOrEqual(2.5);
+    expect(time.top).toBeGreaterThanOrEqual(title.top);
+  });
+
   it('hides empty parts and shows a dot without an icon', async () => {
     const el = await mount(`<cm-timeline>${item('heading="Record created"')}</cm-timeline>`);
     const entry = el.items[0];

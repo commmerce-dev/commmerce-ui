@@ -148,3 +148,72 @@ export function moveActive(active: number, step: number, count: number): number 
   if (active < 0) return step > 0 ? 0 : count - 1;
   return (active + step + count) % count;
 }
+
+/**
+ * Scroll fades (since 1.26): scroll areas draw no scrollbar (owner rule), so a list with more rows above or below
+ * fades out over 24px at that edge, and only while there is more to scroll that way. `ScrollFade` sets
+ * `data-cm-more-above` / `data-cm-more-below` on the scroller; these styles draw the fades as sticky pseudo-elements
+ * in the list's own background, so they never clip its border or shadow (a mask would, where the list is the popup).
+ * `scroll-padding-block` keeps a row brought into view clear of a fade.
+ */
+export const scrollFadeStyles = css`
+  [data-cm-fade] { scroll-padding-block: var(--cm-space-24); }
+  [data-cm-more-above]::before, [data-cm-more-below]::after {
+    content: ''; display: block; position: sticky; z-index: 3; flex: none; block-size: var(--cm-space-24); pointer-events: none;
+  }
+  [data-cm-more-above]::before {
+    inset-block-start: 0; margin-block-end: calc(-1 * var(--cm-space-24));
+    background: linear-gradient(var(--cm-bg-surface), transparent);
+  }
+  [data-cm-more-below]::after {
+    inset-block-end: 0; margin-block-start: calc(-1 * var(--cm-space-24));
+    background: linear-gradient(transparent, var(--cm-bg-surface));
+  }
+`;
+
+/**
+ * Keeps a scroller's fade attributes up to date (see `scrollFadeStyles`): on scroll, when the scroller changes size,
+ * and whenever `watch()` is called again (call it after the list's rows change). `above: false` leaves out the top
+ * fade, for a list whose sticky header already shows there is more above.
+ */
+export class ScrollFade {
+  #el: HTMLElement | null = null;
+  #ro: ResizeObserver | null = null;
+  #above: boolean;
+
+  constructor(opts: { above?: boolean } = {}) { this.#above = opts.above ?? true; }
+
+  /** Watches `el` (stops watching the previous one) and updates its fades now. */
+  watch(el: HTMLElement | null | undefined) {
+    const next = el ?? null;
+    if (next !== this.#el) {
+      this.stop();
+      if (next) {
+        this.#el = next;
+        next.setAttribute('data-cm-fade', '');
+        next.addEventListener('scroll', this.update, { passive: true });
+        // Next frame: changing layout inside the callback is a 'ResizeObserver loop' error in Firefox and WebKit.
+        if (typeof ResizeObserver === 'function') { this.#ro = new ResizeObserver(() => requestAnimationFrame(() => this.update())); this.#ro.observe(next); }
+      }
+    }
+    this.update();
+  }
+
+  /** Stops watching and removes the fades. */
+  stop() {
+    const el = this.#el;
+    this.#ro?.disconnect(); this.#ro = null; this.#el = null;
+    if (!el) return;
+    el.removeEventListener('scroll', this.update);
+    for (const a of ['data-cm-fade', 'data-cm-more-above', 'data-cm-more-below']) el.removeAttribute(a);
+  }
+
+  /** Shows a fade at each edge with more past it. */
+  update = () => {
+    const el = this.#el;
+    if (!el) return;
+    const top = el.scrollTop, rest = el.scrollHeight - el.clientHeight - top;
+    el.toggleAttribute('data-cm-more-above', this.#above && top > 1);
+    el.toggleAttribute('data-cm-more-below', rest > 1);
+  };
+}

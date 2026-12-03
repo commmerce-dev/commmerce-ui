@@ -96,9 +96,12 @@ export class CmSearch extends CmLocalizedElement {
       }
       button:hover { background: var(--cm-bg-hover); }
       button:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 0; }
+      /* The applied-filter count sits beside the filter icon, inside the button (it covered the icon when it overlapped
+         the 24px button's corner), in the same counter colours as cm-button's count. */
+      .filter.counted { width: auto; min-width: 24px; gap: var(--cm-space-4); padding-inline: var(--cm-space-4); }
       .count {
-        position: absolute; top: -4px; inset-inline-end: -4px; min-width: 16px; height: 16px; padding: 0 var(--cm-space-4); border-radius: var(--cm-radius-full);
-        background: var(--cm-action-primary); color: var(--cm-action-primary-text);
+        box-sizing: border-box; min-width: 16px; height: 16px; padding: 0 var(--cm-space-4); border-radius: var(--cm-radius-full);
+        background: var(--cm-count-bg); color: var(--cm-count-text); text-align: center;
         font-size: var(--cm-font-size-12); line-height: 16px; font-weight: 500; font-variant-numeric: tabular-nums;
       }
       :host([disabled]) .box { background: var(--cm-bg-input-filled); border-color: var(--cm-border-subtle); }
@@ -147,7 +150,7 @@ export class CmSearch extends CmLocalizedElement {
         ? html`<button type="button" class="clear" part="clear" aria-label=${this.t('clear')} @click=${this.#clear}><cm-icon name="close" size="16"></cm-icon></button>`
         : nothing}
       ${this.filter
-        ? html`<button type="button" class="filter" part="filter" ?disabled=${this.disabled}
+        ? html`<button type="button" class=${this.filterCount > 0 ? 'filter counted' : 'filter'} part="filter" ?disabled=${this.disabled}
             aria-label=${this.filterCount > 0 ? this.t('filterApplied', { label: this.filterLabel, count: this.filterCount }) : this.filterLabel}
             @click=${() => this.#fire('cm-filter')}><cm-icon name="filter" size="16"></cm-icon>${this.filterCount > 0 ? html`<span class="count" aria-hidden="true">${this.filterCount}</span>` : nothing}</button>`
         : nothing}

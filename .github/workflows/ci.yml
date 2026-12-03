@@ -173,6 +173,38 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  # Visual consistency (scripts/check-visual.mjs): every component example in light and dark, desktop and phone width,
+  # measured for controls that touch, fills off-centre in their frame, inner corners rounder than the frame, clipped
+  # text, content sticking out of the example, and header icon buttons that aren't tertiary. Same trigger as a11y.
+  visual:
+    needs: plan
+    if: needs.plan.outputs.a11y == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ hashFiles('package-lock.json') }}
+      - if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+      - if: steps.pw-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+      - run: npm run build
+      - run: node scripts/build-docs.mjs
+      - run: node scripts/check-visual.mjs --json visual-report.json
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-report
+          path: visual-report.json
+          if-no-files-found: ignore
+          retention-days: 14
+
   # The starters against the PUBLISHED npm packages: each installs from the public registry with its own
   # package-lock.json (not the workspace), builds the app and checks it in Chromium. On pull requests only the
   # starters whose folder changed run.

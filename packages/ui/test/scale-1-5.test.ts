@@ -235,7 +235,7 @@ describe('cm-segmented-control', () => {
   it('required: invalid until a value is chosen, with its own message', async () => {
     const el = await mount<CmSegmentedControl>('<cm-segmented-control aria-label="View" required><option>Board</option><option>List</option></cm-segmented-control>');
     expect(el.checkValidity()).toBe(false);
-    expect(el.validationMessage).toBe('Please select one of these options.');
+    expect(el.validationMessage).toBe('Choose one of these options.');
     await userEvent.click(radios(el)[0]);
     expect(el.checkValidity()).toBe(true);
   });

@@ -87,7 +87,9 @@ class _CmSideNavState extends State<CmSideNav> {
       child: Container(
         width: widget.collapsed ? 72 : widget.width,
         padding: const EdgeInsets.symmetric(vertical: CmSpace.s12, horizontal: CmSpace.s8),
-        decoration: BoxDecoration(color: c.bgDashboard, borderRadius: BorderRadius.circular(CmRadius.lg)),
+        // A hairline edge (web 1.25 review): in dark the black card on the near-black page had no visible edge; in light
+        // it sits next to bgPage in almost the same grey.
+        decoration: BoxDecoration(color: c.bgDashboard, border: Border.all(color: c.borderSubtle), borderRadius: BorderRadius.circular(CmRadius.lg)),
         child: ListView(
           shrinkWrap: true,
           children: [

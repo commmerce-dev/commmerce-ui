@@ -29,15 +29,16 @@ export class CmSkeleton extends LitElement {
       :host { display: block; --cm-skeleton-height: 120px; }
       :host([variant='thumbnail']) { display: inline-block; vertical-align: middle; }
       .bone {
-        display: block; border-radius: var(--cm-radius-md); background: var(--cm-bg-input-filled);
+        display: block; border-radius: var(--cm-radius-md); background: var(--cm-thumb-bg);
         animation: pulse 1.6s ease-in-out infinite;
       }
       .line { height: 12px; margin: var(--cm-space-8) 0; border-radius: var(--cm-radius-sm); }
       .line.short { width: 60%; }
       .block { height: var(--cm-skeleton-height); }
-      @keyframes pulse { 50% { background: var(--cm-thumb-bg); } }
+      /* thumb-bg shows on the page and on cards in both themes (input-filled was lighter than the page); it pulses by fading. */
+      @keyframes pulse { 50% { opacity: 0.55; } }
       @media (prefers-reduced-motion: reduce) {
-        .bone { animation: none; background: var(--cm-thumb-bg); }
+        .bone { animation: none; }
       }
       @media (forced-colors: active) { .bone { border: 1px solid CanvasText; } }
     `,

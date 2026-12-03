@@ -30,16 +30,20 @@ const strings = defineStrings('resourceList', {
 });
 declare module '../localize.js' { interface CmStrings { resourceItem: typeof itemStrings; resourceList: typeof strings } }
 
+/** The same 2px tick and dash as cm-checkbox (checkbox.ts), so the list's boxes look exactly like one. */
+const tick = html`<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.2 4.8 9 10 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const dash = html`<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
+
 const checkboxStyles = css`
   .check { position: relative; display: inline-flex; flex: none; width: 16px; height: 16px; }
   .check input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
   .check input:disabled { cursor: not-allowed; }
   .box {
     width: 100%; height: 100%; display: inline-flex; align-items: center; justify-content: center; pointer-events: none;
-    color: var(--cm-icon-selected); background: var(--cm-bg-surface);
+    color: var(--cm-text-default); background: var(--cm-bg-surface);
     border: var(--cm-border-1) solid var(--cm-border-strong); border-radius: var(--cm-radius-xs);
   }
-  .dash { width: 50%; height: 2px; background: currentColor; }
+  .check:hover input:not(:disabled) + .box { border-color: var(--cm-text-default); background: var(--cm-bg-hover); }
   .check input:focus-visible + .box { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; }
   .check input:disabled + .box { border-color: var(--cm-border-subtle); background: var(--cm-bg-input-filled); }
 `;
@@ -49,10 +53,10 @@ const checkboxStyles = css`
  * any content. With `href` the whole row is a link; otherwise clicking a selectable row ticks it.
  * @element cm-resource-item
  * @slot - Row content: name, details, badges. To line up with a `cm-table-header`, set `columns` and give one element per column.
- * @slot media - A 40px thumbnail (32px on phones and in compact rows): a `cm-thumbnail` (recommended; `alt=""` when the row names the product), an `<img>`, or a `cm-icon` (centred in the square, for settings and navigation lists).
+ * @slot media - A 40px thumbnail (32px in lists 640px wide or less and in compact rows): a `cm-thumbnail` (recommended; `alt=""` when the row names the product), an `<img>`, or a `cm-icon` (centred in the square, for settings and navigation lists).
  * @slot actions - Buttons at the end of the row. They do not toggle selection. When the row is too narrow for the
  *   content and the buttons (the content would get narrower than 12rem), they wrap onto a line of their own
- *   under the content, at the start: on phones (640px or less) by default, at any width with `actions="wrap"` (issue #31).
+ *   under the content, at the start: in a list 640px wide or less (the list's own width) by default, at any width with `actions="wrap"` (issue #31).
  * @fires cm-resource-select - `detail: { value, selected }` when the merchant ticks or unticks the row. The list handles it.
  */
 export class CmResourceItem extends CmLocalizedElement {
@@ -87,14 +91,14 @@ export class CmResourceItem extends CmLocalizedElement {
    */
   columns = false;
   /**
-   * How the `actions` slot behaves when the row gets narrow (issue #31, since 1.6). `auto` (default): on phones (640px or
-   * less) the buttons wrap onto their own line under the content once the content would get narrower than 12rem.
+   * How the `actions` slot behaves when the row gets narrow (issue #31, since 1.6). `auto` (default): in a list 640px wide or
+   * less (the list's own width, not the window's) the buttons wrap onto their own line under the content once the content would get narrower than 12rem.
    * `wrap`: the same at any width. `inline`: the buttons always stay on the content's line (the 1.5 behaviour).
    * Rows with `columns` keep their actions inline unless `actions="wrap"`.
    */
   actions: 'auto' | 'wrap' | 'inline' = 'auto';
   /**
-   * With `columns`, how the row lays out on phones (640px or less). Set by the parent list from its own `mobile`.
+   * With `columns`, how the row lays out in a list 640px wide or less (the list's own width). Set by the parent list from its own `mobile`.
    * `stack`: the first cell gets a line of its own and the other cells follow on the next line, side by side.
    * Unset: the columns stay on one line.
    */
@@ -146,7 +150,9 @@ export class CmResourceItem extends CmLocalizedElement {
       :host([columns]) .content {
         display: grid; grid-template-columns: var(--cm-table-columns, minmax(0, 1fr)); column-gap: var(--cm-space-20); align-items: center;
       }
-      :host([columns]) ::slotted(*) { min-width: 0; overflow-wrap: anywhere; }
+      /* Cells wrap between words; a value with no break in it (an email, a long SKU) ends with an ellipsis instead of
+         breaking mid-word ("asha@ra/otextiles.i/n"). overflow: clip with a margin keeps focus rings inside the cell visible. */
+      :host([columns]) ::slotted(*) { min-width: 0; overflow-wrap: normal; overflow: clip; overflow-clip-margin: var(--cm-space-4); text-overflow: ellipsis; }
       a { position: absolute; inset: 0; z-index: 0; border-radius: var(--cm-radius-xs); }
       a:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: -2px; }
       .check, .actions { position: relative; z-index: 1; }
@@ -156,18 +162,18 @@ export class CmResourceItem extends CmLocalizedElement {
       :host([actions='wrap']) .row.has-actions { flex-wrap: wrap; }
       :host([actions='wrap']) .has-actions .content { flex: 1 1 12rem; }
       .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-      @media (max-width: 640px) {
-        :host(:not([actions='inline']):not([columns])) .row.has-actions { flex-wrap: wrap; }
-        :host(:not([actions='inline']):not([columns])) .has-actions .content { flex: 1 1 12rem; }
-        .row { gap: var(--cm-space-8); padding-inline: var(--_cm-row-inset, 0px); }
-        .check { width: 20px; height: 20px; }
-        ::slotted([slot='media']) { width: 32px; height: 32px; }
-        ::slotted(cm-thumbnail[slot='media']) { --cm-thumbnail-size: 32px; }
-        /* mobile="stack" (1.13): the first cell on its own line, the others after it, wrapping as words, not letters. */
-        :host([columns][mobile='stack']) .content { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cm-space-4) var(--cm-space-12); }
-        :host([columns][mobile='stack']) ::slotted(*) { overflow-wrap: break-word; }
-        :host([columns][mobile='stack']) ::slotted(:first-child) { flex: 1 1 100%; }
-      }
+      /* Narrow: the list's own width, not the window's, so a list in a side panel or a narrow column switches too. The
+         list measures itself and sets "narrow" on its rows (an attribute, not a container query across the shadow
+         boundary, which WebKit doesn't resolve). */
+      :host([narrow]:not([actions='inline']):not([columns])) .row.has-actions { flex-wrap: wrap; }
+      :host([narrow]:not([actions='inline']):not([columns])) .has-actions .content { flex: 1 1 12rem; }
+      :host([narrow]) .row { gap: var(--cm-space-8); padding-inline: var(--_cm-row-inset, 0px); }
+      :host([narrow]) .check { width: 20px; height: 20px; }
+      :host([narrow]) ::slotted([slot='media']) { width: 32px; height: 32px; }
+      :host([narrow]) ::slotted(cm-thumbnail[slot='media']) { --cm-thumbnail-size: 32px; }
+      /* mobile="stack" (1.13): the first cell on its own line, the others after it, wrapping as words, not letters. */
+      :host([narrow][columns][mobile='stack']) .content { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cm-space-4) var(--cm-space-12); }
+      :host([narrow][columns][mobile='stack']) ::slotted(:first-child) { flex: 1 1 100%; }
     `,
   ];
 
@@ -204,7 +210,7 @@ export class CmResourceItem extends CmLocalizedElement {
         ${this.selectable
           ? html`<span class="check" part="checkbox"><input type="checkbox" aria-label=${this.t('select', { name: this.name })} .checked=${this.selected}
               ?disabled=${this.disabled} @change=${(e: Event) => this.toggle((e.target as HTMLInputElement).checked)} />
-              <span class="box" aria-hidden="true">${this.selected ? html`<cm-icon name="check" size="12"></cm-icon>` : nothing}</span></span>`
+              <span class="box" aria-hidden="true">${this.selected ? tick : nothing}</span></span>`
           : nothing}
         <span class="media"><slot name="media"></slot></span>
         <div class="content" part="content"><slot></slot></div>
@@ -276,7 +282,8 @@ export class CmResourceList extends CmLocalizedElement {
    */
   density?: 'comfortable' | 'compact';
   /**
-   * How rows with `columns` (and a `cm-table-header` in the `header` slot) lay out on phones, 640px or less (since 1.13).
+   * How rows with `columns` (and a `cm-table-header` in the `header` slot) lay out when the list is 640px wide or less (since 1.13; the list's own width, not the window's,
+   * so it also applies in a side panel or a narrow column).
    * `columns` (default): every column stays on the row's one line. `stack`: each row's first cell gets a line of its
    * own and the other cells follow on the next line; the header's column names wrap the same way, so sorting still works.
    * Use `stack` when the columns can't fit a phone.
@@ -295,7 +302,12 @@ export class CmResourceList extends CmLocalizedElement {
     base,
     checkboxStyles,
     css`
-      :host { display: block; position: relative; background: var(--cm-bg-surface); border-radius: var(--cm-radius-md); --_pad: var(--cm-space-12); --_cm-row-inset: var(--_pad); }
+      /* overflow: clip rounds everything inside to the list's corners: the selection bar and a hovered first or last row
+         no longer paint square corners over the rounded card. (Menus and tooltips use the top layer or position: fixed.) */
+      :host {
+        display: block; position: relative; background: var(--cm-bg-surface); border-radius: var(--cm-radius-md); overflow: clip;
+        --_pad: var(--cm-space-12); --_cm-row-inset: var(--_pad);
+      }
       /* Density (since 1.6): the rows are this element's children, so they inherit these. See density.ts. */
       :host([density='compact']) { --cm-resource-row-height: 40px; --cm-resource-row-padding: 4px; --cm-resource-media-size: 32px; }
       :host([density='comfortable']) { --cm-resource-row-height: 56px; --cm-resource-row-padding: 8px; --cm-resource-media-size: 40px; }
@@ -312,7 +324,7 @@ export class CmResourceList extends CmLocalizedElement {
       .toolbar {
         position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--cm-space-4) var(--cm-space-8);
         box-sizing: border-box; min-height: var(--cm-table-header-height, 40px);
-        margin-inline: calc(-1 * var(--_pad)); padding-block: 0; padding-inline: calc(var(--_pad) + var(--cm-space-8)) var(--_pad);
+        margin-inline: calc(-1 * var(--_pad)); padding-block: var(--cm-space-4); padding-inline: calc(var(--_pad) + var(--cm-space-8)) var(--_pad);
         font-size: var(--cm-font-size-13); line-height: var(--cm-line-height-13);
         background: var(--cm-bg-hover); box-shadow: inset 0 var(--cm-border-1) 0 var(--cm-border-subtle), inset 0 calc(-1 * var(--cm-border-1)) 0 var(--cm-border-subtle);
       }
@@ -337,7 +349,8 @@ export class CmResourceList extends CmLocalizedElement {
       .body { position: relative; }
       /* Rows run edge to edge (1.17.1, owner rule: a hover or selected row is highlighted across the full width). The
          list's --_pad inset lives in each row's padding instead (--_cm-row-inset), so content stays where it was. */
-      .list { padding: 0 0 var(--cm-space-8); }
+      /* No inset above or below the rows: the first and last rows meet the list's edges alike (a hovered last row fills to the edge). */
+      .list { padding: 0; }
       :host([loading]) .list ::slotted(*) { opacity: 0.4; }
       .spinner {
         position: absolute; inset-inline-start: 50%; top: 50%; width: 48px; height: 48px; margin: -24px; border-radius: 50%;
@@ -347,17 +360,44 @@ export class CmResourceList extends CmLocalizedElement {
       @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
       .empty:not(.show) { display: none; }
       .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-      @media (max-width: 640px) {
-        .toolbar { padding-inline: var(--_pad); }
-        .toolbar .check { width: 20px; height: 20px; }
-        .spinner { width: 32px; height: 32px; margin: -16px; border-width: 3px; }
-      }
+      :host([narrow]) .toolbar { padding-inline: var(--_pad); }
+      :host([narrow]) .toolbar .check { width: 20px; height: 20px; }
+      :host([narrow]) .spinner { width: 32px; height: 32px; margin: -16px; border-width: 3px; }
     `,
   ];
 
   connectedCallback() {
     super.connectedCallback();
     adoptDensity(this);
+    this.#ro?.observe(this);
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.#ro?.disconnect();
+  }
+
+  // Narrow (640px or less) by the list's own width, from a ResizeObserver: reflected as a "narrow" attribute on the list
+  // and on the rows (and headers) it owns, which style themselves with :host([narrow]). A container query can't be used:
+  // WebKit doesn't resolve a row's query against the list across the shadow boundary.
+  #narrow = false;
+  // Applied in the next frame: changing layout inside a ResizeObserver callback makes WebKit report a
+  // "ResizeObserver loop" error when that change resizes another observed element.
+  #ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => requestAnimationFrame(() => this.#measure())) : null;
+
+  /** Reads the list's width now (also before the first observation, so the first paint is already right). */
+  #measure() {
+    const w = this.getBoundingClientRect().width, narrow = w > 0 && w <= 640;
+    if (narrow === this.#narrow) return;
+    this.#narrow = narrow;
+    this.#applyNarrow();
+  }
+
+  firstUpdated() { this.#measure(); }
+
+  #applyNarrow() {
+    this.toggleAttribute('narrow', this.#narrow);
+    for (const el of [...this.items, ...this.#headers]) el.toggleAttribute('narrow', this.#narrow);
   }
 
   constructor() {
@@ -395,9 +435,10 @@ export class CmResourceList extends CmLocalizedElement {
       if (el.localName === 'cm-table-header') found.add(el as HTMLElement);
       el.querySelectorAll<HTMLElement>('cm-table-header').forEach((h) => found.add(h));
     }
-    for (const h of this.#headers) if (!found.has(h)) { h.removeAttribute('resource-rows'); h.removeAttribute('mobile'); }
+    for (const h of this.#headers) if (!found.has(h)) { h.removeAttribute('resource-rows'); h.removeAttribute('mobile'); h.removeAttribute('narrow'); }
     for (const h of found) {
       h.setAttribute('resource-rows', this.selectable ? 'selectable' : 'plain');
+      h.toggleAttribute('narrow', this.#narrow);
       if (this.mobile === 'stack') h.setAttribute('mobile', 'stack'); else h.removeAttribute('mobile');
     }
     this.#headers = found;
@@ -416,7 +457,7 @@ export class CmResourceList extends CmLocalizedElement {
 
   #sync() {
     const items = this.items;
-    items.forEach((i) => { i.selectable = this.selectable; i.mobile = this.mobile === 'stack' ? 'stack' : undefined; });
+    items.forEach((i) => { i.selectable = this.selectable; i.mobile = this.mobile === 'stack' ? 'stack' : undefined; i.toggleAttribute('narrow', this.#narrow); });
     this._rows = items.length;
     this._count = items.filter((i) => i.selected).length;
   }
@@ -485,7 +526,7 @@ export class CmResourceList extends CmLocalizedElement {
             <span class="select" part="select">
               <span class="check"><input id="${this.#id}-all" type="checkbox" .checked=${all} .indeterminate=${n > 0 && !all}
                 ?disabled=${!enabled} @change=${(e: Event) => this.selectPage((e.target as HTMLInputElement).checked)} />
-                <span class="box" aria-hidden="true">${n > 0 && !all ? html`<span class="dash"></span>` : all ? html`<cm-icon name="check" size="12"></cm-icon>` : nothing}</span></span>
+                <span class="box" aria-hidden="true">${n > 0 && !all ? dash : all ? tick : nothing}</span></span>
               ${this.hideSelectMenu ? nothing : html`<cm-action-menu icon-only icon="chevron-down" part="select-menu" label=${this.t('selectionOptions')} ?hidden=${!menu}
                 .items=${[
                   { label: this.t('selectPage', { count: enabled }), value: 'page', disabled: !enabled },

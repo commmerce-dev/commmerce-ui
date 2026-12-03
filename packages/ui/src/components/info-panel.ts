@@ -40,7 +40,7 @@ export class CmInfoPanel extends LitElement {
   actionLabel = '';
   /** Heading level for the title. Default 2. */
   headingLevel: 2 | 3 | 4 | 5 | 6 = 2;
-  /** `default` (24px padding, like a standard `cm-card`; 16px on phones; 20px before 1.7.1) or `compact` (16px padding and 12px under the title, like a compact `cm-card`). Since 1.7. */
+  /** `default` (24px padding, like a standard `cm-card`; 16px when the panel is 640px wide or less; 20px before 1.7.1) or `compact` (16px padding and 12px under the title, like a compact `cm-card`). Since 1.7. */
   variant: 'default' | 'compact' = 'default';
   /**
    * `stacked` (default: each label over its value; `half` items share a line) or `rows` (each label beside its value,
@@ -53,7 +53,7 @@ export class CmInfoPanel extends LitElement {
   static styles = [
     base,
     css`
-      :host { display: block; }
+      :host { display: block; container-type: inline-size; }
       section {
         background: var(--cm-bg-surface); border: var(--cm-border-1) solid var(--cm-border-subtle);
         border-radius: var(--cm-radius-md); padding: var(--cm-space-24);
@@ -69,7 +69,7 @@ export class CmInfoPanel extends LitElement {
       .action:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; }
       .items { display: grid; grid-template-columns: 1fr 1fr; gap: var(--cm-space-12) var(--cm-space-20); }
       :host([variant='compact']) section { padding: var(--cm-space-16); }
-      @media (max-width: 640px) { section { padding: var(--cm-space-16); } }
+      @container (max-width: 640px) { section { padding: var(--cm-space-16); } }
       :host([variant='compact']) header { margin-bottom: var(--cm-space-12); }
       /* Rows (1.7): the item's label and value become two columns of its own grid. */
       :host([layout='rows']) .items { grid-template-columns: minmax(0, 1fr); }

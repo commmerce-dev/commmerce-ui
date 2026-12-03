@@ -1,13 +1,18 @@
 import { LitElement, html, css, nothing } from 'lit';
 import { base, define } from '../base.js';
 
+/** A card this wide or narrower gets the phone padding wherever it is (a side panel, a narrow column). */
+const NARROW_CARD = 400;
+
 /**
  * White section card with optional title, description and header actions.
  *
  * Three variants (owner standard, 1.6): `standard` (the default: 24px padding, 16px between header and body, a subtle
  * border), `compact` (16px padding: dashboards, task summaries, metrics) and `interactive` (the whole card opens
  * something: hover, pressed, focus and `selected` states; set `href` for a link, or listen for `cm-action`).
- * Combine them with a space: `variant="interactive compact"`. On phones (640px or less) every card has 16px padding.
+ * Combine them with a space: `variant="interactive compact"`. Cards have 16px padding on phones (a window 640px wide or
+ * less) and, since 1.26, wherever the card itself is 400px wide or less (a side panel, a narrow column, a phone
+ * preview), measured from the card's own width.
  *
  * An interactive card is one control: its heading (or `label`) is a link or button stretched over the whole card, so
  * keyboard users reach it with Tab and press it with Enter (and Space, for a button). Controls in the `actions` slot
@@ -21,6 +26,9 @@ import { base, define } from '../base.js';
  * @slot actions - Header actions (buttons, links), at the end of the header. Since 1.3 they also show on a card with no
  * `heading` or `description`, in a row of their own at the top of the card.
  * @slot title-adornment - Badge or icon next to the title.
+ * @cssprop --cm-card-padding - Read-only: the card's padding right now (24px; 16px for `compact`, on phones and for cards
+ * 400px wide or less). Content in the card inherits it, so rows in a `flush` card can line up with the heading:
+ * `padding-inline: var(--cm-card-padding)`. Since 1.26.
  * @csspart card - The card's box.
  * @csspart title - The heading.
  * @csspart control - The link or button an interactive card is pressed through (stretched over the card).
@@ -50,7 +58,7 @@ export class CmCard extends LitElement {
   /**
    * `standard` (default: 24px padding), `compact` (16px padding, for dashboards, task summaries and metrics) or
    * `interactive` (the whole card is a link or button, with hover, pressed, focus and selected states). Combine
-   * with a space, e.g. `interactive compact`. Phones always get 16px padding. Since 1.6.
+   * with a space, e.g. `interactive compact`. Phones, and cards 400px wide or less, always get 16px padding. Since 1.6.
    */
   variant: 'standard' | 'compact' | 'interactive' | 'interactive compact' | 'compact interactive' = 'standard';
   /** Interactive cards: the address the card opens. Without it the card is a button that fires `cm-action`. Since 1.6. */
@@ -64,6 +72,21 @@ export class CmCard extends LitElement {
 
   #adorned = false;
   #bareActions = false;
+  /** 400px wide or less (about a phone's card): the narrow padding. */
+  #narrow = false;
+  // Applied in the next frame: changing layout inside a ResizeObserver callback makes WebKit report a
+  // "ResizeObserver loop" error when that change resizes another observed element.
+  #ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => requestAnimationFrame(() => this.#measure()));
+  #measure() {
+    const w = this.getBoundingClientRect().width;
+    const narrow = w > 0 && w <= NARROW_CARD;
+    if (narrow !== this.#narrow) { this.#narrow = narrow; this.requestUpdate(); }
+  }
+  /** The first paint already has the right padding; later resizes are picked up by the observer. */
+  firstUpdated() { this.#measure(); }
+
+  connectedCallback() { super.connectedCallback(); this.#ro?.observe(this); }
+  disconnectedCallback() { super.disconnectedCallback(); this.#ro?.disconnect(); }
 
   static styles = [
     base,
@@ -71,11 +94,19 @@ export class CmCard extends LitElement {
       /* Owner standard (1.6): 24px padding and a 16px gap under the header; compact 16px and 12px; 16px on phones. */
       :host { display: block; --_pad: var(--cm-space-24); --_gap: var(--cm-space-16); }
       :host([variant~='compact']) { --_pad: var(--cm-space-16); --_gap: var(--cm-space-12); }
-      @media (max-width: 640px) { :host { --_pad: var(--cm-space-16); } }
+      /* Phones (the window) and narrow cards (400px or less: a side panel, a phone preview): 16px. data-narrow comes from
+         the card's own width (a ResizeObserver), not a size container: containment would stop a card in a flex row
+         from sizing to its content. */
+      @media (max-width: 640px) { section { --_pad: var(--cm-space-16); } }
+      section[data-narrow] { --_pad: var(--cm-space-16); }
       /* Flat: a 1px border-subtle and no shadow (shadows are for overlays). */
       section {
-        position: relative; background: var(--cm-bg-surface); border: var(--cm-border-1) solid var(--cm-border-subtle);
+        position: relative; block-size: 100%; background: var(--cm-bg-surface); border: var(--cm-border-1) solid var(--cm-border-subtle);
         border-radius: var(--cm-radius-md); padding: var(--_pad);
+        /* Public (1.26): the card's current padding, inherited by the slotted content so flush rows (lists, cm-data-table)
+           can inset their content like the heading. Set here, on the section, because the narrow value comes from a
+           container query on the host. */
+        --cm-card-padding: var(--_pad);
         font-size: var(--cm-font-size-14); line-height: var(--cm-line-height-14);
       }
       :host([flush]) section { padding: 0; }
@@ -164,7 +195,7 @@ export class CmCard extends LitElement {
     const title = this.heading
       ? html`<div role="heading" aria-level=${level} class="title" part="title"><span class="text">${text}</span><span class="adornment" ?hidden=${!this.#adorned}><slot name="title-adornment" @slotchange=${this.#onAdornment}></slot></span></div>`
       : nothing;
-    return html`<section part="card" aria-label=${(!interactive && this.heading) || nothing}>${interactive && !this.heading ? this.#control(nothing) : nothing}
+    return html`<section part="card" ?data-narrow=${this.#narrow} aria-label=${(!interactive && this.heading) || nothing}>${interactive && !this.heading ? this.#control(nothing) : nothing}
       ${this.heading || this.description
         ? html`<header><div class="main">${this.heading ? html`<span class="strut" aria-hidden="true">${this.heading}</span>` : nothing}${title}${this.description ? html`<p class="desc">${this.description}</p>` : nothing}</div>
             <div class="actions"><slot name="actions"></slot></div></header>`

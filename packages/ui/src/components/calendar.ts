@@ -214,6 +214,11 @@ const isoTime = (d: Date) => `${toISO(d)}T${pad(d.getHours())}:${pad(d.getMinute
 const dayDiff = (a: Date, b: Date) => Math.round((Date.UTC(b.getFullYear(), b.getMonth(), b.getDate()) - Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())) / 864e5);
 const VIEWS: CalendarView[] = ['month', 'week', 'day'];
 const NARROW = 600;
+/**
+ * Room left above the first hour when the week or day view scrolls to `day-start`: hour labels sit 8px above their line,
+ * so without it the first label ("8 AM") is half under the sticky day headings.
+ */
+const LABEL_ROOM = 12;
 const rangeFormats = new Map<string, Intl.DateTimeFormat>();
 const dtf = (locale: string, o: Intl.DateTimeFormatOptions) => {
   const k = `${locale}|${JSON.stringify(o)}`;
@@ -372,12 +377,17 @@ export class CmCalendar extends CmLocalizedElement {
       }
       .hb.icon { padding: 0; color: var(--cm-icon-selected); }
       .hb:hover { background: var(--cm-bg-hover); }
-      .views { display: inline-flex; }
-      .views .hb { border-radius: 0; }
-      .views .hb:first-child { border-start-start-radius: var(--cm-radius-sm); border-end-start-radius: var(--cm-radius-sm); }
-      .views .hb:last-child { border-start-end-radius: var(--cm-radius-sm); border-end-end-radius: var(--cm-radius-sm); }
-      .views .hb + .hb { margin-inline-start: -1px; }
-      .views .hb[aria-pressed='true'] { background: var(--cm-action-primary); color: var(--cm-action-primary-text); border-color: var(--cm-action-primary); position: relative; }
+      /* Month / Week / Day: the same look as cm-segmented-control (a grey track, the chosen view a white tab). */
+      .views {
+        display: inline-flex; height: var(--cm-control-height-md); padding: 2px; gap: 2px;
+        background: var(--cm-bg-hover); border: var(--cm-border-1) solid var(--cm-border-subtle); border-radius: var(--cm-radius-sm);
+      }
+      .views .hb {
+        height: 100%; min-width: 0; font-weight: 500; color: var(--cm-text-tertiary); background: none;
+        border-color: transparent; border-radius: var(--cm-radius-xs);
+      }
+      .views .hb:hover { color: var(--cm-text-default); background: none; }
+      .views .hb[aria-pressed='true'] { color: var(--cm-text-default); background: var(--cm-bg-surface); border-color: var(--cm-border-input); }
 
       /* Chips */
       .chip {
@@ -391,7 +401,8 @@ export class CmCalendar extends CmLocalizedElement {
       .chip:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 1px; z-index: 2; }
       .chip > * { flex: none; }
       .chip .h { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
-      .chip .k { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+      /* The kind gives way first (a high shrink factor), so a short chip shows the title, not one letter of each (1.26). */
+      .chip .k { flex: 0 1000 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
       .chip .tm { font-variant-numeric: tabular-nums; }
       .tone-neutral { --fill: var(--cm-bg-tag); --bar: var(--cm-text-tertiary); }
       .tone-attention { --fill: var(--cm-bg-attention); --bar: var(--cm-text-attention); }
@@ -414,7 +425,10 @@ export class CmCalendar extends CmLocalizedElement {
 
       /* Month */
       /* Separate borders: collapsed ones spill half a pixel outside the table (sideways scroll at 320px in WebKit). */
-      .month { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; background: var(--cm-bg-surface); border: var(--cm-border-1) solid var(--cm-border-subtle); }
+      /* Rounded like the week and day grids (radius-md); the corner days round their fill just inside the border. */
+      .month { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; background: var(--cm-bg-surface); border: var(--cm-border-1) solid var(--cm-border-subtle); border-radius: var(--cm-radius-md); }
+      .month tbody tr:last-child td:first-child { border-end-start-radius: calc(var(--cm-radius-md) - var(--cm-border-1)); }
+      .month tbody tr:last-child td:last-child { border-end-end-radius: calc(var(--cm-radius-md) - var(--cm-border-1)); }
       .month th { padding: var(--cm-space-4) var(--cm-space-8); font-size: 12px; line-height: 16px; font-weight: 500; color: var(--cm-text-tertiary); text-align: start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .month td {
         position: relative; vertical-align: top; height: var(--cm-calendar-day-height, 112px); padding: 4px;
@@ -439,7 +453,7 @@ export class CmCalendar extends CmLocalizedElement {
       @media (hover: hover) {
         .month td:not(:hover) .add:not(:focus-visible), .adcell:not(:hover) .add:not(:focus-visible) { opacity: 0; }
       }
-      .evs { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+      .evs { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--cm-space-4); min-width: 0; }
       .evs li { display: block; min-width: 0; }
       .more {
         display: block; width: 100%; min-height: 24px; margin-block-start: 2px; padding: 2px var(--cm-space-4); border: 0; border-radius: var(--cm-radius-xs);
@@ -507,8 +521,22 @@ export class CmCalendar extends CmLocalizedElement {
         inset-block-start: calc(var(--top) * var(--h)); height: calc(var(--len) * var(--h) - 1px); min-height: 24px;
         box-shadow: 0 0 0 1px var(--cm-bg-surface);
       }
-      .chip.time > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .chip.time > *, .chip.time .ln > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .chip.time .ln { display: contents; }
       .chip.time .lead { display: flex; align-items: center; gap: 4px; min-width: 0; }
+      /* The time is the lead row's flex item, so it carries its own ellipsis ("10:00 A…", not a cut "10:00 AI"). */
+      .chip.time .lead > * { flex: none; }
+      .chip.time .lead .tm { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+      /* Lines that don't fit are left out whole instead of cut through (1.26): the chip is a size container, so a chip
+         under three lines tall (a one-hour event is 47px; three lines need 52) drops the kind, and one under two lines
+         puts the time and title on one line. */
+      .chip.time { container: cm-cal-chip / size; }
+      @container cm-cal-chip (max-height: 51px) { .chip.time .k { display: none; } }
+      @container cm-cal-chip (max-height: 35px) {
+        .chip.time .ln { display: flex; align-items: center; gap: 4px; min-width: 0; }
+        .chip.time .ln .lead { flex: none; max-width: 60%; }
+        .chip.time .ln .h { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+      }
       .ph.time { position: absolute; z-index: 3; inset-inline: 0 2px; inset-block-start: calc(var(--top) * var(--h)); height: calc(var(--len) * var(--h)); align-items: flex-start; }
     `,
   ];
@@ -736,7 +764,7 @@ export class CmCalendar extends CmLocalizedElement {
     const tg = this.renderRoot.querySelector<HTMLElement>('.tg');
     const cell = tg?.querySelector<HTMLElement>('.tcell');
     if (!tg || !cell) return;
-    tg.scrollTop = cell.offsetHeight * Math.max(0, Math.min(23, Math.trunc(Number(hour)) || 0));
+    tg.scrollTop = Math.max(0, cell.offsetHeight * Math.max(0, Math.min(23, Math.trunc(Number(hour)) || 0)) - LABEL_ROOM);
   }
 
   protected updated(changed: Map<PropertyKey, unknown>) {
@@ -756,7 +784,7 @@ export class CmCalendar extends CmLocalizedElement {
     if (tg && this.#scrollToStart) {
       const cell = tg.querySelector<HTMLElement>('.tcell');
       const h = Math.max(0, Math.min(23, Math.trunc(Number(this.dayStart)) || 0));
-      if (cell) tg.scrollTop = cell.offsetHeight * h;
+      if (cell) tg.scrollTop = Math.max(0, cell.offsetHeight * h - LABEL_ROOM);
       this.#scrollToStart = false;
     }
     if (!tg) this.#scrollToStart = true;
@@ -1366,7 +1394,7 @@ export class CmCalendar extends CmLocalizedElement {
     const kind = el.kind && (where !== 'month' || !el.icon) ? html`<span class="k">${el.kind}</span>` : nothing;
     const spin = busy ? html`<span class="spin" aria-hidden="true"></span>` : nothing;
     const body = where === 'time'
-      ? html`<span class="lead">${icon}${time}${spin}</span><span class="h">${ev.text}</span>${kind}`
+      ? html`<span class="ln"><span class="lead">${icon}${time}${spin}</span><span class="h">${ev.text}</span></span>${kind}`
       : html`${icon}${time}<span class="h">${ev.text}</span>${kind}${spin}`;
     const label = busy ? `${name}, ${this.t('saving')}` : name;
     const desc = movable ? `${this.#id}-mv` : `${this.#id}-op`;

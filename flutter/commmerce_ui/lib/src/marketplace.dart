@@ -8,7 +8,7 @@ import 'strings.dart';
 import 'theme.dart';
 
 /// A card for one app in the Commmerce app marketplace: logo tile, name, developer, rating, pricing,
-/// an optional offer, and actions (Sign Up, Contact, View Details). Mirrors `<cm-app-card>`.
+/// an optional offer, and actions (Sign up, Contact, View details). Mirrors `<cm-app-card>`.
 /// In columns narrower than 380px the padding and logo tile shrink.
 class CmAppCard extends StatelessWidget {
   const CmAppCard({
@@ -50,10 +50,10 @@ class CmAppCard extends StatelessWidget {
   /// An offer on a pale blue line with a percent icon.
   final String? offer;
 
-  /// Buttons: a primary "Sign Up" and a secondary "Contact".
+  /// Buttons: a primary "Sign up" and a secondary "Contact".
   final List<Widget> actions;
 
-  /// Shows the underlined "View Details" link.
+  /// Shows the underlined "View details" link.
   final VoidCallback? onViewDetails;
 
   /// Top-right corner, e.g. a [CmToggle] for an installed app.
@@ -67,7 +67,7 @@ class CmAppCard extends StatelessWidget {
     final reviewsText = reviews == null ? null : s.reviews(reviews!);
     return LayoutBuilder(builder: (context, box) {
       final narrow = box.maxWidth <= 380;
-      final pad = narrow ? CmSpace.s8 : CmSpace.s20;
+      final pad = narrow ? CmSpace.s16 : CmSpace.s20; // cards are 16px inside on phones
       final children = <Widget>[
         Container(
           width: narrow ? 96 : 128, height: narrow ? 40 : 56,
@@ -121,7 +121,7 @@ class CmAppCard extends StatelessWidget {
             padding: const EdgeInsets.only(top: 16),
             child: Row(children: [
               Expanded(
-                child: Wrap(spacing: narrow ? CmSpace.s8 : CmSpace.s20, runSpacing: CmSpace.s8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                child: Wrap(spacing: CmSpace.s8, runSpacing: CmSpace.s8, crossAxisAlignment: WrapCrossAlignment.center, children: [
                   ...actions,
                   if (onViewDetails != null && !narrow) _details(s, text),
                 ]),

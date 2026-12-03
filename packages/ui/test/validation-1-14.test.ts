@@ -83,7 +83,7 @@ describe('field messages (1.14)', () => {
       expect(msg($(id)), id).not.toBe('');
       expect(prevented, id).toContain(id);
     }
-    expect(msg($('name'))).toBe('Please fill in this field.');
+    expect(msg($('name'))).toBe('Fill in this field.');
     expect($('name').matches(':focus-within')).toBe(true); // the first invalid field
   });
 
@@ -111,7 +111,7 @@ describe('field messages (1.14)', () => {
     expect(msg($('kind'))).toBe('');
     // Emptying the name again brings "required" back while typing, since its message is shown.
     await typeAndLeave($('name'), '');
-    expect(msg($('name'))).toBe('Please fill in this field.');
+    expect(msg($('name'))).toBe('Fill in this field.');
   });
 
   it("the app's error always wins, and clearing it falls back to the field's own message", async () => {
@@ -136,7 +136,7 @@ describe('field messages (1.14)', () => {
     await mount('<cm-text-field id="name" label="Name" required></cm-text-field>');
     expect($('name').reportValidity()).toBe(false);
     await settle();
-    expect(msg($('name'))).toBe('Please fill in this field.');
+    expect(msg($('name'))).toBe('Fill in this field.');
   });
 
   it('a form reset hides the messages again', async () => {

@@ -73,4 +73,20 @@ describe('#35: dropdown lists open in the top layer', () => {
     expect(list.bottom).toBeLessThanOrEqual(trig.top);
     expect(list.top).toBeGreaterThanOrEqual(0);
   });
+  it('follows its anchor when the anchor changes size without a window resize', async () => {
+    document.body.innerHTML = `<div id="col" style="width:560px;margin-inline-start:40px"><cm-global-search></cm-global-search></div>`;
+    const gs = document.querySelector('cm-global-search') as El & { value: string; results: unknown };
+    gs.results = [{ label: 'Leads', items: [{ title: 'Asha Rao' }, { title: 'Ravi Kumar' }] }];
+    await gs.updateComplete;
+    gs.value = 'a'; gs.open = true; await gs.updateComplete; await nextFrame();
+    const pop = gs.shadowRoot!.querySelector('.pop') as HTMLElement, boxEl = gs.shadowRoot!.querySelector('.box')!;
+    expect(pop.matches(':popover-open')).toBe(true);
+    expect(Math.abs(box(pop).width - box(boxEl).width)).toBeLessThanOrEqual(1);
+    const col = document.getElementById('col')!;
+    col.style.width = '360px'; col.style.marginInlineStart = '200px';
+    await nextFrame(); await nextFrame();
+    expect(Math.abs(box(pop).width - box(boxEl).width)).toBeLessThanOrEqual(1);
+    expect(Math.abs(box(pop).left - box(boxEl).left)).toBeLessThanOrEqual(1);
+    gs.open = false; await gs.updateComplete;
+  });
 });

@@ -31,6 +31,10 @@ const PLAIN_NUMBER = /^\s*-?\d+(\.\d+)?\s*$/;
  * hint line ("2 past demos need a result") and an optional change ("+12%" with an arrow, coloured by whether it is
  * good news). With `href` the whole tile is one link, e.g. to the list behind the number. Put a row of them in
  * `cm-grid`.
+ *
+ * A metric draws its own bordered tile. Inside a `cm-card` it sits flush instead (no border, background or padding), so
+ * the card is the only box; set `flush` for the same look anywhere else. A tile 640px wide or less (a phone, a narrow
+ * column) has 12px padding and a 20px figure.
  * @element cm-metric
  * @slot hint - A hint with markup (e.g. a bold count), used instead of `hint`. No links or buttons: with `href` the whole tile is already one link.
  */
@@ -49,6 +53,8 @@ export class CmMetric extends CmLocalizedElement {
     trendSentiment: { attribute: 'trend-sentiment', reflect: true },
     href: {},
     loading: { type: Boolean, reflect: true },
+    flush: { type: Boolean, reflect: true },
+    _inCard: { state: true },
     _hasHint: { state: true },
   };
 
@@ -74,13 +80,20 @@ export class CmMetric extends CmLocalizedElement {
   href = '';
   /** Shows a placeholder instead of the figure and announces "Loading <label>" politely. */
   loading = false;
+  /**
+   * Draws the figure without its own tile (no border, background or padding), to sit inside another box. Metrics inside a
+   * `cm-card` are always flush, so a card never holds a card. Since 1.26.
+   */
+  flush = false;
 
+  private _inCard = false;
   private _hasHint = false;
 
   static styles = [
     base,
     css`
-      :host { display: block; align-self: stretch; min-inline-size: 0; }
+      /* The host is a size container: narrow tiles (a phone, a side panel) get the phone padding, not only narrow windows. */
+      :host { display: block; align-self: stretch; min-inline-size: 0; container-type: inline-size; }
       .tile {
         display: flex; flex-direction: column; gap: 4px; block-size: 100%; min-inline-size: 0;
         padding: var(--cm-space-20); color: var(--cm-text-default); text-decoration: none; text-align: start;
@@ -88,17 +101,23 @@ export class CmMetric extends CmLocalizedElement {
       }
       a.tile { cursor: pointer; }
       a.tile:hover { border-color: var(--cm-border-strong); }
+      /* Flush (inside a card): the card is the box. A linked flush tile underlines its label on hover instead. */
+      .tile.flush { padding: 0; background: none; border: 0; border-radius: 0; }
+      a.tile.flush:hover .label { text-decoration: underline; text-underline-offset: 3px; }
       a.tile:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; }
       .label { font-size: var(--cm-type-body-md-size); font-weight: 500; line-height: var(--cm-type-body-md-line-height); overflow-wrap: anywhere; }
       .value {
         font-size: var(--cm-type-heading-lg-size); font-weight: var(--cm-type-heading-lg-weight); line-height: var(--cm-type-heading-lg-line-height);
-        font-variant-numeric: tabular-nums; overflow-wrap: anywhere; min-block-size: 1.25em;
+        font-variant-numeric: tabular-nums; overflow-wrap: anywhere; min-block-size: var(--cm-type-heading-lg-line-height);
       }
-      .value cm-skeleton { inline-size: 6ch; max-inline-size: 100%; --cm-skeleton-height: 0.9em; margin-block: 0.175em; }
+      /* The placeholder sits inside the figure's line box (inline, centred), so the tile is exactly as tall loading as loaded. */
+      .value cm-skeleton { display: inline-block; vertical-align: middle; inline-size: 6ch; max-inline-size: 100%; --cm-skeleton-height: 0.9em; }
       .foot { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--cm-space-8); row-gap: 2px; }
       .foot:not(.on) { display: none; }
+      /* Baseline-aligned, with the arrow centred out of baseline alignment, so the change text (not the arrow's bottom
+         edge) is the box's baseline and lines up with the hint. */
       .change {
-        display: inline-flex; align-items: center; gap: 2px; font-size: var(--cm-type-body-sm-size); font-weight: 500;
+        display: inline-flex; align-items: baseline; gap: 2px; font-size: var(--cm-type-body-sm-size); line-height: var(--cm-type-body-sm-line-height); font-weight: 500;
         font-variant-numeric: tabular-nums; color: var(--cm-text-tertiary);
       }
       .change.positive { color: var(--cm-text-success); }
@@ -110,8 +129,8 @@ export class CmMetric extends CmLocalizedElement {
       .hint { font-size: var(--cm-type-body-sm-size); line-height: var(--cm-type-body-sm-line-height); color: var(--cm-text-tertiary); overflow-wrap: anywhere; }
       .hint:not(.on) { display: none; }
       .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
-      @media (max-width: 640px) {
-        .tile { padding: var(--cm-space-12); }
+      @container (max-width: 640px) {
+        .tile:not(.flush) { padding: var(--cm-space-12); }
         .value { font-size: var(--cm-type-heading-lg-resp-size); }
       }
       @media (forced-colors: active) { .change { color: CanvasText; } }
@@ -121,6 +140,7 @@ export class CmMetric extends CmLocalizedElement {
   connectedCallback() {
     super.connectedCallback();
     this._hasHint = !!this.querySelector(':scope > [slot="hint"]');
+    this._inCard = !!this.parentElement?.closest('cm-card');
   }
 
   /** The figure as shown: a number formatted for the locale, any other text as given. */
@@ -167,9 +187,10 @@ export class CmMetric extends CmLocalizedElement {
     `;
     const status = html`<span class="sr" role="status">${this.loading ? this.t('loadingValue', { label: this.label }) : ''}</span>`;
     const busy = this.loading ? 'true' : nothing;
+    const flat = this.flush || this._inCard ? 'flush' : '';
     return this.href
-      ? html`<a class="tile" part="tile" href=${this.href} aria-labelledby="label value" aria-describedby=${hasFoot ? 'foot' : nothing} aria-busy=${busy}>${body}</a>${status}`
-      : html`<div class="tile" part="tile" aria-busy=${busy}>${body}</div>${status}`;
+      ? html`<a class="tile ${flat}" part="tile" href=${this.href} aria-labelledby="label value" aria-describedby=${hasFoot ? 'foot' : nothing} aria-busy=${busy}>${body}</a>${status}`
+      : html`<div class="tile ${flat}" part="tile" aria-busy=${busy}>${body}</div>${status}`;
   }
 
   private onHintSlot = (e: Event) => {

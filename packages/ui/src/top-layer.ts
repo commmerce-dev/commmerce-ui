@@ -6,7 +6,8 @@ import { css } from 'lit';
  * and clipped by any ancestor with `overflow: hidden` / `auto` (a card, a board column, a table's scroll area). In
  * the top layer nothing can cover or clip it. `TopLayer` shows the element as a manual popover, puts it beside its
  * anchor (below, or above when there is more room there), keeps it inside the window and follows scrolling and
- * resizing while it is open. Browsers without popovers, or a list styled `position: static` (the header bar's
+ * resizing while it is open: window scroll and resize, and any change to the anchor's own size, so a
+ * layout change without a window resize (a sidebar collapsing, a narrower column) moves and re-sizes it too. Browsers without popovers, or a list styled `position: static` (the header bar's
  * full-screen search), keep the in-place layout.
  */
 
@@ -29,6 +30,7 @@ export class TopLayer {
   #anchor: HTMLElement | null = null;
   #opts: TopLayerOptions = {};
   #maxHeight = '';
+  #ro: ResizeObserver | null = null;
 
   /** Whether the list is currently shown in the top layer. */
   get active() { return !!this.#pop; }
@@ -53,6 +55,7 @@ export class TopLayer {
     Object.assign(pop.style, { position: 'fixed', inset: 'auto', margin: '0' });
     this.place();
     if (!wasOpen) { window.addEventListener('scroll', this.#onMove, true); window.addEventListener('resize', this.#onMove); }
+    this.#observe(anchor);
     return true;
   }
 
@@ -92,6 +95,7 @@ export class TopLayer {
     const pop = this.#pop;
     window.removeEventListener('scroll', this.#onMove, true);
     window.removeEventListener('resize', this.#onMove);
+    this.#ro?.disconnect(); this.#ro = null;
     this.#pop = null; this.#anchor = null;
     if (!pop) return;
     try { if (pop.matches(':popover-open')) pop.hidePopover(); } catch { /* already hidden */ }
@@ -100,4 +104,17 @@ export class TopLayer {
   }
 
   #onMove = () => this.place();
+
+  /**
+   * Re-places the list whenever the anchor changes size: a width change usually moves it as well, and a taller anchor
+   * (a multiple combobox showing all its tags once it opens) pushes it down. The border box is watched, so growth
+   * from padding or borders counts too.
+   */
+  #observe(anchor: HTMLElement) {
+    if (typeof ResizeObserver !== 'function') return;
+    this.#ro?.disconnect();
+    // Next frame: placing inside the callback is a 'ResizeObserver loop' error in Firefox and WebKit.
+    this.#ro = new ResizeObserver(() => requestAnimationFrame(() => this.place()));
+    this.#ro.observe(anchor, { box: 'border-box' });
+  }
 }

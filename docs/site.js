@@ -48,12 +48,12 @@ export const packages = [
 // uses: component slugs, so component pages can link back to the patterns that use them.
 
 const ORDERS = [
-  ['1042', 'Priya Sharma', '13 Nov, 4:20 pm', 'Rs. 2,340', ['success', 'Paid'], 'unprocessed'],
-  ['1041', 'Rahul Mehta', '13 Nov, 1:05 pm', 'Rs. 899', ['information', 'Pending'], 'unprocessed'],
+  ['1042', 'Priya Sharma', '13 Nov, 4:20 pm', 'Rs. 2,340', ['success', 'Paid'], 'placed'],
+  ['1041', 'Rahul Mehta', '13 Nov, 1:05 pm', 'Rs. 899', ['information', 'Pending'], 'placed'],
   ['1040', 'Ananya Iyer', '12 Nov, 6:48 pm', 'Rs. 12,499', ['success', 'Paid'], 'processing'],
-  ['1039', 'Farhan Ali', '12 Nov, 11:30 am', 'Rs. 1,150', ['critical', 'Failed'], 'unprocessed'],
-  ['1038', 'Kavya Reddy', '11 Nov, 9:12 pm', 'Rs. 3,780', ['success', 'Paid'], 'fulfilled'],
-  ['1037', 'Arjun Nair', '11 Nov, 3:44 pm', 'Rs. 640', ['success', 'Paid'], 'fulfilled'],
+  ['1039', 'Farhan Ali', '12 Nov, 11:30 am', 'Rs. 1,150', ['critical', 'Failed'], 'placed'],
+  ['1038', 'Kavya Reddy', '11 Nov, 9:12 pm', 'Rs. 3,780', ['success', 'Paid'], 'delivered'],
+  ['1037', 'Arjun Nair', '11 Nov, 3:44 pm', 'Rs. 640', ['success', 'Paid'], 'delivered'],
 ];
 const orderRow = ([id, name, date, total, [tone, pay], status]) => `    <cm-resource-item value="${id}" data-status="${status}" href="#/patterns/order-list" label="Order #${id}" columns>
       <strong>#${id}</strong><span>${name}</span><span>${date}</span><span>${total}</span><span><cm-badge tone="${tone}">${pay}</cm-badge></span>
@@ -65,12 +65,19 @@ export const orderListHtml = `<cm-page-header heading="Orders" breadcrumbs='[{"l
 <div style="display:grid;grid-template-columns:minmax(0,1fr);gap:20px;padding:20px">
   <cm-status-tabs controls="orders">
     <option value="all" count="6">All</option>
-    <option value="unprocessed" count="3" selected>Unprocessed</option>
+    <option value="placed" count="3" selected>Order placed</option>
     <option value="processing" count="1">Processing</option>
-    <option value="fulfilled" count="2">Fulfilled</option>
+    <option value="delivered" count="2">Delivered</option>
   </cm-status-tabs>
   <cm-search label="Search orders" placeholder="Search by order number or customer"></cm-search>
   <cm-resource-list id="orders" selectable total="3" resource-name="order" mobile="stack" style="--cm-table-columns: 0.7fr 1.3fr 1.2fr 0.9fr 0.8fr">
+    <cm-table-header slot="header">
+      <option value="order">Order</option>
+      <option value="customer">Customer</option>
+      <option value="date">Date</option>
+      <option value="total">Total</option>
+      <option value="payment">Payment</option>
+    </cm-table-header>
     <cm-button slot="bulk-actions" size="medium">Mark as processing</cm-button>
     <cm-button slot="bulk-actions" size="medium">Print invoices</cm-button>
     <cm-button slot="actions" size="medium">Export</cm-button>
@@ -100,9 +107,7 @@ export function wireOrderList(root) {
 }
 
 export const productEditorHtml = `<cm-page>
-<cm-page-header slot="header" heading="Add product" breadcrumbs='[{"label":"Products","href":"#/patterns"}]'>
-  <cm-button slot="actions" size="large">Cancel</cm-button>
-</cm-page-header>
+<cm-page-header slot="header" heading="Add product" breadcrumbs='[{"label":"Products","href":"#/patterns"}]'></cm-page-header>
 <form id="product-form" novalidate>
   <cm-layout>
     <cm-layout-section variant="two-thirds">
@@ -117,8 +122,8 @@ export const productEditorHtml = `<cm-page>
       </cm-card>
       <cm-card heading="Pricing">
         <cm-grid columns="2" gap="30">
-          <cm-text-field name="price" label="Price" hint="rs." type="number" required></cm-text-field>
-          <cm-text-field name="compare" label="Compare-at price" hint="rs." type="number" help-text="Shown struck through when it is higher than the price"></cm-text-field>
+          <cm-text-field name="price" label="Price" hint="Rs." type="number" required></cm-text-field>
+          <cm-text-field name="compare" label="Compare-at price" hint="Rs." type="number" help-text="Shown struck through when it is higher than the price"></cm-text-field>
         </cm-grid>
       </cm-card>
     </cm-layout-section>
@@ -188,20 +193,20 @@ export const statesHtml = {
 };
 
 // Tables on phones: the same CRM tables at a phone's width, one per strategy.
-export const tablesOnPhonesHtml = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),390px));gap:var(--cm-space-24);align-items:start">
+export const tablesOnPhonesHtml = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:var(--cm-space-24);align-items:start">
   <cm-data-table caption="At risk (cards)" mobile="cards"
     columns='[{"key":"name","label":"Account"},{"key":"owner","label":"Owner"},{"key":"reason","label":"Why"},{"key":"value","label":"Value","type":"money"},{"key":"actions","label":"Actions","type":"actions","actions":[{"label":"Call","value":"call"},{"label":"Open","value":"open"}]}]'
     rows='[{"name":"Ravi Stores","owner":"Asha Rao","reason":"No orders in 30 days","value":"Rs. 48,000"},{"name":"Delhi Spice Co.","owner":"Rahul Kumar","reason":"Asked for a discount","value":"Rs. 9,500"}]'></cm-data-table>
   <cm-data-table caption="Team (scroll)" mobile="scroll" sticky-first-column
     columns='[{"key":"name","label":"Name"},{"key":"role","label":"Role"},{"key":"region","label":"Region"},{"key":"accounts","label":"Accounts","type":"numeric"},{"key":"visits","label":"Visits this month","type":"numeric"},{"key":"last","label":"Last active","type":"date"}]'
-    rows='[{"name":"Asha Rao","role":"Field sales","region":"Bengaluru","accounts":42,"visits":18,"last":"2026-11-16"},{"name":"Meera Iyer","role":"Account manager","region":"Chennai","accounts":35,"visits":11,"last":"2026-11-15"},{"name":"Rahul Kumar","role":"Field sales","region":"Delhi","accounts":51,"visits":22,"last":"2026-11-17"}]'></cm-data-table>
+    rows='[{"name":"Asha Rao","role":"Field sales","region":"Bengaluru","accounts":42,"visits":18,"last":"16 Nov 2026"},{"name":"Meera Iyer","role":"Account manager","region":"Chennai","accounts":35,"visits":11,"last":"15 Nov 2026"},{"name":"Rahul Kumar","role":"Field sales","region":"Delhi","accounts":51,"visits":22,"last":"17 Nov 2026"}]'></cm-data-table>
   <cm-data-table caption="Renewals (priority)" mobile="priority"
     columns='[{"key":"name","label":"Account"},{"key":"owner","label":"Owner","priority":"low"},{"key":"plan","label":"Plan","priority":"low"},{"key":"renewal","label":"Renewal","type":"date"},{"key":"value","label":"Value","type":"money"}]'
-    rows='[{"name":"Ravi Stores","owner":"Asha Rao","plan":"Growth","renewal":"2026-12-01","value":"Rs. 48,000"},{"name":"Blue Pottery House","owner":"Meera Iyer","plan":"Pro","renewal":"2026-12-09","value":"Rs. 1,20,000"}]'></cm-data-table>
+    rows='[{"name":"Ravi Stores","owner":"Asha Rao","plan":"Growth","renewal":"1 Dec 2026","value":"Rs. 48,000"},{"name":"Blue Pottery House","owner":"Meera Iyer","plan":"Pro","renewal":"9 Dec 2026","value":"Rs. 1,20,000"}]'></cm-data-table>
 </div>`;
 
 export const pickRecordHtml = `<cm-card heading="Link a lead" flush>
-  <div style="display:grid;gap:12px;padding:16px 20px 20px">
+  <div style="display:grid;grid-template-columns:minmax(0,1fr);gap:var(--cm-space-12);padding:var(--cm-space-16) var(--cm-space-24) var(--cm-space-24)">
     <cm-search label="Search leads" placeholder="Name, phone or store" value="ravi"></cm-search>
     <cm-resource-list resource-name="lead" aria-label="Matching leads">
       <cm-resource-item value="L-1042" label="Ravi Stores"><div><strong>Ravi Stores</strong><div style="color:var(--cm-text-secondary);font-size:14px">Ravi Kumar · 98450 12345 · Bengaluru</div></div></cm-resource-item>
@@ -214,8 +219,8 @@ export const pickRecordHtml = `<cm-card heading="Link a lead" flush>
   </div>
 </cm-card>`;
 
-export const fulfilmentHtml = `<cm-card heading="Order statuses" flush>
-  <div style="display:grid;grid-template-columns:auto 1fr;gap:14px 20px;padding:20px;align-items:center">
+export const fulfilmentHtml = `<cm-card heading="Order statuses">
+  <div style="display:grid;grid-template-columns:128px minmax(0,1fr);gap:var(--cm-space-12) var(--cm-space-20);align-items:center">
     <cm-badge tone="information">Order placed</cm-badge><span>Paid, not yet picked or packed.</span>
     <cm-badge tone="attention">Processing</cm-badge><span>Being picked, packed or handed to a courier.</span>
     <cm-badge tone="success">Delivered</cm-badge><span>Confirmed delivered by the courier.</span>
@@ -224,62 +229,89 @@ export const fulfilmentHtml = `<cm-card heading="Order statuses" flush>
   </div>
 </cm-card>
 <cm-card heading="Stock">
-  <div style="display:grid;grid-template-columns:auto 1fr;gap:14px 20px;align-items:center">
+  <div style="display:grid;grid-template-columns:128px minmax(0,1fr);gap:var(--cm-space-12) var(--cm-space-20);align-items:center">
     <cm-badge tone="success">In stock</cm-badge><span>Above the low-stock level you set.</span>
     <cm-badge tone="information">Low stock</cm-badge><span>At or below the low-stock level.</span>
     <cm-badge tone="critical">Out of stock</cm-badge><span>Zero available; hidden or marked sold out on the store.</span>
   </div>
 </cm-card>`;
 
-const QUICK = [['Add Category', '#/components/side-navigation'], ['Add Product', '#/patterns/product-editor'], ['Add Domain', '#/patterns/admin-dashboard'], ['Add Payment Gateway', '#/components/app-card'], ['Add Store Address & GST (Optional)', '#/patterns/admin-dashboard']];
-const DARK_BTN = 'display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 15px;border-radius:var(--cm-radius-sm);font:inherit;font-size:14px;font-weight:500;text-decoration:none';
-const SHARE_BTN = 'display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;padding:0 14px;border:1px solid var(--cm-text-on-dark);border-radius:var(--cm-radius-full);color:var(--cm-text-on-dark);background:none;font:inherit;font-size:13px;cursor:pointer';
+// The live admin labels the set-up tiles in Title Case; the docs show them in sentence case, the house rule everywhere.
+export const dashboardHtml = `<cm-app-frame panel menu-item="more">
+  <cm-header-bar slot="header" store="preprod.commmerce.com" balance="Rs. 2,312" user-name="Demo user">
+    <img slot="logo" src="assets/logo-placeholder.svg" alt="Store logo" width="190" height="14">
+    <cm-button slot="actions">Hire an expert</cm-button>
+    <cm-button slot="actions" variant="primary">My subscription</cm-button>
+  </cm-header-bar>
 
-export const dashboardHtml = `<cm-header-bar store="preprod.commmerce.com" balance="₹ 2,312" user-name="Demo user">
-  <img slot="logo" src="assets/logo-placeholder.svg" alt="Store logo" width="190" height="14">
-  <cm-button slot="actions" size="large">Hire an Expert</cm-button>
-  <cm-button slot="actions" variant="primary" size="large">My Subscription</cm-button>
-</cm-header-bar>
-<div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start;padding:20px">
-  <cm-side-navigation style="flex:1 1 220px">
-    <cm-nav-item label="Dashboard" icon="home" href="#/patterns/admin-dashboard" current></cm-nav-item>
-    <cm-nav-item label="Catalog" icon="box"><cm-nav-item label="Products" href="#/patterns/order-list"></cm-nav-item><cm-nav-item label="Categories" href="#/patterns/order-list"></cm-nav-item></cm-nav-item>
-    <cm-nav-item label="Orders" icon="bag"><cm-nav-item label="All orders" href="#/patterns/order-list"></cm-nav-item></cm-nav-item>
-    <cm-nav-item label="WebPOS" icon="pos" href="#/patterns/admin-dashboard"></cm-nav-item>
-    <cm-nav-item label="Customers" icon="users"><cm-nav-item label="All customers" href="#/patterns/order-list"></cm-nav-item></cm-nav-item>
-    <cm-nav-item label="Subscriptions" icon="repeat" href="#/patterns/admin-dashboard"></cm-nav-item>
-    <cm-nav-item label="Website" icon="website"><cm-nav-item label="Themes" href="#/patterns/admin-dashboard"></cm-nav-item></cm-nav-item>
-    <cm-nav-item label="Apps" icon="apps" href="#/components/app-card"></cm-nav-item>
-    <cm-nav-item label="Reports" icon="chart" href="#/components/report-tile"></cm-nav-item>
-    <cm-nav-item label="Marketing" icon="megaphone"><cm-nav-item label="Discounts" href="#/patterns/admin-dashboard"></cm-nav-item></cm-nav-item>
-    <cm-nav-item label="Staff" icon="staff"><cm-nav-item label="Team members" href="#/patterns/admin-dashboard"></cm-nav-item></cm-nav-item>
-    <cm-nav-item label="Settings" icon="settings"><cm-nav-item label="Store details" href="#/patterns/admin-dashboard"></cm-nav-item></cm-nav-item>
+  <cm-side-navigation slot="navigation" label="Admin">
+    <cm-nav-item label="Dashboard" icon="home" href="#dashboard" current></cm-nav-item>
+    <cm-nav-item label="Catalog" icon="box"><cm-nav-item label="Products" href="#products"></cm-nav-item><cm-nav-item label="Categories" href="#categories"></cm-nav-item></cm-nav-item>
+    <cm-nav-item label="Orders" icon="bag"><cm-nav-item label="All orders" href="#orders"></cm-nav-item></cm-nav-item>
+    <cm-nav-item label="WebPOS" icon="pos" href="#pos"></cm-nav-item>
+    <cm-nav-item label="Customers" icon="users"><cm-nav-item label="All customers" href="#customers"></cm-nav-item></cm-nav-item>
+    <cm-nav-item label="Subscriptions" icon="repeat" href="#subscriptions"></cm-nav-item>
+    <cm-nav-item label="Website" icon="website"><cm-nav-item label="Themes" href="#themes"></cm-nav-item></cm-nav-item>
+    <cm-nav-item label="Apps" icon="apps" href="#apps"></cm-nav-item>
+    <cm-nav-item label="Reports" icon="chart" href="#reports"></cm-nav-item>
+    <cm-nav-item label="Marketing" icon="megaphone"><cm-nav-item label="Discounts" href="#discounts"></cm-nav-item></cm-nav-item>
+    <cm-nav-item label="Staff" icon="staff"><cm-nav-item label="Team members" href="#staff"></cm-nav-item></cm-nav-item>
+    <cm-nav-item label="Settings" icon="settings"><cm-nav-item label="Store details" href="#settings"></cm-nav-item></cm-nav-item>
   </cm-side-navigation>
-  <main style="flex:999 1 420px;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:40px;justify-items:center;padding:40px 20px;background:var(--cm-bg-surface);border-radius:16px">
-    <h1 style="margin:0;font-size:32px;font-weight:500;text-align:center">Welcome to your Dashboard</h1>
-    <section aria-labelledby="share-store" style="width:100%;max-width:860px;display:grid;gap:24px;justify-items:center;padding:36px 24px;background:var(--cm-bg-dashboard);color:var(--cm-text-on-dark);border-radius:var(--cm-radius-sm);text-align:center">
-      <h2 id="share-store" style="margin:0;font-size:24px;font-weight:400">Create and Share Your Online Store</h2>
-      <div style="width:100%;max-width:690px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:10px 10px 10px 20px;background:var(--cm-bg-panel-header);border-radius:var(--cm-radius-sm)">
-        <span style="flex:1 1 200px;text-align:start;overflow-wrap:anywhere">https://preprod.commmerce.com</span>
-        <a href="#/patterns/admin-dashboard" style="${DARK_BTN};color:var(--cm-text-on-dark);border:1px solid var(--cm-text-on-dark)">Edit Website <cm-icon name="external" size="16"></cm-icon></a>
-        <a href="#/patterns/admin-dashboard" style="${DARK_BTN};color:var(--cm-text-default);background:var(--cm-bg-surface)">Go To Website</a>
-      </div>
-      <p style="margin:0">Want to Hire an Expert to design your website? <a href="#/patterns/admin-dashboard" style="color:var(--cm-text-on-dark);font-weight:500">Click Here</a></p>
-      <div role="group" aria-labelledby="share-label" style="display:grid;gap:16px;justify-items:center">
-        <span id="share-label" style="font-size:14px;letter-spacing:var(--cm-tracking-caps);text-transform:uppercase">Share</span>
-        <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center">
-          <button type="button" style="${SHARE_BTN}">Facebook</button>
-          <button type="button" style="${SHARE_BTN}">X</button>
-          <button type="button" style="${SHARE_BTN}">LinkedIn</button>
-          <button type="button" style="${SHARE_BTN}" aria-label="Copy store link"><cm-icon name="link" size="18"></cm-icon></button>
+
+  <cm-page>
+    <div style="display:grid;grid-template-columns:minmax(0,1fr);gap:var(--cm-space-32);justify-items:center">
+      <h1 style="margin:0;font-size:var(--cm-font-size-24);line-height:var(--cm-line-height-24);font-weight:600;text-align:center">Welcome to your dashboard</h1>
+      <section aria-labelledby="share-store" style="width:100%;max-width:860px;display:grid;gap:var(--cm-space-24);justify-items:center;padding:var(--cm-space-32) var(--cm-space-24);background:var(--cm-bg-dashboard);color:var(--cm-text-on-dark);border-radius:var(--cm-radius-md);text-align:center">
+        <h2 id="share-store" style="margin:0;font-size:var(--cm-font-size-20);line-height:var(--cm-line-height-20);font-weight:600">Create and share your online store</h2>
+        <div style="width:100%;max-width:690px;display:flex;flex-wrap:wrap;gap:var(--cm-space-12);align-items:center;padding:var(--cm-space-8) var(--cm-space-8) var(--cm-space-8) var(--cm-space-16);background:var(--cm-bg-surface);color:var(--cm-text-default);border-radius:var(--cm-radius-md)">
+          <span style="flex:1 1 200px;text-align:start;overflow-wrap:anywhere">https://preprod.commmerce.com</span>
+          <cm-button href="#website-editor" icon="external">Edit website</cm-button>
+          <cm-button href="#website" variant="primary">Go to website</cm-button>
         </div>
-      </div>
-    </section>
-    <ul aria-label="Set up your store" style="width:100%;max-width:860px;display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:20px;margin:0;padding:0;list-style:none">
-${QUICK.map(([l, h]) => `      <li><a href="${h}" style="display:grid;gap:16px;justify-items:center;align-content:center;min-height:150px;height:100%;padding:16px;border:1px solid var(--cm-border-input);border-radius:var(--cm-radius-xs);color:var(--cm-text-default);text-decoration:none;text-align:center;font-weight:500"><span aria-hidden="true" style="display:grid;place-items:center;width:52px;height:52px;border:1px dashed var(--cm-border-input);border-radius:50%;color:var(--cm-icon-default)"><cm-icon name="plus" size="18"></cm-icon></span>${l}</a></li>`).join('\n')}
-    </ul>
-  </main>
-</div>`;
+        <p style="margin:0">Want an expert to design your website? <a href="#hire-an-expert" style="color:var(--cm-text-on-dark);font-weight:500">Hire an expert</a></p>
+        <div role="group" aria-labelledby="share-label" style="display:grid;gap:var(--cm-space-12);justify-items:center">
+          <span id="share-label" style="font-weight:500">Share</span>
+          <div style="display:flex;flex-wrap:wrap;gap:var(--cm-space-8);justify-content:center">
+            <cm-button size="slim">Facebook</cm-button>
+            <cm-button size="slim">X</cm-button>
+            <cm-button size="slim">LinkedIn</cm-button>
+            <cm-button size="slim" icon-only icon="link" label="Copy store link"></cm-button>
+          </div>
+        </div>
+      </section>
+      <ul aria-label="Set up your store" style="width:100%;max-width:860px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:var(--cm-space-16);margin:0;padding:0;list-style:none">
+        <li><cm-card variant="interactive compact" heading="Add category" href="#categories">Group products for your store menu.</cm-card></li>
+        <li><cm-card variant="interactive compact" heading="Add product" href="#products">Name, price, photos and stock.</cm-card></li>
+        <li><cm-card variant="interactive compact" heading="Add domain" href="#domain">Use your own web address.</cm-card></li>
+        <li><cm-card variant="interactive compact" heading="Add payment gateway" href="#payments">Take online payments.</cm-card></li>
+        <li><cm-card variant="interactive compact" heading="Add store address and GST" href="#store-details">Optional: for invoices.</cm-card></li>
+      </ul>
+    </div>
+  </cm-page>
+
+  <cm-bottom-navigation slot="bottom-navigation">
+    <cm-nav-item label="Home" icon="home" href="#dashboard" current></cm-nav-item>
+    <cm-nav-item label="Orders" icon="bag" href="#orders"></cm-nav-item>
+    <cm-nav-item label="Products" icon="box" href="#products"></cm-nav-item>
+    <cm-nav-item label="Customers" icon="users" href="#customers"></cm-nav-item>
+    <cm-nav-item label="More" icon="more" value="more"></cm-nav-item>
+  </cm-bottom-navigation>
+
+  <cm-mobile-menu slot="mobile-menu" store="preprod.commmerce.com" user-name="Demo user" user-email="demo@example.com">
+    <cm-nav-item label="Panels">
+      <cm-nav-item label="Reports" icon="chart" href="#reports"></cm-nav-item>
+      <cm-nav-item label="Marketing" icon="megaphone" href="#discounts"></cm-nav-item>
+      <cm-nav-item label="Apps" icon="apps" href="#apps"></cm-nav-item>
+    </cm-nav-item>
+    <cm-nav-item label="Support">
+      <cm-nav-item label="Hire an expert" icon="user" href="#hire-an-expert"></cm-nav-item>
+    </cm-nav-item>
+    <cm-nav-item>
+      <cm-nav-item label="Settings" icon="settings" href="#settings"></cm-nav-item>
+    </cm-nav-item>
+  </cm-mobile-menu>
+</cm-app-frame>`;
 
 /* Search, filtering, sorting and bulk actions: a product list with status tabs, search, the Filter panel,
    applied-filter tags, sortable columns and a confirmed bulk delete. */
@@ -295,7 +327,7 @@ const PRODUCTS = [
 const stockOf = (n) => (n === 0 ? 'out' : n <= 5 ? 'low' : 'in');
 const STOCK = { in: ['success', 'In stock'], low: ['information', 'Low stock'], out: ['critical', 'Out of stock'] };
 const productRow = ([id, name, type, status, price, qty]) => { const [tone, word] = STOCK[stockOf(qty)]; return `    <cm-resource-item value="${id}" label="${name}" data-status="${status}" data-type="${type}" data-stock="${stockOf(qty)}" data-price="${price}" data-qty="${qty}" columns>
-      <strong>${name}</strong><span>${type}</span><span>Rs. ${price.toLocaleString('en-IN')}</span><span>${qty}</span><span><cm-badge tone="${tone}">${word}</cm-badge></span>
+      <strong>${name}</strong><span>${type}</span><span>${status[0].toUpperCase() + status.slice(1)}</span><span>Rs. ${price.toLocaleString('en-IN')}</span><span>${qty} in stock</span><span><cm-badge tone="${tone}">${word}</cm-badge></span>
     </cm-resource-item>`; };
 
 export const searchFilterHtml = `<cm-page-header heading="Products">
@@ -309,17 +341,18 @@ export const searchFilterHtml = `<cm-page-header heading="Products">
     <option value="archived">Archived</option>
   </cm-status-tabs>
   <cm-search label="Search products" placeholder="Search by product name" filter></cm-search>
-  <div id="applied-filters" role="group" aria-label="Applied filters" hidden style="display:flex;flex-wrap:wrap;gap:var(--cm-space-10)"></div>
-  <cm-resource-list id="products" selectable total="${PRODUCTS.length}" resource-name="product" mobile="stack" style="--cm-table-columns: 2fr 1fr 1fr 0.6fr 1fr">
+  <div id="applied-filters" role="group" aria-label="Applied filters" hidden style="display:flex;flex-wrap:wrap;gap:var(--cm-space-8)"></div>
+  <cm-resource-list id="products" selectable total="${PRODUCTS.length}" resource-name="product" mobile="stack" style="--cm-table-columns: 2fr 1fr 0.8fr 1fr 0.9fr 1fr">
     <cm-table-header slot="header" sort="name" direction="ascending">
       <option value="name" sortable>Product</option>
       <option value="type">Type</option>
+      <option value="status">Status</option>
       <option value="price" sortable>Price</option>
       <option value="qty" sortable>Stock</option>
       <option value="stock">Availability</option>
     </cm-table-header>
     <cm-button slot="bulk-actions" size="medium">Set as active</cm-button>
-    <cm-button slot="bulk-actions" size="medium">Delete products</cm-button>
+    <cm-button slot="bulk-actions" size="medium" tone="critical">Delete products</cm-button>
     <cm-empty-state slot="empty" size="small" icon="search" heading="No products match">Try another status, search or filter.</cm-empty-state>
 ${PRODUCTS.map(productRow).join('\n')}
   </cm-resource-list>
@@ -338,7 +371,7 @@ ${PRODUCTS.map(productRow).join('\n')}
 <cm-modal id="confirm-bulk-delete" heading="Delete products?" size="small">
   <p style="margin:0" data-message>The selected products will be deleted. This can't be undone.</p>
   <cm-button slot="footer" data-cancel>Cancel</cm-button>
-  <cm-button slot="footer" variant="primary" data-confirm>Delete products</cm-button>
+  <cm-button slot="footer" variant="primary" tone="critical" data-confirm>Delete products</cm-button>
 </cm-modal>`;
 
 const FILTER_WORDS = { type: 'Type', stock: 'Availability', in: 'In stock', low: 'Low stock', out: 'Out of stock' };
@@ -447,21 +480,19 @@ export function wireUndoArchive(root) {
 
 /* Confirm before deleting: one destructive action, one modal that names what goes. */
 export const confirmDeleteHtml = `<cm-page-header heading="Linen shirt" breadcrumbs='[{"label":"Products","href":"#/patterns/confirm-delete"}]'>
-  <cm-button slot="actions" size="large" data-delete>Delete product</cm-button>
+  <cm-button slot="actions" size="large" tone="critical" data-delete>Delete product</cm-button>
 </cm-page-header>
 <div style="display:grid;gap:20px;padding:20px">
-  <cm-card heading="Details">
-    <cm-info-panel>
-      <cm-info-item label="Price">Rs. 1,299</cm-info-item>
-      <cm-info-item label="Variants">4 (S, M, L, XL)</cm-info-item>
-      <cm-info-item label="Status">Active</cm-info-item>
-    </cm-info-panel>
-  </cm-card>
+  <cm-info-panel heading="Details">
+    <cm-info-item label="Price">Rs. 1,299</cm-info-item>
+    <cm-info-item label="Variants">4 (S, M, L, XL)</cm-info-item>
+    <cm-info-item label="Status">Active</cm-info-item>
+  </cm-info-panel>
 </div>
 <cm-modal id="confirm-delete" heading="Delete “Linen shirt”?" size="small">
   <p style="margin:0">The product, its 4 variants and its images will be deleted. Orders that include it keep their details. This can't be undone.</p>
   <cm-button slot="footer" data-cancel>Cancel</cm-button>
-  <cm-button slot="footer" variant="primary" data-confirm>Delete product</cm-button>
+  <cm-button slot="footer" variant="primary" tone="critical" data-confirm>Delete product</cm-button>
 </cm-modal>`;
 
 export function wireConfirmDelete(root) {
@@ -528,7 +559,7 @@ export function wireUnsavedChanges(root) {
 /* Embedded app layout: a small "Product reviews" app as it runs in the admin's frame. Three screens (list, detail,
    settings), each starting with a page header; App Bridge keeps the admin's address, save bar, toasts and modals in step. */
 export const appLayoutApp = ({ bridge, font, css, ui, hostOrigin }) => `<!doctype html>
-<html lang="en" data-cm-theme="light">
+<html lang="en-IN" data-cm-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -626,9 +657,9 @@ render();
 
 /* Admin frame: cm-app-frame with every part, shown in two real windows (desktop and phone) on its pattern page. */
 export const appFrameHtml = `<cm-app-frame panel menu-item="more">
-  <cm-header-bar slot="header" store="preprod.commmerce.com" balance="₹ 2,312" user-name="Demo user">
+  <cm-header-bar slot="header" store="preprod.commmerce.com" balance="Rs. 2,312" user-name="Demo user">
     <img slot="logo" src="assets/logo-placeholder.svg" alt="Store logo" width="190" height="14">
-    <cm-button slot="actions" size="large">Hire an Expert</cm-button>
+    <cm-button slot="actions">Hire an expert</cm-button>
   </cm-header-bar>
 
   <cm-side-navigation slot="navigation" collapsible>
@@ -727,7 +758,7 @@ const pipeCard = (id, name, owner, place, grade) => `      <cm-board-card value=
         <span>${owner}</span><span>${place}</span>
         <cm-badge slot="badges">Grade ${grade}</cm-badge>
       </cm-board-card>`;
-export const pipelineHtml = `<div style="display:grid;gap:16px;min-width:0">
+export const pipelineHtml = `<div style="display:grid;grid-template-columns:minmax(0,1fr);gap:var(--cm-space-16);min-width:0">
   <cm-status-tabs controls="pipeline-view">
     <option value="board" selected>Board</option>
     <option value="list">List</option>
@@ -811,19 +842,17 @@ export const recordPageHtml = `<cm-app-frame panel>
           <cm-info-item label="Lead source">Website form</cm-info-item>
           <cm-info-item label="Deal value">Rs. 1,80,000</cm-info-item>
         </cm-info-panel>
-        <cm-card heading="Owner" variant="compact">
-          <cm-button slot="actions" size="slim">Change</cm-button>
+        <cm-info-panel heading="Owner" action="Change" action-label="Change owner" variant="compact" layout="rows">
           <div style="display:flex;align-items:center;gap:var(--cm-space-8)">
             <cm-avatar name="Ravi Kumar" size="small" decorative></cm-avatar>
             <span>Ravi Kumar</span>
           </div>
-        </cm-card>
-        <cm-card heading="Tags" variant="compact">
-          <cm-button slot="actions" size="slim">Add</cm-button>
+        </cm-info-panel>
+        <cm-info-panel heading="Tags" action="Add" action-label="Add tag" variant="compact" layout="rows">
           <div style="display:flex;flex-wrap:wrap;gap:var(--cm-space-8)">
             <cm-tag>Wholesale</cm-tag><cm-tag>Bengaluru</cm-tag><cm-tag>Diwali 2026</cm-tag>
           </div>
-        </cm-card>
+        </cm-info-panel>
       </cm-layout-section>
 
       <cm-layout-section>
@@ -899,8 +928,8 @@ export function LeadPage({ lead, activity }) {
             <InfoItem label="Phone">{lead.phone}</InfoItem>
             <InfoItem label="Company">{lead.company}</InfoItem>
           </InfoPanel>
-          <Card heading="Owner" variant="compact"><Avatar name={lead.owner} size="small" decorative /> {lead.owner}</Card>
-          <Card heading="Tags" variant="compact">{lead.tags.map((t) => <Tag key={t}>{t}</Tag>)}</Card>
+          <InfoPanel heading="Owner" action="Change" actionLabel="Change owner" variant="compact" layout="rows"><div><Avatar name={lead.owner} size="small" decorative /> {lead.owner}</div></InfoPanel>
+          <InfoPanel heading="Tags" action="Add" actionLabel="Add tag" variant="compact" layout="rows"><div>{lead.tags.map((t) => <Tag key={t}>{t}</Tag>)}</div></InfoPanel>
         </LayoutSection>
         <LayoutSection>
           <Card variant="compact">
@@ -949,7 +978,7 @@ export const patterns = [
       'From 880px of the layout\'s own width (a 1280px laptop with the side navigation) the aside is a 320px column on the end side (on the left in right-to-left languages) and the main column takes the rest, 24px apart. Narrower (a 1024px window with the side navigation, tablets, phones) the aside stacks above the main content, so the key facts come first; `aside-position="below"` puts it under instead. On phones (640px or less) the gap is 16px.',
       'Put the sections in the source in their stacked order: the aside first with the default, the main section first with `aside-position="below"`. On wide layouts the aside moves to the end column wherever it is in the source.',
       '`sticky-aside` keeps the aside in view under the header while the main column scrolls, but only while the whole aside fits in the window; a taller aside scrolls with the page so nothing in it is out of reach. Set `--cm-layout-sticky-top` if your page has its own sticky bar.',
-      'Aside: a Details `cm-info-panel variant="compact" layout="rows"` (13px labels beside 14px values, Edit as its action), then compact cards for the owner (avatar and name, Change) and tags (Add). Keep the aside to facts and short lists; anything long goes in the main column.',
+      'Aside: a Details `cm-info-panel variant="compact" layout="rows"` (13px labels beside 14px values, Edit as its action), then compact info panels for the owner (avatar and name, Change) and tags (Add), each with a text action like Edit. Keep the aside to facts and short lists; anything long goes in the main column.',
       'Main: `cm-status-tabs` (Overview, Activity, Emails) over a `cm-timeline` of the record\'s history, newest first, then related lists (deals, tasks, orders) as compact cards with an Add action in the header and an inline empty state (`cm-empty-state size="inline"`) when there is nothing yet.',
       'Orders and products use the same layout: the order\'s items and timeline in the main column, customer, payment and shipping facts in the aside.',
     ],
@@ -958,17 +987,17 @@ export const patterns = [
   {
     slug: 'admin-dashboard', name: 'Admin dashboard and onboarding', kind: 'example',
     task: 'Land in the admin, see where everything is, and finish setting up the store.',
-    uses: ['header-bar', 'side-navigation', 'bottom-navigation', 'mobile-menu', 'button'],
-    html: dashboardHtml,
+    uses: ['app-frame', 'header-bar', 'side-navigation', 'bottom-navigation', 'mobile-menu', 'page', 'card', 'button'],
+    frames: { html: dashboardHtml, label: 'admin dashboard' },
     layout: [
-      'Header bar across the top: logo, store switcher, Hire an Expert and My Subscription, wallet balance and the user.',
-      'Side navigation on the left, inset 20px on `bg-page`; the page content sits in one large white panel with 16px corners.',
-      'A welcome heading, then one black card for the most important setup step: the store address, Edit Website and Go To Website, and ways to share the store.',
-      'Quick-action tiles under it for the remaining setup steps (category, product, domain, payment gateway, store address and GST). Each tile is one link.',
+      'The admin frame (`cm-app-frame panel`): header bar across the top with the logo, store switcher, "Hire an expert" and "My subscription", wallet balance and the user; side navigation on the left; the page in the frame\'s white panel.',
+      'A welcome heading, then one dark card for the most important setup step: the store address, "Edit website" and "Go to website", and ways to share the store.',
+      'Set-up tiles under it for the remaining steps (category, product, domain, payment gateway, store address and GST): each tile is an interactive card, one link.',
+      'On phones the frame swaps the side navigation for Bottom navigation, whose "More" opens the Mobile menu.',
     ],
     notes: [
       'For Commmerce products only: apps never draw the header bar or side navigation.',
-      'On phones, replace the side navigation with a Bottom navigation whose "More" opens the Mobile menu; the header bar already drops to logo, store and avatar. [[Admin frame|/patterns/admin-frame]] shows how `cm-app-frame` puts these parts together for you.',
+      'Both previews are real windows running the code below: the desktop one is 1440px wide, scaled to fit this page. [[Admin frame|/patterns/admin-frame]] shows the frame on its own.',
       'The share buttons are text, not brand logos: Facebook, X and LinkedIn marks are not part of the Commmerce icon set. Copy link uses the `link` icon.',
       'Hide a tile once its step is done, and the whole row once setup is complete.',
     ],
@@ -980,7 +1009,7 @@ export const patterns = [
     html: orderListHtml, wire: wireOrderList,
     layout: [
       'Page header with the list name and one primary action (Create order). Actions on the list itself, such as Export, go in the list toolbar.',
-      'Status tabs directly under the header, with counts, so the default view is the work to do ("Unprocessed"), not everything.',
+      'Status tabs directly under the header, with counts, so the default view is the work to do ("Order placed"), not everything. The tabs use the standard order status words (see [[Inventory and fulfilment states|/patterns/inventory-fulfilment]]).',
       'Search above the list. Results update as the merchant types; Enter commits the query.',
       'A selectable resource list. Bulk actions appear only once rows are selected; "Select all" offers every matching order, not just the page.',
       'One badge per row for the state the merchant acts on (payment here). Don\'t stack several badges in one row.',
@@ -1052,7 +1081,7 @@ export const patterns = [
     html: fulfilmentHtml,
     layout: [
       'Use one badge per state and the same word everywhere: list rows, the detail page and notifications.',
-      'Pick the tone by meaning: success when nothing is left to do, critical when something failed or stopped, information when the merchant should look, attention for new items.',
+      'Pick the tone by meaning, as in the preview: success when nothing is left to do (Delivered, In stock), critical when something failed or stopped (Cancelled, Out of stock), information for new items and things the merchant should look at (Order placed, Low stock), attention for work in progress (Processing), and no tone for drafts.',
       'On the order page, show the next step as the primary action in the action bar ("Mark as processing").',
     ],
     notes: ['These words and tones are the proposed standard for every Commmerce platform. Platforms use different words today; they will move to these as they adopt Commmerce UI. Map your backend\'s states onto them rather than inventing new ones.'],
@@ -1083,11 +1112,11 @@ export const patterns = [
       '**Cards** (`mobile="cards"`): each row becomes a card with the primary column as its title, the other columns as label and value pairs, and the row\'s actions at the bottom, always visible. Use it for short lists people act on one record at a time, where each record matters more than comparing columns: a to-do list, accounts at risk, renewals due. Keep it to about five fields; hide the rest with the column picker or `visible: false`.',
       '**Scroll** (`mobile="scroll"`, the default): every column stays and the table scrolls sideways, and shows that it does: the far edge fades and "Scroll for more" sits under the table until the end is reached. Add `sticky-first-column` so each row keeps its name. Use it when people compare values across rows and columns (a team\'s numbers, a log of system events, a report), where splitting rows into cards would hide the comparison.',
       '**Priority** (`mobile="priority"`): columns marked `priority: "low"` hide, and each row gets "View all fields", which shows them under the row. Use it when two or three columns tell most of the story and the rest are details (owner, plan, notes). For a server-rendered table, mark headings `data-priority="low"` and link each row to its record instead.',
-      'Commmerce CRM (/v4): cards for At risk, Tasks and Renewals; visible scroll for Team and for the Accounts system events log.',
+      'For example, a CRM dashboard: cards for At risk, Tasks and Renewals; visible scroll for Team and for a system events log.',
       'Whatever the strategy: numbers stay right-aligned and never wrap, dates never wrap, and text that doesn\'t fit ends in "…" (the full value is read by screen readers and shows on hover). Put Pagination under the table; on phones it keeps only the page field and the arrows.',
       'A list people select and act on in bulk is a [[Resource list|/components/resource-list]], not a table: on phones its rows already stack, with column cells left out.',
     ],
-    notes: ['The preview shows each strategy in a 390px column: cards (At risk), scroll (Team) and priority (Renewals). Open "View all fields" on a renewal, and scroll the Team table sideways.', 'Since 1.6, from the owner\'s UI/UX standardisation brief (#33) after reviewing the CRM\'s 55 /v4 screens.'],
+    notes: ['The preview shows each strategy in a 390px column: cards (At risk), scroll (Team) and priority (Renewals). Open "View all fields" on a renewal, and scroll the Team table sideways.', 'Since 1.6.'],
   },
   {
     slug: 'undo-instead-of-confirm', name: 'Undo instead of confirm', kind: 'example',
@@ -1109,7 +1138,7 @@ export const patterns = [
   {
     slug: 'confirm-delete', name: 'Confirm before deleting', kind: 'example',
     task: 'Delete something on purpose, never by accident, and know exactly what will go.',
-    uses: ['modal', 'button', 'page-header', 'banner', 'resource-list'],
+    uses: ['modal', 'button', 'page-header', 'info-panel', 'banner', 'resource-list'],
     html: confirmDeleteHtml, wire: wireConfirmDelete, banner: true,
     layout: [
       'Ask only when the action can\'t be undone. If it can be undone (archive, mark done, move, remove from a list, hide), do it at once and offer Undo in a toast instead: see [[Undo instead of confirm|/patterns/undo-instead-of-confirm]].',
@@ -1144,7 +1173,7 @@ export const patterns = [
       'Route inside your frame (here: its `#` address) and call `app.navigate(path)` on every screen change, so the admin\'s address, reloads and shared links open the same screen.',
       'Use the admin\'s save bar (`app.saveBar.show()`) for unsaved changes and the admin\'s modal (`app.modal.open()`) for confirmations: they cover the whole admin, not just your frame.',
       'Confirm finished actions with `app.toast.show()`. Follow the admin\'s theme from `app.ready` and `theme.change`.',
-      'Design for the admin\'s content width at desktop and for 414px phones; every ready component already adapts.',
+      'Design for the admin\'s content width at desktop and for 390px phones (the width the review tools test); every ready component already adapts.',
     ],
     notes: ['Try it: open a review, type a reply (the save bar above the frame appears), save, then delete the review. Watch the admin address above the frame.', 'This page plays the admin with App Bridge\'s reference host; your app\'s code is exactly what runs in the frame. Before relying on App Bridge in a store, confirm with support that your store\'s admin is connected (see [[App Bridge|/apps/app-bridge]]).'],
   },

@@ -31,7 +31,7 @@ declare module '../localize.js' { interface CmStrings { statusTabs: typeof strin
  * Tabs come from `<option>` children (`count` attribute for the number) or the `tabs` property.
  * @element cm-status-tabs
  * @slot - `<option value="…" count="23">Label</option>` elements. `disabled` and `selected` are honoured.
- * @csspart select - The dropdown shown instead of the tabs with `mobile="select"` on narrow screens.
+ * @csspart select - The dropdown shown instead of the tabs with `mobile="select"` when the tabs are 640px wide or less.
  * @fires change - When the merchant picks another status (a tab, or the dropdown). Read `value`.
  */
 export class CmStatusTabs extends CmLocalizedElement {
@@ -43,6 +43,7 @@ export class CmStatusTabs extends CmLocalizedElement {
     mobile: { reflect: true },
     _slotted: { state: true },
     _more: { state: true },
+    _narrow: { state: true },
   };
 
   /** Value of the chosen tab. Defaults to the first tab. */
@@ -58,7 +59,7 @@ export class CmStatusTabs extends CmLocalizedElement {
   /** `large` (the default: 14px labels, page-level statuses) or `small` (13px, tighter, inside a card, e.g. review sorting). */
   size: 'large' | 'small' = 'large';
   /**
-   * What the tabs become on screens 640px wide or less: `scroll` (default: the row scrolls sideways, with a fade at the
+   * What the tabs become when they are 640px wide or less (their own width, not the window's): `scroll` (default: the row scrolls sideways, with a fade at the
    * edge that has more tabs) or `select` (a dropdown of the same choices, with the counts; one control instead of a long
    * row). Since 1.6.
    */
@@ -67,6 +68,17 @@ export class CmStatusTabs extends CmLocalizedElement {
   /** Which edges have more tabs past them: '' | 'start' | 'end' | 'both'. */
   _more = '';
   #resize = new ResizeObserver(() => this.#measure());
+
+  // Narrow by the tabs' own width (not the window's): a ResizeObserver, not a CSS container, so the tabs can still
+  // size to their content in a flex row.
+  _narrow = false;
+  // Applied in the next frame: changing layout inside a ResizeObserver callback makes WebKit report a
+  // "ResizeObserver loop" error when that change resizes another observed element.
+  #hostResize = new ResizeObserver(() => requestAnimationFrame(() => this.#measureNarrow()));
+  #measureNarrow() {
+    const w = this.getBoundingClientRect().width, narrow = w > 0 && w <= 640;
+    if (narrow !== this._narrow) this._narrow = narrow;
+  }
 
   _slotted: StatusTab[] = [];
   #observer = new MutationObserver(() => this.#readChildren());
@@ -127,16 +139,16 @@ export class CmStatusTabs extends CmLocalizedElement {
       .pick select:focus-visible { outline: none; border-color: var(--cm-border-strong); box-shadow: 0 0 0 1px var(--cm-border-strong); }
       .pick cm-icon { position: absolute; inset-inline-end: var(--cm-space-12); inset-block-start: 50%; translate: 0 -50%; pointer-events: none; color: var(--cm-icon-selected); }
       @media (pointer: coarse) { .pick select { height: var(--cm-control-height-touch); font-size: var(--cm-font-size-16); } }
-      @media (max-width: 640px) {
-        .tabs { gap: var(--cm-space-16); }
-        :host([mobile='select']) .tabs { display: none; }
-        :host([mobile='select']) .pick { display: block; }
-      }
+      /* 640px wide or less (the tabs' own width): .narrow is set from a ResizeObserver on the host. */
+      .tabs.narrow { gap: var(--cm-space-16); }
+      :host([mobile='select']) .tabs.narrow { display: none; }
+      :host([mobile='select']) .pick.narrow { display: block; }
     `,
   ];
 
   connectedCallback() {
     super.connectedCallback();
+    this.#hostResize.observe(this);
     this.#readChildren();
     this.#observer.observe(this, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['value', 'label', 'count', 'disabled', 'selected'] });
   }
@@ -144,9 +156,11 @@ export class CmStatusTabs extends CmLocalizedElement {
     super.disconnectedCallback();
     this.#observer.disconnect();
     this.#resize.disconnect();
+    this.#hostResize.disconnect();
   }
 
   firstUpdated() {
+    this.#measureNarrow();
     const row = this.renderRoot.querySelector('.tabs')!;
     this.#resize.observe(row);
     row.addEventListener('scroll', () => this.#measure(), { passive: true });
@@ -243,7 +257,7 @@ export class CmStatusTabs extends CmLocalizedElement {
     const cur = this.#current(items);
     const label = this.getAttribute('aria-label') || this.t('label');
     return html`
-      <div class=${`tabs${this._more ? ` more-${this._more}` : ''}`} part="tabs" role="tablist" aria-label=${label}>
+      <div class=${`tabs${this._more ? ` more-${this._more}` : ''}${this._narrow ? ' narrow' : ''}`} part="tabs" role="tablist" aria-label=${label}>
         ${items.map((t, i) => html`<button type="button" role="tab" part="tab" aria-selected=${i === cur ? 'true' : 'false'}
             tabindex=${i === cur ? '0' : '-1'} ?disabled=${!!t.disabled}
             @click=${() => this.#select(i)} @keydown=${(e: KeyboardEvent) => this.#onKeyDown(e, i)}><span class="label" data-text=${t.label}>${t.label}</span>${t.count !== undefined && !Number.isNaN(t.count)
@@ -251,7 +265,7 @@ export class CmStatusTabs extends CmLocalizedElement {
               : nothing}</button>`)}
       </div>
       ${this.mobile === 'select'
-        ? html`<div class="pick"><select part="select" aria-label=${label} @change=${this.#onPick}>
+        ? html`<div class="pick ${this._narrow ? 'narrow' : ''}"><select part="select" aria-label=${label} @change=${this.#onPick}>
             ${items.map((t, i) => html`<option value=${t.value} ?disabled=${!!t.disabled} ?selected=${i === cur} .selected=${i === cur}>${
               t.count !== undefined && !Number.isNaN(t.count) ? this.t('option', { label: t.label, count: t.count }) : t.label}</option>`)}
           </select><cm-icon name="chevron-down" size="16"></cm-icon></div>`

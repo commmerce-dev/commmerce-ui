@@ -153,9 +153,13 @@ class CmCheckbox extends StatelessWidget {
                   onChanged: onChanged,
                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   visualDensity: VisualDensity.compact,
-                  side: BorderSide(color: enabled ? c.borderStrong : c.borderSubtle),
-                  fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.disabled) ? c.bgInputFilled : c.bgSurface),
-                  checkColor: c.textDefault,
+                  side: BorderSide(color: enabled ? c.borderStrong : c.textSecondary),
+                  // Checked and mixed boxes are filled (owner decision, Dec 2026), like the web: the primary action colour with
+                  // its text colour for the mark; disabled: the outline and a ticked fill in text-secondary, as on CmRadio.
+                  fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected)
+                      ? (s.contains(WidgetState.disabled) ? c.textSecondary : c.actionPrimary)
+                      : s.contains(WidgetState.disabled) ? c.bgInputFilled : c.bgSurface),
+                  checkColor: c.actionPrimaryText,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CmRadius.xs)),
                 ),
               ),
@@ -218,7 +222,8 @@ class CmRadioGroup<T> extends StatelessWidget {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: c.bgSurface,
-                    border: Border.all(color: enabled ? c.borderStrong : c.borderSubtle, width: selected ? 6 : 1),
+                    // Disabled: textSecondary, like the web ring (borderSubtle was ~1.15:1 on the page, almost invisible).
+                    border: Border.all(color: enabled ? c.borderStrong : c.textSecondary, width: selected ? 6 : 1),
                   ),
                 ),
                 const SizedBox(width: CmSpace.s8),
@@ -397,6 +402,8 @@ class CmSelect<T> extends StatelessWidget {
     final c = CmTheme.colorsOf(context);
     final s = CmStrings.of(context);
     final h = cmFieldHeight(context, small: small);
+    // Disabled (no onChanged): the value and the chevron grey together, like the web field.
+    final ink = onChanged == null ? c.textSecondary : c.textDefault;
     final sorted = cmSortByGroup(options);
     final grouped = !identical(sorted, options) || options.any((o) => (o.group ?? '').isNotEmpty);
     final items = <DropdownMenuItem<T>>[];
@@ -414,7 +421,7 @@ class CmSelect<T> extends StatelessWidget {
       final text = showGroup && g.isNotEmpty ? s.selectGrouped(g, o.label) : o.label;
       items.add(DropdownMenuItem(value: o.value, child: Text(o.label, style: cmFieldText(context).copyWith(color: c.textDefault))));
       // One line ending in an ellipsis: the dense field is 24 tall, so a wrapped value would be clipped.
-      shown.add(Align(alignment: AlignmentDirectional.centerStart, child: Text(text, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: cmFieldText(context).copyWith(color: c.textDefault))));
+      shown.add(Align(alignment: AlignmentDirectional.centerStart, child: Text(text, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: cmFieldText(context).copyWith(color: ink))));
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
       _FieldLabel(label: label, small: small),
@@ -426,7 +433,7 @@ class CmSelect<T> extends StatelessWidget {
         itemHeight: grouped ? null : kMinInteractiveDimension,
         onChanged: onChanged,
         hint: placeholder == null ? null : Text(placeholder!, style: cmFieldText(context).copyWith(color: c.textTertiary)),
-        icon: CmIcon(CmIcons.chevronDown, size: 16, color: c.textDefault),
+        icon: CmIcon(CmIcons.chevronDown, size: 16, color: ink),
         isExpanded: true,
         dropdownColor: c.bgSurface,
         borderRadius: BorderRadius.circular(CmRadius.sm),

@@ -66,13 +66,14 @@ export class CmAccountMenu extends CmActionMenu {
       /* The avatar button: 36px round with a ring (40 and a 44px hit area on touch screens). */
       .trigger.account {
         position: relative; width: var(--cm-control-height-md, 36px); height: var(--cm-control-height-md, 36px); min-height: 0; padding: 2px;
+        justify-content: center; box-sizing: border-box;
         border: var(--cm-border-1) solid var(--cm-account-ring, var(--cm-border-strong)); border-radius: var(--cm-radius-full); background: var(--cm-bg-surface);
       }
       .trigger.account:hover { background: var(--cm-bg-hover); }
-      .trigger.account cm-avatar { --cm-avatar-size: 28px; } /* 36 less the 2px gap and 1px ring on each side */
+      .trigger.account cm-avatar { --cm-avatar-size: 30px; } /* 36 less the 2px gap and 1px ring on each side: an even gap all round */
       @media (pointer: coarse) {
         .trigger.account { width: var(--cm-control-height-lg, 40px); height: var(--cm-control-height-lg, 40px); }
-        .trigger.account cm-avatar { --cm-avatar-size: 32px; }
+        .trigger.account cm-avatar { --cm-avatar-size: 34px; } /* 40 less the same 2px gap and 1px ring */
         .trigger.account::after { content: ''; position: absolute; inset: -3px; }
       }
       .pop { width: min(320px, calc(100vw - 32px)); }

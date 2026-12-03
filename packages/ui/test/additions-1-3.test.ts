@@ -277,6 +277,15 @@ describe('cm-nested-list: moving rows between lists', () => {
     expect(rows.classList.contains('empty')).toBe(true);
     expect(rows.getBoundingClientRect().height).toBeGreaterThan(40);
     expect(shadow(lists[0], '.rows').classList.contains('empty')).toBe(false);
+    // Visible text, and a dashed edge that meets 3:1 (border-input, not border-subtle).
+    const hint = shadow(lists[3], '.drop-hint');
+    expect(hint.textContent).toBe('Drag items here');
+    expect(hint.getBoundingClientRect().height).toBeGreaterThan(0);
+    expect(shadow(lists[0], '.drop-hint').getBoundingClientRect().height).toBe(0);
+    const probe = document.createElement('div');
+    probe.style.color = 'var(--cm-border-input)'; document.body.append(probe);
+    expect(getComputedStyle(rows).borderTopColor).toBe(getComputedStyle(probe).color);
+    probe.remove();
   });
 
   it('mouse: drag and drop onto another list of the group', async () => {
@@ -476,5 +485,43 @@ describe('cm-option-group tones (#28)', () => {
     await userEvent.keyboard('{ArrowRight}');
     await el.updateComplete;
     expect(el.value).toBe('pitched'); // wrapped past the disabled option
+  });
+});
+
+describe('cm-nested-list: narrow lists and the heading bar', () => {
+  it('a narrow row keeps its label on one line and wraps the actions under it', async () => {
+    const root = await mount<CmNestedList>(`<cm-nested-list heading="Header" collapsible sortable style="width:300px">
+      <cm-button slot="actions" variant="primary" size="large">Add links</cm-button>
+      <cm-nested-item label="Home"><cm-badge slot="actions" tone="success">Accepted</cm-badge>
+        <cm-button slot="actions" size="slim">Edit</cm-button><cm-button slot="actions" size="slim">Delete</cm-button></cm-nested-item>
+    </cm-nested-list>`);
+    const item = root.querySelector('cm-nested-item') as CmNestedItem;
+    await item.updateComplete; await frames();
+    const label = shadow(item, '.label').getBoundingClientRect(), actions = shadow(item, '.actions').getBoundingClientRect();
+    expect(label.height).toBeLessThanOrEqual(24); // one line, not H/o/m/e
+    expect(label.width).toBeGreaterThan(60);
+    expect(actions.top).toBeGreaterThanOrEqual(label.bottom); // on a line of their own
+    // Narrow by the list's own width: 8px side padding although the window is wide.
+    expect(getComputedStyle(shadow(item, '.row')).paddingInlineStart).toBe('8px');
+  });
+
+  it('the collapse button is a tertiary icon button as tall as the bar\'s large button', async () => {
+    const root = await mount<CmNestedList>(`<cm-nested-list heading="Header" collapsible><cm-button slot="actions" variant="primary" size="large">Add links</cm-button>
+      <cm-nested-item label="Home"></cm-nested-item></cm-nested-list>`);
+    const btn = shadow(root, '.toggle');
+    expect(getComputedStyle(btn).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    const add = root.querySelector('cm-button')!.getBoundingClientRect();
+    expect(btn.getBoundingClientRect().height).toBe(add.height);
+  });
+
+  it('controls at the end of the bar line up with the rows\' controls', async () => {
+    const root = await mount<CmNestedList>(`<cm-nested-list heading="Categories">
+      <cm-toggle slot="actions" aria-label="Show categories"></cm-toggle>
+      <cm-nested-item label="Shoes"><cm-toggle slot="actions" aria-label="Show shoes"></cm-toggle></cm-nested-item>
+    </cm-nested-list>`);
+    const item = root.querySelector('cm-nested-item') as CmNestedItem;
+    await item.updateComplete; await frames();
+    const [parent, child] = [...root.querySelectorAll('cm-toggle')].map((t) => t.getBoundingClientRect());
+    expect(Math.abs(parent.right - child.right)).toBeLessThanOrEqual(0.5);
   });
 });

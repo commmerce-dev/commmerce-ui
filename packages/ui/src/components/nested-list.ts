@@ -18,12 +18,17 @@ const listStrings = defineStrings('nestedList', {
   /** Accessible name of the show/hide button. */
   show: 'Show {heading}',
   hide: 'Hide {heading}',
+  /** Shown in the drop area of an empty list in a `group`. */
+  empty: 'Drag items here',
 });
 declare module '../localize.js' { interface CmStrings { nestedItem: typeof itemStrings; nestedList: typeof listStrings } }
 
 /**
  * One row in a `cm-nested-list`: a 48px bordered row with a label and actions (toggle, edit, delete).
- * Put more `cm-nested-item`s inside it to nest them; each level is indented.
+ * Put more `cm-nested-item`s inside it to nest them; each level is indented. When the row is too narrow for the
+ * label and its actions side by side (under about 128px left for the label), the actions wrap onto a line of
+ * their own under the label, so the label stays readable. In a list 640px wide or less (the list's own width, not
+ * the window's), rows use 8px side padding and indent child rows 20px.
  * @element cm-nested-item
  * @slot - Child `cm-nested-item`s.
  * @slot actions - Controls at the end of the row: a badge, a toggle, edit and delete buttons.
@@ -36,6 +41,7 @@ export class CmNestedItem extends CmLocalizedElement {
     value: { reflect: true },
     sortable: { type: Boolean, reflect: true },
     _hasChildren: { state: true },
+    _hasActions: { state: true },
   };
 
   /** Row text, e.g. a menu link or category name. */
@@ -46,6 +52,7 @@ export class CmNestedItem extends CmLocalizedElement {
   sortable = false;
 
   _hasChildren = false;
+  _hasActions = false;
   #internals = this.attachInternals();
 
   constructor() {
@@ -63,16 +70,19 @@ export class CmNestedItem extends CmLocalizedElement {
     base,
     css`
       :host { display: block; }
+      /* 48px tall (4px block padding leaves room for 40px touch controls); a narrow row wraps its actions under the label instead of squeezing it. */
       .row {
-        display: flex; align-items: center; gap: var(--cm-space-12); min-height: 48px; padding: 0 var(--cm-space-16);
+        display: flex; flex-wrap: wrap; align-items: center; gap: var(--cm-space-8) var(--cm-space-12); min-height: 48px;
+        padding: var(--cm-space-4) var(--cm-space-16);
         background: var(--cm-bg-surface); border: var(--cm-border-1) solid var(--cm-border-subtle); border-radius: var(--cm-radius-md);
         font-size: var(--cm-font-size-14); line-height: var(--cm-line-height-14); font-weight: 500;
       }
       :host(.dragging) .row { opacity: 0.5; }
       :host(.drop-before) .row { box-shadow: 0 -3px 0 var(--cm-border-strong); }
       :host(.drop-after) .row { box-shadow: 0 3px 0 var(--cm-border-strong); }
-      .label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-      .actions { display: flex; align-items: center; gap: var(--cm-space-12); }
+      .label { flex: 1 1 128px; min-width: 0; overflow-wrap: break-word; }
+      .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cm-space-12); margin-inline-start: auto; }
+      .actions:not(.has) { display: none; }
       .handle {
         display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 32px; margin-inline-start: -4px; padding: 0;
         color: var(--cm-icon-selected); background: none; border: 0; border-radius: var(--cm-radius-xs); cursor: grab;
@@ -83,11 +93,11 @@ export class CmNestedItem extends CmLocalizedElement {
       .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
       .children { margin-block: var(--cm-space-8) 0; margin-inline: var(--cm-space-48) 0; display: flex; flex-direction: column; gap: var(--cm-space-8); }
       .children:not(.has) { display: none; }
-      @media (max-width: 640px) {
-        .row { padding: 0 var(--cm-space-8); gap: var(--cm-space-8); }
-        .actions { gap: var(--cm-space-8); }
-        .children { margin-inline-start: var(--cm-space-20); }
-      }
+      /* Narrow by the list's width, so rows and bar switch together: the list measures itself and sets "narrow" on
+         every row (an attribute, not a container query across the shadow boundary, which WebKit doesn't resolve). */
+      :host([narrow]) .row { padding-inline: var(--cm-space-8); gap: var(--cm-space-8); }
+      :host([narrow]) .actions { gap: var(--cm-space-8); }
+      :host([narrow]) .children { margin-inline-start: var(--cm-space-20); }
     `,
   ];
 
@@ -281,12 +291,13 @@ export class CmNestedItem extends CmLocalizedElement {
           : nothing}
         ${this.sortable ? html`<span class="sr" id="hint">${this.t(this.list?.group ? 'hintGroup' : 'hint')}</span>` : nothing}
         <span class="label" part="label">${this.label}</span>
-        <span class="actions" part="actions"><slot name="actions"></slot></span>
+        <span class="actions ${this._hasActions ? 'has' : ''}" part="actions"><slot name="actions"
+          @slotchange=${(e: Event) => (this._hasActions = (e.target as HTMLSlotElement).assignedNodes().length > 0)}></slot></span>
       </div>
       <div class="children ${this._hasChildren ? 'has' : ''}" role="list" aria-label=${this.label}>
         <slot @slotchange=${(e: Event) => {
           const kids = (e.target as HTMLSlotElement).assignedElements().filter((k) => k.localName === 'cm-nested-item') as CmNestedItem[];
-          kids.forEach((k) => (k.sortable = this.sortable));
+          kids.forEach((k) => { k.sortable = this.sortable; k.toggleAttribute('narrow', this.hasAttribute('narrow')); });
           this._hasChildren = kids.length > 0;
         }}></slot>
       </div>
@@ -329,7 +340,8 @@ function markDrop(dragged: CmNestedItem, target: DropTarget | null) {
  * sub-links, or categories and sub-categories. The heading sits in a 64px grey bar with its own
  * actions; rows below are indented one step per level. With `sortable`, each row gets a drag
  * handle that also works from the keyboard (↑/↓, Home/End). With `collapsible`, the bar gets a
- * round button that shows and hides the rows. Give sortable lists the same `group` to let top-level rows move
+ * 40px icon button (no fill until hovered) that shows and hides the rows. A list 640px wide or less (its own
+ * width, not the window's) has a 56px bar with a 16px title and indents its rows 8px. Give sortable lists the same `group` to let top-level rows move
  * between them, by drag and drop or from the keyboard (since 1.3).
  * @element cm-nested-list
  * @slot - `cm-nested-item` rows.
@@ -376,28 +388,38 @@ export class CmNestedList extends CmLocalizedElement {
     base,
     css`
       :host { display: block; }
+      /* The end padding matches a row's (16px inside a 1px border), so the bar's controls line up with the rows'. */
       .bar {
-        display: flex; align-items: center; gap: var(--cm-space-12); min-height: 64px; padding: 0 var(--cm-space-20);
+        display: flex; align-items: center; gap: var(--cm-space-12); min-height: 64px;
+        padding-block: 0; padding-inline: var(--cm-space-20) calc(var(--cm-space-16) + var(--cm-border-1));
         background: var(--cm-bg-page); border-radius: var(--cm-radius-md);
       }
       .title { flex: 1; min-width: 0; margin: 0; font-size: var(--cm-type-heading-md-size); line-height: var(--cm-type-heading-md-line-height); font-weight: 600; }
       .actions { display: flex; align-items: center; gap: var(--cm-space-12); }
+      /* A tertiary icon button (was a 32px black circle that competed with the bar's primary action). */
       .toggle {
-        display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; flex: none;
-        color: var(--cm-action-primary-text); background: var(--cm-action-primary); border: 0; border-radius: var(--cm-radius-full); cursor: pointer;
+        display: inline-flex; align-items: center; justify-content: center; flex: none; padding: 0;
+        width: var(--cm-control-height-lg, 40px); height: var(--cm-control-height-lg, 40px);
+        color: var(--cm-icon-selected); background: transparent; border: 0; border-radius: var(--cm-radius-sm); cursor: pointer;
       }
-      .toggle:hover { background: var(--cm-action-primary-hover); }
+      .toggle:hover { background: var(--cm-bg-hover); }
+      .toggle:active { background: color-mix(in srgb, var(--cm-bg-hover), var(--cm-text-default) 8%); }
+      @media (pointer: coarse) { .toggle { width: var(--cm-control-height-touch, 44px); height: var(--cm-control-height-touch, 44px); } }
       .toggle:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; }
       .rows { display: flex; flex-direction: column; gap: var(--cm-space-8); margin-block: var(--cm-space-8) 0; margin-inline: var(--cm-space-48) 0; }
       .rows[hidden] { display: none; }
-      .rows.empty { min-height: 48px; border: var(--cm-border-1) dashed var(--cm-border-subtle); border-radius: var(--cm-radius-md); }
+      /* The drop area of an empty list in a group: border-input meets 3:1, and the text says what it is for. */
+      .rows.empty {
+        min-height: 48px; justify-content: center; padding: var(--cm-space-12) var(--cm-space-16);
+        border: var(--cm-border-1) dashed var(--cm-border-input); border-radius: var(--cm-radius-md);
+      }
+      .drop-hint { display: none; text-align: center; font-size: var(--cm-font-size-13); line-height: var(--cm-line-height-13); color: var(--cm-text-tertiary); }
+      .rows.empty .drop-hint { display: block; }
       :host(.drop-target) .rows.empty { border: 2px solid var(--cm-border-strong); }
       .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-      @media (max-width: 640px) {
-        .bar { min-height: 56px; padding: 0 var(--cm-space-8); gap: var(--cm-space-8); }
-        .title { font-size: var(--cm-type-heading-sm-size); line-height: var(--cm-type-heading-sm-line-height); }
-        .rows { margin-inline-start: var(--cm-space-8); }
-      }
+      :host([narrow]) .bar { min-height: 56px; padding-inline: var(--cm-space-8) calc(var(--cm-space-8) + var(--cm-border-1)); gap: var(--cm-space-8); }
+      :host([narrow]) .title { font-size: var(--cm-type-heading-sm-size); line-height: var(--cm-type-heading-sm-line-height); }
+      :host([narrow]) .rows { margin-inline-start: var(--cm-space-8); }
     `,
   ];
 
@@ -420,6 +442,40 @@ export class CmNestedList extends CmLocalizedElement {
   #syncSortable() {
     const rows = this.items;
     rows.forEach((k) => { k.sortable = this.sortable; k.requestUpdate(); });
+    this.#applyNarrow();
+  }
+
+  // Narrow (640px or less) by the list's own width, from a ResizeObserver: reflected as a "narrow" attribute on the list
+  // and on the rows (and headers) it owns, which style themselves with :host([narrow]). A container query can't be used:
+  // WebKit doesn't resolve a row's query against the list across the shadow boundary.
+  #narrow = false;
+  // Applied in the next frame: changing layout inside a ResizeObserver callback makes WebKit report a
+  // "ResizeObserver loop" error when that change resizes another observed element.
+  #ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => requestAnimationFrame(() => this.#measure())) : null;
+
+  /** Reads the list's width now (also before the first observation, so the first paint is already right). */
+  #measure() {
+    const w = this.getBoundingClientRect().width, narrow = w > 0 && w <= 640;
+    if (narrow === this.#narrow) return;
+    this.#narrow = narrow;
+    this.#applyNarrow();
+  }
+
+  firstUpdated() { this.#measure(); }
+
+  #applyNarrow() {
+    this.toggleAttribute('narrow', this.#narrow);
+    this.querySelectorAll('cm-nested-item').forEach((k) => k.toggleAttribute('narrow', this.#narrow));
+  }
+
+  connectedCallback() {
+    super.connectedCallback();
+    this.#ro?.observe(this);
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.#ro?.disconnect();
   }
 
   willUpdate() {
@@ -470,6 +526,7 @@ export class CmNestedList extends CmLocalizedElement {
       <div class="rows ${this.group && this._empty ? 'empty' : ''}" id="${this.#id}-rows" role="list" aria-labelledby="${this.#id}-h" ?hidden=${!shown}
         @dragover=${this.#onDragOver} @drop=${this.#onDrop}>
         <slot @slotchange=${() => { this.#syncSortable(); this._empty = !this.items.length; }}></slot>
+        <span class="drop-hint" part="drop-hint" aria-hidden="true">${this.t('empty')}</span>
       </div>
       <span class="sr" role="status">${this._msg}</span>
     `;

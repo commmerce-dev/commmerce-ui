@@ -178,14 +178,14 @@ describe('cm-resource-item actions wrap on narrow rows (#31)', () => {
     return { item, content: rect(shadow(item, '.content')), actions: rect(shadow(item, '.actions')), row: rect(shadow(item, '.row')) };
   };
 
-  it('on desktop the buttons stay on the content line (unchanged), unless actions="wrap" and the row is narrow', async () => {
+  it('wide lists keep the buttons on the content line; a list 640px or narrower wraps them even in a wide window', async () => {
     const wide = await mount<HTMLElement>(row(), 1000);
     let p = parts(wide);
     expect(p.actions.left).toBeGreaterThanOrEqual(p.content.right);
     expect(p.item.actions).toBe('auto');
     const narrowAuto = await mount<HTMLElement>(row(), 420);
     p = parts(narrowAuto);
-    expect(p.actions.top).toBeLessThan(p.content.bottom); // auto wraps only on phones
+    expect(p.actions.top).toBeGreaterThanOrEqual(p.content.bottom); // auto follows the list's own width, not the window's
     const narrowWrap = await mount<HTMLElement>(row('actions="wrap"'), 420);
     p = parts(narrowWrap);
     expect(p.actions.top).toBeGreaterThanOrEqual(p.content.bottom);
@@ -260,6 +260,17 @@ describe('phone sizes (pointer: coarse rules)', () => {
     const r = rect(row);
     expect(Math.abs((box.top + box.bottom) / 2 - (r.top + r.bottom) / 2)).toBeLessThanOrEqual(0.5);
   });
+  it('checked and mixed checkboxes are filled boxes (owner decision, Dec 2026), and stay filled when disabled', async () => {
+    const root = await mount<HTMLElement>('<div><cm-checkbox label="A" checked></cm-checkbox><cm-checkbox label="B" indeterminate></cm-checkbox><cm-checkbox label="C" checked disabled></cm-checkbox><cm-checkbox label="D"></cm-checkbox></div>');
+    const [a, b, c, d] = [...root.querySelectorAll('cm-checkbox')].map((el) => getComputedStyle(shadow(el, '.box')));
+    const primary = getComputedStyle(document.documentElement).getPropertyValue('--cm-action-primary').trim();
+    const probe = document.createElement('span'); probe.style.color = primary; document.body.append(probe);
+    const fill = getComputedStyle(probe).color; probe.remove();
+    expect(a.backgroundColor).toBe(fill);
+    expect(b.backgroundColor).toBe(fill);
+    expect(c.backgroundColor).not.toBe(d.backgroundColor); // disabled + ticked: still a filled (grey) box
+    expect(d.backgroundColor).not.toBe(fill);
+  });
   it('buttons show a pressed state', async () => {
     const btn = await mount<HTMLElement>('<cm-button>Save</cm-button>');
     const css = [...btn.shadowRoot!.adoptedStyleSheets].flatMap((s) => [...s.cssRules]).map((r) => r.cssText).join('\n');
@@ -287,5 +298,24 @@ describe('layout numbers', () => {
   it('section heading type token: 18/26 semibold', () => {
     const v = (n: string) => getComputedStyle(document.documentElement).getPropertyValue(`--cm-type-heading-section-${n}`).trim();
     expect([v('size'), v('line-height'), v('weight')]).toEqual(['18px', '26px', '600']);
+  });
+});
+
+describe('status tabs follow their own width', () => {
+  it('mobile="select" shows the dropdown in a 360px column on a wide window, and the tabs in a wide one', async () => {
+    document.body.innerHTML = `<div id="col" style="width:360px"><cm-status-tabs mobile="select" aria-label="Task status">
+      <option value="open" count="4" selected>Open</option><option value="done">Done</option></cm-status-tabs></div>`;
+    const el = document.querySelector('cm-status-tabs') as HTMLElement & { updateComplete: Promise<unknown> };
+    await el.updateComplete;
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    await el.updateComplete;
+    const pick = el.shadowRoot!.querySelector('.pick') as HTMLElement, tabs = el.shadowRoot!.querySelector('.tabs') as HTMLElement;
+    expect(getComputedStyle(pick).display).toBe('block');
+    expect(getComputedStyle(tabs).display).toBe('none');
+    document.getElementById('col')!.style.width = '900px';
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    await el.updateComplete;
+    expect(getComputedStyle(pick).display).toBe('none');
+    expect(getComputedStyle(tabs).display).toBe('flex');
   });
 });

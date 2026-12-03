@@ -152,15 +152,52 @@ describe('cm-page', () => {
     const el = await mount<CmPage>('<cm-page><div id="c">x</div></cm-page>', 600);
     expect(Math.round(box(el.querySelector('#c')!).left - box(el).left)).toBe(16);
   });
-  it('the page header title lines up with the content (24px sides; 16px on phones)', async () => {
-    // cm-page switches on its own width, cm-page-header on the viewport's: check the width that matches the viewport.
-    for (const w of [innerWidth <= 640 ? 600 : 1200]) {
-      const el = await mount<CmPage>('<cm-page full-width><cm-page-header slot="header" heading="Orders"></cm-page-header><div id="c">x</div></cm-page>', w);
+  it('the page header title lines up with the content (24px sides; 16px at 640px or less), whatever the window', async () => {
+    // Both switch on their own width (container queries), so a narrow page lines up even in a wide window.
+    for (const w of [360, 600, 1200]) {
+      const el = await mount<CmPage>('<cm-page full-width><cm-page-header slot="header" heading="Orders"><cm-button slot="actions">Export</cm-button></cm-page-header><div id="c">x</div></cm-page>', w);
       const h = el.querySelector('cm-page-header')!;
       await (h as any).updateComplete;
       const title = h.shadowRoot!.querySelector('h1')!;
-      expect(Math.round(box(title).left), String(w)).toBe(Math.round(box(el.querySelector('#c')!).left));
+      const c = box(el.querySelector('#c')!);
+      expect(Math.round(box(title).left), String(w)).toBe(Math.round(c.left));
+      expect(Math.round(box(h.querySelector('cm-button')!).right), String(w)).toBe(Math.round(c.right));
+      expect(getComputedStyle(title).fontSize, String(w)).toBe(w <= 640 ? '20px' : '24px');
     }
+  });
+});
+
+describe('cm-page-header actions', () => {
+  it('keep a wide action group on the title row while title and actions fit', async () => {
+    const el = await mount<HTMLElement>(`<cm-page-header heading="Orders">
+      <cm-button slot="actions">Export</cm-button><cm-button slot="actions">Import</cm-button>
+      <cm-button slot="actions">More actions</cm-button><cm-button slot="actions" variant="primary" size="large">Create order</cm-button></cm-page-header>`, 700);
+    await Promise.all([...el.querySelectorAll('cm-button')].map((b) => (b as any).updateComplete));
+    const h1 = el.shadowRoot!.querySelector('h1')!;
+    const first = el.querySelector('cm-button')!;
+    expect(box(first).top).toBeLessThan(box(h1).bottom);
+  });
+  it('never run into the padding of a narrow header in a wide window', async () => {
+    const el = await mount<HTMLElement>(`<cm-page-header heading="Summer collection launch">
+      <cm-button slot="actions" size="large">Save as draft</cm-button>
+      <cm-button slot="actions" size="large" variant="primary">Publish to all stores</cm-button></cm-page-header>`, 300);
+    await Promise.all([...el.querySelectorAll('cm-button')].map((b) => (b as any).updateComplete));
+    for (const b of el.querySelectorAll('cm-button')) expect(box(b).right).toBeLessThanOrEqual(box(el).right - 16 + 0.5);
+  });
+  it('the record arrows take the action buttons\' size', async () => {
+    const el = await mount<HTMLElement>(`<cm-page-header heading="Order #1001" pagination has-next>
+      <cm-button slot="actions" size="large" variant="primary">Fulfil</cm-button></cm-page-header>`, 1200);
+    await new Promise((r) => requestAnimationFrame(() => r(null)));
+    await (el as any).updateComplete;
+    const arrow = el.shadowRoot!.querySelector('.arrow')!;
+    const btn = el.querySelector('cm-button')!.shadowRoot!.querySelector('button, a')!;
+    expect(Math.round(box(arrow).height)).toBe(Math.round(box(btn).height));
+    el.querySelector('cm-button')!.remove();
+    el.insertAdjacentHTML('beforeend', '<cm-button slot="actions">Edit</cm-button>');
+    await new Promise((r) => requestAnimationFrame(() => r(null)));
+    await (el as any).updateComplete;
+    const coarse = matchMedia('(pointer: coarse)').matches;
+    expect(Math.round(box(arrow).height)).toBe(coarse ? 40 : 36);
   });
 });
 
@@ -326,7 +363,22 @@ describe('cm-card header on narrow cards (issue #14)', () => {
     expect(Math.round(box(el).right - button.right)).toBe(25);
     const fit = await mount<HTMLElement>('<div style="display:flex"><cm-card heading="Shrink to fit"><cm-button slot="actions" size="slim">Edit</cm-button>body</cm-card></div>', 1200);
     const card = fit.querySelector('cm-card')!;
-    expect(Math.round(box(card.querySelector('cm-button')!).top - box(card).top)).toBe(25);
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    // Still one row. The shrunk card is under 400px wide, so since 1.26 it has the narrow 16px padding.
+    expect(box(card).width).toBeLessThanOrEqual(400);
+    expect(Math.round(box(card.querySelector('cm-button')!).top - box(card).top)).toBe(17);
+  });
+
+  it('cards in a stretched row are the same height, and share their padding as --cm-card-padding (1.26)', async () => {
+    await page.viewport(1280, 800);
+    const row = await mount<HTMLElement>('<div style="display:flex;align-items:stretch;gap:16px"><cm-card heading="A" style="flex:1">one</cm-card><cm-card heading="B" style="flex:1">one<br>two<br>three</cm-card></div>', 900);
+    const [a, b] = [...row.querySelectorAll('cm-card')].map((c) => box(c.shadowRoot!.querySelector('section')!).height);
+    expect(Math.round(a)).toBe(Math.round(b));
+    const card = row.querySelector('cm-card')!;
+    expect(getComputedStyle(card.shadowRoot!.querySelector('section')!).getPropertyValue('--cm-card-padding').trim()).toBe('24px');
+    const narrow = await mount<HTMLElement>('<cm-card heading="Side panel" style="width:320px"><p class="probe" style="padding-inline:var(--cm-card-padding)">x</p></cm-card>', 900);
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    expect(getComputedStyle(narrow.querySelector('.probe')!).paddingInlineStart).toBe('16px');
   });
 
   it('with no adornment there is no extra gap after the heading', async () => {

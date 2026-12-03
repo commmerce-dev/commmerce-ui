@@ -36,7 +36,7 @@ export class CmEmptyState extends LitElement {
   headingLevel: 2 | 3 | 4 | 5 | 6 = 2;
   /**
    * `default` (since 1.6, owner standard: a 48px icon tile, 16px heading, 13px text; for pages, cards and lists),
-   * `large` (the 160px illustration circle, 120px on phones: a first-run page with a real illustration; the default
+   * `large` (the 160px illustration circle, 120px when the state is 640px wide or less: a first-run page with a real illustration; the default
    * before 1.6), `small` (a 120px circle) or `inline` (since 1.2: no tile, a 20px icon, heading and text on one or two
    * left-aligned lines; for an empty list inside a card, panel or table). Inline shows the `icon` (default `box`); set `icon=""` for text only.
    */
@@ -49,7 +49,9 @@ export class CmEmptyState extends LitElement {
   static styles = [
     base,
     css`
+      /* A size container: the large circle shrinks in a narrow column or panel too, not only on a narrow window. */
       :host { display: block; }
+      :host(:not([size='inline'])) { container-type: inline-size; }
       /* Default (1.6): a 48px tile with a 24px icon, then 12px to a 16/24 heading, 4px to 13/18 text, 12px to the actions. */
       .wrap {
         display: flex; flex-direction: column; align-items: center; text-align: center;
@@ -66,7 +68,7 @@ export class CmEmptyState extends LitElement {
       .text[hidden], .actions[hidden] { display: none; }
       .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--cm-space-8); margin-top: var(--cm-space-12); }
       /* Large and small: the illustration circle of 1.0-1.5. */
-      :host([size='large']) .circle, :host([size='small']) .circle { border-radius: var(--cm-radius-full); background: var(--cm-bg-input-filled); }
+      :host([size='large']) .circle, :host([size='small']) .circle { border-radius: var(--cm-radius-full); background: var(--cm-thumb-bg); }
       :host([size='large']) .wrap { padding: var(--cm-space-32) var(--cm-space-20); }
       :host([size='large']) .circle { width: 160px; height: 160px; }
       :host([size='large']) .title { margin-top: var(--cm-space-24); }
@@ -93,7 +95,7 @@ export class CmEmptyState extends LitElement {
       .text-action:hover { text-decoration-thickness: 2px; }
       .text-action:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; }
       .inline .text-action { display: inline; min-height: 0; vertical-align: baseline; margin: 0; margin-inline-start: var(--cm-space-8); padding-block: 2px; }
-      @media (max-width: 640px) {
+      @container (max-width: 640px) {
         :host([size='large']) .circle { width: 120px; height: 120px; }
         :host([size='large']) .title { margin-top: var(--cm-space-16); }
       }

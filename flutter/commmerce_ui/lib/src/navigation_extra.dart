@@ -64,13 +64,19 @@ class _BottomItemState extends State<_BottomItem> {
     final c = CmTheme.colorsOf(context);
     final it = widget.item;
     final fg = widget.current || _hover ? c.textDefault : c.textTertiary;
+    // Every icon box is 26px tall (the primary 24px square centred in it), so all the labels line up.
     final icon = it.icon == null
-        ? const SizedBox.square(dimension: 24)
+        ? const SizedBox.square(dimension: 26)
         : it.primary
-            ? Container(
-                width: 24, height: 24,
-                decoration: BoxDecoration(color: c.actionPrimary, borderRadius: BorderRadius.circular(CmRadius.xs)),
-                child: Center(child: CmIcon(it.icon!, size: 16, color: c.actionPrimaryText)),
+            ? SizedBox(
+                height: 26,
+                child: Center(
+                  child: Container(
+                    width: 24, height: 24,
+                    decoration: BoxDecoration(color: c.actionPrimary, borderRadius: BorderRadius.circular(CmRadius.xs)),
+                    child: Center(child: CmIcon(it.icon!, size: 16, color: c.actionPrimaryText)),
+                  ),
+                ),
               )
             : SizedBox.square(dimension: 26, child: Center(child: CmIcon(it.icon!, size: 24, color: widget.current ? c.iconSelected : fg)));
     return Semantics(
@@ -89,7 +95,8 @@ class _BottomItemState extends State<_BottomItem> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 48),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(2, 2, 2, 0),
+              // 4px each side: neighbouring labels stay at least 8px apart; a long one ends with an ellipsis.
+              padding: const EdgeInsets.fromLTRB(CmSpace.s4, 2, CmSpace.s4, 0),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 icon,
                 const SizedBox(height: CmSpace.s4),
@@ -221,8 +228,21 @@ class _LinkTabState extends State<_LinkTab> {
           padding: const EdgeInsets.only(top: 4, bottom: 12),
           decoration: BoxDecoration(border: Border(bottom: BorderSide(color: widget.current ? c.borderStrong : Colors.transparent, width: 2))),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Text(t.label, style: TextStyle(fontFamily: cmFontFamily, package: cmFontPackage, fontSize: widget.phone ? 14 : 16, fontWeight: FontWeight.w500, color: fg)),
-            if (t.count != null) ...[const SizedBox(width: CmSpace.s4), Text('(${t.count})', style: CmType.bodySm.copyWith(color: c.textTertiary))],
+            // As in CmStatusTabs: semibold when current, and the count in a pill.
+            Text(t.label, style: TextStyle(fontFamily: cmFontFamily, package: cmFontPackage, fontSize: widget.phone ? 14 : 16, fontWeight: widget.current ? FontWeight.w600 : FontWeight.w500, color: fg)),
+            if (t.count != null) ...[
+              const SizedBox(width: CmSpace.s8),
+              Container(
+                constraints: const BoxConstraints(minWidth: CmSpace.s20),
+                height: CmSpace.s20,
+                padding: const EdgeInsets.symmetric(horizontal: CmSpace.s4),
+                decoration: BoxDecoration(color: c.bgTag, borderRadius: BorderRadius.circular(CmRadius.full)),
+                child: Center(
+                  widthFactor: 1,
+                  child: Text('${t.count}', style: CmType.bodyXs.copyWith(height: 1, fontWeight: FontWeight.w500, color: c.textDefault, fontFeatures: const [FontFeature.tabularFigures()])),
+                ),
+              ),
+            ],
           ]),
         ),
       ),

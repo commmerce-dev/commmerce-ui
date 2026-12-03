@@ -107,7 +107,8 @@ export class CmCommentBox extends CmLocalizedElement {
   static styles = [
     base,
     css`
-      :host { display: block; }
+      /* A size container: a narrow box (a phone, a side panel) gets the shorter text box and end-aligned button. */
+      :host { display: block; container-type: inline-size; }
       section { display: flex; flex-direction: column; gap: var(--cm-space-12); }
       .title { margin: 0; font-size: var(--cm-type-heading-sm-size); line-height: var(--cm-type-heading-sm-line-height); font-weight: 600; }
       textarea {
@@ -121,7 +122,7 @@ export class CmCommentBox extends CmLocalizedElement {
       .actions { display: flex; }
       .list { display: flex; flex-direction: column; gap: var(--cm-space-8); }
       .list[hidden] { display: none; }
-      @media (max-width: 640px) {
+      @container (max-width: 640px) {
         textarea { min-height: 96px; }
 
         .actions { justify-content: flex-end; }

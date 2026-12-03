@@ -325,7 +325,7 @@ export class CmDatePicker extends CmLocalizedElement {
 
   updated(changed: PropertyValues) {
     // The calendar opens in the top layer (1.10.1, #35), so rows after this one and scroll containers can't cover or clip it.
-    if (this.open && !this.#layer.active) this.#layer.open(this.renderRoot.querySelector<HTMLElement>('.pop'), this.renderRoot.querySelector<HTMLElement>('.wrap'), { align: 'start', gap: 8 });
+    if (this.open && !this.#layer.active) this.#layer.open(this.renderRoot.querySelector<HTMLElement>('.pop'), this.renderRoot.querySelector<HTMLElement>('.wrap'), { align: 'start', gap: 4 });
     else if (!this.open && this.#layer.active) this.#layer.close();
     else if (this.open) this.#layer.place();
 
@@ -489,13 +489,14 @@ export class CmDatePicker extends CmLocalizedElement {
             @click=${this.#toggle}><cm-icon name="calendar" size="16"></cm-icon></button>
         </div>
         ${this.time ? html`<div class="box time ${(this._timeError && !this.error) || all ? 'invalid' : ''}" part="time-box">
-          <input class="time-in" part="time-input" type="text" autocomplete="off" spellcheck="false"
+          <input class="time-in" id="${this.#id}-time" part="time-input" type="text" autocomplete="off" spellcheck="false"
             .value=${live(this.#timeText)} placeholder=${this.#timePattern}
             aria-label=${this.t(name ? 'timeFor' : 'time', { label: name })}
             ?required=${this.required} ?disabled=${this.disabled}
             aria-invalid=${err ? 'true' : nothing} aria-describedby=${described || nothing}
             @input=${(e: Event) => { e.stopPropagation(); this.#timeText = (e.target as HTMLInputElement).value; }}
             @change=${() => this.#commitTime()} @keydown=${this.#onTimeKey} />
+          <label class="clock" for="${this.#id}-time" aria-hidden="true"><cm-icon name="clock" size="16"></cm-icon></label>
         </div>` : nothing}
         <div class="pop" id="${this.#id}-pop" part="popover" role="dialog" aria-modal="true" aria-label=${this.t('dialog')}
           ?hidden=${!this.open} @keydown=${this.#onPopKey}>

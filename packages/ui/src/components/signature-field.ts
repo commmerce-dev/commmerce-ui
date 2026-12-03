@@ -147,9 +147,10 @@ export class CmSignatureField extends CmLocalizedElement {
     css`
       :host { display: block; }
       .field { display: flex; flex-direction: column; gap: var(--cm-space-8); }
-      .label { font-size: var(--cm-type-label-size); color: var(--cm-text-default); }
+      /* The field label of every form control (field.ts): 13/18 medium. */
+      .label { font-size: var(--cm-type-label-size); line-height: var(--cm-type-label-line-height); font-weight: var(--cm-type-label-weight); color: var(--cm-text-default); }
       .req { color: var(--cm-text-critical); margin-inline-start: 2px; }
-      .hint { margin-inline-start: var(--cm-space-8); font-size: 12px; color: var(--cm-text-tertiary); text-transform: lowercase; }
+      .hint { margin-inline-start: var(--cm-space-8); font-size: 12px; color: var(--cm-text-tertiary); }
       .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--cm-space-8); }
       .tabs { display: flex; gap: var(--cm-space-20); }
       .tab {
@@ -157,19 +158,27 @@ export class CmSignatureField extends CmLocalizedElement {
         color: var(--cm-text-tertiary); background: none; border: 0; cursor: pointer;
       }
       .tab::after { content: ''; position: absolute; inset-inline: 0; bottom: 2px; height: 2px; border-radius: var(--cm-radius-full); background: transparent; }
+      /* The same indicator as cm-status-tabs: a 2px tab-indicator line (black, or the Commmerce blue in the refined look)
+         under a semibold label; each label reserves its bold width so choosing a tab doesn't shift the row. */
       .tab:hover:not(:disabled), .tab[aria-selected='true'] { color: var(--cm-text-default); }
-      .tab[aria-selected='true']::after { background: var(--cm-border-strong); }
+      .tab[aria-selected='true'] { font-weight: 600; }
+      .tab[aria-selected='true']::after { background: var(--cm-tab-indicator); }
+      .tab-text { display: inline-grid; }
+      .tab-text::after { content: attr(data-text); content: attr(data-text) / ''; font-weight: 600; block-size: 0; overflow: hidden; visibility: hidden; }
       .tab:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; border-radius: var(--cm-radius-xs); }
       .tab:disabled { color: var(--cm-text-secondary); cursor: not-allowed; }
       .actions { display: flex; gap: var(--cm-space-8); margin-inline-start: auto; }
-      /* Secondary slim Button (32px): the pad's own small actions. */
+      /* Drawn like cm-button variant="secondary" size="slim" (32px, 13px text): white with the field outline, grey on
+         hover, a step darker when pressed, the action-disabled fill when disabled. Native buttons, not cm-button, so
+         they keep their longer accessible names ("Undo last stroke") next to the short visible text. */
       .act {
-        display: inline-flex; align-items: center; height: var(--cm-control-height-sm); padding: 0 var(--cm-space-12);
+        position: relative; display: inline-flex; align-items: center; height: var(--cm-control-height-sm); padding: 0 var(--cm-space-12);
         font: inherit; font-size: var(--cm-font-size-13); font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer;
-        background: var(--cm-bg-hover); color: var(--cm-text-default);
-        border: var(--cm-border-1) solid var(--cm-border-strong); border-radius: var(--cm-radius-sm);
+        background: var(--cm-bg-surface); color: var(--cm-text-default);
+        border: var(--cm-border-1) solid var(--cm-border-input); border-radius: var(--cm-radius-sm);
       }
-      .act:hover:not(:disabled) { background: var(--cm-bg-surface); }
+      .act:hover:not(:disabled) { background: var(--cm-bg-hover); }
+      .act:active:not(:disabled) { background: color-mix(in srgb, var(--cm-bg-hover), var(--cm-text-default) 8%); }
       .act:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; }
       .act:disabled { background: var(--cm-action-disabled); border-color: var(--cm-action-disabled); color: var(--cm-action-disabled-text); cursor: not-allowed; }
       .panel:focus { outline: none; }
@@ -207,7 +216,12 @@ export class CmSignatureField extends CmLocalizedElement {
       :host([disabled]) .typed { color: var(--cm-text-secondary); }
       .help { margin: 0; font-size: var(--cm-type-body-xs-size); line-height: var(--cm-type-body-xs-line-height); color: var(--cm-text-tertiary); }
       .error { margin: 0; font-size: var(--cm-type-body-xs-size); line-height: var(--cm-type-body-xs-line-height); color: var(--cm-text-critical); }
-      @media (pointer: coarse) { .act, .tab { min-height: var(--cm-control-height-touch); } }
+      /* Touch screens: like cm-button, drawn 40px tall with a 44px hit area; tabs 44px. */
+      @media (pointer: coarse) {
+        .act { height: auto; min-height: var(--cm-control-height-lg); }
+        .act::after { content: ''; position: absolute; inset: -2px; }
+        .tab { min-height: var(--cm-control-height-touch); }
+      }
 
       .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     `,
@@ -604,7 +618,7 @@ export class CmSignatureField extends CmLocalizedElement {
     const tab = (mode: 'draw' | 'type') => html`<button type="button" role="tab" class="tab" id="${id}-tab-${mode}"
       aria-selected=${this.mode === mode ? 'true' : 'false'} aria-controls="${id}-panel-${mode}"
       tabindex=${this.mode === mode ? '0' : '-1'} ?disabled=${this.disabled}
-      @click=${() => this.#select(mode, true)} @keydown=${this.#onTabKey}>${this.t(mode)}</button>`;
+      @click=${() => this.#select(mode, true)} @keydown=${this.#onTabKey}><span class="tab-text" data-text=${this.t(mode)}>${this.t(mode)}</span></button>`;
     return html`<div class="field">
       ${this.label
         ? html`<span class="label" id="${id}-l" part="label">${this.label}${this.required ? html`<span class="req" aria-hidden="true">*</span>` : nothing}${this.hint ? html`<span class="hint">[${this.hint}]</span>` : nothing}</span>`

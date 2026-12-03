@@ -18,6 +18,7 @@ export class CmRadio extends LitElement {
     checked: { type: Boolean, reflect: true },
     disabled: { type: Boolean, reflect: true },
     groupDisabled: { type: Boolean, reflect: true, attribute: 'group-disabled' },
+    groupInvalid: { type: Boolean, reflect: true, attribute: 'group-invalid' },
     _tabbable: { state: true },
   };
 
@@ -33,6 +34,8 @@ export class CmRadio extends LitElement {
   disabled = false;
   /** @internal Set by a disabled group. */
   groupDisabled = false;
+  /** @internal Set by the group while it shows an error: the ring turns red, like other invalid fields. */
+  groupInvalid = false;
   /** @internal Roving tab stop, managed by the group. */
   _tabbable = false;
 
@@ -59,8 +62,12 @@ export class CmRadio extends LitElement {
       .label { font-size: var(--cm-type-body-md-size); line-height: var(--cm-type-body-md-line-height); }
       .desc { font-size: var(--cm-type-body-xs-size); line-height: var(--cm-type-body-xs-line-height); color: var(--cm-text-tertiary); }
       :host([disabled]) .radio, :host([group-disabled]) .radio { cursor: not-allowed; }
-      :host([disabled]) .dot, :host([group-disabled]) .dot { background: var(--cm-bg-input-filled); border-color: var(--cm-border-subtle); }
-      :host([disabled][checked]) .dot, :host([group-disabled][checked]) .dot { background: var(--cm-border-subtle); }
+      /* Disabled: a grey ring in the disabled label colour (text-secondary). border-subtle was about 1.15:1 on bg-page,
+         so the circle all but disappeared; disabled controls are exempt from contrast but must still read as a shape. */
+      :host([disabled]) .dot, :host([group-disabled]) .dot { background: var(--cm-bg-input-filled); border-color: var(--cm-text-secondary); }
+      :host([disabled][checked]) .dot, :host([group-disabled][checked]) .dot { background: var(--cm-text-secondary); }
+      /* The group shows an error: every option's ring is red (cm-select and cm-checkbox mark the control the same way). */
+      :host([group-invalid]:not([disabled]):not([group-disabled])) .dot { border-color: var(--cm-border-critical); }
       :host([disabled]) .label, :host([group-disabled]) .label { color: var(--cm-text-secondary); }
     `,
   ];
@@ -79,7 +86,7 @@ define('cm-radio', CmRadio);
 
 const strings = defineStrings('radioGroup', {
   /** Validation message when `required` and nothing is chosen. */
-  required: 'Please select one of these options.',
+  required: 'Choose one of these options.',
 });
 declare module '../localize.js' { interface CmStrings { radioGroup: typeof strings } }
 
@@ -109,7 +116,7 @@ export class CmRadioGroup extends CmLocalizedElement {
   label = '';
   /** One sentence under the label in text-tertiary. */
   helpText = '';
-  /** Error message; announced and linked to the group. */
+  /** Error message, shown under the options (each option's ring turns red); announced and linked to the group. */
   error = '';
   /** Form field name. */
   name = '';
@@ -192,6 +199,7 @@ export class CmRadioGroup extends CmLocalizedElement {
       r.checked = !!this.value && r.value === this.value && !found;
       if (r.checked) found = true;
       r.groupDisabled = this.disabled;
+      r.groupInvalid = this.hasAttribute('data-cm-invalid');
     }
     const stop = radios.find((r) => r.checked && !r.disabled) ?? this.#enabled()[0];
     for (const r of radios) r._tabbable = r === stop && !this.disabled;
@@ -207,6 +215,7 @@ export class CmRadioGroup extends CmLocalizedElement {
     else if (this.required && !this.value) this.#internals.setValidity({ valueMissing: true }, this.t('required'), anchor);
     else this.#internals.setValidity({});
     this.#v.sync();
+    for (const r of this.#radios()) r.groupInvalid = this.hasAttribute('data-cm-invalid');
   }
 
   #select(r: CmRadio, focus: boolean) {
@@ -251,8 +260,8 @@ export class CmRadioGroup extends CmLocalizedElement {
         aria-disabled=${this.disabled ? 'true' : nothing}>
       <span class="label" id="${this.#id}-l" part="label" ?hidden=${!this.#hasLabel()}>${this.label}<slot name="label"></slot>${this.required ? html`<span class="req" aria-hidden="true">*</span>` : nothing}</span>
       ${this.helpText ? html`<p class="help" id="${this.#id}-help">${this.helpText}</p>` : nothing}
-      ${message ? html`<p class="error" id="${this.#id}-err" role="alert">${message}</p>` : nothing}
       <div class="options" part="options"><slot @slotchange=${this.#onSlotChange}></slot></div>
+      ${message ? html`<p class="error" id="${this.#id}-err" role="alert">${message}</p>` : nothing}
     </div>`;
   }
 }

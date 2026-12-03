@@ -48,7 +48,8 @@ class CmTimelineItem extends StatefulWidget {
   /// Icon name from [CmIcons] for the kind of event (mail, note, edit, chat). Null shows a small dot.
   final String? icon;
 
-  /// Colours the icon: neutral (default), information, attention, success or critical.
+  /// The event's tone: neutral (default), information, attention, success or critical. Icons stay neutral; the tone
+  /// colours the dot of an item without an icon. Show the tone on a badge.
   final CmTone tone;
 
   /// When it happened, in local time. Shown relative to now.
@@ -147,22 +148,25 @@ class _CmTimelineItemState extends State<CmTimelineItem> {
     final w = widget;
     final c = CmTheme.colorsOf(context);
     final s = CmStrings.of(context);
-    final (bg, fg, border) = switch (w.tone) {
-      CmTone.information => (c.bgInformationSoft, c.textInformation, null),
-      CmTone.attention => (c.bgAttention, c.textAttention, null),
-      CmTone.success => (c.bgSuccessSoft, c.textSuccess, null),
-      CmTone.critical => (c.bgCritical, c.textCritical, null),
-      CmTone.neutral => (c.bgInset, c.iconDefault, c.borderSubtle),
+    // No coloured icons (design review rule): the circle and icon stay neutral whatever the tone; only the dot of an
+    // item without an icon takes the tone, as a status dot. A badge carries the tone.
+    final (bg, fg, border) = (c.bgInset, c.iconDefault, c.borderSubtle);
+    final dot = switch (w.tone) {
+      CmTone.information => c.textInformation,
+      CmTone.attention => c.textAttention,
+      CmTone.success => c.textSuccess,
+      CmTone.critical => c.textCritical,
+      CmTone.neutral => c.iconDefault,
     };
     final icon = ExcludeSemantics(
       child: Container(
         width: 32,
         height: 32,
-        decoration: BoxDecoration(color: Color.alphaBlend(bg, c.bgSurface), shape: BoxShape.circle, border: border == null ? null : Border.all(color: border)),
+        decoration: BoxDecoration(color: Color.alphaBlend(bg, c.bgSurface), shape: BoxShape.circle, border: Border.all(color: border)),
         child: Center(
           child: w.icon != null
               ? CmIcon(w.icon!, size: 16, color: fg)
-              : Container(width: 8, height: 8, decoration: BoxDecoration(color: fg, shape: BoxShape.circle)),
+              : Container(width: 8, height: 8, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
         ),
       ),
     );

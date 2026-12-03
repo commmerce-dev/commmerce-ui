@@ -9,21 +9,21 @@ const strings = defineStrings('appCard', {
   /** The rating for screen readers. `{rating}` has one decimal. */
   rating: 'Rated {rating} out of 5',
   /** The reviews count, in plural forms. */
-  reviews: { one: '{count} Review', other: '{count} Reviews' },
+  reviews: { one: '{count} review', other: '{count} reviews' },
   /** Read before the offer. */
   offer: 'Offer: ',
   /** The details link, and its accessible name. */
-  details: 'View Details',
+  details: 'View details',
   detailsLabel: 'View details of {name}',
 });
 declare module '../localize.js' { interface CmStrings { appCard: typeof strings } }
 
 /**
  * A card for one app in the Commmerce app marketplace: logo tile, name, developer, rating, pricing,
- * an optional offer, and actions (Sign Up, Contact, View Details).
+ * an optional offer, and actions (Sign up, Contact, View details).
  * @element cm-app-card
  * @slot logo - The app's logo, an `<img>` with `alt` set to the app name. Shown in a 130×54 tile.
- * @slot actions - Buttons, e.g. `<cm-button variant="primary">Sign Up</cm-button>` and `<cm-button>Contact</cm-button>`.
+ * @slot actions - Buttons, e.g. `<cm-button variant="primary">Sign up</cm-button>` and `<cm-button>Contact</cm-button>`.
  * @slot status - Top-right corner, e.g. a `cm-toggle` that turns an installed app on and off.
  */
 export class CmAppCard extends CmLocalizedElement {
@@ -53,7 +53,7 @@ export class CmAppCard extends CmLocalizedElement {
   pricing = '';
   /** Optional offer, shown on a pale blue line with a percent icon. */
   offer = '';
-  /** App details page. Shows a "View Details" link. */
+  /** App details page. Shows a "View details" link. */
   href = '';
   /** Heading level of the app name (2–6), to fit the page outline. */
   headingLevel = 3;
@@ -73,7 +73,7 @@ export class CmAppCard extends CmLocalizedElement {
       }
       ::slotted([slot='logo']) { max-width: 100%; max-height: 100%; object-fit: contain; }
       .status { position: absolute; top: var(--cm-space-20); inset-inline-end: var(--cm-space-20); }
-      .name { margin: 0; font-size: var(--cm-type-heading-sm-size); line-height: var(--cm-type-heading-sm-line-height); font-weight: 600; overflow-wrap: anywhere; }
+      .name { margin: 0; font-size: var(--cm-type-heading-sm-size); line-height: var(--cm-type-heading-sm-line-height); font-weight: 600; overflow-wrap: break-word; }
       .by { margin: -4px 0 0; color: var(--cm-text-tertiary); }
       .rating { display: flex; align-items: center; gap: var(--cm-space-4); margin: 0; }
       .star { color: var(--cm-icon-rating); }
@@ -85,16 +85,15 @@ export class CmAppCard extends CmLocalizedElement {
         display: flex; align-items: center; gap: var(--cm-space-4); margin: 0; padding: var(--cm-space-4) var(--cm-space-8); font-size: var(--cm-font-size-12); line-height: var(--cm-line-height-12);
         background: var(--cm-bg-offer-card); border-radius: var(--cm-radius-xs);
       }
-      .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cm-space-16); margin-top: auto; padding-top: var(--cm-space-8); }
+      .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cm-space-8); margin-top: auto; padding-top: var(--cm-space-8); }
       .actions slot { display: contents; }
       .details { font-weight: 500; }
       .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
       @container (max-width: 380px) {
-        article { padding: var(--cm-space-8); }
+        article { padding: var(--cm-space-16); } /* cards are 16px inside on phones (owner standard) */
         .logo { width: 100px; height: 40px; padding: var(--cm-space-4); }
 
-        .status { top: var(--cm-space-8); inset-inline-end: var(--cm-space-8); }
-        .actions { gap: var(--cm-space-8); }
+        .status { top: var(--cm-space-16); inset-inline-end: var(--cm-space-16); }
         .details { margin-inline-start: auto; }
       }
     `,

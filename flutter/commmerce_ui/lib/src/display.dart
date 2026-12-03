@@ -495,8 +495,17 @@ class CmPageHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The narrow layout follows the header's own width (640 or less), like [CmPage]'s padding switch, so the title and
+    // actions line up with the content below in a narrow column or side panel too (web: container query). Without a
+    // bounded width it falls back to the window.
+    return LayoutBuilder(builder: (context, box) => _build(
+          context,
+          box.maxWidth.isFinite ? box.maxWidth <= 640 : CmBreakpoints.of(context) == CmScreen.phone || cmIsNarrow(context),
+        ));
+  }
+
+  Widget _build(BuildContext context, bool phone) {
     final c = CmTheme.colorsOf(context);
-    final phone = CmBreakpoints.of(context) == CmScreen.phone || cmIsNarrow(context);
     final hasDescription = description != null && description!.isNotEmpty;
     final strings = CmStrings.of(context);
     // onBack shows the arrow at every width; otherwise phones get one for the last breadcrumb.
@@ -505,7 +514,7 @@ class CmPageHeader extends StatelessWidget {
         : phone && breadcrumbs.isNotEmpty
             ? (label: strings.backTo(breadcrumbs.last.label), onTap: breadcrumbs.last.onTap)
             : null;
-    final titleStyle = (cmIsNarrow(context) ? CmTypeResponsive.headingLg : CmType.headingLg).copyWith(color: c.textDefault);
+    final titleStyle = (phone ? CmTypeResponsive.headingLg : CmType.headingLg).copyWith(color: c.textDefault);
     final titleRow = Wrap(spacing: CmSpace.s8, runSpacing: CmSpace.s4, crossAxisAlignment: WrapCrossAlignment.center, children: [
       Semantics(header: true, child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: titleStyle)),
       ?adornment,
@@ -515,11 +524,13 @@ class CmPageHeader extends StatelessWidget {
       constraints: BoxConstraints(minHeight: phone ? 48 : 64),
       padding: EdgeInsets.symmetric(horizontal: phone ? CmSpace.s16 : CmSpace.s24, vertical: phone ? CmSpace.s8 : CmSpace.s12),
       decoration: BoxDecoration(color: c.bgSurface, border: Border(bottom: BorderSide(color: c.borderSubtle))),
-      // Title and actions share one row while the title keeps about 280px (160 on phones); otherwise the actions
-      // wrap below it, and badges wrap under the title rather than squeeze it (web: cm-page-header, 1.2).
+      // Title and actions share one row while the title keeps about 280px (160 on phones), or its own natural width
+      // when shorter (a wide action group stays beside a short title); otherwise the actions wrap below it, and badges
+      // wrap under the title rather than squeeze it (web: cm-page-header).
       child: CmHeaderWrap(
         // With a description (a record's meta line) phones put the actions under the title block (web 1.7).
         minLeadWidth: phone ? (hasDescription ? double.infinity : 160) : 280,
+        leadFitsContent: true,
         gap: phone ? CmSpace.s8 : CmSpace.s20,
         runGap: phone ? CmSpace.s8 : CmSpace.s12,
         center: true,
@@ -713,7 +724,7 @@ class CmEmptyState extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.symmetric(vertical: small ? CmSpace.s24 : CmSpace.s32, horizontal: small ? CmSpace.s16 : CmSpace.s20),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        ExcludeSemantics(child: Container(width: d, height: d, decoration: BoxDecoration(color: c.bgInputFilled, shape: BoxShape.circle), alignment: Alignment.center, child: CmIcon(iconName, size: d / 3, color: c.iconDefault))),
+        ExcludeSemantics(child: Container(width: d, height: d, decoration: BoxDecoration(color: c.thumbBg, shape: BoxShape.circle), alignment: Alignment.center, child: CmIcon(iconName, size: d / 3, color: c.iconDefault))),
         SizedBox(height: large && !cmIsNarrow(context) ? CmSpace.s24 : CmSpace.s16),
         Semantics(header: true, child: Text(heading, textAlign: TextAlign.center, style: (small ? CmType.bodyMd.copyWith(fontWeight: FontWeight.w600) : CmType.headingSm).copyWith(color: c.textDefault))),
         if (message != null) Padding(padding: const EdgeInsets.only(top: CmSpace.s4), child: Text(message!, textAlign: TextAlign.center, style: (large ? CmType.bodyMd : CmType.bodySm).copyWith(color: c.textTertiary))),
@@ -1120,7 +1131,8 @@ class CmPagination extends StatelessWidget {
             onTap: enabled ? () => onPageChanged(target) : null,
             child: Container(
               width: 32, height: 32,
-              decoration: BoxDecoration(border: Border.all(color: c.borderSubtle), borderRadius: BorderRadius.circular(CmRadius.sm), color: c.bgHover),
+              // Like a secondary icon-only CmButton (web 1.25 review): white with the field outline; disabled softens it.
+              decoration: BoxDecoration(border: Border.all(color: enabled ? c.borderInput : c.borderSubtle), borderRadius: BorderRadius.circular(CmRadius.sm), color: c.bgSurface),
               child: Center(child: CmIcon(icon, size: 16, color: enabled ? c.textDefault : c.textSecondary)),
             ),
           ),
