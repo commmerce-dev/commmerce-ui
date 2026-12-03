@@ -104,6 +104,7 @@ export class CmBoardCard extends CmLocalizedElement {
     pending: { type: Boolean, reflect: true },
     moving: { type: Boolean, reflect: true },
     _badges: { state: true },
+    _end: { state: true },
     _slottedTitle: { state: true },
   };
 
@@ -123,6 +124,7 @@ export class CmBoardCard extends CmLocalizedElement {
   moving = false;
 
   _badges = false;
+  _end = false;
   _slottedTitle = '';
   #id = nextId('cm-bc');
 
@@ -145,6 +147,10 @@ export class CmBoardCard extends CmLocalizedElement {
       .lines { display: flex; flex-direction: column; font-size: 12px; line-height: 16px; color: var(--cm-text-tertiary); overflow-wrap: anywhere; }
       .badges { display: flex; flex-wrap: wrap; gap: var(--cm-space-4); margin-block-start: var(--cm-space-8); }
       .badges[hidden] { display: none; }
+      /* The avatar and the actions sit in a box one title line tall and overflow it evenly above and below, so a 36px
+         menu button neither makes the title row taller (pushing the lines down) nor sits off the title's first line. */
+      .end { display: flex; align-items: center; gap: var(--cm-space-8); flex: none; height: var(--cm-line-height-14, 20px); }
+      .end:not(.has) { display: none; }
       ::slotted([slot='avatar']), ::slotted([slot='actions']) { flex: none; }
       .spin { position: absolute; z-index: 2; inset-block-start: var(--cm-space-8); inset-inline-end: var(--cm-space-8); }
       :host([pending]) .card { background: var(--cm-bg-page); cursor: progress; }
@@ -191,6 +197,8 @@ export class CmBoardCard extends CmLocalizedElement {
     return true;
   }
 
+  #onEnd = () => { this._end = !!this.querySelector(':scope > [slot="avatar"], :scope > [slot="actions"]'); };
+
   #slotted(e: Event, prop: '_badges') {
     this[prop] = (e.target as HTMLSlotElement).assignedElements({ flatten: true }).length > 0;
   }
@@ -207,8 +215,7 @@ export class CmBoardCard extends CmLocalizedElement {
         <div class="head">
           <div class="title" part="title"><slot name="heading" @slotchange=${() => this.requestUpdate()}>${this.href
             ? html`<a href=${this.href} tabindex="-1">${this.heading}</a>` : this.heading}</slot></div>
-          <slot name="avatar"></slot>
-          <slot name="actions"></slot>
+          <span class="end ${this._end ? 'has' : ''}"><slot name="avatar" @slotchange=${this.#onEnd}></slot><slot name="actions" @slotchange=${this.#onEnd}></slot></span>
         </div>
         <div class="lines"><slot></slot></div>
         <div class="badges" ?hidden=${!this._badges}><slot name="badges" @slotchange=${(e: Event) => this.#slotted(e, '_badges')}></slot></div>
