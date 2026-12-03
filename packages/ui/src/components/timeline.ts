@@ -106,7 +106,7 @@ export class CmTimelineItem extends CmLocalizedElement {
   static styles = [
     base,
     css`
-      :host { display: block; min-width: 0; font-size: 14px; line-height: 20px; container-type: inline-size; }
+      :host { display: block; min-width: 0; font-size: 14px; line-height: 20px; }
       .item { display: flex; gap: var(--cm-space-12); align-items: flex-start; }
       .icon {
         position: relative; z-index: 1; display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: var(--cm-radius-full);
@@ -144,8 +144,10 @@ export class CmTimelineItem extends CmLocalizedElement {
       }
       .toggle:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; border-radius: var(--cm-radius-xs); }
       .actions { display: flex; flex-wrap: wrap; gap: var(--cm-space-8); margin-block-start: var(--cm-space-8); }
-      /* Narrow items (640px or less, the item's own width): the time goes under the heading, so the heading keeps the full width. */
-      @container (max-width: 640px) {
+      /* Phones: the time goes under the heading, left-aligned, so the heading keeps the full width. Deliberately the
+         window's width, not the item's (1.8.1, CRM E-sign): in a narrow column on a wide screen the time stays on the
+         heading's first line. */
+      @media (max-width: 640px) {
         .head { flex-wrap: wrap; row-gap: 2px; }
         .lead { flex-basis: 100%; }
         .when { margin-inline-start: 0; }
@@ -302,7 +304,7 @@ export class CmTimeline extends CmLocalizedElement {
   static styles = [
     base,
     css`
-      :host { display: block; container-type: inline-size; }
+      :host { display: block; }
       ol { margin: 0; padding: 0; list-style: none; }
       ol:focus { outline: none; }
       li { position: relative; padding-block-end: var(--cm-space-20); }
@@ -321,7 +323,7 @@ export class CmTimeline extends CmLocalizedElement {
       .sk .ic { flex: none; width: 32px; --cm-skeleton-height: 32px; }
       .sk .tx { flex: 1; }
       .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-      @container (max-width: 640px) {
+      @media (max-width: 640px) {
         .more { padding-inline-start: 0; }
       }
     `,

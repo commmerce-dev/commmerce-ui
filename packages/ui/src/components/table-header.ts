@@ -3,6 +3,10 @@ import { base, define, nextId } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import './icon.js';
 
+/** The same 2px tick and dash as cm-checkbox (checkbox.ts). */
+const tick = html`<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.2 4.8 9 10 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const dash = html`<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
+
 const strings = defineStrings('tableHeader', {
   /** Accessible name of the select-all box. */
   selectAll: 'Select all',
@@ -98,7 +102,7 @@ export class CmTableHeader extends CmLocalizedElement {
       .cell[data-align='end'] { text-align: end; }
       .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
       button {
-        display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 2px 0; font: inherit; color: inherit;
+        display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; padding: 2px 0; font: inherit; color: inherit;
         background: none; border: 0; cursor: pointer;
       }
       /* The label inside a sort button ellipsises like a plain cell (text in a flex button doesn't take .cell's). */
@@ -112,7 +116,7 @@ export class CmTableHeader extends CmLocalizedElement {
         width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; pointer-events: none;
         border: var(--cm-border-1) solid var(--cm-border-strong); border-radius: var(--cm-radius-xs); background: var(--cm-bg-surface);
       }
-      .dash { width: 10px; height: 2px; background: var(--cm-icon-selected); }
+      .box { color: var(--cm-text-default); }
       input:focus-visible + .box { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; }
       slot { display: none; }
       /* In a cm-resource-list (resource-rows): the bar's content box matches a row's content box, so the same
@@ -133,7 +137,8 @@ export class CmTableHeader extends CmLocalizedElement {
       :host([resource-rows='selectable']) .bar:not(.sel) { padding-inline-start: calc(var(--_rl) + var(--_rp) + 16px + var(--cm-space-12)); }
       :host([resource-rows]) .bar.sel { grid-template-columns: calc(16px + var(--cm-space-12) - var(--cm-space-20)) var(--cm-table-columns, var(--_cols)); }
       :host([resource-rows]) .bar.sel > .cell:first-child { overflow: visible; }
-      @media (max-width: 640px) {
+      /* Narrow by the list's own width (cm-resource-list is the container), in step with its rows. */
+      @container cm-resource-list (max-width: 640px) {
         :host([resource-rows]) .bar { padding-inline: var(--_rl) calc(var(--_rl) + var(--cm-space-8)); }
         :host([resource-rows='selectable']) .bar:not(.sel) { padding-inline-start: calc(var(--_rl) + 20px + var(--cm-space-8)); }
         :host([resource-rows]) .bar.sel { grid-template-columns: calc(20px + var(--cm-space-8) - var(--cm-space-20)) var(--cm-table-columns, var(--_cols)); }
@@ -193,7 +198,7 @@ export class CmTableHeader extends CmLocalizedElement {
           ? html`<span class="cell" role=${t ? 'columnheader' : nothing}><span class="check">
               <input id="${this.#id}-all" type="checkbox" aria-label=${this.t('selectAll')} .checked=${this.checked} .indeterminate=${this.indeterminate}
                 @change=${this.#onSelectAll} />
-              <span class="box" aria-hidden="true">${this.indeterminate ? html`<span class="dash"></span>` : this.checked ? html`<cm-icon name="check" size="14"></cm-icon>` : nothing}</span>
+              <span class="box" aria-hidden="true">${this.indeterminate ? dash : this.checked ? tick : nothing}</span>
             </span></span>`
           : nothing}
         ${items.map((c) => {

@@ -178,14 +178,14 @@ describe('cm-resource-item actions wrap on narrow rows (#31)', () => {
     return { item, content: rect(shadow(item, '.content')), actions: rect(shadow(item, '.actions')), row: rect(shadow(item, '.row')) };
   };
 
-  it('on desktop the buttons stay on the content line (unchanged), unless actions="wrap" and the row is narrow', async () => {
+  it('wide lists keep the buttons on the content line; a list 640px or narrower wraps them even in a wide window', async () => {
     const wide = await mount<HTMLElement>(row(), 1000);
     let p = parts(wide);
     expect(p.actions.left).toBeGreaterThanOrEqual(p.content.right);
     expect(p.item.actions).toBe('auto');
     const narrowAuto = await mount<HTMLElement>(row(), 420);
     p = parts(narrowAuto);
-    expect(p.actions.top).toBeLessThan(p.content.bottom); // auto wraps only on phones
+    expect(p.actions.top).toBeGreaterThanOrEqual(p.content.bottom); // auto follows the list's own width, not the window's
     const narrowWrap = await mount<HTMLElement>(row('actions="wrap"'), 420);
     p = parts(narrowWrap);
     expect(p.actions.top).toBeGreaterThanOrEqual(p.content.bottom);

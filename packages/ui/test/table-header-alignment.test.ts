@@ -131,3 +131,66 @@ describe('cm-table-header in cm-resource-list: headings line up with their cells
     expect(bar.marginInlineStart).toBe('0px');
   });
 });
+
+describe('cm-resource-list with column headings: narrow lists, long values, edges', () => {
+  it('a list 360px wide on a wide window uses its narrow layout and stacks with mobile="stack"', async () => {
+    document.body.innerHTML = `<div style="width:360px"><cm-resource-list mobile="stack" resource-name="lead" style="--cm-table-columns: repeat(7, minmax(0, 1fr))">
+      <cm-table-header slot="header">${LABELS.map((l) => `<option>${l}</option>`).join('')}</cm-table-header>
+      ${[1, 2].map(columnsRow).join('')}</cm-resource-list></div>`;
+    const list = document.querySelector('cm-resource-list') as CmResourceList;
+    await list.updateComplete; await Promise.all(list.items.map((i) => i.updateComplete)); await nextFrame();
+    const item = list.items[0];
+    const content = getComputedStyle(item.shadowRoot!.querySelector('.content')!);
+    expect(content.display).toBe('flex'); // stacked, not seven 20px columns
+    const first = item.firstElementChild!.getBoundingClientRect();
+    expect(first.width).toBeGreaterThan(250); // the first cell has a line of its own
+  });
+
+  it('an unbreakable value (an email) ends with an ellipsis instead of breaking mid-word', async () => {
+    document.body.innerHTML = `<cm-resource-list resource-name="lead" style="width:600px;--cm-table-columns: 1fr 120px">
+      <cm-resource-item label="Asha" columns><span>Asha Rao</span><span id="mail">asha@raotextilesandhandlooms.in</span></cm-resource-item></cm-resource-list>`;
+    const list = document.querySelector('cm-resource-list') as CmResourceList;
+    await list.updateComplete; await list.items[0].updateComplete; await nextFrame();
+    const mail = document.getElementById('mail')!;
+    const s = getComputedStyle(mail);
+    expect(s.textOverflow).toBe('ellipsis');
+    expect(mail.getBoundingClientRect().height).toBeLessThanOrEqual(20); // one line
+  });
+
+  it('the sorted heading keeps its arrow visible when its label is cut short', async () => {
+    document.body.innerHTML = `<cm-table-header sort="company" style="width:300px;--cm-table-columns: 1fr 60px 1fr">
+      <option>Name</option><option value="company" sortable>Company name</option><option>Owner</option></cm-table-header>`;
+    const head = document.querySelector('cm-table-header') as CmTableHeader;
+    await head.updateComplete; await nextFrame();
+    const cell = head.shadowRoot!.querySelectorAll('.cell')[1].getBoundingClientRect();
+    const icon = head.shadowRoot!.querySelector('button.on cm-icon')!.getBoundingClientRect();
+    expect(icon.width).toBeGreaterThan(0);
+    expect(icon.right).toBeLessThanOrEqual(cell.right + 0.5);
+  });
+
+  it('clips to its rounded corners, pads the wrapping toolbar, and has no extra inset under the rows', async () => {
+    document.body.innerHTML = `<cm-resource-list selectable resource-name="order" style="width:320px">
+      <cm-button slot="bulk-actions" size="slim">Bulk orders</cm-button><cm-button slot="bulk-actions" size="slim">Mark as fulfilled</cm-button>
+      <cm-resource-item value="a" label="A" selected>A</cm-resource-item><cm-resource-item value="b" label="B">B</cm-resource-item></cm-resource-list>`;
+    const list = document.querySelector('cm-resource-list') as CmResourceList;
+    await list.updateComplete; await Promise.all(list.items.map((i) => i.updateComplete));
+    list.items[0].dispatchEvent(new CustomEvent('cm-resource-select', { bubbles: true, composed: true, detail: {} }));
+    await list.updateComplete; await nextFrame();
+    expect(getComputedStyle(list).overflow).toBe('clip');
+    const toolbar = list.shadowRoot!.querySelector('.toolbar') as HTMLElement;
+    expect(getComputedStyle(toolbar).paddingTop).toBe('4px');
+    const bulk = document.querySelector('cm-button')!.getBoundingClientRect();
+    expect(bulk.top - toolbar.getBoundingClientRect().top).toBeGreaterThanOrEqual(4);
+    const last = list.items[1].getBoundingClientRect();
+    expect(Math.abs(list.getBoundingClientRect().bottom - last.bottom)).toBeLessThanOrEqual(0.5);
+  });
+
+  it('row and header checkboxes draw cm-checkbox\'s 2px tick', async () => {
+    document.body.innerHTML = `<cm-resource-list selectable><cm-resource-item value="a" label="A" selected>A</cm-resource-item></cm-resource-list>`;
+    const list = document.querySelector('cm-resource-list') as CmResourceList;
+    await list.updateComplete; await list.items[0].updateComplete;
+    const path = list.items[0].shadowRoot!.querySelector('.box svg path')!;
+    expect(path.getAttribute('stroke-width')).toBe('2');
+    expect(list.shadowRoot!.querySelector('.toolbar .box svg path')!.getAttribute('stroke-width')).toBe('2');
+  });
+});
