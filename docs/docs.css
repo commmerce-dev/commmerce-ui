@@ -133,7 +133,7 @@ p, li { max-width: 72ch; }
 .ccard:has(.ccard-link:focus-visible) { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; }
 /* Previews never get wider than the card: a component then adapts as it would in a narrow column (a button group
    folds into More) instead of being cut off on both sides. */
-.ccard .thumb > * { max-width: 100%; min-width: 0; }
+.ccard .thumb > * { max-width: 100%; } /* block-level previews also get width: 100% (fitThumbs in app.js) */
 /* The App frame example is a tall box: show its top (header bar) in the catalogue card. */
 .ccard .thumb > [style*='--cm-app-frame-height'] { align-self: start; width: 100%; }
 .catalog-tools .sel { display: inline-flex; align-items: center; gap: var(--cm-space-8); font-size: var(--cm-font-size-13); color: var(--cm-text-tertiary); }
@@ -232,6 +232,8 @@ td code:not(.nobr) { white-space: normal; }
   .tbl-wrap.urls th:nth-child(1) { width: 44%; }
   .tbl-wrap.urls th:nth-child(2) { width: 22%; }
   .tbl-wrap.urls td code { overflow-wrap: anywhere; }
+  /* Tables whose columns are all short phrases: equal widths. */
+  .tbl-wrap.even table { table-layout: fixed; }
   /* Framework tables: the setup name and status keep their width beside long notes. */
   .tbl-wrap.fw table { table-layout: fixed; }
   .tbl-wrap.fw th:nth-child(1) { width: 30%; }
@@ -277,7 +279,9 @@ th[scope='row'] { font-size: var(--cm-font-size-14); line-height: var(--cm-line-
 .copyable:not(.chip) { display: inline-flex; align-items: center; min-height: var(--cm-space-24); max-width: 100%; }
 .palette { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--cm-space-16); }
 .chip { display: block; width: 100%; border: 1px solid var(--cm-border-subtle); border-radius: var(--cm-radius-lg); overflow: hidden; background: var(--cm-bg-surface); }
-.chip .fill { height: var(--cm-space-64); display: flex; }
+.chip .fill { height: var(--cm-space-64); display: flex; box-shadow: inset 0 -1px 0 var(--cm-border-subtle); }
+/* Each half has an inner hairline, so a white swatch in light and a near-black one in dark still show their edge. */
+.chip .fill i { box-shadow: inset 0 0 0 1px var(--cm-border-subtle); }
 .chip .fill i { flex: 1; }
 .chip .info { display: block; padding: var(--cm-space-8) var(--cm-space-12); }
 .chip .info b { display: block; font-size: var(--cm-font-size-13); line-height: var(--cm-line-height-13); font-weight: 500; }
@@ -288,7 +292,7 @@ th[scope='row'] { font-size: var(--cm-font-size-14); line-height: var(--cm-line-
 .ramp small { color: var(--cm-text-tertiary); font-family: ui-monospace, Menlo, monospace; font-size: var(--cm-font-size-12); }
 .ramp-note { padding-top: 0 !important; grid-template-columns: 1fr !important; font-size: var(--cm-font-size-13); }
 .bar { height: var(--cm-space-16); background: var(--cm-action-primary); border-radius: var(--cm-radius-sm); }
-.radius-demo { width: var(--cm-space-64); height: var(--cm-space-64); border: 2px solid var(--cm-border-strong); background: var(--cm-bg-inset); }
+.radius-demo { flex: none; width: var(--cm-space-64); height: var(--cm-space-64); border: 2px solid var(--cm-border-strong); background: var(--cm-bg-inset); }
 
 /* Icons */
 .icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: var(--cm-space-8); }
@@ -429,7 +433,7 @@ h1 cm-badge { vertical-align: middle; margin-left: var(--cm-space-8); }
   .tbl-wrap.tokens th:nth-child(1) { width: 32%; }
   .tbl-wrap.tokens th:nth-child(2), .tbl-wrap.tokens th:nth-child(3) { width: 20%; }
 }
-.tbl-wrap.tokens td code:not(.nobr) { white-space: normal; overflow-wrap: anywhere; }
+.tbl-wrap.tokens td code:not(.nobr) { white-space: normal; overflow-wrap: break-word; }
 .tbl-wrap.scroll td code { white-space: nowrap; }
 
 /* On this page */
@@ -500,6 +504,7 @@ h1 cm-badge { vertical-align: middle; margin-left: var(--cm-space-8); }
   .tbl-wrap:not(.scroll) td[data-label]::before { content: attr(data-label); display: block; margin-top: var(--cm-space-4); font-size: var(--cm-font-size-12); line-height: var(--cm-line-height-12); font-weight: 500; color: var(--cm-text-tertiary); }
   .tbl-wrap:not(.scroll) td[colspan] { padding: 0; }
   .tbl-wrap:not(.scroll) td code { white-space: normal; overflow-wrap: anywhere; }
+  .tbl-wrap:not(.scroll) td code.nobr { white-space: nowrap; overflow-wrap: normal; } /* tag and token names stay whole */
 }
 @media (max-width: 400px) {
   .facts { grid-template-columns: minmax(0, 1fr); }

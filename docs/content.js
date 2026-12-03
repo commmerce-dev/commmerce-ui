@@ -38,7 +38,7 @@ export const components = [
   <cm-button size="large">Cancel</cm-button>
   <cm-button variant="primary" size="large">Save</cm-button>
 </div>` },
-      { title: 'Sizes', description: '`large` (40px) for save bars, empty states and page actions, `medium` (36px, the default) for card and form actions, `slim` (32px) for toolbars, filter rows, dense rows and table cells. Text is 14px (13px on slim) and icons 16px at every size. On touch screens every size is drawn at least 40px tall, with a hit area that reaches 44px (owner standard, 1.6; 1.5 drew 44px). Since 1.5 (the sizes were 46, 32 and 24px).',
+      { title: 'Sizes', description: '`large` (40px) for save bars, empty states and page actions, `medium` (36px, the default) for card and form actions, `slim` (32px) for toolbars, filter rows, dense rows and table cells. Text is 14px (13px on slim) and icons 16px at every size. On touch screens every size is drawn at least 40px tall, with a hit area that reaches 44px (since 1.6; 1.5 drew 44px). Since 1.5 (the sizes were 46, 32 and 24px).',
         html: `<div class="row">
   <cm-button variant="primary" size="large">Large</cm-button>
   <cm-button variant="primary" size="medium">Medium</cm-button>
@@ -195,7 +195,7 @@ export const components = [
   {
     slug: 'text-field', tag: 'cm-text-field', react: 'TextField', name: 'Text field', group: 'Forms',
     summary: 'Lets merchants enter or edit text, numbers, dates and times.',
-    lead: 'The base of every form. A 13px medium label above, a 40px box (44px on touch screens; owner standard, 1.6), and room underneath for 12px help text or an error. The outline darkens on hover and gets a 2px ring on focus.',
+    lead: 'The base of every form. A 13px medium label above, a 40px box (44px on touch screens; since 1.6), and room underneath for 12px help text or an error. The outline darkens on hover and gets a 2px ring on focus.',
     examples: [
       { title: 'Default', html: `<cm-text-field label="Store name" placeholder="Anika's Boutique"></cm-text-field>` },
       { title: 'With hint', description: 'A bracketed, lowercase note after the label explains a unit or rule without adding a line.',
@@ -222,7 +222,7 @@ export const components = [
         html: `<cm-text-field label="Email" type="email" autocomplete="email"></cm-text-field>` },
       { title: 'Read-only', description: 'For values the merchant can see and copy but not change here.',
         html: `<cm-text-field label="Order ID" value="#1042" readonly></cm-text-field>` },
-      { title: 'Small', description: '`size="small"` makes the box 32px (default: 40px since 1.6, owner standard; was 36px), the height of slim buttons, for toolbars, filter rows and filter panels. Labels are 13px at both sizes. On touch screens both sizes are 44px. The value text is 14px, and 16px on touch screens so phones don\'t zoom in.',
+      { title: 'Small', description: '`size="small"` makes the box 32px (default: 40px since 1.6; was 36px), the height of slim buttons, for toolbars, filter rows and filter panels. Labels are 13px at both sizes. On touch screens both sizes are 44px. The value text is 14px, and 16px on touch screens so phones don\'t zoom in.',
         html: `<div class="row">
   <cm-text-field size="small" label="Min price" type="number" placeholder="0"></cm-text-field>
   <cm-text-field size="small" label="Max price" type="number" placeholder="5000"></cm-text-field>
@@ -241,7 +241,7 @@ export const components = [
   {
     slug: 'checkbox', tag: 'cm-checkbox', react: 'Checkbox', name: 'Checkbox', group: 'Forms',
     summary: 'Turns a setting on or off, or picks several items from a list.',
-    lead: 'A 16px box (18px on touch screens; owner standard, 1.6) with a 14px label and optional 12px help text, for settings and multi-select lists. Without a label it is 24px tall with the box centred, so it lines up in rows. Hover tints the box; focus draws a 2px ring.',
+    lead: 'A 16px box (18px on touch screens; since 1.6) with a 14px label and optional 12px help text, for settings and multi-select lists. Without a label it is 24px tall with the box centred, so it lines up in rows. Hover tints the box; focus draws a 2px ring.',
     examples: [
       { title: 'Default', html: `<cm-checkbox label="Track quantity" checked></cm-checkbox>` },
       { title: 'With description', html: `<cm-checkbox label="Charge tax on this product" description="Uses the GST rate in your tax settings"></cm-checkbox>` },
@@ -321,7 +321,7 @@ export const components = [
     slug: 'select', tag: 'cm-select', react: 'Select', name: 'Select', group: 'Forms',
     responsive: ["Options in the open list are 36px rows of 14px text with 12px side padding (32px with `size=\"small\"`; since 1.6, the same rows as Action menu and Combobox); on touch screens the box and the rows are 44px tall and the value is 16px."],
     summary: 'Picks one option from a list that opens below the field.',
-    lead: 'A 40px field (32px with `size="small"`; 40px since 1.6, owner standard) with a chevron that opens a list of options. The chosen option is shown in black in the list and as the field\'s value.',
+    lead: 'A 40px field (32px with `size="small"`; 40px since 1.6) with a chevron that opens a list of options. The chosen option is shown in black in the list and as the field\'s value.',
     examples: [
       { title: 'Default', description: 'Write options as `<option>` children, as you would for a native select.',
         html: `<cm-select name="customer" label="Customer" placeholder="Select customer">
@@ -401,7 +401,7 @@ export const components = [
   {
     slug: 'search', tag: 'cm-search', react: 'Search', name: 'Search', group: 'Forms',
     summary: 'Filters a list or table by what the merchant types.',
-    lead: 'A box with a search icon, placed at the top of lists, in the same white box and grey outline as the other fields. It can carry a filter button that opens a filter panel. Sizes: `small` 32px for toolbars, filter rows and table headers, `default` 40px (since 1.6, owner standard; was 36px); all 44px on touch screens. `large` is the same as the default since 1.6, kept so older pages still work.',
+    lead: 'A box with a search icon, placed at the top of lists, in the same white box and grey outline as the other fields. It can carry a filter button that opens a filter panel. Sizes: `small` 32px for toolbars, filter rows and table headers, `default` 40px (since 1.6; was 36px); all 44px on touch screens. `large` is the same as the default since 1.6, kept so older pages still work.',
     examples: [
       { title: 'Default', html: `<cm-search label="Search products" placeholder="Search something"></cm-search>` },
       { title: 'With filter', description: 'Listen for `cm-filter` and open your filter panel. `filter-count` shows how many filters are applied.',
@@ -692,7 +692,7 @@ export const components = [
     slug: 'file-upload', tag: 'cm-file-upload', react: 'FileUpload', name: 'File upload', group: 'Forms',
     responsive: ["Empty, the zone is one 72px row at every width (since 1.6; it was a 160px box): the icon tile, the prompt and the hint; long hints wrap inside it.", "Chosen files are shown as tiles: each row holds as many 112–140px tiles as fit, 16px apart.", "The empty photo tile (`variant=\"photo\"`) is 4:3 and at most 120px tall, so 160 x 120px in a wide column.", "When the window is 640px wide or less, the label is smaller."],
     summary: 'Lets the merchant choose or drop files, such as product images or documents.',
-    lead: 'A compact dashed drop zone under a heading (owner standard, 1.6): one 72px row with an upload icon, "Drag files here or **Browse**" and the accepted types and size in 12px grey. Its outline darkens on hover, turns solid while files are dragged over it, and gets a focus ring from the keyboard. Chosen images show as thumbnails with a remove button; with `multiple`, a dashed tile at the end adds more. Upload the files yourself and report progress with `setProgress(file, percent)` (a bar and a Cancel button on the tile) and failures with `setFileError(file, message)`.',
+    lead: 'A compact dashed drop zone under a heading (since 1.6): one 72px row with an upload icon, "Drag files here or **Browse**" and the accepted types and size in 12px grey. Its outline darkens on hover, turns solid while files are dragged over it, and gets a focus ring from the keyboard. Chosen images show as thumbnails with a remove button; with `multiple`, a dashed tile at the end adds more. Upload the files yourself and report progress with `setProgress(file, percent)` (a bar and a Cancel button on the tile) and failures with `setFileError(file, message)`.',
     examples: [
       { title: 'Product images', description: 'The compact empty state (1.6). Choose or drop a file to see it pretend to upload.',
         html: `<cm-file-upload name="images" label="Add product images" hint="PNG or JPG, up to 300 KB each" accept="image/*" multiple max-size="307200" data-demo-upload></cm-file-upload>` },
@@ -727,7 +727,7 @@ export const components = [
       ['Disabled', 'Grey fill and text, light outline, `not-allowed` cursor; no remove buttons.'],
     ],
     do: ['State the allowed types and size in `hint`, and enforce them with `accept` and `max-size`.', 'Use `multiple` with `max-files` for galleries.', 'On phones, use `variant="photo"` with `capture="environment"` for a photo the merchant takes on the spot (shop front, visiting card, delivery proof). Give each tile a label that names the photo; the buttons are named after it ("Retake Shop front photo").', 'Change the photo tile\'s shape with `::part(photo)` (the empty tile and the photo both have it), e.g. `aspect-ratio: 16 / 10` for a card; it is 4:3 by default.', 'Upload in the background after `change`; report progress on the file\'s own tile with `setProgress(file, percent)` and a failure with `setFileError(file, message)`, and stop the request on `cm-cancel`.'],
-    dont: ['Don\'t hide the rules until after an upload fails.', 'Don\'t make the empty zone tall to draw attention: the 72px row is the standard (owner standard, 1.6).', 'Don\'t use it for a single image that can be picked from existing media: use a resource picker (planned).'],
+    dont: ['Don\'t hide the rules until after an upload fails.', 'Don\'t make the empty zone tall to draw attention: the 72px row is the standard (since 1.6).', 'Don\'t use it for a single image that can be picked from existing media: use a resource picker (planned).'],
     content: ['Heading says what to add: "Add product images".', 'Hints are lowercase rules: "max. file size 300 KB".', 'Refusals name the file and the rule: "banner.png is larger than 300 KB".'],
     a11y: ['A native file input fills the zone, so it is reachable with Tab, opens with Enter or Space, and accepts dropped files. It is named by the heading and the prompt.', 'Photo tile (`variant="photo"`): the input is named by the label alone ("Shop front photo", or "Take a photo" without a label) and described by the hint. The taken photo\'s `alt` is the label. Retake and Remove are buttons named "Retake <label>" and "Remove <label>"; Retake opens the same input again, and after Remove focus returns to the empty tile. A refused photo keeps the previous one and its message is linked to Retake.', 'Each thumbnail\'s remove button is named "Remove <file name>"; after removing, focus returns to the zone.', 'Uploading (1.6): each file\'s bar is a `progressbar` named "Uploading <file name>" with its percentage; its button is named "Cancel uploading <file name>". A failed file\'s message is announced (`role="alert"`) and describes its Remove button.', 'Refused files and errors are announced (`role="alert"`) and linked with `aria-describedby`; `cm-reject` lists the refused files.', 'Form-associated: submits the files under `name` (use `enctype="multipart/form-data"`), `required` blocks submission, and `form.reset()` clears them.', 'The zone is the full width you give it; thumbnails are 112–140px; the drag handle and the star/download/edit hover actions from the product-image screen are left for a future media manager.'],
     related: ['text-field', 'button'],
@@ -970,7 +970,7 @@ export const components = [
   {
     slug: 'badge', tag: 'cm-badge', react: 'Badge', name: 'Badge', group: 'Feedback',
     summary: 'Shows the status of an order, payment or other object.',
-    lead: 'A 24px pill (owner standard, 1.6; 20px in 1.5) with one or two words in sentence case, 12px medium text with tabular numbers. Colour says the kind of status; the words say the status. Since 1.5 the text is shown as written (it used to be upper-cased and letter-spaced).',
+    lead: 'A 24px pill (since 1.6; 20px in 1.5) with one or two words in sentence case, 12px medium text with tabular numbers. Colour says the kind of status; the words say the status. Since 1.5 the text is shown as written (it used to be upper-cased and letter-spaced).',
     examples: [
       { title: 'Tones', html: `<div class="row">
   <cm-badge tone="information">Order placed</cm-badge>
@@ -995,7 +995,7 @@ export const components = [
     slug: 'card', tag: 'cm-card', react: 'Card', name: 'Card', group: 'Layout',
     responsive: ['Follows the card\'s own width, not the window. When the heading and its `title-adornment` don\'t fit on one line, the adornment moves under the heading instead of squeezing it (since 1.2).', 'The header actions stay beside the title while the heading keeps about 12 characters of room (or its whole text, if shorter); below that they move under the title. Wide cards keep everything on one row.'],
     summary: 'Groups related content and actions into a section of the page.',
-    lead: 'The white section container every admin page is built from: flat, with a 1px `border-subtle` edge, 8px corners and no shadow. The heading is 16px semibold, the description 13px grey. Three variants (owner standard, 1.6): `standard` (default) is padded 24px with 16px between header and body, `compact` 16px and 12px (dashboards, task summaries, metrics), and `interactive` makes the whole card a link (`href`) or a button (`cm-action`) with hover, pressed, focus and `selected` states. On phones every card is padded 16px. With `flush` the body starts 8px under the heading, so a list sits right under it.',
+    lead: 'The white section container every admin page is built from: flat, with a 1px `border-subtle` edge, 8px corners and no shadow. The heading is 16px semibold, the description 13px grey. Three variants (since 1.6): `standard` (default) is padded 24px with 16px between header and body, `compact` 16px and 12px (dashboards, task summaries, metrics), and `interactive` makes the whole card a link (`href`) or a button (`cm-action`) with hover, pressed, focus and `selected` states. On phones every card is padded 16px. With `flush` the body starts 8px under the heading, so a list sits right under it.',
     examples: [
       { title: 'Basic', html: `<cm-card heading="Pricing">
   <div class="stack">
@@ -1119,7 +1119,7 @@ export const components = [
     responsive: ["Follows the layout's own width, not the window: below 768px every section takes the full width and they stack in source order. From 768px, `one-half`, `one-third` and `two-thirds` sections sit side by side.", "`variant=\"record\"`: from 880px of the layout's own width the aside is a 320px column on the end side; narrower, the sections stack with the aside above the main content (or below it with `aside-position=\"below\"`), 24px apart, 16px once the layout is 640px wide or less. Inside a `cm-page` the layout is 48px narrower than the window (32px on phones), so an 880px window stacks; a 1024px window (976px of layout) keeps the aside beside the content."],
     parts: [{ tag: 'cm-layout-section', react: 'LayoutSection' }],
     summary: 'Arranges a page into columns: a main column and a side column, halves, or full-width rows.',
-    lead: 'A six-track grid of `cm-layout-section`s: `two-thirds` and `one-third` for detail pages, `one-half` for two equal columns, `full` (default) across the page. Sections are 24px apart and each stacks its cards `space-24` apart (owner standard, 1.6; was `space-20`). When the layout itself is narrower than 768px, every section goes full width, in source order. `variant="record"` (since 1.7) is the standard record page: a main column and a 320px `aside` section, see [[Record page|/patterns/record-page]].',
+    lead: 'A six-track grid of `cm-layout-section`s: `two-thirds` and `one-third` for detail pages, `one-half` for two equal columns, `full` (default) across the page. Sections are 24px apart and each stacks its cards `space-24` apart (since 1.6; was `space-20`). When the layout itself is narrower than 768px, every section goes full width, in source order. `variant="record"` (since 1.7) is the standard record page: a main column and a 320px `aside` section, see [[Record page|/patterns/record-page]].',
     examples: [
       { title: 'Main and side columns', html: `<cm-layout>
   <cm-layout-section variant="two-thirds">
@@ -1323,7 +1323,7 @@ export const components = [
     slug: 'tooltip', tag: 'cm-tooltip', react: 'Tooltip', name: 'Tooltip', group: 'Overlays',
     responsive: ["At most 240px wide (280px before 1.6), and never wider than the window minus 16px.", "Positioned against the window: if the bubble doesn't fit on its `placement` side but fits on the opposite one, it flips, and it always stays 8px inside the window. It is placed again when the page scrolls or the window is resized."],
     summary: 'Explains a control in a few words when it is hovered or focused.',
-    lead: 'A small dark label next to one control: 12px white text on `bg-panel-header`, 8 x 12px padding, 6px corners, at most 240px wide (owner standard, 1.6). It appears on hover after 400ms and at once on keyboard focus, hides as soon as the pointer leaves (it stays while the pointer moves onto the bubble), and Esc closes it. The text is also the control\'s accessible description. Never the only way to get information: touch screens don\'t show it.',
+    lead: 'A small dark label next to one control: 12px white text on `bg-panel-header`, 8 x 12px padding, 6px corners, at most 240px wide (since 1.6). It appears on hover after 400ms and at once on keyboard focus, hides as soon as the pointer leaves (it stays while the pointer moves onto the bubble), and Esc closes it. The text is also the control\'s accessible description. Never the only way to get information: touch screens don\'t show it.',
     examples: [
       { title: 'Icon button', description: 'An icon-only button still needs its own name: here, its `label`. The tooltip adds a description.',
         html: `<cm-tooltip content="Download this report as a CSV file">
@@ -1530,7 +1530,7 @@ export const components = [
     slug: 'empty-state', tag: 'cm-empty-state', react: 'EmptyState', name: 'Empty state', group: 'Feedback',
     responsive: ["The default tile is the same at every width. With `size=\"large\"`, when the window is 640px wide or less, the circle is 120px, as in the small size."],
     summary: 'Fills a list or page that has nothing in it yet, and offers the next step.',
-    lead: 'Owner standard (1.6): a 48px icon tile with a 24px icon, a 16px semibold line saying what is missing, 13px supporting text and one 36px action, 8 to 12px apart, so an empty card stays compact. `size="large"` keeps the 160px illustration circle (120px on phones) for a first-run page with a real illustration; it was the default before 1.6. `size="small"` is a 120px circle and `size="inline"` one line of text.',
+    lead: 'Since 1.6, a 48px icon tile with a 24px icon, a 16px semibold line saying what is missing, 13px supporting text and one 36px action, 8 to 12px apart, so an empty card stays compact. `size="large"` keeps the 160px illustration circle (120px on phones) for a first-run page with a real illustration; it was the default before 1.6. `size="small"` is a 120px circle and `size="inline"` one line of text.',
     examples: [
       { title: 'Default', description: 'A 48px icon tile, 16px heading, 13px text and a 36px action. Since 1.6.', html: `<cm-empty-state heading="No visits planned" icon="calendar">
   Plan a visit to see it here.
@@ -2490,7 +2490,7 @@ ${outreachEvents}
     slug: 'side-navigation', tag: 'cm-side-navigation', react: 'SideNavigation', name: 'Side navigation', group: 'Navigation', adminOnly: true,
     parts: [{ tag: 'cm-nav-item', react: 'NavItemElement' }],
     summary: 'The admin\'s main menu down the left of the page, with sections that open.',
-    lead: 'A 220px black panel (owner standard, 1.6; was 250px) with 12px corners, inset 20px from the page edges. Each 36px row (44px on touch screens), padded 12px at the sides, has a 20px line icon and a 14px label (sub-items 32px); badges are small sentence-case pills; sections end in a chevron and open to show their sub-items. The current page is white and bold, the rest light grey. Items come from `cm-nav-item` children or a JSON `items` property, so every Commmerce product can fill it with its own destinations.',
+    lead: 'A 220px black panel (since 1.6; was 250px) with 12px corners, inset 20px from the page edges. Each 36px row (44px on touch screens), padded 12px at the sides, has a 20px line icon and a 14px label (sub-items 32px); badges are small sentence-case pills; sections end in a chevron and open to show their sub-items. The current page is white and bold, the rest light grey. Items come from `cm-nav-item` children or a JSON `items` property, so every Commmerce product can fill it with its own destinations.',
     examples: [
       { title: 'Commmerce admin', description: 'The items of the live admin. A section that holds the current page opens on its own.',
         html: `<cm-side-navigation>
@@ -2879,7 +2879,7 @@ ${outreachEvents}
     responsive: ["The menu is at most 320px wide, and never wider than the window minus 32px."],
     parts: [{ tag: 'cm-menu-item', react: 'MenuItemElement' }],
     summary: 'A button that opens a short list of actions: row actions, "Add…" menus, or the account menu.',
-    lead: 'A white list with 8px corners and a soft shadow (`shadow-md`), 4px under its trigger. Each choice is a 36px row (owner standard, 1.6; `density="compact"` 32px, 44px on touch screens) with 12px side padding, 14px text, an optional 16px icon and an optional `shortcut` hint in 12px grey at the end; the highlighted one is black with white text, a destructive (`critical`) one red on light red. `<cm-menu-item heading>` starts a section with a 12px grey heading (since 1.6). The same rows as the options of Select and Combobox. `<hr>` between `cm-menu-item`s draws a line between groups, and `heading` / `subheading` put a name and email on top (the account menu). The built-in trigger is a button with the label and a chevron, or a ⋮ icon button with `icon-only`; or bring your own with `slot="trigger"`.',
+    lead: 'A white list with 8px corners and a soft shadow (`shadow-md`), 4px under its trigger. Each choice is a 36px row (since 1.6; `density="compact"` 32px, 44px on touch screens) with 12px side padding, 14px text, an optional 16px icon and an optional `shortcut` hint in 12px grey at the end; the highlighted one is black with white text, a destructive (`critical`) one red on light red. `<cm-menu-item heading>` starts a section with a 12px grey heading (since 1.6). The same rows as the options of Select and Combobox. `<hr>` between `cm-menu-item`s draws a line between groups, and `heading` / `subheading` put a name and email on top (the account menu). The built-in trigger is a button with the label and a chevron, or a ⋮ icon button with `icon-only`; or bring your own with `slot="trigger"`.',
     examples: [
       { title: 'Row actions', html: `<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;width:min(100%,440px);padding:8px 8px 8px 16px;background:var(--cm-bg-surface);border:1px solid var(--cm-border-subtle);border-radius:8px">
   <span><strong>#1042</strong> · Priya Sharma · Rs. 2,340</span>

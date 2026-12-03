@@ -2167,8 +2167,8 @@ pages['/components'] = (params) => {
   <p class="lead">${FACTS.inProgress || FACTS.planned ? `${FACTS.ready} components ready to use, ${FACTS.inProgress} in progress and ${FACTS.planned} planned. Each ready component` : `${FACTS.ready} components, all ready to use. Each one`} is a web component with a React wrapper.</p>
   ${FACTS.inProgress || FACTS.planned ? statusKey() : ''}
   <div class="toolbar catalog-tools">
-    <div class="search" style="position:relative"><cm-icon name="search" size="16"></cm-icon><input id="cq" type="search" placeholder="Search components" aria-label="Search components" autocomplete="off"></div>
-    <label class="sel"><span>Category</span><select id="cgroup"><option value="">All categories</option>${groups.map((g) => `<option>${g}</option>`).join('')}</select></label>
+    <cm-search id="cq" size="small" label="Search components" placeholder="Search components" style="width:320px;max-width:100%"></cm-search>
+    <cm-select id="cgroup" size="small" aria-label="Category" style="width:220px;max-width:100%"><option value="" selected>All categories</option>${groups.map((g) => `<option value="${g}">${g}</option>`).join('')}</cm-select>
     ${FACTS.inProgress || FACTS.planned ? `<div class="seg" role="group" aria-label="Status">${[['', 'All'], ['ready', 'Ready'], ['in-progress', 'In progress'], ['planned', 'Planned']].map(([v, l]) => `<button data-st="${v}" aria-pressed="${(want ?? '') === v}">${l}</button>`).join('')}</div>` : ''}
     <span class="muted" id="ccount" role="status"></span>
   </div>
@@ -2189,6 +2189,8 @@ pages['/components'] = (params) => {
       out.innerHTML = groups.filter((x) => g[x]).map((x) => `<section class="cgroup"><h2>${x}</h2><div class="cgrid">${g[x].map(card).join('')}</div></section>`).join('')
         || `<p class="muted">No components match. Request one at ${mail('Component request')}.</p>`;
       $('#ccount', main).textContent = `${list.length} of ${all.length}`;
+      fitThumbs(out);
+      requestAnimationFrame(() => fitThumbs(out));
     };
     q.addEventListener('input', draw); grp.addEventListener('change', draw);
     main.querySelectorAll('[data-st]').forEach((b) => b.addEventListener('click', () => {
@@ -2197,6 +2199,21 @@ pages['/components'] = (params) => {
     draw();
   } };
 };
+
+// Gallery previews: block-level previews (page, layout, table, board) take the card's full width; inline ones (buttons,
+// badges) keep their own size, centred. Anything open in a preview (a results list, a menu) is closed: previews are
+// pictures, and an open overlay would cover the cards around it.
+function fitThumbs(root) {
+  root.querySelectorAll('.ccard .thumb').forEach((thumb) => {
+    for (const el of thumb.children) {
+      const d = getComputedStyle(el).display;
+      if (!d.startsWith('inline') && d !== 'contents' && d !== 'none') el.style.width = '100%';
+    }
+    for (const el of [thumb, ...thumb.querySelectorAll('*')]) {
+      if (el.open === true) { try { el.open = false; } catch {} el.removeAttribute('open'); }
+    }
+  });
+}
 
 /* ---------------- Built-in text (localisation) ---------------- */
 // Every component's English strings, by namespace (the tag without cm-, in camelCase), from the components themselves.
@@ -2269,7 +2286,7 @@ function componentPage(c) {
   <p class="muted">Set attributes in HTML (kebab-case, <code>help-text</code>) or properties in JavaScript and React (camelCase, <code>helpText</code>). Generated from the component source.</p>
   ${tags.map((t) => api(t, tags.length > 1)).join('')}
   ${c.states || stateEx.length || c.stateTable ? `${h2('States')}
-  ${c.stateTable ? `<p class="muted">How each state looks (owner standard, 1.6: every interactive component defines them all).</p>
+  ${c.stateTable ? `<p class="muted">How each state looks (since 1.6, every interactive component defines them all).</p>
   ${table(['State', 'How it looks and behaves'], c.stateTable.map(([st, how]) => `<tr><th scope="row">${esc(st)}</th><td>${md(how)}</td></tr>`))}` : ''}
   ${stateEx.length ? `<p>In the example picker above: ${stateEx.map(({ e, i }) => `<a href="#/components/${c.slug}?s=viewer" data-ex="${i}">${esc(e.title)}</a>`).join(', ')}.</p>` : ''}
   ${c.states ? `<p class="muted">${stateEx.length ? 'More' : 'Beyond the examples above'}: ${c.states.map((st) => esc(st.title.toLowerCase())).join(', ')}.</p>` : ''}
@@ -2492,7 +2509,7 @@ pages['/foundations/accessibility'] = () => ({ title: 'Accessibility', html: `
     ['text-speciality', '#1EC81A', '#008800', '2.3 → 4.6:1'], ['text-critical', '#E50000', '#DE0000', '4.4 → 4.6:1'],
     ['text-attention', '#3274B6', '#2D6CAB', '4.3 → 4.8:1'], ['text-counter', '#3E6CFF', '#3B68F9', '4.4 → 4.6:1'],
     ['icon-default', '#9E9E9E', '#8B8B8B', '2.5 → 3.4:1'], ['border-input', '#D6D6D6', '#8B8B8B', '1.5 → 3.4:1'],
-  ].map(([t, a, b, c]) => `<tr><td><code>${t}</code></td><td><span class="swatch" style="background:${a}"></span>${a}</td><td><span class="swatch" style="background:${b}"></span>${b}</td><td>${c}</td></tr>`), 'scroll')}
+  ].map(([t, a, b, c]) => `<tr><td><code>${t}</code></td><td><span class="swatch" style="background:${a}"></span>${a}</td><td><span class="swatch" style="background:${b}"></span>${b}</td><td>${c}</td></tr>`))}
   ${h2('What the components do for you')}
   <ul>
     <li>Native elements inside each component, so roles and keyboard behaviour come from the browser.</li>
@@ -2611,6 +2628,22 @@ configure({
   <p>New components follow the same pattern: extend <code>CmLocalizedElement</code>, register English text with <code>defineStrings('datePicker', {…})</code>, and write <code>this.t('key', { count })</code> instead of English in templates. The full rule is in the repository's <code>CLAUDE.md</code>.</p>` };
 };
 
+// An alias token ("{bg-hover}") resolves to the colour it points to, in each theme.
+const resolveColor = (v, theme, depth = 0) => {
+  const m = /^\{([\w-]+)\}$/.exec(v ?? '');
+  const to = m && depth < 5 && colorTokens.find((x) => x.name === m[1]);
+  return to ? resolveColor(to.value[theme] ?? to.value.light, theme, depth + 1) : v;
+};
+// The grey scale in numeric order (50, 100 … 1000); every other token keeps its order.
+const greyStep = (t) => { const m = /^gray-(\d+)$/.exec(t.name); return m ? +m[1] : null; };
+const sortGreys = (list) => {
+  const at = list.map((t, i) => (greyStep(t) === null ? -1 : i)).filter((i) => i >= 0);
+  const greys = at.map((i) => list[i]).sort((a, b) => greyStep(a) - greyStep(b));
+  at.forEach((i, k) => { list[i] = greys[k]; });
+  return list;
+};
+// Token family names in sentence case: fontSize -> Font size, color -> Colour.
+const famLabel = (f) => f === 'all' ? 'All' : f === 'color' ? 'Colour' : (f[0].toUpperCase() + f.slice(1).replace(/[A-Z]/g, (c) => ' ' + c.toLowerCase()));
 const colorGroups = [
   ['Surfaces', (n) => n.startsWith('bg-') && !/(attention|information|success|critical|error)/.test(n)],
   ['Status', (n) => /(attention|information|success|critical|error)/.test(n) && !n.startsWith('border')],
@@ -2620,21 +2653,17 @@ const colorGroups = [
 ];
 pages['/foundations/colors'] = () => {
   const used = new Set();
-  // An alias ("{bg-hover}") shows the colour it points to, in each theme.
-  const resolve = (v, theme, depth = 0) => {
-    const m = /^\{([\w-]+)\}$/.exec(v ?? '');
-    const to = m && depth < 5 && colorTokens.find((x) => x.name === m[1]);
-    return to ? resolve(to.value[theme] ?? to.value.light, theme, depth + 1) : v;
-  };
+  const resolve = resolveColor;
+  const shown = (v, theme) => { const m = /^\{([\w-]+)\}$/.exec(v ?? ''); return m ? `${resolve(v, theme)} (= ${m[1]})` : v; };
   const chip = (t) => `<button class="chip copyable" data-copy="var(${t.cssVar})" aria-label="Copy var(${t.cssVar})">
     <span class="fill"><i style="background:${resolve(t.value.light, 'light')}"></i><i style="background:${resolve(t.value.dark ?? t.value.light, 'dark')}"></i></span>
-    <span class="info"><b>${t.name}</b><small>${t.value.light}${t.value.dark && t.value.dark !== t.value.light ? ' · ' + t.value.dark : ''}</small></span></button>`;
+    <span class="info"><b>${t.name}</b><small>${shown(t.value.light, 'light')}${t.value.dark && t.value.dark !== t.value.light ? ' · ' + shown(t.value.dark, 'dark') : ''}</small></span></button>`;
   return { wide: true, title: 'Colour', html: `
   <h1>Colour</h1>
   <p class="lead">Black and white first; colour only for meaning. Each swatch shows light on the left and dark on the right. Select one to copy its variable.</p>
   ${note('Information is <strong>orange</strong> and attention is <strong>blue</strong> in this system, the reverse of many others. Always pick tokens by name.')}
   ${colorGroups.map(([title, test]) => {
-    const list = colorTokens.filter((t) => !used.has(t.name) && test(t.name));
+    const list = sortGreys(colorTokens.filter((t) => !used.has(t.name) && test(t.name)));
     list.forEach((t) => used.add(t.name));
     return list.length ? `${h2(title)}<div class="palette">${list.map(chip).join('')}</div>` : '';
   }).join('')}` };
@@ -2676,9 +2705,9 @@ pages['/foundations/scale'] = () => {
   return { title: 'Scale', html: `
   <h1>Scale</h1>
   <p class="lead">One standard system for sizes (since 1.5): a 4px spacing grid, eight type sizes (plus one marketing/hero size), three control heights, four corner radii, three icon sizes, three overlay shadows and two motion speeds. Components use only these; <code>npm run check:scale</code> fails the build when component CSS strays from them.</p>
-  ${note('The scale is decided by judgement, not taken from the Figma file: its sizes were a designer mistake (owner decision, 16 Nov 2026). Since 1.6 the component sizes follow the owner standard below (the owner\'s UI/UX standardisation brief, issue #33), which overrides 1.5 where the numbers differ.')}
-  ${h2('Owner standard (1.6)')}
-  <p>The numbers every Commmerce app follows, written by the owner after reviewing all CRM screens (credit: the owner's brief, commmerce-ui issue #33). The components draw them by default; use the same numbers in your own markup. "Phones" means two things: <strong>sizes of controls</strong> follow the pointer (<code>pointer: coarse</code>, every touch screen, so a tablet gets touch sizes too), and <strong>layout</strong> (paddings, page title, tabs) follows the width (640px or less).</p>
+  ${note('Sizes come from this scale, not from the sizes in the design file. Since 1.6 the component sizes follow the standard below, which overrides 1.5 where the numbers differ.')}
+  ${h2('Component standard (1.6)', 'owner-standard-1-6')}
+  <p>The numbers every Commmerce app follows, set after reviewing the screens of Commmerce's own products. The components draw them by default; use the same numbers in your own markup. "Phones" means two things: <strong>sizes of controls</strong> follow the pointer (<code>pointer: coarse</code>, every touch screen, so a tablet gets touch sizes too), and <strong>layout</strong> (paddings, page title, tabs) follows the width (640px or less).</p>
   ${table(['Part', 'Desktop', 'Touch / phone', 'Where'], [
     ['Buttons (primary, secondary)', '36px (slim 32, large 40)', '40px drawn, 44px hit area', '<code>cm-button</code>, <code>cm-action-menu</code>'],
     ['Icon buttons', '36 x 36', '40 x 40 (44px hit area)', '<code>cm-button icon-only</code>, page-header arrows'],
@@ -2703,7 +2732,7 @@ pages['/foundations/scale'] = () => {
     ['Menu items and options', '36px rows (compact or small 32), 12px side padding, 14px text, 16px icons, 12px shortcut hints and section headings', '44px rows', '<code>cm-action-menu</code>, <code>cm-select</code>, <code>cm-combobox</code>'],
     ['Upload', 'Empty: one 72px row (icon, "Drag files here or Browse", 12px hint); hover, drag-over, uploading (bar, Cancel) and per-file error states; photo tile at most 120px tall', 'same', '<code>cm-file-upload</code>'],
     ['Tooltip', '12px on the dark surface, 8 x 12 padding, radius 6, up to 240px wide; shows after 400ms, hides at once, on keyboard focus too, Esc hides', 'not shown (touch)', '<code>cm-tooltip</code>'],
-  ].map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`))}
+  ].map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`), 'even')}
   <p>Every interactive component shows default, hover, focus-visible (a 2px <code>border-strong</code> ring), pressed, selected, disabled and, where it runs an action, loading states; component pages list them in a "States" table (select, combobox, tag, file upload, action menu, tooltip so far). One deviation from the brief: badge text stays 12px (the scale has no 11px text, for readability).</p>
   ${h2('Controls')}
   <p>Buttons, fields, selects, pickers, segmented controls and menus share three heights. Buttons are 36px; fields (text field, select, combobox, search, date pickers) are 40px since 1.6; <code>size="small"</code> fields and <code>size="slim"</code> buttons are 32px for toolbars and filter rows; large buttons are 40px. On touch screens (<code>pointer: coarse</code>) fields are 44px and buttons are drawn 40px (icon buttons 40 by 40) with a hit area that reaches 44px.</p>
@@ -2769,8 +2798,8 @@ pages['/foundations/tokens'] = (params) => {
   <h1>Tokens</h1>
   <p class="lead">${FACTS.tokens} named design decisions. Use the variable, never the raw value, so your UI follows the theme and future updates. Select a name to copy it.</p>
   <div class="toolbar">
-    <div class="search" style="position:relative"><cm-icon name="search" size="16"></cm-icon><input id="tq" type="search" placeholder="Filter tokens" aria-label="Filter tokens" value="${esc(params.get('q') ?? '')}"></div>
-    <div class="seg" role="group" aria-label="Token family">${fams.map((f, i) => `<button data-fam="${f}" aria-pressed="${i === 0}">${f === 'all' ? 'All' : f[0].toUpperCase() + f.slice(1)}</button>`).join('')}</div>
+    <cm-search id="tq" size="small" label="Filter tokens" placeholder="Filter tokens" value="${esc(params.get('q') ?? '')}" style="width:320px;max-width:100%"></cm-search>
+    <cm-segmented-control id="tfam" size="small" aria-label="Token family">${fams.map((f, i) => `<option value="${f}"${i === 0 ? ' selected' : ''}>${famLabel(f)}</option>`).join('')}</cm-segmented-control>
     <span class="muted" id="tcount" role="status"></span>
   </div>
   ${table(TOKEN_HEAD, [], 'tokens').replace('<tbody role="rowgroup">', '<tbody role="rowgroup" id="tbody">')}
@@ -2787,21 +2816,21 @@ pages['/foundations/tokens'] = (params) => {
     const val = (t, th) => {
       if (t.family === 'type' && t.group) return `<code>${t.value.fontSize} / ${t.value.fontWeight}</code>`;
       const v = tokenValue(t, th);
-      const sw = t.family === 'color' ? `<span class="swatch" style="background:${v}"></span>` : '';
-      return `${sw}<code>${esc(v)}</code>`;
+      if (t.family !== 'color') return `<code>${esc(v)}</code>`;
+      // An alias ("{bg-hover}") shows the colour it points to, and its name.
+      const to = resolveColor(v, th), alias = /^\{([\w-]+)\}$/.exec(v ?? '');
+      return `<span class="swatch" style="background:${to}"></span><code>${esc(to)}</code>${alias ? `<br><small class="muted">= ${alias[1]}</small>` : ''}`;
     };
     const draw = () => {
       const s = q.value.trim().toLowerCase();
-      const list = tokens.filter((t) => (fam === 'all' || t.family === fam) && (!s || `${t.name} ${t.usage ?? ''} ${JSON.stringify(t.value)}`.toLowerCase().includes(s)));
+      const list = sortGreys(tokens.filter((t) => (fam === 'all' || t.family === fam) && (!s || `${t.name} ${t.usage ?? ''} ${JSON.stringify(t.value)}`.toLowerCase().includes(s))));
       body.innerHTML = list.map((t) => labelRow(`<tr><td>${t.cssVar ? `<button class="copyable" data-copy="var(${t.cssVar})" aria-label="Copy var(${t.cssVar})"><code>${t.cssVar}</code></button>` : `<code>${t.name}</code><br><small class="muted">--cm-${t.name}-size, -weight, -line-height</small>`}</td>
         <td>${val(t, 'light')}</td><td>${t.family === 'color' ? val(t, 'dark') : '<span class="muted">same</span>'}</td><td>${md(t.usage ?? '')}</td></tr>`, TOKEN_HEAD)).join('') || `<tr role="row"><td colspan="4" class="muted" role="cell">No tokens match.</td></tr>`;
       $('#tcount', main).textContent = `${list.length} of ${tokens.length}`;
       markWideTables(); // the rows arrive after the page renders
     };
     q.addEventListener('input', draw);
-    main.querySelectorAll('[data-fam]').forEach((b) => b.addEventListener('click', () => {
-      fam = b.dataset.fam; main.querySelectorAll('[data-fam]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); draw();
-    }));
+    $('#tfam', main).addEventListener('change', (e) => { fam = e.currentTarget.value || 'all'; draw(); });
     draw();
   } };
 };
@@ -2940,7 +2969,7 @@ const MENU_LABEL = {
   '/patterns/product-editor': 'Product editor', '/patterns/states': 'States', '/patterns/pipeline-board': 'Board or list',
   '/patterns/pick-record': 'Pick a record', '/patterns/inventory-fulfilment': 'Inventory states', '/patterns/search-filter-sort': 'Search and filter',
   '/patterns/undo-instead-of-confirm': 'Undo', '/patterns/confirm-delete': 'Confirm delete', '/patterns/unsaved-changes': 'Unsaved changes',
-  '/patterns/app-layout': 'App layout', '/foundations/localisation': 'Localisation', '/releases/stability': 'Versioning', '/support': 'Support',
+  '/patterns/app-layout': 'App layout', '/foundations/localisation': 'Localisation and RTL', '/releases/stability': 'Versioning', '/support': 'Support',
 };
 const pageItem = (p, path) => ({ label: MENU_LABEL[p.path] ?? p.title, href: `#${p.path}`, value: p.path, current: p.path === path || undefined, badge: p.status ? STATUS[p.status].label : undefined });
 function renderNav(section, path) {
@@ -3046,6 +3075,7 @@ function route() {
     body.before(head);
   }
   page.after?.(main);
+  main.querySelectorAll('.ex-stage[data-cm-theme]:not(#stage)').forEach((st) => { st.dataset.cmTheme = effectiveTheme(); });
   wireCode(main);
   buildToc(main.firstElementChild, page);
   markWideTables();
@@ -3123,8 +3153,8 @@ function markWideTables() {
     mark();
     if (!t.dataset.fade) { t.dataset.fade = '1'; t.addEventListener('scroll', mark, { passive: true }); }
   });
-  // Short inline code keeps its shape on narrow screens (space-24 never becomes "space-" and "24").
-  main.querySelectorAll(':not(pre) > code:not(.nobr)').forEach((c) => { if (c.textContent.length <= 20 && !c.closest('.ex-stage')) c.classList.add('nobr'); });
+  // Short inline code (24 characters or fewer) keeps its shape on narrow screens (space-24 never becomes "space-" and "24").
+  main.querySelectorAll(':not(pre) > code:not(.nobr)').forEach((c) => { if (c.textContent.length <= 24 && !c.closest('.ex-stage')) c.classList.add('nobr'); });
   main.querySelectorAll('.tbl-wrap').forEach((w) => {
     const wide = w.scrollWidth > w.clientWidth + 1;
     w.classList.toggle('overflows', wide);
@@ -3159,6 +3189,8 @@ const setThemeUI = () => {
   themeBtn.icon = dark ? 'sun' : 'moon';
   themeBtn.label = dark ? 'Switch to light theme' : 'Switch to dark theme';
   const t = dark ? 'dark' : 'light';
+  // Previews without their own Light/Dark switch (state previews, the RTL example) follow the site theme.
+  main.querySelectorAll('.ex-stage[data-cm-theme]:not(#stage)').forEach((st) => { st.dataset.cmTheme = t; });
   if (demoHost?.connected && t !== demoTheme) { demoTheme = t; demoHost.send('theme.change', { theme: t }); }
 };
 themeBtn.addEventListener('click', () => {
@@ -3175,6 +3207,8 @@ themeBtn.addEventListener('click', () => {
 });
 setThemeUI();
 mq.addEventListener('change', setThemeUI);
+// However data-cm-theme changes (this site's button, the host, another script), the logo class and button follow.
+new MutationObserver(setThemeUI).observe(document.documentElement, { attributes: true, attributeFilter: ['data-cm-theme'] });
 // Follow the host's light/dark setting when the viewer hasn't picked one on this site.
 new MutationObserver(() => {
   let saved = null; try { saved = localStorage.getItem('cm-docs-theme'); } catch {}

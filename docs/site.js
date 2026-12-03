@@ -1084,11 +1084,11 @@ export const patterns = [
       '**Cards** (`mobile="cards"`): each row becomes a card with the primary column as its title, the other columns as label and value pairs, and the row\'s actions at the bottom, always visible. Use it for short lists people act on one record at a time, where each record matters more than comparing columns: a to-do list, accounts at risk, renewals due. Keep it to about five fields; hide the rest with the column picker or `visible: false`.',
       '**Scroll** (`mobile="scroll"`, the default): every column stays and the table scrolls sideways, and shows that it does: the far edge fades and "Scroll for more" sits under the table until the end is reached. Add `sticky-first-column` so each row keeps its name. Use it when people compare values across rows and columns (a team\'s numbers, a log of system events, a report), where splitting rows into cards would hide the comparison.',
       '**Priority** (`mobile="priority"`): columns marked `priority: "low"` hide, and each row gets "View all fields", which shows them under the row. Use it when two or three columns tell most of the story and the rest are details (owner, plan, notes). For a server-rendered table, mark headings `data-priority="low"` and link each row to its record instead.',
-      'Commmerce CRM (/v4): cards for At risk, Tasks and Renewals; visible scroll for Team and for the Accounts system events log.',
+      'For example, a CRM dashboard: cards for At risk, Tasks and Renewals; visible scroll for Team and for a system events log.',
       'Whatever the strategy: numbers stay right-aligned and never wrap, dates never wrap, and text that doesn\'t fit ends in "…" (the full value is read by screen readers and shows on hover). Put Pagination under the table; on phones it keeps only the page field and the arrows.',
       'A list people select and act on in bulk is a [[Resource list|/components/resource-list]], not a table: on phones its rows already stack, with column cells left out.',
     ],
-    notes: ['The preview shows each strategy in a 390px column: cards (At risk), scroll (Team) and priority (Renewals). Open "View all fields" on a renewal, and scroll the Team table sideways.', 'Since 1.6, from the owner\'s UI/UX standardisation brief (#33) after reviewing the CRM\'s 55 /v4 screens.'],
+    notes: ['The preview shows each strategy in a 390px column: cards (At risk), scroll (Team) and priority (Renewals). Open "View all fields" on a renewal, and scroll the Team table sideways.', 'Since 1.6.'],
   },
   {
     slug: 'undo-instead-of-confirm', name: 'Undo instead of confirm', kind: 'example',
