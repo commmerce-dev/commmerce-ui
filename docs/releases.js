@@ -1,6 +1,13 @@
 // Release notes, newest first. Cloud build sessions add an entry here when a batch ships
 // (an <h2 id="vX-Y-Z"> heading and a list). Plain HTML; internal links use href="#/path".
 export const releaseNotes = `
+  <h2 id="v1-25-1">v1.25.1</h2>
+  <ul>
+    <li>Fix: <code>cm-side-navigation</code> opens the section the current page moves into and closes the one it left. Before, a section opened only the first time it was seen, so after moving between sections the menu no longer showed where you were. Sections opened by hand stay as they are.</li>
+    <li>Fix: <code>custom-elements.json</code> no longer lists internal state (fields such as <code>_query</code> or <code>_hasActions</code> on 46 elements), so the API tables on these pages, <code>commmerce docs</code> and the MCP tool <code>get_component</code> show only the public API. Also no longer listed: <code>cm-radio</code>&#39;s <code>group-disabled</code> (set by the radio group) and the <code>cm-action-menu</code> properties <code>cm-account-menu</code> ignores (<code>trigger-label</code>, <code>icon-only</code>, <code>icon</code>, <code>heading</code>, <code>subheading</code>). Nothing changes in how they behave.</li>
+    <li>Fix: <code>cm-account-menu</code>&#39;s <code>align</code> now documents its own default, <code>end</code>.</li>
+    <li>Docs: component pages list every tested framework (Vue 3, Angular 22, Svelte 5 and Next.js as well as HTML and React); the <a href="#/foundations/accessibility">accessibility audit</a> was run again on 1.25.0 (no violations) and now runs in CI on every change to the components, tokens, icons or docs; the <a href="#/foundations/content">Content</a> rules use sentence case for buttons and text actions; the tokens table no longer cuts off the Usage column; component gallery previews fit their cards.</li>
+  </ul>
   <h2 id="v1-25-0">v1.25.0</h2>
   <ul>
     <li><strong>New page, <a href="#/apps/key">Get a review key</a>:</strong> enter your email, name and team and Commmerce emails you a free review key with the command to add it. The key is never shown on the page. A link can fill in the details, and the page then removes them from the address bar.</li>
