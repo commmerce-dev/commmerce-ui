@@ -76,11 +76,14 @@ export class CmCard extends LitElement {
   #narrow = false;
   // Applied in the next frame: changing layout inside a ResizeObserver callback makes WebKit report a
   // "ResizeObserver loop" error when that change resizes another observed element.
-  #ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => requestAnimationFrame(() => {
+  #ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => requestAnimationFrame(() => this.#measure()));
+  #measure() {
     const w = this.getBoundingClientRect().width;
     const narrow = w > 0 && w <= NARROW_CARD;
     if (narrow !== this.#narrow) { this.#narrow = narrow; this.requestUpdate(); }
-  }));
+  }
+  /** The first paint already has the right padding; later resizes are picked up by the observer. */
+  firstUpdated() { this.#measure(); }
 
   connectedCallback() { super.connectedCallback(); this.#ro?.observe(this); }
   disconnectedCallback() { super.disconnectedCallback(); this.#ro?.disconnect(); }

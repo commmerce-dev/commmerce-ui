@@ -40,10 +40,11 @@ export class CmLinkTabs extends CmLocalizedElement {
   _narrow = false;
   // Applied in the next frame: changing layout inside a ResizeObserver callback makes WebKit report a
   // "ResizeObserver loop" error when that change resizes another observed element.
-  #hostResize = new ResizeObserver(() => requestAnimationFrame(() => {
+  #hostResize = new ResizeObserver(() => requestAnimationFrame(() => this.#measureNarrow()));
+  #measureNarrow() {
     const w = this.getBoundingClientRect().width, narrow = w > 0 && w <= 640;
     if (narrow !== this._narrow) this._narrow = narrow;
-  }));
+  }
 
   _slotted: NavItem[] = [];
   _more = '';
@@ -108,6 +109,7 @@ export class CmLinkTabs extends CmLocalizedElement {
   }
 
   firstUpdated() {
+    this.#measureNarrow();
     const row = this.renderRoot.querySelector('ul')!;
     this.#resize.observe(row);
     row.addEventListener('scroll', () => this.#measure(), { passive: true });

@@ -363,6 +363,7 @@ describe('cm-card header on narrow cards (issue #14)', () => {
     expect(Math.round(box(el).right - button.right)).toBe(25);
     const fit = await mount<HTMLElement>('<div style="display:flex"><cm-card heading="Shrink to fit"><cm-button slot="actions" size="slim">Edit</cm-button>body</cm-card></div>', 1200);
     const card = fit.querySelector('cm-card')!;
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     // Still one row. The shrunk card is under 400px wide, so since 1.26 it has the narrow 16px padding.
     expect(box(card).width).toBeLessThanOrEqual(400);
     expect(Math.round(box(card.querySelector('cm-button')!).top - box(card).top)).toBe(17);
