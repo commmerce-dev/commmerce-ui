@@ -117,8 +117,8 @@ export const productEditorHtml = `<cm-page>
       </cm-card>
       <cm-card heading="Pricing">
         <cm-grid columns="2" gap="30">
-          <cm-text-field name="price" label="Price" hint="rs." type="number" required></cm-text-field>
-          <cm-text-field name="compare" label="Compare-at price" hint="rs." type="number" help-text="Shown struck through when it is higher than the price"></cm-text-field>
+          <cm-text-field name="price" label="Price" hint="Rs." type="number" required></cm-text-field>
+          <cm-text-field name="compare" label="Compare-at price" hint="Rs." type="number" help-text="Shown struck through when it is higher than the price"></cm-text-field>
         </cm-grid>
       </cm-card>
     </cm-layout-section>
@@ -231,14 +231,15 @@ export const fulfilmentHtml = `<cm-card heading="Order statuses" flush>
   </div>
 </cm-card>`;
 
-const QUICK = [['Add Category', '#/components/side-navigation'], ['Add Product', '#/patterns/product-editor'], ['Add Domain', '#/patterns/admin-dashboard'], ['Add Payment Gateway', '#/components/app-card'], ['Add Store Address & GST (Optional)', '#/patterns/admin-dashboard']];
+// The live admin labels these in Title Case; the docs show them in sentence case, the house rule everywhere.
+const QUICK = [['Add category', '#/components/side-navigation'], ['Add product', '#/patterns/product-editor'], ['Add domain', '#/patterns/admin-dashboard'], ['Add payment gateway', '#/components/app-card'], ['Add store address and GST (optional)', '#/patterns/admin-dashboard']];
 const DARK_BTN = 'display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 15px;border-radius:var(--cm-radius-sm);font:inherit;font-size:14px;font-weight:500;text-decoration:none';
 const SHARE_BTN = 'display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;padding:0 14px;border:1px solid var(--cm-text-on-dark);border-radius:var(--cm-radius-full);color:var(--cm-text-on-dark);background:none;font:inherit;font-size:13px;cursor:pointer';
 
 export const dashboardHtml = `<cm-header-bar store="preprod.commmerce.com" balance="₹ 2,312" user-name="Demo user">
   <img slot="logo" src="assets/logo-placeholder.svg" alt="Store logo" width="190" height="14">
-  <cm-button slot="actions" size="large">Hire an Expert</cm-button>
-  <cm-button slot="actions" variant="primary" size="large">My Subscription</cm-button>
+  <cm-button slot="actions">Hire an expert</cm-button>
+  <cm-button slot="actions" variant="primary">My subscription</cm-button>
 </cm-header-bar>
 <div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start;padding:20px">
   <cm-side-navigation style="flex:1 1 220px">
@@ -256,17 +257,17 @@ export const dashboardHtml = `<cm-header-bar store="preprod.commmerce.com" balan
     <cm-nav-item label="Settings" icon="settings"><cm-nav-item label="Store details" href="#/patterns/admin-dashboard"></cm-nav-item></cm-nav-item>
   </cm-side-navigation>
   <main style="flex:999 1 420px;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:40px;justify-items:center;padding:40px 20px;background:var(--cm-bg-surface);border-radius:16px">
-    <h1 style="margin:0;font-size:32px;font-weight:500;text-align:center">Welcome to your Dashboard</h1>
+    <h1 style="margin:0;font-size:32px;font-weight:500;text-align:center">Welcome to your dashboard</h1>
     <section aria-labelledby="share-store" style="width:100%;max-width:860px;display:grid;gap:24px;justify-items:center;padding:36px 24px;background:var(--cm-bg-dashboard);color:var(--cm-text-on-dark);border-radius:var(--cm-radius-sm);text-align:center">
-      <h2 id="share-store" style="margin:0;font-size:24px;font-weight:400">Create and Share Your Online Store</h2>
+      <h2 id="share-store" style="margin:0;font-size:24px;font-weight:400">Create and share your online store</h2>
       <div style="width:100%;max-width:690px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:10px 10px 10px 20px;background:var(--cm-bg-panel-header);border-radius:var(--cm-radius-sm)">
         <span style="flex:1 1 200px;text-align:start;overflow-wrap:anywhere">https://preprod.commmerce.com</span>
-        <a href="#/patterns/admin-dashboard" style="${DARK_BTN};color:var(--cm-text-on-dark);border:1px solid var(--cm-text-on-dark)">Edit Website <cm-icon name="external" size="16"></cm-icon></a>
-        <a href="#/patterns/admin-dashboard" style="${DARK_BTN};color:var(--cm-text-default);background:var(--cm-bg-surface)">Go To Website</a>
+        <a href="#/patterns/admin-dashboard" style="${DARK_BTN};color:var(--cm-text-on-dark);border:1px solid var(--cm-text-on-dark)">Edit website <cm-icon name="external" size="16"></cm-icon></a>
+        <a href="#/patterns/admin-dashboard" style="${DARK_BTN};color:var(--cm-text-default);background:var(--cm-bg-surface)">Go to website</a>
       </div>
-      <p style="margin:0">Want to Hire an Expert to design your website? <a href="#/patterns/admin-dashboard" style="color:var(--cm-text-on-dark);font-weight:500">Click Here</a></p>
+      <p style="margin:0">Want an expert to design your website? <a href="#/patterns/admin-dashboard" style="color:var(--cm-text-on-dark);font-weight:500">Hire an expert</a></p>
       <div role="group" aria-labelledby="share-label" style="display:grid;gap:16px;justify-items:center">
-        <span id="share-label" style="font-size:14px;letter-spacing:var(--cm-tracking-caps);text-transform:uppercase">Share</span>
+        <span id="share-label" style="font-size:14px;font-weight:500">Share</span>
         <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center">
           <button type="button" style="${SHARE_BTN}">Facebook</button>
           <button type="button" style="${SHARE_BTN}">X</button>
@@ -628,7 +629,7 @@ render();
 export const appFrameHtml = `<cm-app-frame panel menu-item="more">
   <cm-header-bar slot="header" store="preprod.commmerce.com" balance="₹ 2,312" user-name="Demo user">
     <img slot="logo" src="assets/logo-placeholder.svg" alt="Store logo" width="190" height="14">
-    <cm-button slot="actions" size="large">Hire an Expert</cm-button>
+    <cm-button slot="actions">Hire an expert</cm-button>
   </cm-header-bar>
 
   <cm-side-navigation slot="navigation" collapsible>
@@ -961,9 +962,9 @@ export const patterns = [
     uses: ['header-bar', 'side-navigation', 'bottom-navigation', 'mobile-menu', 'button'],
     html: dashboardHtml,
     layout: [
-      'Header bar across the top: logo, store switcher, Hire an Expert and My Subscription, wallet balance and the user.',
+      'Header bar across the top: logo, store switcher, "Hire an expert" and "My subscription", wallet balance and the user.',
       'Side navigation on the left, inset 20px on `bg-page`; the page content sits in one large white panel with 16px corners.',
-      'A welcome heading, then one black card for the most important setup step: the store address, Edit Website and Go To Website, and ways to share the store.',
+      'A welcome heading, then one black card for the most important setup step: the store address, "Edit website" and "Go to website", and ways to share the store.',
       'Quick-action tiles under it for the remaining setup steps (category, product, domain, payment gateway, store address and GST). Each tile is one link.',
     ],
     notes: [

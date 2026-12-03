@@ -158,6 +158,9 @@ p, li { max-width: 72ch; }
 @media (max-width: 640px) { .ex-stage:has(cm-date-range-picker[open]) { padding-bottom: calc(var(--cm-space-40) * 14); } }
 .ex-frame { width: 100%; max-width: 640px; transition: max-width var(--cm-duration-base) var(--cm-easing-standard); }
 .ex-frame.narrow { max-width: 360px; }
+/* The component viewer's Desktop preview is wide enough for desktop layouts (header bar, grid and layout switch at
+   640/768/880px); on wide screens the viewer spans the "On this page" column too (.page-head below). */
+#stage > .ex-frame:not(.narrow) { max-width: 960px; }
 /* A single form field fills its container by design; in a preview, show it at a realistic form width. */
 .ex-frame > :is(cm-text-field, cm-select, cm-combobox, cm-date-picker, cm-date-range-picker, cm-color-field, cm-multi-select) { max-width: 400px; }
 .ex-frame > [style*='display:flex'] { justify-content: center; }
@@ -169,6 +172,11 @@ p, li { max-width: 72ch; }
 /* Pattern previews that are loose cards or blocks, not a full page, get space around them and between them. */
 .ex-app:has(> :first-child:is(cm-card, div)) { display: grid; gap: var(--cm-space-16); padding: var(--cm-space-20); }
 @media (max-width: 600px) { .ex-app:has(> :first-child:is(cm-card, div)) { padding: var(--cm-space-16); } }
+/* Placeholder logos (assets/logo-placeholder*.svg) are drawn in #1A1A1A: in a dark preview they are inverted, which
+   gives the -white variant. Follows the nearest theme: the site's, or the example stage's own Light/Dark switch. */
+:is(.is-dark, [data-cm-theme='dark']) img[src*='logo-placeholder'] { filter: invert(1); }
+:is(.is-dark, [data-cm-theme='dark']) [data-cm-theme='light'] img[src*='logo-placeholder'] { filter: none; }
+[data-cm-theme='light'] [data-cm-theme='dark'] img[src*='logo-placeholder'] { filter: invert(1); }
 .ex-msg { padding: var(--cm-space-12); background: var(--cm-bg-surface); border-bottom: 1px solid var(--cm-border-subtle); }
 .ex-msg cm-banner[hidden] { display: none; }
 .ex-msg:has(cm-banner[hidden]) { display: none; }
@@ -360,8 +368,8 @@ h1 cm-badge { vertical-align: middle; margin-left: var(--cm-space-8); }
 .frame-fit iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: 0 0; }
 
 /* Nothing in the text column may push the page sideways: long names wrap, code scrolls in its own box. */
-.page-body { min-width: 0; }
-.page-body p, .page-body li, .page-body dd, .page-body td, .page-body th, .page-body h1, .page-body h2, .page-body h3 { overflow-wrap: break-word; }
+.page-head, .page-body { min-width: 0; }
+.page-head :is(p, h1), .page-body p, .page-body li, .page-body dd, .page-body td, .page-body th, .page-body h1, .page-body h2, .page-body h3 { overflow-wrap: break-word; }
 .page-body > h2[id]:focus { outline: none; }
 
 /* Tables: stacked cards at phone width, unless the table must stay tabular (.scroll). */
@@ -400,6 +408,12 @@ h1 cm-badge { vertical-align: middle; margin-left: var(--cm-space-8); }
 @media (min-width: 1200px) {
   .page.has-toc { display: grid; grid-template-columns: minmax(0, 1fr) 200px; gap: var(--cm-space-48); max-width: calc(800px + 248px); }
   .page--wide.has-toc { max-width: calc(1160px + 248px); }
+  /* Component pages: heading, lead and example viewer span both columns; the TOC starts beside the sections below. */
+  .page.has-toc:has(> .page-head) { row-gap: 0; }
+  .page.has-toc > .page-head { grid-column: 1 / -1; }
+  .page.has-toc > .page-head > #viewer { margin-bottom: 0; }
+  .page.has-toc > .page-head ~ .page-body { grid-row: 2; grid-column: 1; }
+  .page.has-toc > .page-head ~ .toc--side { grid-row: 2; grid-column: 2; }
   .page.has-toc .toc--side { display: block; position: sticky; top: calc(calc(var(--cm-space-48) + var(--cm-space-8)) + var(--cm-space-32) + env(safe-area-inset-top, 0px)); align-self: start; max-height: calc(100vh - calc(var(--cm-space-48) + var(--cm-space-8)) - var(--cm-space-64)); overflow: auto; padding-top: var(--cm-space-32); border-left: 1px solid var(--cm-border-subtle); }
   .page.has-toc .toc--side a { margin-left: -1px; }
   .toc--top { display: none; }

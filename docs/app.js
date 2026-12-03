@@ -1201,7 +1201,7 @@ const tbd = (text) => `<span class="tbd"><cm-badge tone="information">To be deci
 
 /* ---- App design guidelines ---- */
 const GUIDE_HEADER = `<cm-page-header heading="Reviews" breadcrumbs='[{"label":"Product reviews","href":"#"}]'>
-  <cm-button slot="actions" size="large" variant="primary">Request Reviews</cm-button>
+  <cm-button slot="actions" size="large" variant="primary">Request reviews</cm-button>
 </cm-page-header>`;
 const GUIDE_STATES = `<div class="stack" style="gap:var(--cm-space-20)">
   <cm-card heading="Reviews">
@@ -1212,12 +1212,12 @@ const GUIDE_STATES = `<div class="stack" style="gap:var(--cm-space-20)">
   </cm-card>
   <cm-banner tone="critical" heading="Reviews could not be loaded">
     Nothing was changed. Check your connection and try again.
-    <cm-button slot="actions" size="slim">Try Again</cm-button>
+    <cm-button slot="actions" size="slim">Try again</cm-button>
   </cm-banner>
   <cm-card heading="Reviews">
     <cm-empty-state size="small" icon="star" heading="No reviews yet">
       Reviews appear here when customers rate a product they bought.
-      <cm-button slot="actions" variant="primary">Request Reviews</cm-button>
+      <cm-button slot="actions" variant="primary">Request reviews</cm-button>
     </cm-empty-state>
   </cm-card>
 </div>`;
@@ -1493,7 +1493,7 @@ pages['/apps/review-checklist'] = () => ({ title: 'Marketplace review checklist'
   <p class="lead">Every check an app should pass before it is listed in the Commmerce marketplace, and how to test each one yourself. Tick them off as you go.</p>
   <p>Each check comes from the <a href="#/apps/guidelines">app design guidelines</a>. Your ticks are kept in this browser only.</p>
   ${note(`<strong>How submission works.</strong> Listing an app and getting it reviewed will happen in the Commmerce developer portal, not in these docs. Until the portal is available, email ${mail('App listing')}. ${tbd('Review times, and whether reviewers use exactly this checklist, are not decided yet.')}`)}
-  <div class="rc-bar"><p id="rc-progress" role="status" class="rc-progress">0 of ${REVIEW_TOTAL} checked</p><cm-button id="rc-clear" size="slim">Clear All Ticks</cm-button></div>
+  <div class="rc-bar"><p id="rc-progress" role="status" class="rc-progress">0 of ${REVIEW_TOTAL} checked</p><cm-button id="rc-clear" size="slim">Clear all ticks</cm-button></div>
   ${REVIEW.map((g) => `${h2(g.title, g.id)}
   <p class="muted small rc-count" data-group="${g.id}">0 of ${g.items.length} checked</p>
   <ul class="rc-list">${g.items.map(([id, check, test, open]) => `<li class="rc-item">
@@ -2247,7 +2247,7 @@ function componentPage(c) {
       <div class="seg" role="group" aria-label="Preview width"><button data-w="wide" aria-pressed="true">Desktop</button><button data-w="narrow" aria-pressed="false">Phone</button></div>
     </div>
     <p class="ex-desc" id="exdesc"></p>
-    <div class="ex-stage" id="stage" data-cm-theme="light"><div class="ex-frame" id="frame"></div></div>
+    <div class="ex-stage" id="stage" data-cm-theme="light" lang="en-IN"><div class="ex-frame" id="frame"></div></div>
     <div id="excode"></div>
   </div>
   ${c.specs?.length ? `${h2('Specs', 'specs')}
@@ -2270,7 +2270,7 @@ function componentPage(c) {
   ${c.states ? `<div class="states">${c.states.map((st, i) => `<section class="state" aria-labelledby="state-${i}">
     <h3 id="state-${i}">${esc(st.title)}</h3>
     ${st.description ? `<p>${md(st.description)}</p>` : ''}
-    <div class="ex-stage state-stage" data-cm-theme="light"><div class="ex-frame">${inlineLayout(st.html)}</div></div>
+    <div class="ex-stage state-stage" data-cm-theme="light" lang="en-IN"><div class="ex-frame">${inlineLayout(st.html)}</div></div>
     <details><summary>Code</summary>${codeBlock([{ label: 'HTML', lang: 'html', code: inlineLayout(st.html) }, { label: 'React', lang: 'jsx', code: toReact(inlineLayout(st.html)) }], { flush: true })}</details>
   </section>`).join('')}</div>` : ''}` : ''}
   ${c.responsive?.length ? `${h2('Responsive behaviour', 'responsive')}
@@ -2348,14 +2348,14 @@ planned.forEach((p) => (pages[`/components/${p.slug}`] = () => ({ title: p.name,
 /* ---- Patterns ---- */
 // A whole page around the admin frame: what the merchant's window loads.
 const frameDoc = (body, a, theme) => `<!doctype html>
-<html lang="en" data-cm-look="refined"${theme ? ` data-cm-theme="${theme}"` : ''}>
+<html lang="en-IN" data-cm-look="refined"${theme ? ` data-cm-theme="${theme}"` : ''}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <link rel="stylesheet" href="${a.font}">
   <link rel="stylesheet" href="${a.css}">
   <script type="module" src="${a.js}"></script>
-  <style>body { margin: 0; }</style>
+  <style>body { margin: 0; } [data-cm-theme='dark'] img[src*='logo-placeholder'] { filter: invert(1); }</style>
 </head>
 <body>
 ${body}
@@ -2431,7 +2431,7 @@ patterns.forEach((p) => (pages[`/patterns/${p.slug}`] = () => ({ wide: true, tit
   <div class="kind-line kind-line--${p.kind}"><cm-badge tone="${KIND[p.kind][1]}">${KIND[p.kind][0]}</cm-badge><p>${kindLine(p)}${p.status ? ` ${esc(p.status)}` : ''}</p></div>
   <div class="task"><span>Merchant task</span><p>${esc(p.task)}</p></div>
   ${p.states ? `<div class="example"><div class="ex-bar"><cm-option-group id="state-pick" aria-label="State to show">${Object.keys(statesHtml).map((k, i) => `<option value="${k}" ${i ? '' : 'selected'}>${k[0].toUpperCase() + k.slice(1)}</option>`).join('')}</cm-option-group></div>
-      <div class="ex-stage"><div class="ex-frame" id="state-frame"></div></div><div id="state-code"></div></div>`
+      <div class="ex-stage" lang="en-IN"><div class="ex-frame" id="state-frame"></div></div><div id="state-code"></div></div>`
     : p.app ? `<div class="example ab-demo">
       <div class="ex-bar"><span class="muted small">Admin address</span> <code id="ab-address">/apps/product-reviews</code></div>
       <div id="ab-host" class="ab-host"><iframe id="ab-frame" title="Example app: Product reviews" loading="lazy"></iframe></div>
@@ -2442,7 +2442,7 @@ patterns.forEach((p) => (pages[`/patterns/${p.slug}`] = () => ({ wide: true, tit
         <figure class="frame-shot frame-shot--phone"><figcaption>Phone: 390px window</figcaption><div class="frame-fit" data-w="390" data-h="780"><iframe title="Example: ${framesOf(p).label} in a 390px phone window" loading="lazy"></iframe></div></figure>
       </div>
       ${codeBlock([{ label: 'HTML', lang: 'html', code: frameDoc(framesOf(p).html + (framesOf(p).script ? '\n' + framesOf(p).script : ''), { font: PREVIEW.font, css: PREVIEW.css, js: PREVIEW.js }) }, { label: 'React', lang: 'jsx', code: framesOf(p).react }], { flush: true })}</div>`
-    : p.html ? `<div class="example">${p.banner ? '<div class="ex-msg"><cm-banner data-pattern-status hidden></cm-banner></div>' : ''}<div class="ex-stage ex-stage--app"><div class="ex-app" id="pattern-live">${p.html}</div></div>
+    : p.html ? `<div class="example">${p.banner ? '<div class="ex-msg"><cm-banner data-pattern-status hidden></cm-banner></div>' : ''}<div class="ex-stage ex-stage--app" lang="en-IN"><div class="ex-app" id="pattern-live">${p.html}</div></div>
       ${codeBlock([{ label: 'HTML', lang: 'html', code: p.html }, { label: 'React', lang: 'jsx', code: toReact(p.html) }], { flush: true })}</div>` : ''}
   ${h2('Recommended layout and behaviour')}
   <ul>${p.layout.map((x) => `<li>${md(x)}</li>`).join('')}</ul>
@@ -3028,6 +3028,15 @@ function route() {
     pager = `<nav class="pager" aria-label="Previous and next page">${prev ? `<a href="#${prev.path}"><small>Previous</small>${prev.title}</a>` : ''}${next ? `<a class="next" href="#${next.path}"><small>Next</small>${next.title}</a>` : ''}</nav>`;
   }
   main.innerHTML = `<div class="page ${page.wide ? 'page--wide' : ''}"><div class="page-body">${meta ? crumbs(section, meta) : ''}${page.html}${page.side === false ? '' : pager}</div></div>`;
+  // Component pages: the heading, lead and example viewer go in a .page-head above the body, so on wide screens the
+  // viewer spans the "On this page" column too (docs.css) and the Desktop preview is wide enough for desktop layouts.
+  const viewer = main.querySelector('.page-body > #viewer');
+  if (viewer) {
+    const body = viewer.parentElement, head = Object.assign(document.createElement('div'), { className: 'page-head' });
+    while (body.firstChild !== viewer) head.append(body.firstChild);
+    head.append(viewer);
+    body.before(head);
+  }
   page.after?.(main);
   wireCode(main);
   buildToc(main.firstElementChild, page);
@@ -3066,7 +3075,8 @@ function buildToc(pageEl, page) {
   pageEl.classList.add('has-toc');
   pageEl.insertAdjacentHTML('beforeend', `<nav class="toc toc--side" aria-label="On this page"><p class="toc-title">On this page</p>${list}</nav>`);
   const top = `<details class="toc toc--top"><summary>On this page <span class="muted">(${heads.length} sections)</span></summary><nav aria-label="On this page">${list}</nav></details>`;
-  const after = body.querySelector(':scope > .lead') ?? body.querySelector(':scope > .status-line') ?? body.querySelector(':scope > h1');
+  const top0 = pageEl.querySelector(':scope > .page-head') ?? body;
+  const after = top0.querySelector(':scope > .lead') ?? top0.querySelector(':scope > .status-line') ?? top0.querySelector(':scope > h1');
   if (after) after.insertAdjacentHTML('afterend', top); else body.insertAdjacentHTML('afterbegin', top);
   pageEl.querySelectorAll('.toc--top a').forEach((a) => a.addEventListener('click', () => { a.closest('details').open = false; }));
   tocLinks = [...pageEl.querySelectorAll('.toc--side a')];
