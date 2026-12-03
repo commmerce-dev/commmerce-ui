@@ -86,7 +86,7 @@ define('cm-radio', CmRadio);
 
 const strings = defineStrings('radioGroup', {
   /** Validation message when `required` and nothing is chosen. */
-  required: 'Please select one of these options.',
+  required: 'Choose one of these options.',
 });
 declare module '../localize.js' { interface CmStrings { radioGroup: typeof strings } }
 

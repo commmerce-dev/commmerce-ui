@@ -150,7 +150,7 @@ export class CmSignatureField extends CmLocalizedElement {
       /* The field label of every form control (field.ts): 13/18 medium. */
       .label { font-size: var(--cm-type-label-size); line-height: var(--cm-type-label-line-height); font-weight: var(--cm-type-label-weight); color: var(--cm-text-default); }
       .req { color: var(--cm-text-critical); margin-inline-start: 2px; }
-      .hint { margin-inline-start: var(--cm-space-8); font-size: 12px; color: var(--cm-text-tertiary); text-transform: lowercase; }
+      .hint { margin-inline-start: var(--cm-space-8); font-size: 12px; color: var(--cm-text-tertiary); }
       .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--cm-space-8); }
       .tabs { display: flex; gap: var(--cm-space-20); }
       .tab {

@@ -5,7 +5,7 @@ import { CmOptionGroup } from './option-group.js';
 
 const strings = defineStrings('segmentedControl', {
   /** Validation message when `required` and nothing is chosen. */
-  required: 'Please select one of these options.',
+  required: 'Choose one of these options.',
 });
 declare module '../localize.js' { interface CmStrings { segmentedControl: typeof strings } }
 

@@ -45,7 +45,7 @@ describe('built-in text: English defaults', () => {
     expect(Object.keys(d).length).toBeGreaterThan(30);
     expect(d.timeline.showMore).toBe('Show more');
     expect(d.timelineItem.hoursAgo).toEqual({ one: '{count} hour ago', other: '{count} hours ago' });
-    expect(d.segmentedControl.required).toBe('Please select one of these options.');
+    expect(d.segmentedControl.required).toBe('Choose one of these options.');
   });
   it('cm-segmented-control reads its own namespace, not the option group\'s', async () => {
     const el = await mount<HTMLElement & { checkValidity(): boolean; validationMessage: string; updateComplete: Promise<unknown> }>('<cm-segmented-control aria-label="View" required><option>A</option></cm-segmented-control>');

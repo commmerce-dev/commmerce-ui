@@ -6,7 +6,7 @@ import type { SelectOption } from './select.js';
 
 const strings = defineStrings('optionGroup', {
   /** Validation message when `required` and nothing is chosen. */
-  required: 'Please select one of these options.',
+  required: 'Choose one of these options.',
 });
 declare module '../localize.js' { interface CmStrings { optionGroup: typeof strings } }
 
