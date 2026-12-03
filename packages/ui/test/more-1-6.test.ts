@@ -325,6 +325,9 @@ describe('cm-file-upload (1.6): compact empty state, hover and drag, uploading, 
     expect(hint.textContent).toBe('PNG or PDF, up to 5 MB');
     expect(px(hint, 'font-size')).toBe(12);
     expect(shadow(el, 'input').getAttribute('aria-describedby')).toBe(hint.id);
+    // The label is a field label (13px, 500), not a card heading (1.26).
+    expect(px(shadow(el, '.label'), 'font-size')).toBe(13);
+    expect(getComputedStyle(shadow(el, '.label')).fontWeight).toBe('500');
     // Side by side: the icon tile and the words share a row.
     const a = shadow(el, '.ico').getBoundingClientRect(), b = shadow(el, '.words').getBoundingClientRect();
     expect(b.left).toBeGreaterThanOrEqual(a.right);

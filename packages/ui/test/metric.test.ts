@@ -219,5 +219,41 @@ describe('cm-metric: layout', () => {
       expect(shadow(m, '.value').scrollWidth).toBeLessThanOrEqual(shadow(m, '.value').clientWidth + 1);
     }
   });
+  // 1.26 visual fixes.
+  it('is the same height loading as loaded, so the row does not jump when the number arrives', async () => {
+    const el = await mount('<cm-metric label="SMB leads" value="1240" hint="2 need a result" loading></cm-metric>');
+    const loading = shadow(el, '.tile').getBoundingClientRect().height;
+    el.loading = false;
+    await settle(document.body);
+    expect(shadow(el, '.tile').getBoundingClientRect().height).toBeCloseTo(loading, 0);
+  });
+
+  it('lines the change text up with the hint on one baseline', async () => {
+    const el = await mount('<cm-metric label="Leads" value="1240" change="+12%" trend="up" hint="vs last week"></cm-metric>');
+    const text = shadow(el, '.change span[aria-hidden]').getBoundingClientRect();
+    const hint = shadow(el, '.hint').getBoundingClientRect();
+    // Same font size and line height: equal bottoms mean equal baselines.
+    expect(Math.abs(text.bottom - hint.bottom)).toBeLessThanOrEqual(1);
+  });
+
+  it('sits flush inside a cm-card (no second box), and with flush anywhere', async () => {
+    const el = await mount('<cm-card variant="compact" heading="Due today"><cm-metric label="Open" value="12"></cm-metric></cm-card>');
+    const tile = getComputedStyle(shadow(el, '.tile'));
+    expect(tile.borderTopWidth).toBe('0px');
+    expect(tile.paddingTop).toBe('0px');
+    const alone = await mount('<cm-metric label="Open" value="12"></cm-metric>');
+    expect(getComputedStyle(shadow(alone, '.tile')).borderTopWidth).toBe('1px');
+    alone.flush = true;
+    await settle(document.body);
+    expect(getComputedStyle(shadow(alone, '.tile')).borderTopWidth).toBe('0px');
+  });
+
+  it('uses the narrow padding when its own box is narrow, whatever the window', async () => {
+    const el = await mount('<div style="width:200px"><cm-metric label="Open" value="12"></cm-metric></div>');
+    expect(getComputedStyle(shadow(el, '.tile')).paddingTop).toBe('12px');
+    // The test window is phone-width; a wide tile still gets the wide padding.
+    const wide = await mount('<div style="width:700px"><cm-metric label="Open" value="12"></cm-metric></div>');
+    expect(getComputedStyle(shadow(wide, '.tile')).paddingTop).toBe('20px');
+  });
 });
 

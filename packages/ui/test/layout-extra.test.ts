@@ -363,7 +363,21 @@ describe('cm-card header on narrow cards (issue #14)', () => {
     expect(Math.round(box(el).right - button.right)).toBe(25);
     const fit = await mount<HTMLElement>('<div style="display:flex"><cm-card heading="Shrink to fit"><cm-button slot="actions" size="slim">Edit</cm-button>body</cm-card></div>', 1200);
     const card = fit.querySelector('cm-card')!;
-    expect(Math.round(box(card.querySelector('cm-button')!).top - box(card).top)).toBe(25);
+    // Still one row. The shrunk card is under 400px wide, so since 1.26 it has the narrow 16px padding.
+    expect(box(card).width).toBeLessThanOrEqual(400);
+    expect(Math.round(box(card.querySelector('cm-button')!).top - box(card).top)).toBe(17);
+  });
+
+  it('cards in a stretched row are the same height, and share their padding as --cm-card-padding (1.26)', async () => {
+    await page.viewport(1280, 800);
+    const row = await mount<HTMLElement>('<div style="display:flex;align-items:stretch;gap:16px"><cm-card heading="A" style="flex:1">one</cm-card><cm-card heading="B" style="flex:1">one<br>two<br>three</cm-card></div>', 900);
+    const [a, b] = [...row.querySelectorAll('cm-card')].map((c) => box(c.shadowRoot!.querySelector('section')!).height);
+    expect(Math.round(a)).toBe(Math.round(b));
+    const card = row.querySelector('cm-card')!;
+    expect(getComputedStyle(card.shadowRoot!.querySelector('section')!).getPropertyValue('--cm-card-padding').trim()).toBe('24px');
+    const narrow = await mount<HTMLElement>('<cm-card heading="Side panel" style="width:320px"><p class="probe" style="padding-inline:var(--cm-card-padding)">x</p></cm-card>', 900);
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    expect(getComputedStyle(narrow.querySelector('.probe')!).paddingInlineStart).toBe('16px');
   });
 
   it('with no adornment there is no extra gap after the heading', async () => {

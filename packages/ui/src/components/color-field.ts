@@ -237,8 +237,9 @@ export class CmColorField extends CmLocalizedElement {
         background-color: var(--cm-bg-surface);
         background-image: repeating-conic-gradient(var(--cm-border-subtle) 0 25%, transparent 0 50%); background-size: 8px 8px;
       }
-      .pick .fill { border-radius: inherit; }
-      .pick .fill { position: absolute; inset: 0; }
+      /* The fill sits inside the 1px border, so its corners are the box's radius less the border (inherit drew them
+         too round, leaving slivers of the inset background in the corners). */
+      .pick .fill { position: absolute; inset: 0; border-radius: calc(var(--cm-radius-sm) - var(--cm-border-1)); }
       .input.wide { width: 28ch; flex: 1 1 auto; max-width: 100%; }
       .pop {
         position: absolute; z-index: 20; padding: var(--cm-space-12); border-radius: var(--cm-radius-md);

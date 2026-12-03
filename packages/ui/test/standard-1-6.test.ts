@@ -260,6 +260,17 @@ describe('phone sizes (pointer: coarse rules)', () => {
     const r = rect(row);
     expect(Math.abs((box.top + box.bottom) / 2 - (r.top + r.bottom) / 2)).toBeLessThanOrEqual(0.5);
   });
+  it('checked and mixed checkboxes are filled boxes (owner decision, Dec 2026), and stay filled when disabled', async () => {
+    const root = await mount<HTMLElement>('<div><cm-checkbox label="A" checked></cm-checkbox><cm-checkbox label="B" indeterminate></cm-checkbox><cm-checkbox label="C" checked disabled></cm-checkbox><cm-checkbox label="D"></cm-checkbox></div>');
+    const [a, b, c, d] = [...root.querySelectorAll('cm-checkbox')].map((el) => getComputedStyle(shadow(el, '.box')));
+    const primary = getComputedStyle(document.documentElement).getPropertyValue('--cm-action-primary').trim();
+    const probe = document.createElement('span'); probe.style.color = primary; document.body.append(probe);
+    const fill = getComputedStyle(probe).color; probe.remove();
+    expect(a.backgroundColor).toBe(fill);
+    expect(b.backgroundColor).toBe(fill);
+    expect(c.backgroundColor).not.toBe(d.backgroundColor); // disabled + ticked: still a filled (grey) box
+    expect(d.backgroundColor).not.toBe(fill);
+  });
   it('buttons show a pressed state', async () => {
     const btn = await mount<HTMLElement>('<cm-button>Save</cm-button>');
     const css = [...btn.shadowRoot!.adoptedStyleSheets].flatMap((s) => [...s.cssRules]).map((r) => r.cssText).join('\n');

@@ -433,6 +433,12 @@ export const dateFieldStyles = css`
   /* cm-date-picker with \`time\`: the date box and a time box side by side, wrapping onto two rows when narrow. */
   .wrap.timed { display: flex; flex-wrap: wrap; gap: var(--cm-space-8); }
   .wrap.timed .box { width: auto; min-inline-size: 0; flex: 2 1 10.5rem; }
-  .wrap.timed .box.time { flex: 1 1 7.5rem; padding-inline: var(--_cm-field-pad); }
+  /* The time box looks like a cm-time-picker (1.26): the same clock at the end, and at least as wide as the time with
+     the clock. The clock is a label for the box, not a button: there is no list of times here. */
+  .wrap.timed .box.time { flex: 1 1 9rem; }
+  .clock { flex: none; display: grid; place-items: center; width: 28px; height: 28px; color: var(--cm-icon-selected); cursor: text; }
+  :host([size='small']) .clock { width: 24px; height: 24px; }
+  @media (pointer: coarse) { .clock, :host([size='small']) .clock { width: 36px; height: 36px; } }
+  :host([disabled]) .clock { color: var(--cm-text-secondary); cursor: not-allowed; }
 `;
 

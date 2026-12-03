@@ -56,6 +56,7 @@ class CmMetric extends StatelessWidget {
     this.onTap,
     this.loading = false,
     this.format,
+    this.flush = false,
   });
 
   /// What is counted, e.g. "SMB leads". Two to four words.
@@ -89,6 +90,10 @@ class CmMetric extends StatelessWidget {
 
   /// Formats a numeric [value] instead of [cmFormatNumber].
   final String Function(num value)? format;
+
+  /// Draws the figure without its own tile (no border, background or padding), to sit inside another box. A metric
+  /// inside a [CmCard] is always flush, so a card never holds a card. Mirrors `flush` on `<cm-metric>`. Since 1.26.
+  final bool flush;
 
   CmMetricSentiment get _sentiment => sentiment != CmMetricSentiment.auto
       ? sentiment
@@ -138,6 +143,7 @@ class _MetricTileState extends State<_MetricTile> {
     final c = CmTheme.colorsOf(context);
     final s = CmStrings.of(context);
     final phone = CmBreakpoints.of(context) == CmScreen.phone;
+    final flush = m.flush || context.findAncestorWidgetOfExactType<CmCard>() != null;
     final figure = m._figure(context);
     final valueStyle = (phone ? CmTypeResponsive.headingLg : CmType.headingLg)
         .copyWith(height: 1.25, color: c.textDefault, fontFeatures: const [FontFeature.tabularFigures()]);
@@ -197,10 +203,10 @@ class _MetricTileState extends State<_MetricTile> {
     ]);
     Widget tile = Container(
       width: double.infinity,
-      padding: EdgeInsets.all(phone ? CmSpace.s16 : CmSpace.s20),
+      padding: flush ? EdgeInsets.zero : EdgeInsets.all(phone ? CmSpace.s16 : CmSpace.s20),
       decoration: BoxDecoration(
-        color: c.bgSurface,
-        border: Border.all(color: m.onTap != null && _hover ? c.borderStrong : c.borderSubtle),
+        color: flush ? null : c.bgSurface,
+        border: flush ? null : Border.all(color: m.onTap != null && _hover ? c.borderStrong : c.borderSubtle),
         borderRadius: BorderRadius.circular(CmRadius.md),
         boxShadow: _focus ? [BoxShadow(color: c.bgSurface, spreadRadius: 2), BoxShadow(color: c.borderStrong, spreadRadius: 4)] : null,
       ),

@@ -251,6 +251,16 @@ describe('cm-calendar: week and day views', () => {
     expect(Math.abs(e1.getBoundingClientRect().top - e1.closest('.tcell')!.getBoundingClientRect().top)).toBeLessThan(2);
     // Scrolled to day-start (8 am).
     expect(Math.round(grid.scrollTop / hour)).toBe(8);
+    // 1.26: the first hour's label is fully below the sticky day headings, not half under them.
+    const label = all(c, '.hr')[8].querySelector('.axis span')!.getBoundingClientRect();
+    expect(label.top).toBeGreaterThanOrEqual(shadow(c, '.tg-top').getBoundingClientRect().bottom - 0.5);
+    // A one-hour chip shows whole lines only: no line cut through at the bottom.
+    expect(e2.scrollHeight).toBeLessThanOrEqual(e2.clientHeight + 1);
+  });
+
+  it('rounds the month grid like the week and day grids (1.26)', async () => {
+    const c = await mount(cal('view="month"'));
+    expect(getComputedStyle(shadow(c, '.month')).borderTopLeftRadius).toBe('8px');
   });
 
   it('overlapping events share the hour side by side', async () => {

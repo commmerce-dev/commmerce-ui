@@ -153,12 +153,22 @@ export class CmColorPicker extends CmLocalizedElement {
         background-image: repeating-conic-gradient(var(--cm-border-subtle) 0 25%, transparent 0 50%);
         background-size: 8px 8px;
       }
-      .tabs { display: flex; padding: 2px; gap: 2px; border-radius: var(--cm-radius-sm); background: var(--cm-bg-inset); }
-      .tabs button {
-        flex: 1; height: 28px; border: 0; border-radius: var(--cm-radius-xs); background: none; font: inherit; color: var(--cm-text-tertiary); cursor: pointer;
+      /* Solid / Gradient: the look of a small cm-segmented-control (1.26): a grey track with a subtle border, 2px inside,
+         the chosen option a white segment with the control outline. No shadow (shadows are for overlays). */
+      .tabs {
+        display: flex; height: var(--cm-control-height-sm); padding: 2px; gap: 2px;
+        background: var(--cm-bg-hover); border: var(--cm-border-1) solid var(--cm-border-subtle); border-radius: var(--cm-radius-sm);
       }
-      .tabs button[aria-checked='true'] { background: var(--cm-bg-surface); color: var(--cm-text-default); font-weight: 500; box-shadow: var(--cm-shadow-sm); }
-      .tabs button:focus-visible, button:focus-visible, select:focus-visible, .area:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; }
+      .tabs button {
+        flex: 1 1 0; min-width: 0; height: 100%; padding: 0 var(--cm-space-8); font: inherit; font-size: var(--cm-font-size-13); font-weight: 500;
+        color: var(--cm-text-tertiary); background: none; cursor: pointer;
+        border: var(--cm-border-1) solid transparent; border-radius: var(--cm-radius-xs);
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .tabs button:hover { color: var(--cm-text-default); }
+      .tabs button[aria-checked='true'] { color: var(--cm-text-default); background: var(--cm-bg-surface); border-color: var(--cm-border-input); }
+      .tabs button:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 1px; }
+      button:focus-visible, select:focus-visible, .area:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; }
       .area {
         position: relative; height: 160px; border-radius: var(--cm-radius-sm); touch-action: none; cursor: crosshair;
         background-image: linear-gradient(to top, black, transparent), linear-gradient(to right, white, transparent); /* scale-exempt: colour data, not theme */
@@ -193,7 +203,11 @@ export class CmColorPicker extends CmLocalizedElement {
         color: var(--cm-text-default); background: var(--cm-bg-surface); border: var(--cm-border-1) solid var(--cm-border-input);
         border-radius: var(--cm-radius-sm); box-sizing: border-box; outline: none;
       }
-      select { flex: none; padding-inline-end: var(--cm-space-4); cursor: pointer; }
+      /* Format and gradient-type menus: the library's compact select (as cm-pagination's rows menu): no browser arrow,
+         a 12px chevron instead, the same 32px box and border as the number boxes beside them. */
+      .field { position: relative; flex: none; display: inline-flex; }
+      select { appearance: none; -webkit-appearance: none; padding-inline: var(--cm-space-8) var(--cm-space-24); font-weight: 500; cursor: pointer; }
+      .field cm-icon { position: absolute; inset-inline-end: var(--cm-space-8); top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--cm-icon-selected); }
       .box { flex: 1; width: 100%; }
       .box.num { padding: 0 var(--cm-space-4); text-align: center; -moz-appearance: textfield; }
       .box::-webkit-inner-spin-button { -webkit-appearance: none; }
@@ -207,8 +221,8 @@ export class CmColorPicker extends CmLocalizedElement {
       }
       .icon-btn:hover { background: var(--cm-bg-inset); }
       .icon-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-      .bar { position: relative; height: 24px; margin: 0 8px; border-radius: var(--cm-radius-xs); cursor: copy; border: var(--cm-border-1) solid var(--cm-border-subtle); }
-      .bar .fill { position: absolute; inset: 0; border-radius: inherit; }
+      .bar { position: relative; height: 24px; margin: var(--cm-space-4) var(--cm-space-8) var(--cm-space-8); border-radius: var(--cm-radius-xs); cursor: copy; border: var(--cm-border-1) solid var(--cm-border-subtle); }
+      .bar .fill { position: absolute; inset: 0; border-radius: calc(var(--cm-radius-xs) - var(--cm-border-1)); } /* inside the 1px border */
       .handle {
         position: absolute; top: -4px; width: 16px; height: 32px; margin-inline-start: -8px; padding: 0; cursor: grab; touch-action: none;
         border-radius: var(--cm-radius-xs); border: 2px solid var(--cm-bg-surface); box-shadow: 0 0 0 1px var(--cm-border-strong);
@@ -574,9 +588,9 @@ export class CmColorPicker extends CmLocalizedElement {
         : nothing}
       ${g
         ? html`<div class="row">
-              <select aria-label=${this.t('gradientType')} @change=${(e: Event) => { e.stopPropagation(); this.#setGrad({ type: (e.target as HTMLSelectElement).value as Gradient['type'] }); }}>
+              <span class="field"><select aria-label=${this.t('gradientType')} @change=${(e: Event) => { e.stopPropagation(); this.#setGrad({ type: (e.target as HTMLSelectElement).value as Gradient['type'] }); }}>
                 <option value="linear" .selected=${live(g.type === 'linear')}>${this.t('linear')}</option><option value="radial" .selected=${live(g.type === 'radial')}>${this.t('radial')}</option>
-              </select>
+              </select><cm-icon name="chevron-down" size="12"></cm-icon></span>
               ${g.type === 'linear'
                 ? html`<input class="box num" type="text" inputmode="numeric" aria-label=${this.t('angle')} .value=${live(this._drafts.angle ?? `${g.angle}°`)}
                     @input=${(e: Event) => { e.stopPropagation(); this._drafts = { ...this._drafts, angle: (e.target as HTMLInputElement).value }; }}
@@ -617,9 +631,9 @@ export class CmColorPicker extends CmLocalizedElement {
       </div>
       <div class="row">
         ${formats.length > 1
-          ? html`<select aria-label=${this.t('format')} @change=${this.#onFormat}>
+          ? html`<span class="field"><select aria-label=${this.t('format')} @change=${this.#onFormat}>
               ${formats.map((f) => html`<option value=${f} ?selected=${f === this.format} .selected=${live(f === this.format)}>${this.t(f)}</option>`)}
-            </select>`
+            </select><cm-icon name="chevron-down" size="12"></cm-icon></span>`
           : nothing}
         ${this.#boxes()}
         ${hasDropper

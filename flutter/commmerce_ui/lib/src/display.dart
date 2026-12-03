@@ -724,7 +724,7 @@ class CmEmptyState extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.symmetric(vertical: small ? CmSpace.s24 : CmSpace.s32, horizontal: small ? CmSpace.s16 : CmSpace.s20),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        ExcludeSemantics(child: Container(width: d, height: d, decoration: BoxDecoration(color: c.bgInputFilled, shape: BoxShape.circle), alignment: Alignment.center, child: CmIcon(iconName, size: d / 3, color: c.iconDefault))),
+        ExcludeSemantics(child: Container(width: d, height: d, decoration: BoxDecoration(color: c.thumbBg, shape: BoxShape.circle), alignment: Alignment.center, child: CmIcon(iconName, size: d / 3, color: c.iconDefault))),
         SizedBox(height: large && !cmIsNarrow(context) ? CmSpace.s24 : CmSpace.s16),
         Semantics(header: true, child: Text(heading, textAlign: TextAlign.center, style: (small ? CmType.bodyMd.copyWith(fontWeight: FontWeight.w600) : CmType.headingSm).copyWith(color: c.textDefault))),
         if (message != null) Padding(padding: const EdgeInsets.only(top: CmSpace.s4), child: Text(message!, textAlign: TextAlign.center, style: (large ? CmType.bodyMd : CmType.bodySm).copyWith(color: c.textTertiary))),
