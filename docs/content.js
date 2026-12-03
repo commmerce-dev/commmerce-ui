@@ -38,7 +38,7 @@ export const components = [
   <cm-button size="large">Cancel</cm-button>
   <cm-button variant="primary" size="large">Save</cm-button>
 </div>` },
-      { title: 'Sizes', description: '`large` (40px) for save bars, empty states and page actions, `medium` (36px, the default) for card and form actions, `slim` (32px) for toolbars, filter rows, dense rows and table cells. Text is 14px (13px on slim) and icons 16px at every size. On touch screens every size is drawn at least 40px tall, with a hit area that reaches 44px (owner standard, 1.6; 1.5 drew 44px). Since 1.5 (the sizes were 46, 32 and 24px).',
+      { title: 'Sizes', description: '`large` (40px) for save bars, empty states and page actions, `medium` (36px, the default) for card and form actions, `slim` (32px) for toolbars, filter rows, dense rows and table cells. Text is 14px (13px on slim) and icons 16px at every size. On touch screens every size is drawn at least 40px tall, with a hit area that reaches 44px (since 1.6; 1.5 drew 44px). Since 1.5 (the sizes were 46, 32 and 24px).',
         html: `<div class="row">
   <cm-button variant="primary" size="large">Large</cm-button>
   <cm-button variant="primary" size="medium">Medium</cm-button>
@@ -114,7 +114,7 @@ export const components = [
     ],
     do: ['Write labels as a verb plus a noun: "Save", "Add product", "Send preview".', 'Use one primary button per section or save bar.', 'Put the primary button on the right of a group, secondary on its left, `space-8` apart.'],
     dont: ['Don\'t use two primary buttons side by side.', 'Don\'t use `tone` for decoration or emphasis, and don\'t let the colour carry meaning the label doesn\'t: "Not interested", not a red "No".', 'Don\'t use a button to navigate when a text link would do inside a sentence.', 'Don\'t write "Click here", "OK" or "Submit": say what happens.'],
-    content: ['Title case for button labels, short and specific.', 'Keep the same verb across the flow: if the button says "Archive", the confirmation says "Archive", not "Remove".'],
+    content: ['Sentence case for button labels ("Add product", not "Add Product"), short and specific.', 'Keep the same verb across the flow: if the button says "Archive", the confirmation says "Archive", not "Remove".'],
     a11y: ['Renders a native `<button>` (or `<a>` with `href`) inside the shadow root, so it is focusable and announced correctly.', 'Focus ring: 2px `border-strong` outline with 2px offset.', 'While `loading`, the inner button has `aria-busy="true"` and ignores clicks.', 'An icon-only button must have a name: set `label` (it becomes the button\'s `aria-label`). Buttons made before 1.1 with a labelled `cm-icon` in the `icon` slot still work. Without either, the button warns in the console.', 'On touch screens (`pointer: coarse`) every button is drawn at least 40px tall (icon-only 40 × 40) whatever its `size`, and an invisible margin makes the hit area 44px (WCAG 2.5.5). States: hover, pressed, focus ring, disabled and loading.', 'Tones meet WCAG AA in light and dark themes: label 4.5:1 or more on the button\'s fill (secondary: text-critical / text-success on bg-surface, and on the soft hover fills; primary: action-primary-text on text-critical / text-success), outline 3:1 or more on bg-surface and bg-page. The pairs are checked on every token build. Colour is not announced, so the label must carry the meaning.', 'The visible count is hidden from screen readers; the exact number is read instead, in the name of an icon-only button ("Notifications, 3 unread") or after the text of a text button ("Inbox 7 unread"). The count is not announced when it changes: if a new notification needs announcing, use a Toast.'],
     related: ['banner', 'card', 'icon'],
   },
@@ -158,15 +158,16 @@ export const components = [
 </cm-button-group>
 </div>` },
       { title: 'Wrap (default)', description: 'Without `overflow`, the buttons wrap onto more lines, 8px apart. `align="end"` lines them up at the end edge, for card and dialog footers.',
-        html: `<div style="max-width:390px">
-<cm-button-group align="end">
-  <cm-button>Cancel</cm-button>
-  <cm-button>Save as draft</cm-button>
-  <cm-button variant="primary">Send quote</cm-button>
-</cm-button-group>
-</div>` },
+        html: `<cm-card heading="Quote #Q-1043" style="max-width:480px;margin-inline:auto">
+  <p style="margin:0 0 var(--cm-space-16)">200 cotton tote bags, Rs. 1,24,999 with GST.</p>
+  <cm-button-group align="end">
+    <cm-button>Cancel</cm-button>
+    <cm-button>Save as draft</cm-button>
+    <cm-button variant="primary">Send quote</cm-button>
+  </cm-button-group>
+</cm-card>` },
       { title: 'Click handlers keep working', description: 'Listen on the buttons as usual. When a button is in the More menu, choosing its item fires the button\'s own `click` (and follows its `href`, or submits its form with `type="submit"`).',
-        html: `<div class="stack" style="max-width:300px;min-height:200px">
+        html: `<div class="stack" style="max-width:300px;min-height:200px;align-content:start;gap:var(--cm-space-12)">
 <cm-button-group overflow="menu" label="Call outcome">
   <cm-button onclick="this.closest('.stack').querySelector('output').textContent = 'Recorded: ' + this.textContent">Spoke to them</cm-button>
   <cm-button onclick="this.closest('.stack').querySelector('output').textContent = 'Recorded: ' + this.textContent">No answer</cm-button>
@@ -194,11 +195,11 @@ export const components = [
   {
     slug: 'text-field', tag: 'cm-text-field', react: 'TextField', name: 'Text field', group: 'Forms',
     summary: 'Lets merchants enter or edit text, numbers, dates and times.',
-    lead: 'The base of every form. A 13px medium label above, a 40px box (44px on touch screens; owner standard, 1.6), and room underneath for 12px help text or an error. The outline darkens on hover and gets a 2px ring on focus.',
+    lead: 'The base of every form. A 13px medium label above, a 40px box (44px on touch screens; since 1.6), and room underneath for 12px help text or an error. The outline darkens on hover and gets a 2px ring on focus.',
     examples: [
       { title: 'Default', html: `<cm-text-field label="Store name" placeholder="Anika's Boutique"></cm-text-field>` },
       { title: 'With hint', description: 'A bracketed, lowercase note after the label explains a unit or rule without adding a line.',
-        html: `<cm-text-field label="Ordered" hint="points earned per rupee (Rs. 1) spent" type="number" value="1"></cm-text-field>` },
+        html: `<cm-text-field label="Reward points" hint="points earned per rupee (Rs. 1) spent" type="number" value="1"></cm-text-field>` },
       { title: 'Help text', html: `<cm-text-field label="Phone" type="tel" autocomplete="tel" help-text="Phone OTP is only for Indian numbers"></cm-text-field>` },
       { title: 'Error', description: 'Say what is wrong and how to fix it. The border turns critical and the message is announced.',
         html: `<cm-text-field label="SKU" value="TS-0042" error="This SKU is already used by another product"></cm-text-field>` },
@@ -208,7 +209,7 @@ export const components = [
   <cm-text-field label="Follow up on" type="datetime-local" name="follow_up" min="2026-11-16T09:00" step="900"></cm-text-field>
   <cm-text-field label="Call at" type="time" name="call_at" min="09:00" max="18:00" help-text="Between 9 am and 6 pm"></cm-text-field>
 </div>` },
-      { title: 'Required', description: 'Marked with a red asterisk. The form will not submit while it is empty: a failed save shows "Please fill in this field." under it and moves focus to it (since 1.14). Tabbing past it shows nothing.',
+      { title: 'Required', description: 'Marked with a red asterisk. The form will not submit while it is empty: a failed save shows "Fill in this field." under it and moves focus to it (since 1.14). Tabbing past it shows nothing.',
         html: `<cm-text-field label="Product title" required></cm-text-field>` },
       { title: 'Pattern', description: '`pattern` (since 1.14) is a regular expression the whole value must match, as on a native input. Say what is expected in `pattern-message`; without it the field says "Enter a value in the requested format.". Type something else and leave the field to see it. An empty value is left to `required`.',
         html: `<cm-text-field label="PIN code" pattern="[0-9]{6}" pattern-message="Enter the 6-digit PIN code." help-text="6 digits, like 560001"></cm-text-field>` },
@@ -221,7 +222,7 @@ export const components = [
         html: `<cm-text-field label="Email" type="email" autocomplete="email"></cm-text-field>` },
       { title: 'Read-only', description: 'For values the merchant can see and copy but not change here.',
         html: `<cm-text-field label="Order ID" value="#1042" readonly></cm-text-field>` },
-      { title: 'Small', description: '`size="small"` makes the box 32px (default: 40px since 1.6, owner standard; was 36px), the height of slim buttons, for toolbars, filter rows and filter panels. Labels are 13px at both sizes. On touch screens both sizes are 44px. The value text is 14px, and 16px on touch screens so phones don\'t zoom in.',
+      { title: 'Small', description: '`size="small"` makes the box 32px (default: 40px since 1.6; was 36px), the height of slim buttons, for toolbars, filter rows and filter panels. Labels are 13px at both sizes. On touch screens both sizes are 44px. The value text is 14px, and 16px on touch screens so phones don\'t zoom in.',
         html: `<div class="row">
   <cm-text-field size="small" label="Min price" type="number" placeholder="0"></cm-text-field>
   <cm-text-field size="small" label="Max price" type="number" placeholder="5000"></cm-text-field>
@@ -240,13 +241,13 @@ export const components = [
   {
     slug: 'checkbox', tag: 'cm-checkbox', react: 'Checkbox', name: 'Checkbox', group: 'Forms',
     summary: 'Turns a setting on or off, or picks several items from a list.',
-    lead: 'A 16px box (18px on touch screens; owner standard, 1.6) with a 14px label and optional 12px help text, for settings and multi-select lists. Without a label it is 24px tall with the box centred, so it lines up in rows. Hover tints the box; focus draws a 2px ring.',
+    lead: 'A 16px box (18px on touch screens; since 1.6) with a 14px label and optional 12px help text, for settings and multi-select lists. Without a label it is 24px tall with the box centred, so it lines up in rows. Hover tints the box; focus draws a 2px ring.',
     examples: [
       { title: 'Default', html: `<cm-checkbox label="Track quantity" checked></cm-checkbox>` },
       { title: 'With description', html: `<cm-checkbox label="Charge tax on this product" description="Uses the GST rate in your tax settings"></cm-checkbox>` },
       { title: 'Group', description: 'Rows are `space-12` apart. Wrap related options in a fieldset with a legend.',
         html: `<fieldset class="stack" style="border:0;margin:0;padding:0;gap:var(--cm-space-12)">
-  <legend style="font-size:14px;font-weight:500;margin-bottom:var(--cm-space-8)">Notify customers by</legend>
+  <legend style="padding:0;font-size:var(--cm-font-size-14);line-height:var(--cm-line-height-14);font-weight:500;margin-bottom:var(--cm-space-8)">Notify customers by</legend>
   <cm-checkbox name="notify" value="email" label="Email" checked></cm-checkbox>
   <cm-checkbox name="notify" value="sms" label="SMS" description="Phone OTP is only for Indian numbers"></cm-checkbox>
   <cm-checkbox name="notify" value="whatsapp" label="WhatsApp"></cm-checkbox>
@@ -320,7 +321,7 @@ export const components = [
     slug: 'select', tag: 'cm-select', react: 'Select', name: 'Select', group: 'Forms',
     responsive: ["Options in the open list are 36px rows of 14px text with 12px side padding (32px with `size=\"small\"`; since 1.6, the same rows as Action menu and Combobox); on touch screens the box and the rows are 44px tall and the value is 16px."],
     summary: 'Picks one option from a list that opens below the field.',
-    lead: 'A 40px field (32px with `size="small"`; 40px since 1.6, owner standard) with a chevron that opens a list of options. The chosen option is shown in black in the list and as the field\'s value.',
+    lead: 'A 40px field (32px with `size="small"`; 40px since 1.6) with a chevron that opens a list of options. The chosen option is shown in black in the list and as the field\'s value.',
     examples: [
       { title: 'Default', description: 'Write options as `<option>` children, as you would for a native select.',
         html: `<cm-select name="customer" label="Customer" placeholder="Select customer">
@@ -329,12 +330,12 @@ export const components = [
   <option value="manjunath">Manjunath - manju8393@gmail.com</option>
 </cm-select>` },
       { title: 'Next to a button', description: 'The field fills the row and a large primary button of the same height (40px) sits on the right.',
-        html: `<div class="row" style="align-items:flex-end;flex-wrap:nowrap;gap:8px">
-  <cm-select name="customer" label="Customer" placeholder="Select customer" style="flex:1">
+        html: `<div class="row" style="align-items:flex-end;flex-wrap:nowrap;gap:var(--cm-space-8)">
+  <cm-select name="customer" label="Customer" placeholder="Select customer" style="flex:1;min-width:0">
     <option value="robinson">Robinson - robinson9900@gmail.com</option>
     <option value="manjunath">Manjunath - manju8393@gmail.com</option>
   </cm-select>
-  <cm-button variant="primary">Add new customer</cm-button>
+  <cm-button variant="primary" size="large">Add new customer</cm-button>
 </div>` },
       { title: 'Small, in a filter row', description: 'Since 1.5. `size="small"` makes the box 32px, the height of slim buttons and small search, so a toolbar or filter row lines up. Name fields without a visible label with `aria-label`.',
         html: `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
@@ -400,10 +401,10 @@ export const components = [
   {
     slug: 'search', tag: 'cm-search', react: 'Search', name: 'Search', group: 'Forms',
     summary: 'Filters a list or table by what the merchant types.',
-    lead: 'A box with a search icon, placed at the top of lists, in the same white box and grey outline as the other fields. It can carry a filter button that opens a filter panel. Sizes: `small` 32px for toolbars, filter rows and table headers, `default` 40px (since 1.6, owner standard; was 36px), `large` 40px; all 44px on touch screens.',
+    lead: 'A box with a search icon, placed at the top of lists, in the same white box and grey outline as the other fields. It can carry a filter button that opens a filter panel. Sizes: `small` 32px for toolbars, filter rows and table headers, `default` 40px (since 1.6; was 36px); all 44px on touch screens. `large` is the same as the default since 1.6, kept so older pages still work.',
     examples: [
       { title: 'Default', html: `<cm-search label="Search products" placeholder="Search something"></cm-search>` },
-      { title: 'With filter', description: 'Listen for `cm-filter` and open your filter panel. `filter-count` shows how many filters are applied.',
+      { title: 'With filter', description: 'Listen for `cm-filter` and open your filter panel. `filter-count` shows how many filters are applied, as a count beside the filter icon inside the button.',
         html: `<cm-search label="Search orders" placeholder="Search by order ID or customer" filter filter-count="2"></cm-search>` },
       { title: 'Small', description: 'Since 1.5. 32px, for toolbars and filter rows next to small selects and slim buttons.',
         html: `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
@@ -411,12 +412,10 @@ export const components = [
   <cm-select size="small" aria-label="Owner" placeholder="Owner"><option value="me">Me</option><option value="anyone">Anyone</option></cm-select>
   <cm-button size="slim">Clear</cm-button>
 </div>` },
-      { title: 'Large', description: '40px, for a search that leads the page.',
-        html: `<cm-search size="large" label="Search customers" placeholder="Search something" filter></cm-search>` },
       { title: 'In a table header', description: 'A small (32px) box with a slim (32px) button next to it, so their edges line up.',
-        html: `<div class="row" style="flex-wrap:nowrap;gap:8px">
-  <cm-search label="Search orders" placeholder="Search something" style="flex:1"></cm-search>
-  <cm-button>Bulk orders</cm-button>
+        html: `<div class="row" style="flex-wrap:nowrap;gap:var(--cm-space-8)">
+  <cm-search size="small" label="Search orders" placeholder="Search orders" style="flex:1;min-width:0"></cm-search>
+  <cm-button size="slim">Bulk orders</cm-button>
 </div>` },
     ],
     states: [
@@ -445,7 +444,7 @@ export const components = [
       { title: 'Grouped results', description: 'Opens with results for "ravi"; type in the box to search again (this demo shows the same results for any query). Arrow keys move through every result across groups, Enter opens one, Escape closes.',
         html: `<div style="min-height:420px;max-width:560px">
   <cm-global-search label="Search the CRM" placeholder="Search leads, deals, tickets" value="ravi" open
-    results='[{"label": "Leads", "total": 12, "href": "#leads", "items": [{"title": "Ravi Stores", "description": "Lead · Mumbai · +91 98200 12345", "href": "#lead-ravi-stores", "icon": "user"}, {"title": "Ravi Traders", "description": "Lead · Pune", "href": "#lead-ravi-traders", "icon": "user"}]}, {"label": "Deals", "total": 3, "href": "#deals", "items": [{"title": "Ravi Stores annual plan", "description": "Deal · ₹ 48,000 · Negotiation", "href": "#deal-1042", "icon": "wallet"}]}, {"label": "Tickets", "items": [{"title": "Ravi Stores cannot print invoices", "description": "Ticket #5531 · Open", "href": "#ticket-5531", "icon": "help"}]}]'></cm-global-search>
+    results='[{"label": "Leads", "total": 12, "href": "#leads", "items": [{"title": "Ravi Stores", "description": "Lead · Mumbai · +91 98200 12345", "href": "#lead-ravi-stores", "icon": "user"}, {"title": "Ravi Traders", "description": "Lead · Pune", "href": "#lead-ravi-traders", "icon": "user"}]}, {"label": "Deals", "total": 3, "href": "#deals", "items": [{"title": "Ravi Stores annual plan", "description": "Deal · Rs. 48,000 · Negotiation", "href": "#deal-1042", "icon": "wallet"}]}, {"label": "Tickets", "items": [{"title": "Ravi Stores cannot print invoices", "description": "Ticket #5531 · Open", "href": "#ticket-5531", "icon": "help"}]}]'></cm-global-search>
 </div>` },
       { title: 'With a shortcut key', description: '`shortcut="/"` lets the merchant press / anywhere on the page to jump to the box (not while typing in a field). It is off by default: turn it on for one search per page, usually the one in the header.',
         html: `<div style="max-width:560px"><cm-global-search label="Search the CRM" placeholder="Search everything" shortcut="/"></cm-global-search></div>` },
@@ -487,8 +486,8 @@ export const components = [
       ['Typing', '`cm-search` fires with the query; matching actions show at once (every word must appear in the title or a keyword, any case); your records appear when you set `results`.'],
       ['Loading', '`loading`: a small spinner and "Loading" (announced) above the matching actions, in place of the records.'],
       ['No results', 'Nothing matches: the list is replaced by "No results" (`empty-text`), announced politely.'],
-      ['Hover', 'The row under the pointer is highlighted (`bg-hover`).'],
-      ['Focus-visible', 'Focus stays in the search box (`border-strong` outline and a 1px ring); the highlighted row has `bg-hover` and a 2px `border-strong` bar on its start edge, and is announced through `aria-activedescendant`.'],
+      ['Hover', 'The row under the pointer is highlighted: black with white text, the same row style as Select\'s list.'],
+      ['Focus-visible', 'Focus stays in the search box (`border-strong` outline and a 1px ring); the highlighted row is black with white text, like Select\'s, and is announced through `aria-activedescendant`.'],
       ['Pressed / selected', 'Enter or a click chooses the highlighted row: the palette closes, focus goes back to the opener, then `cm-select` fires (cancelable) and the link is followed or `run` is called.'],
       ['Disabled', 'Not applicable: leave an action out of `actions` while it can\'t run.'],
     ],
@@ -601,23 +600,23 @@ export const components = [
       { title: 'Default', description: 'Typed dates are read in the order of the page language: day first for `en-IN`, month first for `en-US`. The placeholder shows the order.',
         html: `<cm-date-picker name="ship_by" label="Ship by" locale="en-IN" help-text="The date the courier collects the parcel"></cm-date-picker>` },
       { title: 'With a value, min and max', description: '`min` and `max` take ISO dates. Dates outside them can\'t be picked, and a typed date outside them makes the field invalid.',
-        html: `<cm-date-picker name="publish" label="Publish on" value="2026-11-20" min="2026-11-15" max="2026-12-31"></cm-date-picker>` },
+        html: `<cm-date-picker locale="en-IN" name="publish" label="Publish on" value="2026-11-20" min="2026-11-15" max="2026-12-31"></cm-date-picker>` },
       { title: 'Date and time', description: '`time` adds a time box: merchants type `4pm`, `16:00` or `4:15 pm`, or press Up and Down to move by `step` minutes. The time is shown in the locale\'s clock (12-hour with am/pm for `en-IN`). `min="now"` refuses past days and earlier times today, checked again whenever the field is validated. The value is the merchant\'s local date and time with no time zone, e.g. `2026-11-20T16:00`: the browser\'s time zone is the merchant\'s, so convert it with `new Date(value)` before sending it to a server that stores UTC.',
         html: `<cm-date-picker name="follow_up" label="Follow up on" locale="en-IN" time min="now" step="15" required help-text="In your time zone. Times are on the quarter hour."></cm-date-picker>` },
       { title: 'Date and time with limits', description: 'With `time`, `min` and `max` take a date and time (`2026-11-20T10:00`) or a date: a date-only `max` allows the whole of that day. A time outside them, or off the `step`, makes the field invalid with a message that names the limit.',
         html: `<cm-date-picker name="demo_at" label="Demo at" locale="en-IN" time min="2026-11-20T10:00" max="2026-11-27T18:00" step="30" value="2026-11-20T09:30"></cm-date-picker>` },
       { title: 'Unavailable dates', description: '`disabled-dates` lists dates that can\'t be picked (holidays, full slots). For a rule, such as no Sundays, set the `isDateDisabled` property to a function in JavaScript.',
-        html: `<cm-date-picker name="pickup" label="Pickup date" value="2026-11-16" disabled-dates="2026-11-17 2026-11-18" help-text="Courier holidays are not available"></cm-date-picker>` },
+        html: `<cm-date-picker locale="en-IN" name="pickup" label="Pickup date" value="2026-11-16" disabled-dates="2026-11-17 2026-11-18" help-text="Courier holidays are not available"></cm-date-picker>` },
       { title: 'Another language', description: '`locale` sets the language of month and weekday names and the typed order; without it the picker uses the same language as every other component (`configure({ locale })`, else the nearest `lang` attribute). Translate its built-in text (button names, validation messages, the dd/mm/yyyy letters) with `strings` or `setStrings({ datePicker: {…} })`. `first-day-of-week` sets the first column (0 Sunday, 1 Monday).',
         html: `<cm-date-picker label="तारीख" locale="hi-IN" first-day-of-week="0" value="2026-11-15"></cm-date-picker>` },
-      { title: 'Required', html: `<cm-date-picker name="dob" label="Date of birth" required max="2026-11-15"></cm-date-picker>` },
-      { title: 'Error', html: `<cm-date-picker name="expiry" label="Offer ends" value="2026-11-01" error="Choose a date after the offer starts (5 Nov 2026)"></cm-date-picker>` },
+      { title: 'Required', html: `<cm-date-picker locale="en-IN" name="dob" label="Date of birth" required max="2026-11-15"></cm-date-picker>` },
+      { title: 'Error', html: `<cm-date-picker locale="en-IN" name="expiry" label="Offer ends" value="2026-11-01" error="Choose a date after the offer starts (5 Nov 2026)"></cm-date-picker>` },
       { title: 'Small', description: '`size="small"` makes the box 32px with a 13px label, the height of slim buttons, for toolbars, filter rows and filter panels. Both sizes are 44px on touch screens.',
-        html: `<cm-date-picker size="small" label="Placed after"></cm-date-picker>` },
+        html: `<cm-date-picker locale="en-IN" size="small" label="Placed after"></cm-date-picker>` },
     ],
     states: [
       { title: 'Disabled', description: 'Can\'t be changed now, and isn\'t sent with the form.',
-        html: `<cm-date-picker label="Order date" value="2026-11-15" disabled></cm-date-picker>` },
+        html: `<cm-date-picker locale="en-IN" label="Order date" value="2026-11-15" disabled></cm-date-picker>` },
     ],
     do: ['Let merchants type: it is quicker than the calendar for dates far away, such as a date of birth.', 'Set `min` and `max` when only some dates make sense, and say why in `help-text`.', 'Send and store the ISO `value`; format dates for display with `Intl.DateTimeFormat`.', 'For a start and end date, use [[Date range picker|/components/date-range-picker]].', 'For a follow-up, a booking or a reminder, add `time` and `min="now"`; set `step` (15 or 30) when only round times make sense.'],
     dont: ['Don\'t add `time` when only the day matters (ship-by dates, dates of birth).', 'Don\'t use three separate day, month and year selects.', 'Don\'t hide unavailable dates; they stay in the calendar, crossed out and not choosable.'],
@@ -632,24 +631,24 @@ export const components = [
     lead: 'Two date boxes in one field, from and to, with a calendar button. In the calendar, the first date picked is the start and the second the end; preset ranges such as "Last 7 days" sit beside it. For reports (since 1.16) it works like an analytics date picker: a "Custom" preset, two months side by side and Apply/Cancel. Use it to filter orders and reports by date.',
     examples: [
       { title: 'Report date range', description: '`variant="report"` (since 1.18) for report and dashboard pages: the field shows the preset and the dates; the popup has the presets on the left with their dates under each, typed start and end boxes, months to scroll through, and Cancel and Apply. Without `presets` it lists the report set (custom, today, yesterday, this week, last 7 days, last week, last 28 days, last 30 days, this month, last month, last 90 days, quarter to date, this year). `preset="last-28-days"` opens on the last 28 days counted from today, and the picker keeps `preset` up to date, so save the preset rather than the dates. Set `max` to today when future days have no data.',
-        html: `<cm-date-range-picker name="report" label="Report period" variant="report" preset="last-28-days"></cm-date-range-picker>` },
+        html: `<cm-date-range-picker locale="en-IN" name="report" label="Report period" variant="report" preset="last-28-days"></cm-date-range-picker>` },
       { title: 'Two months with Apply', description: 'For a period that isn\'t a report filter, `months="2"` shows two months side by side and `confirm` makes presets and dates a draft until Apply. End the presets with `custom` for a "Custom" button.',
-        html: `<cm-date-range-picker name="sale" label="Sale period" presets="this-week last-week this-month last-month custom" months="2" confirm></cm-date-range-picker>` },
+        html: `<cm-date-range-picker locale="en-IN" name="sale" label="Sale period" presets="this-week last-week this-month last-month custom" months="2" confirm></cm-date-range-picker>` },
       { title: 'Orders date filter', description: 'Presets come from a list of keys: `today`, `yesterday`, `this-week`, `last-week`, `last-7-days`, `last-28-days`, `last-30-days`, `last-90-days`, `last-12-months`, `this-month`, `last-month`, `quarter-to-date`, `last-quarter`, `this-year` (1 January to today), `last-year`, and `custom`, a button that leaves the dates to the calendar. Weeks start on the picker\'s first day of the week. Set `max` to the current date when you render the page, so future days can\'t be chosen.',
-        html: `<cm-date-range-picker name="placed" label="Order date" presets="today last-7-days last-30-days this-month" start="2026-11-01" end="2026-11-15" help-text="Shows orders placed between these dates"></cm-date-range-picker>` },
+        html: `<cm-date-range-picker locale="en-IN" name="placed" label="Order date" presets="today last-7-days last-30-days this-month" start="2026-11-01" end="2026-11-15" help-text="Shows orders placed between these dates"></cm-date-range-picker>` },
       { title: 'In a filter bar', description: 'Next to a payment select, both in the small size (32px), so the boxes line up. The form submits `placed-start` and `placed-end`.',
         html: `<div class="row" style="align-items:flex-end;gap:8px">
-  <cm-date-range-picker size="small" name="placed" label="Placed" presets="today last-7-days last-30-days this-month" style="flex:1;min-width:260px"></cm-date-range-picker>
+  <cm-date-range-picker locale="en-IN" size="small" name="placed" label="Placed" presets="today last-7-days last-30-days this-month" style="flex:1;min-width:260px"></cm-date-range-picker>
   <cm-select size="small" label="Payment" style="min-width:160px"><option value="">Any</option><option value="paid">Paid</option><option value="pending">Pending</option></cm-select>
 </div>` },
       { title: 'Custom form names', description: 'For a server that expects other field names, set `start-name` and `end-name` (`name` must still be set).',
-        html: `<cm-date-range-picker name="range" start-name="from" end-name="to" label="Sale period" min="2026-11-01"></cm-date-range-picker>` },
-      { title: 'Required', html: `<cm-date-range-picker name="report" label="Report period" required></cm-date-range-picker>` },
-      { title: 'Error', html: `<cm-date-range-picker name="report" label="Report period" start="2026-10-01" end="2026-11-15" error="Choose 31 days or fewer"></cm-date-range-picker>` },
+        html: `<cm-date-range-picker locale="en-IN" name="range" start-name="from" end-name="to" label="Sale period" min="2026-11-01"></cm-date-range-picker>` },
+      { title: 'Required', html: `<cm-date-range-picker locale="en-IN" name="report" label="Report period" required></cm-date-range-picker>` },
+      { title: 'Error', html: `<cm-date-range-picker locale="en-IN" name="report" label="Report period" start="2026-10-01" end="2026-11-15" error="Choose 31 days or fewer"></cm-date-range-picker>` },
     ],
     states: [
       { title: 'Disabled', description: 'Can\'t be changed now, and isn\'t sent with the form.',
-        html: `<cm-date-range-picker label="Report period" start="2026-11-01" end="2026-11-15" disabled></cm-date-range-picker>` },
+        html: `<cm-date-range-picker locale="en-IN" label="Report period" start="2026-11-01" end="2026-11-15" disabled></cm-date-range-picker>` },
     ],
     do: ['Offer presets that match what merchants report on; "Last 7 days" and "This month" cover most order and sales filters.', 'For report and dashboard pages, use `variant="report"`.', 'Save `preset` with a report when it is set, so "Last 28 days" still means the last 28 days next week.', 'Set `max` to today for reports, so empty future days can\'t be chosen.', 'Show the chosen range in the report heading too, so a printed or shared page says which dates it covers.', 'Set custom presets as objects in JavaScript: `picker.presets = [{ label: \'Diwali sale\', start: \'2026-11-01\', end: \'2026-11-08\' }]`.'],
     dont: ['Don\'t use two separate date pickers for a range: the range picker keeps the two dates in order and shows the range.', 'Don\'t offer more than about six presets in a filter row; a report period can list up to about twelve.', 'Don\'t use `confirm` in a small filter row where each change should show at once.', 'Don\'t allow very long ranges your reports can\'t load: check them and set `error`.'],
@@ -664,24 +663,24 @@ export const components = [
     lead: 'A 40px text box with a clock button and a list of times (since 1.16). Merchants type a time the way they say it (3:30 pm, 15:30, 1530, 9pm) or choose one from the list. The clock follows the page language: 12-hour with am/pm for `en-IN` and `en-US`, 24-hour for `en-GB` and most of Europe. Set `hour-cycle="h12"` or `"h23"` to choose one. The value is always 24-hour `hh:mm`, whichever clock is shown.',
     examples: [
       { title: '12-hour clock (am/pm)', description: '`hour-cycle="h12"` shows am/pm whatever the language. The value of this field is `15:30`.',
-        html: `<cm-time-picker name="pickup" label="Pickup time" hour-cycle="h12" value="15:30" help-text="In your time zone"></cm-time-picker>` },
+        html: `<cm-time-picker locale="en-IN" name="pickup" label="Pickup time" hour-cycle="h12" value="15:30" help-text="In your time zone"></cm-time-picker>` },
       { title: '24-hour clock', description: '`hour-cycle="h23"` shows 00:00 to 23:59.',
-        html: `<cm-time-picker name="cutoff" label="Order cut-off" hour-cycle="h23" value="18:00"></cm-time-picker>` },
+        html: `<cm-time-picker locale="en-IN" name="cutoff" label="Order cut-off" hour-cycle="h23" value="18:00"></cm-time-picker>` },
       { title: 'Opening hours', description: '`min` and `max` limit the list and typed times; `step` sets the allowed minutes (15 allows :00, :15, :30, :45) and the list follows it. `interval` changes only the list (default: `step` when it is 5 or more, else every 30 minutes).',
         html: `<div class="row" style="gap:8px;align-items:flex-end">
-  <cm-time-picker name="opens" label="Opens" min="06:00" max="23:00" step="15" value="09:00" style="flex:1;min-width:140px"></cm-time-picker>
-  <cm-time-picker name="closes" label="Closes" min="06:00" max="23:00" step="15" value="21:00" style="flex:1;min-width:140px"></cm-time-picker>
+  <cm-time-picker locale="en-IN" name="opens" label="Opens" min="06:00" max="23:00" step="15" value="09:00" style="flex:1;min-width:140px"></cm-time-picker>
+  <cm-time-picker locale="en-IN" name="closes" label="Closes" min="06:00" max="23:00" step="15" value="21:00" style="flex:1;min-width:140px"></cm-time-picker>
 </div>` },
       { title: 'With a date', description: 'For one moment (a follow-up, a delivery slot), use [[Date picker|/components/date-picker]] with `time`; it keeps the date and time in one value. Use the time picker when only the time matters, or for a daily time.',
-        html: `<cm-date-picker name="follow_up" label="Follow up on" time step="15"></cm-date-picker>` },
-      { title: 'Required', html: `<cm-time-picker name="slot" label="Delivery slot" required></cm-time-picker>` },
-      { title: 'Error', html: `<cm-time-picker name="slot" label="Delivery slot" value="23:30" error="The last slot starts at 9 pm"></cm-time-picker>` },
+        html: `<cm-date-picker locale="en-IN" name="follow_up" label="Follow up on" time step="15"></cm-date-picker>` },
+      { title: 'Required', html: `<cm-time-picker locale="en-IN" name="slot" label="Delivery slot" required></cm-time-picker>` },
+      { title: 'Error', html: `<cm-time-picker locale="en-IN" name="slot" label="Delivery slot" value="23:30" error="The last slot starts at 9:00 pm"></cm-time-picker>` },
       { title: 'Small', description: '`size="small"` is 32px for filter rows; `size="medium"` 36px. All sizes are 44px on touch screens.',
-        html: `<cm-time-picker size="small" label="From"></cm-time-picker>` },
+        html: `<cm-time-picker locale="en-IN" size="small" label="From"></cm-time-picker>` },
     ],
     states: [
       { title: 'Disabled', description: 'Can\'t be changed now, and isn\'t sent with the form.',
-        html: `<cm-time-picker label="Pickup time" value="10:00" disabled></cm-time-picker>` },
+        html: `<cm-time-picker locale="en-IN" label="Pickup time" value="10:00" disabled></cm-time-picker>` },
     ],
     do: ['Let the page language choose the clock unless your product has one rule; set `hour-cycle` for that.', 'Store and send the 24-hour `value`; show times to people with `Intl.DateTimeFormat`.', 'Set `step` when only some times make sense (slots every 15 or 30 minutes), and say so in `help-text`.'],
     dont: ['Don\'t use two selects for hours and minutes.', 'Don\'t use a time picker for a date and time: use the date picker with `time`.', 'Don\'t use it for durations (2 hours 30 minutes): use a number field with a unit.'],
@@ -691,9 +690,9 @@ export const components = [
   },
   {
     slug: 'file-upload', tag: 'cm-file-upload', react: 'FileUpload', name: 'File upload', group: 'Forms',
-    responsive: ["Empty, the zone is one 72px row at every width (since 1.6; it was a 160px box): the icon tile, the prompt and the hint; long hints wrap inside it.", "Chosen files are shown as tiles: each row holds as many 112–140px tiles as fit, 16px apart.", "The empty photo tile (`variant=\"photo\"`) is 4:3 and at most 120px tall, so 160 x 120px in a wide column.", "When the window is 640px wide or less, the label is smaller."],
+    responsive: ["Empty, the zone is one 72px row at every width (since 1.6; it was a 160px box): the icon tile, the prompt and the hint; long hints wrap inside it.", "Chosen files are shown as tiles: each row holds as many 112–140px tiles as fit, 16px apart.", "The empty photo tile (`variant=\"photo\"`) is 4:3 and at most 120px tall, so 160 x 120px in a wide column.", "The label is a 13px field label at every width, 8px above the zone (since 1.26; it was a 16px heading)."],
     summary: 'Lets the merchant choose or drop files, such as product images or documents.',
-    lead: 'A compact dashed drop zone under a heading (owner standard, 1.6): one 72px row with an upload icon, "Drag files here or **Browse**" and the accepted types and size in 12px grey. Its outline darkens on hover, turns solid while files are dragged over it, and gets a focus ring from the keyboard. Chosen images show as thumbnails with a remove button; with `multiple`, a dashed tile at the end adds more. Upload the files yourself and report progress with `setProgress(file, percent)` (a bar and a Cancel button on the tile) and failures with `setFileError(file, message)`.',
+    lead: 'A compact dashed drop zone under a heading (since 1.6): one 72px row with an upload icon, "Drag files here or **Browse**" and the accepted types and size in 12px grey. Its outline darkens on hover, turns solid while files are dragged over it, and gets a focus ring from the keyboard. Chosen images show as thumbnails with a remove button; with `multiple`, a dashed tile at the end adds more. Upload the files yourself and report progress with `setProgress(file, percent)` (a bar and a Cancel button on the tile) and failures with `setFileError(file, message)`.',
     examples: [
       { title: 'Product images', description: 'The compact empty state (1.6). Choose or drop a file to see it pretend to upload.',
         html: `<cm-file-upload name="images" label="Add product images" hint="PNG or JPG, up to 300 KB each" accept="image/*" multiple max-size="307200" data-demo-upload></cm-file-upload>` },
@@ -705,7 +704,7 @@ export const components = [
         html: `<cm-file-upload name="banner" prompt="Drop the banner image here or {browse}" hint="1200 x 400px" accept="image/*"></cm-file-upload>` },
       { title: 'Required with error', html: `<cm-file-upload name="kyc" label="Address proof" hint="PDF or photo, up to 5 MB" required error="Upload an address proof to continue"></cm-file-upload>` },
       { title: 'Photo from the camera', description: 'Since 1.3. `variant="photo"` is one tile for one photo, the usual pattern on phones; `capture="environment"` opens the back camera directly (desktop browsers show the file chooser). Empty, the tile is 4:3 and at most 120px tall (since 1.6; it grew to 300px in wide columns). After a photo is taken it fills the width, with Retake and Remove under it. Images only unless you set `accept`.',
-        html: `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;max-width:420px">
+        html: `<div style="display:grid;grid-template-columns:repeat(auto-fill,160px);gap:var(--cm-space-16)">
   <cm-file-upload name="shop_photo" variant="photo" capture="environment" label="Shop front photo" required max-size="5242880"></cm-file-upload>
   <cm-file-upload name="card_photo" variant="photo" capture="environment" label="Visiting card" hint="max. 5 MB" max-size="5242880"></cm-file-upload>
 </div>` },
@@ -728,7 +727,7 @@ export const components = [
       ['Disabled', 'Grey fill and text, light outline, `not-allowed` cursor; no remove buttons.'],
     ],
     do: ['State the allowed types and size in `hint`, and enforce them with `accept` and `max-size`.', 'Use `multiple` with `max-files` for galleries.', 'On phones, use `variant="photo"` with `capture="environment"` for a photo the merchant takes on the spot (shop front, visiting card, delivery proof). Give each tile a label that names the photo; the buttons are named after it ("Retake Shop front photo").', 'Change the photo tile\'s shape with `::part(photo)` (the empty tile and the photo both have it), e.g. `aspect-ratio: 16 / 10` for a card; it is 4:3 by default.', 'Upload in the background after `change`; report progress on the file\'s own tile with `setProgress(file, percent)` and a failure with `setFileError(file, message)`, and stop the request on `cm-cancel`.'],
-    dont: ['Don\'t hide the rules until after an upload fails.', 'Don\'t make the empty zone tall to draw attention: the 72px row is the standard (owner standard, 1.6).', 'Don\'t use it for a single image that can be picked from existing media: use a resource picker (planned).'],
+    dont: ['Don\'t hide the rules until after an upload fails.', 'Don\'t make the empty zone tall to draw attention: the 72px row is the standard (since 1.6).', 'Don\'t use it for a single image that can be picked from existing media: use a resource picker (planned).'],
     content: ['Heading says what to add: "Add product images".', 'Hints are lowercase rules: "max. file size 300 KB".', 'Refusals name the file and the rule: "banner.png is larger than 300 KB".'],
     a11y: ['A native file input fills the zone, so it is reachable with Tab, opens with Enter or Space, and accepts dropped files. It is named by the heading and the prompt.', 'Photo tile (`variant="photo"`): the input is named by the label alone ("Shop front photo", or "Take a photo" without a label) and described by the hint. The taken photo\'s `alt` is the label. Retake and Remove are buttons named "Retake <label>" and "Remove <label>"; Retake opens the same input again, and after Remove focus returns to the empty tile. A refused photo keeps the previous one and its message is linked to Retake.', 'Each thumbnail\'s remove button is named "Remove <file name>"; after removing, focus returns to the zone.', 'Uploading (1.6): each file\'s bar is a `progressbar` named "Uploading <file name>" with its percentage; its button is named "Cancel uploading <file name>". A failed file\'s message is announced (`role="alert"`) and describes its Remove button.', 'Refused files and errors are announced (`role="alert"`) and linked with `aria-describedby`; `cm-reject` lists the refused files.', 'Form-associated: submits the files under `name` (use `enctype="multipart/form-data"`), `required` blocks submission, and `form.reset()` clears them.', 'The zone is the full width you give it; thumbnails are 112–140px; the drag handle and the star/download/edit hover actions from the product-image screen are left for a future media manager.'],
     related: ['text-field', 'button'],
@@ -794,7 +793,7 @@ export const components = [
         html: `<cm-button variant="primary" data-opens="sign-now">Sign now</cm-button>
 <cm-modal id="sign-now" heading="Sign quote Q-1042">
   <div style="display:grid;gap:var(--cm-space-16)">
-    <p style="margin:0">By signing, you accept quote Q-1042 for ₹48,500.</p>
+    <p style="margin:0">By signing, you accept quote Q-1042 for Rs. 48,500.</p>
     <cm-signature-field name="signature" label="Your signature" required onchange="this.closest('cm-modal').querySelector('[data-sign]').disabled = this.empty"></cm-signature-field>
   </div>
   <cm-button slot="footer">Cancel</cm-button>
@@ -971,7 +970,7 @@ export const components = [
   {
     slug: 'badge', tag: 'cm-badge', react: 'Badge', name: 'Badge', group: 'Feedback',
     summary: 'Shows the status of an order, payment or other object.',
-    lead: 'A 24px pill (owner standard, 1.6; 20px in 1.5) with one or two words in sentence case, 12px medium text with tabular numbers. Colour says the kind of status; the words say the status. Since 1.5 the text is shown as written (it used to be upper-cased and letter-spaced).',
+    lead: 'A 24px pill (since 1.6; 20px in 1.5) with one or two words in sentence case, 12px medium text with tabular numbers. Colour says the kind of status; the words say the status. Since 1.5 the text is shown as written (it used to be upper-cased and letter-spaced).',
     examples: [
       { title: 'Tones', html: `<div class="row">
   <cm-badge tone="information">Order placed</cm-badge>
@@ -996,12 +995,12 @@ export const components = [
     slug: 'card', tag: 'cm-card', react: 'Card', name: 'Card', group: 'Layout',
     responsive: ['Follows the card\'s own width, not the window. When the heading and its `title-adornment` don\'t fit on one line, the adornment moves under the heading instead of squeezing it (since 1.2).', 'The header actions stay beside the title while the heading keeps about 12 characters of room (or its whole text, if shorter); below that they move under the title. Wide cards keep everything on one row.'],
     summary: 'Groups related content and actions into a section of the page.',
-    lead: 'The white section container every admin page is built from: flat, with a 1px `border-subtle` edge, 8px corners and no shadow. The heading is 16px semibold, the description 13px grey. Three variants (owner standard, 1.6): `standard` (default) is padded 24px with 16px between header and body, `compact` 16px and 12px (dashboards, task summaries, metrics), and `interactive` makes the whole card a link (`href`) or a button (`cm-action`) with hover, pressed, focus and `selected` states. On phones every card is padded 16px. With `flush` the body starts 8px under the heading, so a list sits right under it.',
+    lead: 'The white section container every admin page is built from: flat, with a 1px `border-subtle` edge, 8px corners and no shadow. The heading is 16px semibold, the description 13px grey. Three variants (since 1.6): `standard` (default) is padded 24px with 16px between header and body, `compact` 16px and 12px (dashboards, task summaries, metrics), and `interactive` makes the whole card a link (`href`) or a button (`cm-action`) with hover, pressed, focus and `selected` states. On phones, and wherever the card itself is 400px wide or less (a side panel, a narrow column), every card is padded 16px. With `flush` the body starts 8px under the heading, so a list sits right under it; line its rows up with the heading with `padding-inline: var(--cm-card-padding)` (read-only, the card\'s padding right now; since 1.26).',
     examples: [
       { title: 'Basic', html: `<cm-card heading="Pricing">
   <div class="stack">
-    <cm-text-field label="Price" hint="rs." type="number" value="1299"></cm-text-field>
-    <cm-text-field label="Compare-at price" hint="rs." type="number"></cm-text-field>
+    <cm-text-field label="Price" hint="Rs." type="number" value="1299"></cm-text-field>
+    <cm-text-field label="Compare-at price" hint="Rs." type="number"></cm-text-field>
   </div>
 </cm-card>` },
       { title: 'Description and actions', html: `<cm-card heading="Shipping" description="How this product is weighed and shipped.">
@@ -1030,8 +1029,8 @@ export const components = [
       { title: 'Flush', description: '`flush` removes the body padding for lists and tables that run edge to edge.',
         html: `<cm-card heading="Recent orders" flush>
   <ul style="list-style:none;margin:0;padding:0">
-    <li style="display:flex;justify-content:space-between;padding:12px 20px;border-top:1px solid var(--cm-border-subtle)">#1042 · Priya S. <cm-badge tone="success">Paid</cm-badge></li>
-    <li style="display:flex;justify-content:space-between;padding:12px 20px;border-top:1px solid var(--cm-border-subtle)">#1041 · Rahul M. <cm-badge tone="information">Order placed</cm-badge></li>
+    <li style="display:flex;justify-content:space-between;padding:var(--cm-space-12) var(--cm-card-padding, var(--cm-space-24));border-top:1px solid var(--cm-border-subtle)">#1042 · Priya S. <cm-badge tone="success">Paid</cm-badge></li>
+    <li style="display:flex;justify-content:space-between;padding:var(--cm-space-12) var(--cm-card-padding, var(--cm-space-24));border-top:1px solid var(--cm-border-subtle)">#1041 · Rahul M. <cm-badge tone="information">Order placed</cm-badge></li>
   </ul>
 </cm-card>` },
       { title: 'Actions without a heading', description: 'Since 1.3, the `actions` slot also shows on a card with no `heading` or `description`: the actions sit in a row of their own at the top, at the end. (Before 1.3 they were not shown at all.) With a heading, the header is unchanged.',
@@ -1120,7 +1119,7 @@ export const components = [
     responsive: ["Follows the layout's own width, not the window: below 768px every section takes the full width and they stack in source order. From 768px, `one-half`, `one-third` and `two-thirds` sections sit side by side.", "`variant=\"record\"`: from 880px of the layout's own width the aside is a 320px column on the end side; narrower, the sections stack with the aside above the main content (or below it with `aside-position=\"below\"`), 24px apart, 16px once the layout is 640px wide or less. Inside a `cm-page` the layout is 48px narrower than the window (32px on phones), so an 880px window stacks; a 1024px window (976px of layout) keeps the aside beside the content."],
     parts: [{ tag: 'cm-layout-section', react: 'LayoutSection' }],
     summary: 'Arranges a page into columns: a main column and a side column, halves, or full-width rows.',
-    lead: 'A six-track grid of `cm-layout-section`s: `two-thirds` and `one-third` for detail pages, `one-half` for two equal columns, `full` (default) across the page. Sections are 24px apart and each stacks its cards `space-24` apart (owner standard, 1.6; was `space-20`). When the layout itself is narrower than 768px, every section goes full width, in source order. `variant="record"` (since 1.7) is the standard record page: a main column and a 320px `aside` section, see [[Record page|/patterns/record-page]].',
+    lead: 'A six-track grid of `cm-layout-section`s: `two-thirds` and `one-third` for detail pages, `one-half` for two equal columns, `full` (default) across the page. Sections are 24px apart and each stacks its cards `space-24` apart (since 1.6; was `space-20`). When the layout itself is narrower than 768px, every section goes full width, in source order. `variant="record"` (since 1.7) is the standard record page: a main column and a 320px `aside` section, see [[Record page|/patterns/record-page]].',
     examples: [
       { title: 'Main and side columns', html: `<cm-layout>
   <cm-layout-section variant="two-thirds">
@@ -1146,7 +1145,7 @@ export const components = [
     </cm-info-panel>
   </cm-layout-section>
   <cm-layout-section>
-    <cm-card heading="Activity">Called on 14 Nov: interested in the Growth plan.</cm-card>
+    <cm-card heading="Activity" variant="compact">Called on 14 Nov: interested in the Growth plan.</cm-card>
     <cm-card heading="Deals" variant="compact">
       <cm-empty-state size="inline" heading="No deals yet" action="Add deal"></cm-empty-state>
     </cm-card>
@@ -1194,8 +1193,8 @@ export const components = [
     examples: [
       { title: 'Fields side by side', description: 'Two columns while the grid is wider than 640px; one column below that (try Phone).', html: `<cm-card heading="Pricing" style="max-width:760px">
   <cm-grid columns="2">
-    <cm-text-field label="Price" hint="rs." type="number"></cm-text-field>
-    <cm-text-field label="Compare-at price" hint="rs." type="number"></cm-text-field>
+    <cm-text-field label="Price" hint="Rs." type="number"></cm-text-field>
+    <cm-text-field label="Compare-at price" hint="Rs." type="number"></cm-text-field>
   </cm-grid>
 </cm-card>` },
       { title: 'As many as fit', description: '`min-column-width="200px"`: resize the example to see columns come and go. A row of totals is a grid of [[Metric|/components/metric]] tiles.', html: `<cm-grid min-column-width="200px">
@@ -1245,7 +1244,7 @@ export const components = [
   <cm-icon name="home"></cm-icon><cm-icon name="cart"></cm-icon><cm-icon name="box"></cm-icon><cm-icon name="users"></cm-icon><cm-icon name="chart"></cm-icon><cm-icon name="settings"></cm-icon>
 </div>` },
       { title: 'Sizes', description: 'Three sizes: 16px inside controls (buttons, fields, menu items), 20px in navigation, 24px for feature icons on their own (empty states, tiles). The tokens are `--cm-icon-size-sm`, `-md` and `-lg`.',
-        html: `<div class="row"><cm-icon name="bell" size="16"></cm-icon><cm-icon name="bell" size="18"></cm-icon><cm-icon name="bell" size="24"></cm-icon><cm-icon name="bell" size="32"></cm-icon></div>` },
+        html: `<div class="row"><cm-icon name="bell" size="16"></cm-icon><cm-icon name="bell" size="20"></cm-icon><cm-icon name="bell" size="24"></cm-icon></div>` },
       { title: 'Colour', description: 'Set `color` on the icon or its parent. Use the icon tokens.',
         html: `<div class="row">
   <cm-icon name="check-circle" size="24" style="color:var(--cm-icon-success)"></cm-icon>
@@ -1324,7 +1323,7 @@ export const components = [
     slug: 'tooltip', tag: 'cm-tooltip', react: 'Tooltip', name: 'Tooltip', group: 'Overlays',
     responsive: ["At most 240px wide (280px before 1.6), and never wider than the window minus 16px.", "Positioned against the window: if the bubble doesn't fit on its `placement` side but fits on the opposite one, it flips, and it always stays 8px inside the window. It is placed again when the page scrolls or the window is resized."],
     summary: 'Explains a control in a few words when it is hovered or focused.',
-    lead: 'A small dark label next to one control: 12px white text on `bg-panel-header`, 8 x 12px padding, 6px corners, at most 240px wide (owner standard, 1.6). It appears on hover after 400ms and at once on keyboard focus, hides as soon as the pointer leaves (it stays while the pointer moves onto the bubble), and Esc closes it. The text is also the control\'s accessible description. Never the only way to get information: touch screens don\'t show it.',
+    lead: 'A small dark label next to one control: 12px white text on `bg-panel-header`, 8 x 12px padding, 6px corners, at most 240px wide (since 1.6). It appears on hover after 400ms and at once on keyboard focus, hides as soon as the pointer leaves (it stays while the pointer moves onto the bubble), and Esc closes it. The text is also the control\'s accessible description. Never the only way to get information: touch screens don\'t show it.',
     examples: [
       { title: 'Icon button', description: 'An icon-only button still needs its own name: here, its `label`. The tooltip adds a description.',
         html: `<cm-tooltip content="Download this report as a CSV file">
@@ -1360,23 +1359,23 @@ export const components = [
   },
   {
     slug: 'page-header', tag: 'cm-page-header', react: 'PageHeader', name: 'Page header', group: 'Layout',
-    responsive: ["When the window is 640px wide or less, the breadcrumbs are replaced by a back link to the parent page, the title is 20px, the sides are padded 16px instead of 24px, and the header is at least 48px tall and stays on one line."],
+    responsive: ["Follows the header's own width, not the window (a side panel or a narrow column counts too): when it is 640px wide or less, the breadcrumbs are replaced by a back link to the parent page, the title is 20px, the sides are padded 16px instead of 24px, and the header is at least 48px tall.", "Action buttons stay on the title row while the title and the buttons fit side by side, and wrap below it otherwise. The record arrows (`pagination`) take the size of the action buttons: 40px beside large buttons, 32px when all are slim."],
     summary: 'Tops every admin page with breadcrumbs, the page title and the page\'s main actions.',
     lead: 'A white bar at least 64px tall: 13px breadcrumbs over a 24/32 semibold title on the left (with an optional 13px `description` under it, since 1.6), buttons 8px apart on the right. A badge in `title-adornment` sits beside the title and wraps under it only when the title runs out of room (fixed in 1.6, issue #32). Its sides are padded 24px (16px on phones), the same as Page content, so the title lines up with the cards below. Pass the parent pages as `breadcrumbs`; the title is added as the current page. On phones it is at least 48px with a 20px title, and the breadcrumbs become a back arrow to the parent page. `back-href` (since 1.7) shows that back arrow at every width, before the title: use it on record pages opened from a list.',
     examples: [
       { title: 'Record header', description: 'The standard record header: `back-href` back to the list, the status in `title-adornment`, the record\'s owner, created date and source in `description`, secondary actions then the primary one. Since 1.7.',
         html: `<cm-page-header heading="Asha Rao" back-href="#leads" back-label="Leads" description="Owner Ravi Kumar · Created 12 Nov 2026 · Source Website form">
   <cm-badge slot="title-adornment" tone="attention">Qualified</cm-badge>
-  <cm-button slot="actions">Log call</cm-button>
-  <cm-button slot="actions" variant="primary">Convert</cm-button>
+  <cm-button slot="actions" size="large">Log call</cm-button>
+  <cm-button slot="actions" size="large" variant="primary">Convert</cm-button>
 </cm-page-header>` },
       { title: 'Title badge and description', description: 'A count or status in `title-adornment` sits beside the title (it wraps under it only when the title runs out of room), and `description` adds one 13px line under the title. Since 1.6.',
         html: `<cm-page-header heading="Tasks" description="Calls, visits and follow-ups for your accounts.">
   <cm-badge slot="title-adornment" tone="attention">5 open</cm-badge>
-  <cm-button slot="actions">Export</cm-button>
-  <cm-button slot="actions" variant="primary">Add task</cm-button>
+  <cm-button slot="actions" size="large">Export</cm-button>
+  <cm-button slot="actions" size="large" variant="primary">Add task</cm-button>
 </cm-page-header>` },
-      { title: 'Edit page', description: 'Secondary actions first, the primary action last, `space-20` apart.',
+      { title: 'Edit page', description: 'Secondary actions first, the primary action last, 8px apart. Page actions are large (40px) buttons.',
         html: `<cm-page-header heading="Add product" breadcrumbs='[{"label":"Dashboard","href":"#"},{"label":"Products","href":"#"}]'>
   <cm-button slot="actions" size="large">Duplicate</cm-button>
   <cm-button slot="actions" size="large">Cancel</cm-button>
@@ -1403,14 +1402,14 @@ export const components = [
   },
   {
     slug: 'action-bar', tag: 'cm-action-bar', react: 'ActionBar', name: 'Action bar', group: 'Layout',
-    responsive: ["When the window is 640px wide or less, the bar is at least 56px tall instead of 64px, with 8px by 12px padding, a 14px heading, a 12px eyebrow and a 32px icon.", "The actions move under the text when there is no room for both side by side (the text keeps at least 280px)."],
+    responsive: ["Follows the bar's own width, not the window: when the bar is 640px wide or less, it is at least 56px tall instead of 64px, with 8px by 12px padding, a 14px heading, a 12px eyebrow and a 32px icon, and the actions stack under the text as full-width buttons in their order, so the primary action (last) is at the bottom.", "Wider, the actions move under the text when there is no room for both side by side (the text keeps at least 280px)."],
     summary: 'Keeps a record\'s name and its main actions in reach at the bottom of long pages.',
     lead: 'A bar at least 64px tall: a 13px eyebrow and optional badge over a 16px semibold record name, buttons 8px apart on the right. Add `sticky` to pin it to the bottom of the scrolling area. With `tone="critical"` it explains a blocking error and offers the fix.',
     examples: [
       { title: 'Order actions', description: 'Badge in the `adornment` slot, extra content (an amount) in the default slot.',
         html: `<cm-action-bar eyebrow="#ODYOD0744">
   <cm-badge slot="adornment" tone="information">Order placed</cm-badge>
-  <p style="margin:0;font-size:16px;font-weight:600">Amount payable: ₹2,234.00</p>
+  <p style="margin:0;font-size:16px;font-weight:600">Amount payable: Rs. 2,234</p>
   <cm-button slot="actions" size="large">Cancel order</cm-button>
   <cm-button slot="actions" size="large">Mark as processing</cm-button>
   <cm-button slot="actions" size="large" variant="primary">Mark as paid</cm-button>
@@ -1477,7 +1476,7 @@ export const components = [
 </div>` },
       { title: 'Order details', html: `<div style="max-width:380px">
 <cm-info-panel heading="Order details" action="Remove" action-label="Remove order details">
-  <cm-info-item label="Ordered on">Mar 29, 2023 3:45 AM</cm-info-item>
+  <cm-info-item label="Ordered on">29 Mar 2023, 3:45 am</cm-info-item>
   <cm-info-item label="Order status"><cm-badge tone="information">Order placed</cm-badge></cm-info-item>
   <cm-info-item label="Order type">Store pickup</cm-info-item>
   <cm-info-item label="Payment status"><cm-badge tone="success">Accepted</cm-badge></cm-info-item>
@@ -1510,10 +1509,10 @@ export const components = [
     examples: [
       { title: 'Customer matches', html: `<div class="stack" style="gap:var(--cm-space-8);max-width:480px">
   <cm-accordion heading="Email and phone found in an abandoned cart">
-    <p style="margin:0">Cart from 18-12-2022 · 3 items · Rs. 1,240</p>
+    <p style="margin:0">Cart from 18 Dec 2022 · 3 items · Rs. 1,240</p>
   </cm-accordion>
   <cm-accordion heading="Email and phone found in 2 orders" open>
-    <p style="margin:0">#NAYOD0736 · 20-12-2022<br>#NAYOD0741 · 02-01-2023</p>
+    <p style="margin:0">#NAYOD0736 · 20 Dec 2022<br>#NAYOD0741 · 2 Jan 2023</p>
   </cm-accordion>
 </div>` },
     ],
@@ -1529,9 +1528,9 @@ export const components = [
   },
   {
     slug: 'empty-state', tag: 'cm-empty-state', react: 'EmptyState', name: 'Empty state', group: 'Feedback',
-    responsive: ["The default tile is the same at every width. With `size=\"large\"`, when the window is 640px wide or less, the circle is 120px, as in the small size."],
+    responsive: ["The default tile is the same at every width. With `size=\"large\"`, when the empty state itself is 640px wide or less (a phone, a narrow column or panel), the circle is 120px, as in the small size."],
     summary: 'Fills a list or page that has nothing in it yet, and offers the next step.',
-    lead: 'Owner standard (1.6): a 48px icon tile with a 24px icon, a 16px semibold line saying what is missing, 13px supporting text and one 36px action, 8 to 12px apart, so an empty card stays compact. `size="large"` keeps the 160px illustration circle (120px on phones) for a first-run page with a real illustration; it was the default before 1.6. `size="small"` is a 120px circle and `size="inline"` one line of text.',
+    lead: 'Since 1.6, a 48px icon tile with a 24px icon, a 16px semibold line saying what is missing, 13px supporting text and one 36px action, 8 to 12px apart, so an empty card stays compact. `size="large"` keeps the 160px illustration circle (120px on phones) for a first-run page with a real illustration; it was the default before 1.6. `size="small"` is a 120px circle and `size="inline"` one line of text.',
     examples: [
       { title: 'Default', description: 'A 48px icon tile, 16px heading, 13px text and a 36px action. Since 1.6.', html: `<cm-empty-state heading="No visits planned" icon="calendar">
   Plan a visit to see it here.
@@ -1645,7 +1644,7 @@ export const components = [
   {
     slug: 'progress-bar', tag: 'cm-progress-bar', react: 'ProgressBar', name: 'Progress bar', group: 'Feedback',
     summary: 'Shows how far a longer task has got, such as an import or a bulk update.',
-    lead: 'A label above an 8px (`medium`) or 4px (`small`) rounded track in `bg-inset`, filled with `action-primary`. Without a `value` it is indeterminate: a segment slides along the track.',
+    lead: 'A label above an 8px (`medium`) or 4px (`small`) rounded grey track (`toggle-off`, the toggle\'s off colour), filled with `action-primary`. Without a `value` it is indeterminate: a segment slides along the track.',
     examples: [
       { title: 'Determinate', html: `<cm-progress-bar label="Importing 1,240 products" value="62" show-value style="max-width:520px"></cm-progress-bar>` },
       { title: 'Indeterminate', description: 'Leave out `value` when you can\'t tell how far along it is.',
@@ -1707,14 +1706,14 @@ export const components = [
   },
   {
     slug: 'comment', tag: 'cm-comment-box', react: 'CommentBox', name: 'Comment', group: 'Feedback',
-    responsive: ["When the window is 640px wide or less, the text area starts 96px tall instead of 128px, and the post button moves to the end of the row."],
+    responsive: ["Follows the box's own width, not the window: when it is 640px wide or less (a phone, a side panel), the text area starts 96px tall instead of 128px, and the post button moves to the end of the row."],
     parts: [{ tag: 'cm-comment', react: 'Comment' }],
     summary: 'Staff notes on an order or customer: a box to write one and the timeline of earlier ones.',
     lead: 'A 16px semibold "Comments" heading, a 128px text box and a primary "Post comment" button, 12px apart. Each comment is a bordered 6px-radius box with the time, the text and the author, 12px padding and 8px between comments.',
     examples: [
       { title: 'Order comments', html: `<cm-comment-box style="max-width:720px">
-  <cm-comment author="Robinson Painatillo" datetime="2023-02-09T17:07" time="09-02-2023 05:07 PM">Order status changed from processing to partially fulfilled.</cm-comment>
-  <cm-comment author="System" datetime="2023-02-09T16:40" time="09-02-2023 04:40 PM">Order cancelled: the payment confirmation period is over.</cm-comment>
+  <cm-comment author="Robinson Painatillo" datetime="2023-02-09T17:07">Order status changed from processing to partially fulfilled.</cm-comment>
+  <cm-comment author="System" datetime="2023-02-09T16:40">Order cancelled: the payment confirmation period is over.</cm-comment>
 </cm-comment-box>` },
       { title: 'A single comment', html: `<cm-comment author="Robinson Painatillo" datetime="2023-02-09T17:07" style="max-width:400px">Called the customer about the delivery address.</cm-comment>` },
     ],
@@ -1765,7 +1764,7 @@ export const components = [
   },
   {
     slug: 'status-tabs', tag: 'cm-status-tabs', react: 'StatusTabs', name: 'Status tabs', group: 'Lists',
-    responsive: ["Tabs stay on one line; when they don't fit the component's width, the row scrolls sideways, snaps to a tab and fades out at the edge that has more tabs past it (since 1.6), so it reads as a row that scrolls.", "When the window is 640px wide or less, tabs are `space-16` apart instead of `space-24`. With `mobile=\"select\"` they become a dropdown of the same choices (with counts) instead (since 1.6)."],
+    responsive: ["Tabs stay on one line; when they don't fit the component's width, the row scrolls sideways, snaps to a tab and fades out at the edge that has more tabs past it (since 1.6), so it reads as a row that scrolls.", "When the tabs are 640px wide or less (their own width, not the window's), they are `space-16` apart instead of `space-24`. With `mobile=\"select\"` they become a dropdown of the same choices (with counts) instead (since 1.6)."],
     summary: 'Filters a list by status, with a count for each status.',
     lead: 'Statuses in a 40px row of 14px medium labels, `space-24` apart, over a hairline. The chosen one is black and semibold with a 2px underline (black, or Commmerce blue in the [[refined look|/start/themes?s=looks]]); the others are grey. A count sits after the label in a small neutral pill. `size="small"` (13px, 32px row) is for view switches inside a card. Since 1.5 (before: 18px labels with counts in brackets).',
     examples: [
@@ -1876,8 +1875,8 @@ export const components = [
     </cm-resource-list>
   </div>
 </div>` },
-      { title: 'Sticky heading row in a 400px box', description: '`sticky-header` keeps the headings in view under the top of the nearest scrolling box, or of the page when nothing else scrolls (add `--cm-data-table-sticky-top` to stick under an app header). Scroll the box. To scroll inside the table itself, set `--cm-data-table-max-height`.',
-        html: `<div tabindex="0" role="region" aria-label="Renewals, scrolling" style="height:400px;overflow:auto;border:var(--cm-border-1) solid var(--cm-border-subtle);border-radius:var(--cm-radius-md);padding-inline:var(--cm-space-8)">
+      { title: 'Sticky heading row in a 400px box', description: '`sticky-header` keeps the headings in view under the top of the nearest scrolling box, or of the page when nothing else scrolls (add `--cm-data-table-sticky-top` to stick under an app header). Scroll the box: it has 16px padding all round, and `--cm-data-table-sticky-top: -16px` makes the headings stick to its top edge instead of 16px below it. To scroll inside the table itself, set `--cm-data-table-max-height`.',
+        html: `<div tabindex="0" role="region" aria-label="Renewals, scrolling" style="height:400px;overflow:auto;border:var(--cm-border-1) solid var(--cm-border-subtle);border-radius:var(--cm-radius-md);padding:var(--cm-space-16);--cm-data-table-sticky-top:-16px">
   <cm-data-table caption="All renewals" sticky-header
     columns='[{"key":"name","label":"Account","sortable":true},{"key":"owner","label":"Owner"},{"key":"renewal","label":"Renewal","type":"date"},{"key":"value","label":"Value","type":"money"}]'
     rows='[{"name":"Ravi Stores","owner":"Asha Rao","renewal":"2026-12-01","value":"Rs. 12,750"},{"name":"Blue Pottery House","owner":"Meera Iyer","renewal":"2026-12-02","value":"Rs. 17,000"},{"name":"Delhi Spice Co.","owner":"Rahul Kumar","renewal":"2026-12-03","value":"Rs. 21,250"},{"name":"Mumbai Mart","owner":"Ben Cole","renewal":"2026-12-04","value":"Rs. 25,500"},{"name":"Pune Paper Co.","owner":"Asha Rao","renewal":"2026-12-05","value":"Rs. 29,750"},{"name":"Goa Gifts","owner":"Meera Iyer","renewal":"2026-12-06","value":"Rs. 34,000"},{"name":"Surat Silks","owner":"Rahul Kumar","renewal":"2026-12-07","value":"Rs. 38,250"},{"name":"Indore Snacks","owner":"Ben Cole","renewal":"2026-12-08","value":"Rs. 42,500"},{"name":"Nagpur Oranges","owner":"Asha Rao","renewal":"2026-12-09","value":"Rs. 46,750"},{"name":"Agra Leather","owner":"Meera Iyer","renewal":"2026-12-10","value":"Rs. 51,000"},{"name":"Vizag Seafoods","owner":"Rahul Kumar","renewal":"2026-12-11","value":"Rs. 55,250"},{"name":"Hubli Cottons","owner":"Ben Cole","renewal":"2026-12-12","value":"Rs. 59,500"},{"name":"Kochi Coir Works","owner":"Asha Rao","renewal":"2026-12-13","value":"Rs. 63,750"},{"name":"Mysuru Silk House","owner":"Meera Iyer","renewal":"2026-12-14","value":"Rs. 68,000"},{"name":"Patna Pickles","owner":"Rahul Kumar","renewal":"2026-12-15","value":"Rs. 72,250"},{"name":"Ranchi Crafts","owner":"Ben Cole","renewal":"2026-12-16","value":"Rs. 76,500"}]'></cm-data-table>
@@ -1941,7 +1940,7 @@ export const components = [
   },
   {
     slug: 'resource-list', tag: 'cm-resource-list', react: 'ResourceList', name: 'Resource list', group: 'Lists',
-    responsive: ["When the window is 640px wide or less, rows have no side padding, a 20px checkbox (easier to tap) and 32px thumbnails; bulk actions wrap under the \"2 orders selected\" status when they don't fit.", "Row buttons (`slot=\"actions\"`) wrap onto their own line under the content, at the start, when the content would get narrower than 12rem: on phones by default, at any width with `actions=\"wrap\"` on the `cm-resource-item`, never with `actions=\"inline\"` (since 1.6, issue #31).", "On touch screens rows are at least 44px tall at either density."],
+    responsive: ["Follows the list's own width, not the window (so a list in a side panel or a narrow column switches too): when the list is 640px wide or less, rows have no side padding, a 20px checkbox (easier to tap) and 32px thumbnails; bulk actions wrap under the \"2 orders selected\" status when they don't fit.", "Row buttons (`slot=\"actions\"`) wrap onto their own line under the content, at the start, when the content would get narrower than 12rem: in a list 640px wide or less by default, at any width with `actions=\"wrap\"` on the `cm-resource-item`, never with `actions=\"inline\"` (since 1.6, issue #31).", "On touch screens rows are at least 44px tall at either density."],
     parts: [{ tag: 'cm-resource-item', react: 'ResourceItem' }],
     specs: [
       ['Rows', 'Comfortable 56px: a 40px thumbnail with 8px above and below. Compact 40px: a 32px thumbnail with 4px above and below. At least 44px on touch screens.'],
@@ -1982,8 +1981,8 @@ export const components = [
     <cm-button slot="actions" size="slim">Call</cm-button>
   </cm-resource-item>
 </cm-resource-list>` },
-      { title: 'With column headings', description: 'A `cm-table-header` in the `header` slot, `--cm-table-columns` on the list and `columns` on each row, one element per column. The list lines the headings up with the cells and puts its select-all box in the header\'s checkbox column. Tick a row: the selection status and bulk actions cover the column names until the selection is cleared.',
-        html: `<cm-resource-list selectable total="128" resource-name="lead" style="--cm-table-columns: 1.6fr 1.4fr 1.8fr 1.2fr 1.1fr 1fr 110px">
+      { title: 'With column headings', description: 'A `cm-table-header` in the `header` slot, `--cm-table-columns` on the list and `columns` on each row, one element per column. The list lines the headings up with the cells and puts its select-all box in the header\'s checkbox column. Tick a row: the selection status and bulk actions cover the column names until the selection is cleared. Seven columns can\'t fit a phone, so `mobile="stack"` puts each row\'s name on a line of its own with the other cells after it when the list is 640px wide or less (its own width, not the window\'s).',
+        html: `<cm-resource-list selectable total="128" resource-name="lead" mobile="stack" style="--cm-table-columns: 1.6fr 1.4fr 1.8fr 1.2fr 1.1fr 1fr 110px">
   <cm-button slot="bulk-actions" size="slim">Assign owner</cm-button>
   <cm-table-header slot="header" sort="created" direction="descending">
     <option value="name" sortable>Name</option>
@@ -2223,34 +2222,34 @@ ${crmCard('p302', 'Nair Packaging', 'Meera Iyer', '+91 94460 33344', 'Thiruvanan
     lead: 'A month grid, a week of day columns with an all-day row and an hour axis, or one day\'s hours, with Previous, Today and Next, the range shown and a view switch. Events are `cm-calendar-event` children, drawn as chips with a time, a title, the kind (as text, or as the icon in the month view) and a tone colour on a 3px bar. Drag a chip to another day or time, or focus it, press Space and use the arrow keys. Each move fires a cancelable `cm-move` for your app to save; each new range fires `cm-range-change` so you can load its events.',
     examples: [
       { title: 'Outreach planner: month', description: 'Everyone\'s calls, follow-ups, demos and meetings for November. A day with more than three events shows "+N more", which lists the whole day. Drag a chip to another day (the time stays), or Tab to it, press Space, use the arrow keys (Down is a week later) and press Enter. "+" on a day fires `cm-add` with the date; this example adds a follow-up at 10 am.',
-        html: `<cm-calendar label="Outreach planner" date="2026-11-18">
+        html: `<cm-calendar locale="en-IN" label="Outreach planner" date="2026-11-18">
 ${outreachEvents}
 </cm-calendar>` },
       { title: 'Week', description: 'Seven day columns with an all-day row and the hours. Events sit at their time and are as tall as they last; events at the same time share the hour side by side. Drag a chip to another day or time (it snaps to `step`, 15 minutes), or press Space and use Up and Down (15 minutes), Page Up and Page Down (an hour), Left and Right (a day). Click an empty hour to add at that time.',
-        html: `<cm-calendar label="Outreach planner" view="week" date="2026-11-18">
+        html: `<cm-calendar locale="en-IN" label="Outreach planner" view="week" date="2026-11-18">
 ${outreachEvents}
 </cm-calendar>` },
       { title: 'Day', description: 'One day\'s hours, for a sales rep\'s own plan. `step="30"` moves events in half hours.',
-        html: `<cm-calendar label="My day" view="day" date="2026-11-18" step="30">
+        html: `<cm-calendar locale="en-IN" label="My day" view="day" date="2026-11-18" step="30">
 ${outreachEvents}
 </cm-calendar>` },
       { title: 'Loading the range from your API', description: 'Listen for `cm-range-change`: it fires on the first render and whenever the days shown change, with `{ view, start, end }` (ISO dates, both included). Set `loading` while you fetch, replace the `cm-calendar-event` children, then clear `loading`. Save moves in `cm-move` and pass the request to `detail.waitUntil(promise)`: the event shows as saving and goes back if it fails. This example shows `loading` for a moment on each new range.',
-        html: `<cm-calendar label="Outreach planner" date="2026-11-18" data-calendar-load>
+        html: `<cm-calendar locale="en-IN" label="Outreach planner" date="2026-11-18" data-calendar-load>
 ${outreachEvents}
 </cm-calendar>` },
       { title: 'Keyboard instructions', description: 'Where many people use the keyboard, say how moving works on the page too; screen readers already hear it with each event.',
         html: `<p style="margin:0 0 12px;font-size:14px">Tab into the calendar and use the arrow keys to move between days, hours and events; Page Up and Page Down show the previous or next period. To move an event: press Space, choose a day or time with the arrow keys, then press Enter. Escape cancels. Enter on an event opens it; Enter on "+" adds one.</p>
-<cm-calendar label="Follow-ups" view="week" date="2026-11-18">
+<cm-calendar locale="en-IN" label="Follow-ups" view="week" date="2026-11-18">
 ${outreachEvents}
 </cm-calendar>` },
     ],
     states: [
       { title: 'Loading', description: '`loading` marks the grid busy, shows a spinner by the range and announces "Loading events".',
-        html: `<cm-calendar label="Outreach planner" date="2026-11-18" loading></cm-calendar>` },
+        html: `<cm-calendar locale="en-IN" label="Outreach planner" date="2026-11-18" loading></cm-calendar>` },
       { title: 'Empty', description: 'With no events the days stay, each with its "+", so the first event can be added. Say why it is empty nearby when that helps ("No follow-ups this week").',
-        html: `<cm-calendar label="Outreach planner" view="week" date="2026-11-18"></cm-calendar>` },
+        html: `<cm-calendar locale="en-IN" label="Outreach planner" view="week" date="2026-11-18"></cm-calendar>` },
       { title: 'Saving, locked and read-only', description: 'During `detail.waitUntil(promise)` an event is `pending`: greyed with a small spinner, read as "…, Saving", and it can\'t be moved again. `locked` events (no permission) can be opened but not moved. `readonly` hides the "+" buttons and turns moving off for the whole calendar.',
-        html: `<cm-calendar label="Outreach planner" view="day" date="2026-11-18" day-start="9">
+        html: `<cm-calendar locale="en-IN" label="Outreach planner" view="day" date="2026-11-18" day-start="9">
   <cm-calendar-event value="s1" heading="Call Ravi Stores" start="2026-11-18T10:00" end="2026-11-18T10:30" kind="Follow-up" tone="attention" icon="phone" pending></cm-calendar-event>
   <cm-calendar-event value="s2" heading="Board review" start="2026-11-18T11:00" end="2026-11-18T12:00" kind="Meeting" icon="handshake" locked></cm-calendar-event>
 </cm-calendar>` },
@@ -2290,10 +2289,10 @@ ${outreachEvents}
   },
   {
     slug: 'nested-list', tag: 'cm-nested-list', react: 'NestedList', name: 'Nested list', group: 'Lists',
-    responsive: ["When the window is 640px wide or less, rows keep their 48px height with 8px side padding; child rows are indented 20px instead of 48px, and the list header is at least 56px tall with a 16px title."],
+    responsive: ["Follows the list's own width, not the window: when the list is 640px wide or less, rows keep their 48px height with 8px side padding, child rows are indented 20px instead of 48px, and the list header is at least 56px tall with a 16px title.", "A row too narrow for its label and actions side by side (under about 128px left for the label) puts the actions on a line of their own under the label."],
     parts: [{ tag: 'cm-nested-item', react: 'NestedItem' }],
     summary: 'Rows that nest inside each other, such as menu links or sub-categories, with reordering.',
-    lead: 'A grey bar at least 64px tall with a 20px semibold title and actions, then 48px bordered rows of 14px text indented 48px per level. With `sortable`, each row starts with a drag handle; with `collapsible`, a round black button shows and hides the rows.',
+    lead: 'A grey bar at least 64px tall with a 20px semibold title and actions, then 48px bordered rows of 14px text indented 48px per level. With `sortable`, each row starts with a drag handle; with `collapsible`, a quiet 40px icon button (no fill until hovered; 44px on touch screens) shows and hides the rows. An empty list in a `group` shows a dashed drop area saying "Drag items here".',
     examples: [
       { title: 'Categories, sortable', html: `<cm-nested-list heading="Clothing & accessories" sortable>
   <cm-toggle slot="actions" checked aria-label="Show Clothing & accessories"></cm-toggle>
@@ -2301,7 +2300,7 @@ ${outreachEvents}
   <cm-nested-item label="Games & toys"><cm-toggle slot="actions" aria-label="Show Games & toys"></cm-toggle></cm-nested-item>
   <cm-nested-item label="Pet items">
     <cm-toggle slot="actions" checked aria-label="Show Pet items"></cm-toggle>
-    <cm-nested-item label="Accessories"><cm-toggle slot="actions" checked aria-label="Show Accessories"></cm-toggle></cm-nested-item>
+    <cm-nested-item label="Accessories"><cm-toggle slot="actions" checked aria-label="Show accessories"></cm-toggle></cm-nested-item>
     <cm-nested-item label="Exclusive items">
       <cm-toggle slot="actions" checked aria-label="Show Exclusive items"></cm-toggle>
       <cm-nested-item label="Limited editions"><cm-toggle slot="actions" checked aria-label="Show Limited editions"></cm-toggle></cm-nested-item>
@@ -2338,10 +2337,10 @@ ${outreachEvents}
   },
   {
     slug: 'report-tile', tag: 'cm-report-tiles', react: 'ReportTiles', name: 'Report tile', group: 'Lists',
-    responsive: ["When the window is wider than 640px, tiles are 146px wide and each row holds as many as fit.", "At 640px or less, each row holds exactly three tiles, which share the width; tiles are 104px tall with 32px icons and 13px names."],
+    responsive: ["Follows the group's own width, not the window: tiles are at least 146px wide and share each row, so the grid fills the card.", "When the group is 640px wide or less, each row holds exactly three tiles, which share the width; tiles narrower than 146px are 104px tall with 32px icons and 13px names."],
     parts: [{ tag: 'cm-report-tile', react: 'ReportTile' }],
     summary: 'Square tiles that open reports, grouped under a title such as "Sales".',
-    lead: '146 × 120px tiles with a `border-subtle` edge, a 40px icon and a 14px medium name, 12px apart. Pinned tiles show a pin in the corner. On phones tiles are 104px high, three to a row, with a 32px icon.',
+    lead: 'Tiles at least 146px wide and 120px tall, sharing each row, with a `border-subtle` edge, a 40px icon and a 14px medium name at the top, 12px apart. Pinned tiles show a pin in the corner. In a group 640px wide or less tiles are 104px high, three to a row, with a 32px icon.',
     examples: [
       { title: 'Sales reports', html: `<cm-report-tiles heading="Sales">
   <cm-report-tile label="Hourly sales" icon="clock" href="#/components/report-tile"></cm-report-tile>
@@ -2387,7 +2386,7 @@ ${outreachEvents}
   },
   {
     slug: 'metric', tag: 'cm-metric', react: 'Metric', name: 'Metric', group: 'Lists',
-    responsive: ['Fills the width it is given; put a row of metrics in a `cm-grid` with `min-column-width`, which drops to fewer columns, and to one on phones, as the space shrinks.', 'When the window is 640px wide or less, the tile padding is 12px instead of 20px and the figure is 20px instead of 24px. Long figures and labels wrap instead of overflowing.', 'In a grid row, every metric stretches to the height of the tallest, so tiles with and without a hint line up.'],
+    responsive: ['Fills the width it is given; put a row of metrics in a `cm-grid` with `min-column-width`, which drops to fewer columns, and to one on phones, as the space shrinks.', 'When the tile itself is 640px wide or less (a phone, a narrow column), the padding is 12px instead of 20px and the figure is 20px instead of 24px. Long figures and labels wrap instead of overflowing.', 'In a grid row, every metric stretches to the height of the tallest, so tiles with and without a hint line up.'],
     summary: 'One number with its name, such as a report total or KPI, optionally linking to the list behind it.',
     lead: 'A card-like tile: a 14px medium label, a 24px semibold figure in tabular numerals (`type-heading-lg`), then an optional change ("+12%" with an arrow) and a quieter hint line. A number in `value` is formatted for the page language ("1,240"; lakh grouping "12,40,000" in `en-IN`); any other text is shown as given. With `href` the whole tile is one link. For a row of totals use [[Grid|/components/grid]]: there is no separate container.',
     examples: [
@@ -2491,7 +2490,7 @@ ${outreachEvents}
     slug: 'side-navigation', tag: 'cm-side-navigation', react: 'SideNavigation', name: 'Side navigation', group: 'Navigation', adminOnly: true,
     parts: [{ tag: 'cm-nav-item', react: 'NavItemElement' }],
     summary: 'The admin\'s main menu down the left of the page, with sections that open.',
-    lead: 'A 220px black panel (owner standard, 1.6; was 250px) with 12px corners, inset 20px from the page edges. Each 36px row (44px on touch screens), padded 12px at the sides, has a 20px line icon and a 14px label (sub-items 32px); badges are small sentence-case pills; sections end in a chevron and open to show their sub-items. The current page is white and bold, the rest light grey. Items come from `cm-nav-item` children or a JSON `items` property, so every Commmerce product can fill it with its own destinations.',
+    lead: 'A 220px black panel (since 1.6; was 250px) with 12px corners, inset 20px from the page edges. Each 36px row (44px on touch screens), padded 12px at the sides, has a 20px line icon and a 14px label (sub-items 32px); badges are small sentence-case pills; sections end in a chevron and open to show their sub-items. The current page is white and bold, the rest light grey. Items come from `cm-nav-item` children or a JSON `items` property, so every Commmerce product can fill it with its own destinations.',
     examples: [
       { title: 'Commmerce admin', description: 'The items of the live admin. A section that holds the current page opens on its own.',
         html: `<cm-side-navigation>
@@ -2565,10 +2564,10 @@ ${outreachEvents}
     summary: 'The white bar across the top of the admin: logo, store switcher, account actions and the user.',
     lead: 'A 56px white bar with 14px text. The logo sits on the left, then the store switcher (with a chevron). On the right: your action buttons, the wallet balance in an outlined 36px pill and the user in a 36px rounded pill with the name and a 28px avatar. It fits its own width: under 900px the action buttons hide, and under 640px only the logo, the store and the avatar remain (put the rest in the Mobile menu). A product-wide search goes in the `search` slot: inline after the store switcher on wide bars, and behind a search button that opens it full screen at 900px or narrower.',
     examples: [
-      { title: 'Commmerce admin', html: `<cm-header-bar store="preprod.commmerce.com" balance="₹ 2,312" user-name="Demo user">
+      { title: 'Commmerce admin', html: `<cm-header-bar store="preprod.commmerce.com" balance="Rs. 2,312" user-name="Demo user">
   <img slot="logo" src="assets/logo-placeholder.svg" alt="Store logo" width="190" height="14">
-  <cm-button slot="actions" size="large">Hire an Expert</cm-button>
-  <cm-button slot="actions" variant="primary" size="large">My Subscription</cm-button>
+  <cm-button slot="actions">Hire an expert</cm-button>
+  <cm-button slot="actions" variant="primary">My subscription</cm-button>
 </cm-header-bar>` },
       { title: 'With global search', description: 'Put a [[Global search|/components/global-search]] in the `search` slot. This preview is narrower than 900px, so the bar shows the search button: press it to open the search full screen (Escape, the close button or choosing a result closes it). In a full-width admin the box sits inline after the store switcher.',
         html: `<cm-header-bar store="preprod.commmerce.com" user-name="Demo user">
@@ -2583,7 +2582,7 @@ ${outreachEvents}
       { title: 'Notifications bell', description: 'Put an icon-only, `variant="tertiary"` Button in the `end` slot with the unread count, and open the Notification panel when it is pressed (here with `data-opens`; in your product, call the panel\'s `show()` in a click listener). Keep `count` in step with the unread items. The bar has no notifications API of its own: the button and the panel are yours to wire.',
         html: `<cm-header-bar user-name="Asha Rao">
   <img slot="logo" src="assets/logo-placeholder.svg" alt="Store logo" width="190" height="14">
-  <cm-button slot="end" variant="tertiary" icon-only icon="bell" label="Notifications" count="2" size="large" data-opens="header-notes"></cm-button>
+  <cm-button slot="end" variant="tertiary" icon-only icon="bell" label="Notifications" count="2" data-opens="header-notes"></cm-button>
 </cm-header-bar>
 <cm-notification-panel id="header-notes" more-href="#notifications">
   <cm-notification-item time="1 min ago" href="#order-1042" unread>New order received</cm-notification-item>
@@ -2593,7 +2592,7 @@ ${outreachEvents}
     ],
     do: ['Show it on every admin page, above the Side navigation.', 'Put one product-wide search in the `search` slot, not in `actions` (actions hide on narrow bars; the search slot collapses to a button instead).', 'Keep to two action buttons, with at most one primary.', 'Make icon-only buttons in the `end` slot (refresh, notifications) `variant="tertiary"`: no outline until hovered, so they sit quietly next to the avatar.', 'Open a store list on `cm-store-switch` and an account menu on `cm-account` (menus arrive with batch 4).'],
     dont: ['Don\'t use it inside an app: the admin already shows it above the app.', 'Don\'t put page actions ("Save", "Add product") here; they belong in the Page header.', 'Don\'t format the balance in the component: pass the text the merchant should see.'],
-    content: ['Show the store\'s address or name exactly as the merchant set it.', 'Buttons are short and in title case as in the live admin: "Hire an Expert", "My Subscription".'],
+    content: ['Show the store\'s address or name exactly as the merchant set it.', 'Buttons are short and in sentence case: "Hire an expert", "My subscription".'],
     a11y: ['A `banner` landmark. The store switcher, balance and user pill are buttons named "Store: … Switch store", "Wallet balance …" and "Account: …", which include their visible text.', 'On narrow bars the search button is named "Search" (`search-label`) with `aria-haspopup="dialog"` and `aria-expanded`. It opens a full-screen modal `<dialog>` with the same name: focus moves into the search box, the page behind is inert and does not scroll, Escape (once the results are closed) or the close button closes it, and focus returns to the button.', 'The store and user buttons say they open a menu (`aria-haspopup`).', 'The logo needs its own `alt` text that names it: the store, product or app.', 'Differs from the live admin screenshot: the avatar is a person line icon on `bg-input-filled` when there is no photo; the examples show a placeholder logo, since the `logo` slot takes your product\'s or app\'s own logo; the 18px store text shrinks to 16px when the bar is under 1100px wide.'],
     related: ['side-navigation', 'mobile-menu', 'button'],
   },
@@ -2626,7 +2625,7 @@ ${outreachEvents}
       { title: 'Commmerce admin', html: `<div style="max-width:414px">
 <cm-mobile-menu store="Obiroye Garments Zix" user-name="Robinson Jain" user-email="robinson@example.com">
   <cm-nav-item label="Channels">
-    <cm-nav-item label="Online Store" icon="store" href="#online-store"></cm-nav-item>
+    <cm-nav-item label="Online store" icon="store" href="#online-store"></cm-nav-item>
     <cm-nav-item label="Point of sale" icon="pos" href="#pos"></cm-nav-item>
     <cm-nav-item label="ONDC" icon="globe" href="#ondc"></cm-nav-item>
     <cm-nav-item label="Add channel" primary value="add-channel"></cm-nav-item>
@@ -2638,28 +2637,28 @@ ${outreachEvents}
     <cm-nav-item label="Application" icon="apps" href="#apps" badge="3 apps active"></cm-nav-item>
   </cm-nav-item>
   <cm-nav-item label="Support">
-    <cm-nav-item label="Hire an Expert" icon="user" href="#expert" badge="New"></cm-nav-item>
-    <cm-nav-item label="Help Centre" icon="help" href="#help"></cm-nav-item>
+    <cm-nav-item label="Hire an expert" icon="user" href="#expert" badge="New"></cm-nav-item>
+    <cm-nav-item label="Help centre" icon="help" href="#help"></cm-nav-item>
   </cm-nav-item>
   <cm-nav-item label="Subscription">
     <cm-nav-item label="Subscription" icon="repeat" href="#subscription"></cm-nav-item>
-    <cm-nav-item label="Refer and Earn" icon="gift" href="#refer"></cm-nav-item>
+    <cm-nav-item label="Refer and earn" icon="gift" href="#refer"></cm-nav-item>
   </cm-nav-item>
   <cm-nav-item>
     <cm-nav-item label="Settings" icon="settings">
       <cm-nav-item label="Shipping" href="#shipping"></cm-nav-item>
-      <cm-nav-item label="Packaging Material" href="#packaging"></cm-nav-item>
+      <cm-nav-item label="Packaging material" href="#packaging"></cm-nav-item>
       <cm-nav-item label="Tax" href="#tax"></cm-nav-item>
-      <cm-nav-item label="Domain Setup" href="#domain"></cm-nav-item>
-      <cm-nav-item label="Password Protection" href="#password"></cm-nav-item>
-      <cm-nav-item label="Staff Management" href="#staff"></cm-nav-item>
+      <cm-nav-item label="Domain setup" href="#domain"></cm-nav-item>
+      <cm-nav-item label="Password protection" href="#password"></cm-nav-item>
+      <cm-nav-item label="Staff management" href="#staff"></cm-nav-item>
       <cm-nav-item label="Configuration" href="#configuration"></cm-nav-item>
     </cm-nav-item>
   </cm-nav-item>
 </cm-mobile-menu>
 </div>` },
     ],
-    do: ['Open it from "More" in the Bottom navigation and keep the Bottom navigation visible under it.', 'Group rows the way merchants think: channels, panels, support, subscription, settings.', 'Put what the Header bar hides on phones (store, account, Hire an Expert, subscription) in here.'],
+    do: ['Open it from "More" in the Bottom navigation and keep the Bottom navigation visible under it.', 'Group rows the way merchants think: channels, panels, support, subscription, settings.', 'Put what the Header bar hides on phones (store, account, "Hire an expert", subscription) in here.'],
     dont: ['Don\'t use it inside an app.', 'Don\'t nest deeper than one sub-screen.', 'Don\'t put more than one action per section.'],
     content: ['Section headings are one word: "Channels", "Support".', 'Badges are two or three words: "3 apps active", "New".'],
     a11y: ['A `nav` landmark named "Menu"; each section is a region named by its heading, and rows are links or buttons.', 'Opening a row with sub-items shows a second screen and moves focus to its back button (named after the section); Back or Escape returns focus to the row.', 'Icons are decorative; the avatar letter is hidden and the row is named by the user\'s name.', 'Icons are line icons in `icon-responsive-menu` grey; badges use `nav-badge` blue with white 12px text (AA).'],
@@ -2667,12 +2666,12 @@ ${outreachEvents}
   },
   {
     slug: 'flash-offer-bar', tag: 'cm-flash-offer-bar', react: 'FlashOfferBar', name: 'Flash offer bar', group: 'Navigation',
-    responsive: ["When the window is 640px wide or less, the text starts at the left instead of the centre, and the bar is at least 44px tall."],
+    responsive: ["Follows the bar's own width, not the window: when the bar is 640px wide or less, the text starts at the start edge instead of the centre, and the bar is at least 44px tall."],
     summary: 'A dark strip across the top of the page with one short offer and a green link.',
-    lead: 'A 48px `bg-flash-bar` strip with a green send icon and one centred 14px line of white text. The link inside it is green and medium weight. On phones the text starts at the left.',
+    lead: 'A 48px `bg-flash-bar` strip with a green send icon and one centred 14px line of white text. The link inside it is green and medium weight. When the bar is 640px wide or less the text starts at the start edge.',
     examples: [
       { title: 'Plan offer', html: `<cm-flash-offer-bar>
-  Publish your store with a Commmerce plan - <a href="#plans">Click here</a> to pick a plan
+  Publish your store with a Commmerce plan. <a href="#plans">Pick a plan</a>
 </cm-flash-offer-bar>` },
       { title: 'Dismissible', description: 'The bar hides itself on close; remember the choice so it doesn\'t come back on every page.',
         html: `<cm-flash-offer-bar dismissible icon="percent">
@@ -2681,15 +2680,15 @@ ${outreachEvents}
     ],
     do: ['Use it for one time-limited offer or a setup step that blocks selling (publishing the store).', 'Keep it to one line on desktop.', 'Let merchants dismiss offers that are not required.'],
     dont: ['Don\'t use it for errors or warnings: use a Banner.', 'Don\'t stack two bars.', 'Don\'t put more than one link in it.'],
-    content: ['Lead with the benefit, then the action: "Publish your store with a Commmerce plan - Click here to pick a plan".', 'The link text says what happens: "See plans", not just "Click here", where you can.'],
+    content: ['Lead with the benefit, then the action: "Publish your store with a Commmerce plan. Pick a plan".', 'The link text says what happens: "Pick a plan", "See plans", never "Click here".'],
     a11y: ['A region named "Offer" (set `label` to change it), so screen-reader users can find or skip it.', 'The link is a normal link inside the text; the green (`text-speciality-on-dark`) is 6.3:1 on the bar.', 'The close button is named "Dismiss offer".', 'The icon is the line `send` icon; the bar fills its container.'],
     related: ['banner', 'header-bar'],
   },
   {
     slug: 'link-tabs', tag: 'cm-link-tabs', react: 'LinkTabs', name: 'Link tabs', group: 'Navigation',
-    responsive: ["Tabs stay on one line; when they don't fit the component's width, the row scrolls sideways.", "When the window is 640px wide or less, tabs are 16px apart instead of 24px."],
+    responsive: ["Tabs stay on one line; when they don't fit the component's width, the row scrolls sideways.", "When the tabs are 640px wide or less (their own width, not the window's), they are 16px apart instead of 24px."],
     summary: 'Links between sibling pages, such as the sections of Settings.',
-    lead: 'A row of 14px medium links over a thin rule, 24px apart. The page you are on is black with a underline (black, or Commmerce blue in the [[refined look|/start/themes?s=looks]]); the others are grey. Each tab is its own page with its own address, so it can be bookmarked and opened in a new tab. To filter one list in place, use Status tabs.',
+    lead: 'A 40px row of 14px medium links over a thin rule, 24px apart, like Status tabs. The page you are on is black and semibold with a 2px underline (black, or Commmerce blue in the [[refined look|/start/themes?s=looks]]); the others are grey. Counts sit after the label in a small neutral pill. Each tab is its own page with its own address, so it can be bookmarked and opened in a new tab. To filter one list in place, use Status tabs.',
     examples: [
       { title: 'Settings sections', html: `<cm-link-tabs label="Settings sections">
   <cm-nav-item label="General" href="#general" current></cm-nav-item>
@@ -2716,19 +2715,19 @@ ${outreachEvents}
     slug: 'app-card', tag: 'cm-app-card', react: 'AppCard', name: 'App card', group: 'Marketplace',
     responsive: ["Follows the card's own width, not the window: at 380px or narrower, the padding drops from 20px to 8px, the logo box shrinks from 128 × 56px to 100 × 40px, and the details link moves to the end of the actions row."],
     summary: 'One app in the Commmerce app marketplace: logo, name, rating, pricing, offer and actions.',
-    lead: 'A white card with a `border-subtle` edge and 8px corners. A 128×56 logo tile leads, then the 16px semibold app name, "By" and the developer, a gold star with the rating and an underlined reviews link, the pricing line, an optional offer on a pale blue line, and the actions: Sign Up (primary), Contact (secondary) and an underlined View Details link. In narrow columns the padding and logo tile shrink.',
+    lead: 'A white card with a `border-subtle` edge and 8px corners. A 128×56 logo tile leads, then the 16px semibold app name, "By" and the developer, a gold star with the rating and an underlined reviews link, the pricing line, an optional offer on a pale blue line, and the actions: "Sign up" (primary), "Contact" (secondary) and an underlined "View details" link. In narrow columns the padding and logo tile shrink.',
     examples: [
       { title: 'Marketplace grid', html: `<div style="display:grid;gap:var(--cm-space-24);grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">
   <cm-app-card name="Paywise Payments" developer="Appsell" rating="4.3" reviews="902" reviews-href="#reviews"
       pricing="Free plan available. 7-day free trial." offer="Bundle products and kits with Bundle Manager: 20% off" href="#paywise">
     <cm-icon slot="logo" name="wallet" size="32" label="Paywise Payments"></cm-icon>
-    <cm-button slot="actions" variant="primary">Sign Up</cm-button>
+    <cm-button slot="actions" variant="primary">Sign up</cm-button>
     <cm-button slot="actions">Contact</cm-button>
   </cm-app-card>
   <cm-app-card name="ShipQuick" developer="Lumen Labs" rating="4.1" reviews="318" reviews-href="#reviews"
-      pricing="From ₹ 499 a month." href="#shipquick">
+      pricing="From Rs. 499 a month." href="#shipquick">
     <cm-icon slot="logo" name="send" size="32" label="ShipQuick"></cm-icon>
-    <cm-button slot="actions" variant="primary">Sign Up</cm-button>
+    <cm-button slot="actions" variant="primary">Sign up</cm-button>
     <cm-button slot="actions">Contact</cm-button>
   </cm-app-card>
 </div>` },
@@ -2743,7 +2742,7 @@ ${outreachEvents}
     ],
     do: ['Show cards in a grid of equal columns (about 300–410px each); they stretch to the same height.', 'Use the app\'s real logo image with `alt` set to the app name.', 'Set `heading-level` to fit the page: 2 under the page title, 3 under a section heading.'],
     dont: ['Don\'t tint the logo tile with the app\'s brand colour: the admin uses Commmerce\'s palette only.', 'Don\'t put more than two buttons in `actions`.', 'Don\'t round ratings to whole stars; show one decimal.'],
-    content: ['Pricing is one sentence: "Free plan available. 7-day free trial."', 'Offers are short and specific: what, how much, until when.', 'Keep the standard button words: "Sign Up", "Contact", "View Details".'],
+    content: ['Pricing is one sentence: "Free plan available. 7-day free trial."', 'Offers are short and specific: what, how much, until when.', 'Keep the standard button words, in sentence case: "Sign up", "Contact", "View details".'],
     a11y: ['An `article` named by the app name, which is a heading (level 3 by default).', 'The rating is read as "Rated 4.3 out of 5"; the star is decorative. The reviews count is a link when `reviews-href` is set.', 'View Details is named "View details of <app>", so a page of cards doesn\'t have ten identical links.', 'The logo tile is neutral `bg-inset`, not a brand tint (owner decision: Commmerce palette only); the offer text is 12px; the star and discount icons are the `star` and `percent` line icons; cards fill their grid column.'],
     related: ['card', 'button', 'toggle'],
   },
@@ -2765,7 +2764,7 @@ ${outreachEvents}
 <cm-modal id="track" heading="Change tracking info">
   <div style="display:grid;gap:var(--cm-space-16)">
     <cm-text-field label="Tracking number" autofocus></cm-text-field>
-    <cm-select label="Carrier"><option>Delhivery</option><option>Blue Dart</option><option>Other</option></cm-select>
+    <cm-select label="Carrier" placeholder="Choose a carrier"><option>Delhivery</option><option>Blue Dart</option><option>Other</option></cm-select>
   </div>
   <cm-button slot="footer">Cancel</cm-button>
   <cm-button slot="footer" variant="primary">Save</cm-button>
@@ -2797,15 +2796,15 @@ ${outreachEvents}
     examples: [
       { title: 'Enquiry details', description: 'Press the button to open it. In your app, call `show()` or set `open`.',
         html: `<cm-button data-opens="inq">View enquiry</cm-button>
-<cm-side-panel id="inq" heading="Inquiry">
+<cm-side-panel id="inq" heading="Enquiry">
   <cm-info-panel>
-    <cm-info-item label="Date added">Mar 29, 2026 3:45 AM</cm-info-item>
+    <cm-info-item label="Date added">29 Mar 2026, 3:45 am</cm-info-item>
     <cm-info-item label="Name">Robinson Painatillo</cm-info-item>
     <cm-info-item label="Email"><a href="mailto:robinson@example.com">robinson@example.com</a></cm-info-item>
     <cm-info-item label="Message">Do you ship to Pune? I'd like 20 shirts for a team event.</cm-info-item>
   </cm-info-panel>
   <cm-accordion heading="Email and phone were found in 2 orders" style="margin-top:var(--cm-space-20)">
-    <p style="margin:0"><a href="#order">#NAY0D0736</a>, 20-12-2025</p>
+    <p style="margin:0"><a href="#order">#NAY0D0736</a>, 20 Dec 2025</p>
   </cm-accordion>
   <cm-button slot="footer" variant="primary">Reply</cm-button>
 </cm-side-panel>` },
@@ -2813,11 +2812,11 @@ ${outreachEvents}
     states: [
       { title: 'Loading', description: 'Open the panel at once and fill it with skeletons while the details load. Press the button to open it.',
         html: `<cm-button data-opens="inq-load">View enquiry</cm-button>
-<cm-side-panel id="inq-load" heading="Inquiry">
+<cm-side-panel id="inq-load" heading="Enquiry">
   <div aria-busy="true" class="stack"><cm-skeleton lines="6"></cm-skeleton></div>
 </cm-side-panel>` },
     ],
-    do: ['Use it to look at or lightly edit one item from a list, keeping the list in place behind.', 'Keep the title to what the item is: "Inquiry", "Order #1042".'],
+    do: ['Use it to look at or lightly edit one item from a list, keeping the list in place behind.', 'Keep the title to what the item is: "Enquiry", "Order #1042".'],
     dont: ['Don\'t use it for a task that needs the whole page: open the item\'s page instead.', 'Don\'t stack a Modal on top of it.'],
     content: ['Show the most useful facts first; group the rest in Accordions.'],
     a11y: ['A native modal `<dialog>` named by its heading; the page behind is inert.', 'Opening focuses an `autofocus` child, otherwise the panel. Esc, the close button and the backdrop fire a cancelable `cm-close`; focus returns to the opener.', 'Square corners on desktop, with three widths; on phones a card inset 16px with 12px corners.'],
@@ -2837,8 +2836,8 @@ ${outreachEvents}
     <cm-select label="Product status" name="status"><option value="">Any</option><option value="active">Active</option><option value="inactive">Inactive</option></cm-select>
     <cm-select label="Product type" name="type"><option value="">Any</option><option>Clothing</option><option>Accessories</option></cm-select>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--cm-space-12)">
-      <cm-text-field label="From" name="from" type="date"></cm-text-field>
-      <cm-text-field label="To" name="to" type="date"></cm-text-field>
+      <cm-date-picker label="From" name="from" locale="en-IN"></cm-date-picker>
+      <cm-date-picker label="To" name="to" locale="en-IN"></cm-date-picker>
     </div>
     <cm-text-field label="Tags" name="tags"></cm-text-field>
   </form>
@@ -2864,7 +2863,7 @@ ${outreachEvents}
   <cm-account-menu slot="account" name="Asha Rao" meta="Owner · Bangalore" profile-href="#profile"
     org-name="Bangalore" org-meta="POS store" org-href="#store" plan="POS Standard">
     <cm-menu-item icon="settings" href="#settings">Settings</cm-menu-item>
-    <cm-menu-item value="lock">Lock screen</cm-menu-item>
+    <cm-menu-item icon="lock" value="lock">Lock screen</cm-menu-item>
     <cm-menu-item icon="log-out" value="log-out">Log out</cm-menu-item>
   </cm-account-menu>
 </cm-header-bar></div>` },
@@ -2880,7 +2879,7 @@ ${outreachEvents}
     responsive: ["The menu is at most 320px wide, and never wider than the window minus 32px."],
     parts: [{ tag: 'cm-menu-item', react: 'MenuItemElement' }],
     summary: 'A button that opens a short list of actions: row actions, "Add…" menus, or the account menu.',
-    lead: 'A white list with 8px corners and a soft shadow (`shadow-md`), 4px under its trigger. Each choice is a 36px row (owner standard, 1.6; `density="compact"` 32px, 44px on touch screens) with 12px side padding, 14px text, an optional 16px icon and an optional `shortcut` hint in 12px grey at the end; the highlighted one is black with white text, a destructive (`critical`) one red on light red. `<cm-menu-item heading>` starts a section with a 12px grey heading (since 1.6). The same rows as the options of Select and Combobox. `<hr>` between `cm-menu-item`s draws a line between groups, and `heading` / `subheading` put a name and email on top (the account menu). The built-in trigger is a button with the label and a chevron, or a ⋮ icon button with `icon-only`; or bring your own with `slot="trigger"`.',
+    lead: 'A white list with 8px corners and a soft shadow (`shadow-md`), 4px under its trigger. Each choice is a 36px row (since 1.6; `density="compact"` 32px, 44px on touch screens) with 12px side padding, 14px text, an optional 16px icon and an optional `shortcut` hint in 12px grey at the end; the highlighted one is black with white text, a destructive (`critical`) one red on light red. `<cm-menu-item heading>` starts a section with a 12px grey heading (since 1.6). The same rows as the options of Select and Combobox. `<hr>` between `cm-menu-item`s draws a line between groups, and `heading` / `subheading` put a name and email on top (the account menu). The built-in trigger is a button with the label and a chevron, or a ⋮ icon button with `icon-only`; or bring your own with `slot="trigger"`.',
     examples: [
       { title: 'Row actions', html: `<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;width:min(100%,440px);padding:8px 8px 8px 16px;background:var(--cm-bg-surface);border:1px solid var(--cm-border-subtle);border-radius:8px">
   <span><strong>#1042</strong> · Priya Sharma · Rs. 2,340</span>

@@ -176,13 +176,13 @@ const SECTIONS = [
     { path: '/start', title: 'Quickstart' },
     { path: '/start/ai', title: 'Working with AI' },
     { path: '/start/install', title: 'Install and frameworks' },
-    { path: '/start/frameworks', title: 'Vue, Angular, Svelte, Next.js' },
+    { path: '/start/frameworks', title: 'Vue, Angular, Svelte and Next.js' },
     { path: '/start/typescript', title: 'TypeScript' },
     { path: '/start/themes', title: 'Themes and tokens' },
     { path: '/start/flutter', title: 'Flutter' },
     { path: '/start/troubleshooting', title: 'Troubleshooting' },
   ] },
-  { id: 'apps', title: 'Build an admin app', nav: 'Admin apps', pages: [
+  { id: 'apps', title: 'Build an admin app', pages: [
     { path: '/apps', title: 'How apps run in the admin' },
     { path: '/apps/native', title: 'What makes an app native' },
     { path: '/apps/guidelines', title: 'App design guidelines' },
@@ -440,7 +440,7 @@ pages['/'] = () => ({ wide: true, side: false, title: 'Commmerce UI', html: `
     </div>
     <p class="muted small">${STABLE ? 'Breaking changes come only in major versions (<a href="#/releases/stability">compatibility policy</a>).' : 'APIs can change between preview releases.'} Pin a version to stay on one, and read the <a href="#/releases">release notes</a> before moving to the next.</p>
   </section>
-  <footer class="footer">Commmerce UI is made and maintained by Commmerce. Design source: the Commmerce Design System Figma file. Questions and requests: ${mail()} · <a href="#/support">Support and compatibility</a> · <a href="#/releases">Release notes</a> · <a href="vendor/LICENSE.txt">Licence</a> · <a href="vendor/THIRD_PARTY_NOTICES.txt">Third-party notices</a></footer>`,
+  <footer class="footer">Commmerce UI is made and maintained by Commmerce. Design source: the Commmerce Design System. Questions and requests: ${mail()} · <a href="#/support">Support and compatibility</a> · <a href="#/releases">Release notes</a> · <a href="vendor/LICENSE.txt">Licence</a> · <a href="vendor/THIRD_PARTY_NOTICES.txt">Third-party notices</a></footer>`,
   after(main) { runHomeFrame(main); } });
 
 /* ---- Get started ---- */
@@ -533,7 +533,7 @@ pages['/start/install'] = () => ({ title: 'Install and frameworks', html: `
   <h1>Install and frameworks</h1>
   <p class="lead">Two ways to install Commmerce UI: the hosted, versioned build (one link and one script, any website), or the npm packages for apps with a build step.</p>
   ${h2('Framework support')}
-  ${table(['Setup', 'Status', 'Notes'], FRAMEWORKS.map(([a, s, n]) => `<tr><td>${a}</td><td>${s === 'ready' ? badge('ready') : `<cm-badge>Not tested</cm-badge>`}</td><td>${linkifyText(n)}</td></tr>`))}
+  ${table(['Setup', 'Status', 'Notes'], FRAMEWORKS.map(([a, s, n]) => `<tr><td>${a}</td><td>${s === 'ready' ? badge('ready') : `<cm-badge>Not tested</cm-badge>`}</td><td>${linkifyText(n)}</td></tr>`), 'fw')}
   ${h2('Plain HTML and server-rendered pages')}
   <p>Add the three lines to your page's <code>&lt;head&gt;</code>, then use any <code>&lt;cm-*&gt;</code> element in your markup.</p>
   ${codeBlock(setupCode('<cm-button variant="primary">Save</cm-button>'))}
@@ -542,7 +542,7 @@ pages['/start/install'] = () => ({ title: 'Install and frameworks', html: `
     `<tr><td><code>${PREVIEW.js}</code><br><code>${PREVIEW.css}</code></td><td>Never. Each release gets a new number.</td><td>Apps merchants use. Upgrade by changing the number after reading the <a href="#/releases">release notes</a>.</td></tr>`,
     `<tr><td><code>${PREVIEW.jsdelivrJs}</code><br><code>${PREVIEW.jsdelivrCss}</code></td><td>Never.</td><td>The same release from the npm packages on jsDelivr, if you prefer a public CDN.</td></tr>`,
     `<tr><td><code>…/commmerceui/vendor/cdn.js</code><br><code>…/commmerceui/vendor/tokens.css</code></td><td>Every release.</td><td>Prototypes, and checking an upcoming release.</td></tr>`,
-  ])}
+  ], 'urls')}
   ${h2('React')}
   <p>The React wrappers (<code>@commmerce/ui-react</code>) give you typed props and <code>on…</code> event props. Install them from npm (below), or load the hosted build as above and use the elements in JSX:</p>
   ${codeBlock([{ label: 'React 19', lang: 'jsx', code: `// React 19 passes properties and listens to events on custom elements directly.
@@ -577,7 +577,7 @@ npm run ${dev}     # http://localhost:${port}
 npx playwright install chromium && npm test   # builds it and runs the browser tests in Chromium` }]);
 const bindRows = (rows) => table(['To', 'Write'], rows.map(([a, b]) => `<tr><td>${md(a)}</td><td>${md(b)}</td></tr>`));
 const STARTER = Object.fromEntries(FRAMEWORK_STARTERS.map((s) => [s.id, s]));
-pages['/start/frameworks'] = () => ({ title: 'Vue, Angular, Svelte, Next.js', html: `
+pages['/start/frameworks'] = () => ({ title: 'Vue, Angular, Svelte and Next.js', html: `
   <h1>Vue, Angular, Svelte and Next.js</h1>
   <p class="lead">Commmerce UI components are standard custom elements, so they work in any framework that renders HTML. Each framework below has a small starter app, installed from npm, whose browser tests run on every change: an orders table rendered from an array, a modal opened and closed from framework state, and a form with a text field, a select and a checkbox bound both ways and submitted with <code>FormData</code>.</p>
   <p>The rules are the same everywhere: load <code>@commmerce/tokens/fonts.css</code> and <code>tokens.css</code> once; import <code>@commmerce/ui</code> before the app mounts, so the elements are registered and the framework sets <em>properties</em> (arrays and objects arrive as arrays and objects); read values from the element in <code>input</code> and <code>change</code> handlers; and listen for <code>cm-close</code> on overlays, because Esc, the backdrop and the close button close them without asking your state. For React, see <a href="#/start/install?s=react">React</a>; for types in every framework, see <a href="#/start/typescript">TypeScript</a>.</p>
@@ -997,15 +997,15 @@ args = ["-y", "@commmerce/cli", "mcp"]` }])}
     ['<code>ERR_SETUP</code>', 'Something the command needs is not installed (for example Playwright and Chromium).'],
     ['<code>ERR_TIMEOUT</code>', '<code>wait</code> gave up before the item was done.'],
     ['<code>ERR_NO_DIR</code>', 'The project folder does not exist.'],
-    ['<code>ERR_NOT_A_PROJECT</code>', 'The folder has no package.json (doctor and upgrade work on npm projects).'],
+    ['<code>ERR_NOT_A_PROJECT</code>', 'The folder has no <code>package.json</code> (<code>doctor</code> and <code>upgrade</code> work on npm projects).'],
     ['<code>ERR_OUTSIDE_PROJECT</code>', 'A path points outside the project folder.'],
-    ['<code>ERR_NOT_MARKDOWN</code>', 'init only writes Markdown (.md) files.'],
+    ['<code>ERR_NOT_MARKDOWN</code>', '<code>init</code> only writes Markdown (<code>.md</code>) files.'],
     ['<code>ERR_SYMLINK</code>', 'The file is a symbolic link; the CLI never writes through one.'],
     ['<code>ERR_NOT_A_FILE</code>', 'The path is not a regular file.'],
     ['<code>ERR_MARKERS</code>', 'The Commmerce UI markers in the file are broken.'],
-    ['<code>ERR_UNKNOWN_STACK</code>', 'Unknown --stack value.'],
-    ['<code>ERR_DIRTY_TREE</code>', 'upgrade --apply needs a clean git working tree (commit or stash first, or pass --force).'],
-    ['<code>ERR_BAD_VERSION</code>', 'The version is not a valid release number, or crosses a major version without --allow-major.'],
+    ['<code>ERR_UNKNOWN_STACK</code>', 'Unknown <code>--stack</code> value.'],
+    ['<code>ERR_DIRTY_TREE</code>', '<code>upgrade --apply</code> needs a clean git working tree (commit or stash first, or pass <code>--force</code>).'],
+    ['<code>ERR_BAD_VERSION</code>', 'The version is not a valid release number, or crosses a major version without <code>--allow-major</code>.'],
     ['<code>ERR_INTERNAL</code>', 'An unexpected error in the CLI. Please report it (<code>commmerce feedback --kind bug</code>).'],
   ].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`))}
   ${h2('Where agents read Commmerce UI', 'sources')}
@@ -1034,7 +1034,7 @@ pages['/start/troubleshooting'] = () => ({ title: 'Troubleshooting', html: `
     ['Elements show as plain text, unstyled', 'The component script did not load or ran as a classic script.', 'Load it with <code>type="module"</code>. Check the browser console and network tab for the script URL.'],
     ['Components look right but the page font is a default serif', 'Only components use the tokens on their own.', 'Set <code>font-family: var(--cm-font-sans)</code> on <code>body</code>.'],
     ['Colours are missing or everything is black', 'The tokens stylesheet is not loaded.', 'Add the <code>tokens.css</code> link before the script.'],
-    ['Text is in the system font, not Poppins', 'The font stylesheet is not loaded. Since 1.0.0-rc.3, <code>tokens.css</code> no longer loads it.', 'Add the <code>fonts.css</code> link (or <code>import \'@commmerce/tokens/fonts.css\'</code>) before <code>tokens.css</code>. If you copy the files to your own server, keep the <code>fonts/</code> folder next to <code>fonts.css</code>.'],
+    ['Text is in the system font, not Poppins', 'The font stylesheet is not loaded: <code>tokens.css</code> doesn\'t load it.', 'Add the <code>fonts.css</code> link (or <code>import \'@commmerce/tokens/fonts.css\'</code>) before <code>tokens.css</code>. If you copy the files to your own server, keep the <code>fonts/</code> folder next to <code>fonts.css</code>.'],
     ['Dark theme does nothing', 'No theme attribute is set.', 'Set <code>data-cm-theme="dark"</code> or <code>"auto"</code> on <code>&lt;html&gt;</code>.'],
     ['Form values are missing on submit', 'The control has no <code>name</code>, or is outside the form.', 'Give each control a <code>name</code> and put it inside the <code>&lt;form&gt;</code>.'],
     ['Nothing happens in older Safari', 'Safari before 16.4 lacks form-associated custom elements.', 'Use a current browser; see <a href="#/support">supported browsers</a>.'],
@@ -1090,7 +1090,7 @@ MaterialApp(
   header: (context, openMenu) => CmHeaderBar(
     logo: Image.asset('assets/logo.png'),
     storeName: 'preprod.commmerce.com',
-    walletBalance: '₹ 2,312',
+    walletBalance: 'Rs. 2,312',
     userName: 'Demo user',
     onMenuTap: openMenu, // set on phones only
   ),
@@ -1133,7 +1133,7 @@ pages['/apps'] = () => ({ title: 'How apps run in the admin', html: `
     ['Build app screens with Commmerce UI', badge('ready'), 'Components, tokens, icons and patterns in the hosted build.'],
     ['Run your app inside the admin', badge('ready'), `Live. To set up your app in a store, email ${mail('App in the Commmerce admin')}.`],
     ['App Bridge (admin navigation, toasts, modals, session tokens)', badge('ready'), `In the hosted build. Confirm your store's admin is connected first: <a href="#/apps/app-bridge">App Bridge</a>.`],
-    ['Installable npm packages', badge('ready'), 'All five packages are on npm. <a href="#/start/install">Install</a>'],
+    ['Installable npm packages', badge('ready'), 'Every package is on npm: <code>@commmerce/tokens</code>, <code>icons</code>, <code>ui</code>, <code>ui-react</code>, <code>app-bridge</code>, <code>cli</code> and <code>review</code> (the CLI under a shorter name). <a href="#/start/install">Install</a>'],
   ].map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`))}
   ${h2('How it works')}
   <p>Your app is served from your own domain and shown inside the admin, in the page area. The admin keeps its header and navigation; your app draws everything below them, using Commmerce UI. With <a href="#/apps/app-bridge">App Bridge</a>, your app can also update the admin's address, open admin-level toasts and modals, and confirm who the merchant is.</p>
@@ -1153,7 +1153,7 @@ const NATIVE = [
   ['Interaction and feedback', 'ready', 'Banners, save bar, empty states, skeletons, form errors, modals, side panels and menus behave the same way in every app.', 'ready', 'Admin-level toasts, modals, the save bar and the loading bar come from [[App Bridge|/apps/app-bridge]]; inside your app\'s page, use Modal and Side panel.'],
   ['Theme', 'ready', 'Light and dark themes through tokens; `data-cm-theme="auto"` follows the device. Apps use Commmerce\'s palette: merchant or app brand colours are not supported inside the admin, by design.', 'ready', 'Follow the admin\'s theme with [[App Bridge|/apps/app-bridge]] (`app.ready` and `theme.change`).'],
   ['Accessibility', 'ready', 'Keyboard behaviour, focus, labels and contrast are built in. See [[how it is checked|/foundations/accessibility]].', null, ''],
-  ['Responsive and embedded constraints', 'ready', 'Components adapt from desktop to 414px phones.', 'ready', 'Call `app.autoResize()` so the admin sizes your frame to your page and the merchant scrolls the admin, not a box inside it.'],
+  ['Responsive and embedded constraints', 'ready', 'Components adapt from desktop to 390px phones, and down to 320px with no sideways scrolling.', 'ready', 'Call `app.autoResize()` so the admin sizes your frame to your page and the merchant scrolls the admin, not a box inside it.'],
 ];
 const linkify = (s) => md(s).replace(/\[\[([^|]+)\|([^\]]+)\]\]/g, '<a href="#$2">$1</a>');
 pages['/apps/native'] = () => ({ title: 'What makes an app native', html: `
@@ -1161,7 +1161,7 @@ pages['/apps/native'] = () => ({ title: 'What makes an app native', html: `
   <p class="lead">A merchant should not notice when they move from a Commmerce screen into your app. That comes from six things, and Commmerce UI handles part of each one.</p>
   ${statusKey()}
   ${NATIVE.map(([area, s1, t1, s2, t2]) => `<section class="native-row"><h3>${area}</h3>
-    <div class="native-cells"><div>${badge(s1)}<p>${linkify(t1)}</p></div>${s2 ? `<div>${badge(s2)}<p>${linkify(t2)}</p></div>` : ''}</div></section>`).join('')}
+    <div class="native-cells"><div><p class="native-who">Commmerce UI</p>${badge(s1)}<p>${linkify(t1)}</p></div>${s2 ? `<div><p class="native-who">App Bridge and the admin</p>${badge(s2)}<p>${linkify(t2)}</p></div>` : ''}</div></section>`).join('')}
   ${h2('Checklist before you ship a screen')}
   <ul class="checklist">
     <li>Every control is a Commmerce UI component; no restyled native controls.</li>
@@ -1190,7 +1190,7 @@ pages['/apps/page-structure'] = () => ({ title: 'Page structure', html: `
   </ol>
   ${h2('Widths and spacing')}
   <ul>
-    <li>The admin is designed at 1440–1600px wide and at 414px for phones. Let your layout fill the page area; don't fix a width.</li>
+    <li>The admin is designed at 1440–1600px wide and at 390px for phones (the width the review tools test). Let your layout fill the page area; don't fix a width.</li>
     <li>Gaps: <code>space-20</code> to <code>space-30</code> on desktop, <code>space-10</code> to <code>space-22</code> on phones. See <a href="#/foundations/spacing">Spacing</a>.</li>
   </ul>
   <p>See the full layout working in the <a href="#/patterns/product-editor">product editor</a> and <a href="#/patterns/order-list">order list</a> patterns.</p>` });
@@ -1201,7 +1201,7 @@ const tbd = (text) => `<span class="tbd"><cm-badge tone="information">To be deci
 
 /* ---- App design guidelines ---- */
 const GUIDE_HEADER = `<cm-page-header heading="Reviews" breadcrumbs='[{"label":"Product reviews","href":"#"}]'>
-  <cm-button slot="actions" size="large" variant="primary">Request Reviews</cm-button>
+  <cm-button slot="actions" size="large" variant="primary">Request reviews</cm-button>
 </cm-page-header>`;
 const GUIDE_STATES = `<div class="stack" style="gap:var(--cm-space-20)">
   <cm-card heading="Reviews">
@@ -1212,12 +1212,12 @@ const GUIDE_STATES = `<div class="stack" style="gap:var(--cm-space-20)">
   </cm-card>
   <cm-banner tone="critical" heading="Reviews could not be loaded">
     Nothing was changed. Check your connection and try again.
-    <cm-button slot="actions" size="slim">Try Again</cm-button>
+    <cm-button slot="actions" size="slim">Try again</cm-button>
   </cm-banner>
   <cm-card heading="Reviews">
     <cm-empty-state size="small" icon="star" heading="No reviews yet">
       Reviews appear here when customers rate a product they bought.
-      <cm-button slot="actions" variant="primary">Request Reviews</cm-button>
+      <cm-button slot="actions" variant="primary">Request reviews</cm-button>
     </cm-empty-state>
   </cm-card>
 </div>`;
@@ -1235,7 +1235,7 @@ const PERF = [
   ['Largest contentful paint (the first screen is readable)', '2.5 s or less', 'Google\'s "good" threshold for Core Web Vitals, at the 75th percentile of page loads. Inside the admin, the merchant has already waited for the admin itself.'],
   ['Interaction to next paint (a tap or key gets a response)', '200 ms or less', 'Core Web Vitals "good" threshold. Merchants work through lists quickly; a slow tick or tab switch feels broken.'],
   ['Cumulative layout shift', '0.1 or less', 'Core Web Vitals "good" threshold. With `autoResize()`, every jump in your page also resizes the admin\'s frame, so it is felt twice. Skeletons the size of the real content keep it still.'],
-  ['Your own JavaScript for the first screen', '150 KB or less, compressed', 'The whole Commmerce UI component library (`cdn.js`) is about 56 KB compressed, and App Bridge about 7 KB (measured on 1.0.0-rc.4). JavaScript costs the most to load on phones, because it is parsed and run as well as downloaded. Load the rest when a screen needs it.'],
+  ['Your own JavaScript for the first screen', '150 KB or less, compressed', 'For comparison, the whole Commmerce UI component library (`cdn.js`) is about 165 KB with gzip, and App Bridge about 7 KB (measured on 1.25.1). JavaScript costs the most to load on phones, because it is parsed and run as well as downloaded. Load the rest when a screen needs it.'],
   ['Feedback for slow work', 'Within 1 second', 'Show the admin\'s loading bar (`app.loading.start()`) or skeletons for anything that takes longer, as App Bridge recommends.'],
 ];
 
@@ -1289,7 +1289,7 @@ async function show(path) {
   document.getElementById('screen').focus();   // keyboard and screen-reader users start at the top
   await app.navigate(path);                    // the admin's address follows: /reviews/42
 }` }])}
-  <p>When the app opens after a reload or from a shared link, <code>app.ready</code> gives the screen to show in <code>path</code> (<code>/</code> when there is none; admins older than 1.0.0-rc.5 leave it out). When the merchant presses Back or Forward, the admin sends <code>path.change</code>: show that screen without calling <code>navigate</code> again.</p>
+  <p>When the app opens after a reload or from a shared link, <code>app.ready</code> gives the screen to show in <code>path</code> (<code>/</code> when there is none). When the merchant presses Back or Forward, the admin sends <code>path.change</code>: show that screen without calling <code>navigate</code> again.</p>
   ${codeBlock([{ label: 'JavaScript', lang: 'jsx', code: `const { path = '/' } = await app.ready;   // reload or shared link: open the same screen
 render(path);
 app.on('path.change', ({ path }) => {      // Back or Forward in the admin
@@ -1311,7 +1311,7 @@ app.on('path.change', ({ path }) => {      // Back or Forward in the admin
 
   ${h2('Errors', 'errors')}
   <ul>
-    <li><strong>Your backend fails</strong>: a critical <a href="#/components/banner">banner</a> at the top of the area that failed, saying what failed, that nothing was lost (if so), and a Try Again action.</li>
+    <li><strong>Your backend fails</strong>: a critical <a href="#/components/banner">banner</a> at the top of the area that failed, saying what failed, that nothing was lost (if so), and a "Try again" action.</li>
     <li><strong>A field is wrong</strong>: the field's <code>error</code>, saying how to fix it ("Enter a price above 0"). Check when the merchant saves, and move focus to the first field with an error. See the <a href="#/patterns/product-editor">product editor</a> and Validation below.</li>
     <li><strong>App Bridge refuses a request</strong>: every call rejects with an <code>AppBridgeError</code> and a <code>code</code> (<a href="#/apps/app-bridge?s=requests">codes</a>). Catch it, and fall back to the in-page component where there is one.</li>
     <li><strong>App Bridge doesn't connect</strong>: <code>app.ready</code> rejects with <code>timeout</code> after 10 seconds, or <code>createApp</code> throws when the page is not inside a matching admin. Show a banner that says the app must be opened from the Commmerce admin, not a broken page.</li>
@@ -1335,7 +1335,7 @@ app.on('path.change', ({ path }) => {      // Back or Forward in the admin
     <li>Call <code>app.autoResize()</code> once after your first screen renders. The admin then keeps the frame as tall as your page.</li>
     <li>Don't size content with <code>vh</code> units or fix the height of the page; <code>autoResize()</code> measures your content, not the window.</li>
     <li>Don't fix bars to the bottom of your frame: fixed-position elements are left out of the measured height, and the admin's save bar already covers that job.</li>
-    <li>Let your layout fill the width you are given. The admin is designed at 1440–1600px and at 414px for phones; test at 375px too. Every ready component adapts, and component pages list exactly how under "Responsive behaviour". "The window" there means your frame.</li>
+    <li>Let your layout fill the width you are given. The admin is designed at 1440–1600px and at 390px for phones, the width the review tools test; check down to 320px for sideways scrolling. Every ready component adapts, and component pages list exactly how under "Responsive behaviour". "The window" there means your frame.</li>
   </ul>
 
   ${h2('Performance', 'performance')}
@@ -1425,13 +1425,13 @@ const REVIEW = [
     ['f-back', 'Back and Forward in the admin move between the app\'s screens.', 'Go two screens deep, press Back twice, then Forward. The app listens for `path.change`.'],
   ] },
   { id: 'embedded', title: 'Embedded experience', items: [
-    ['e-nav', 'The app draws no header, side navigation or top-level tabs that copy the admin\'s.', 'Look at every screen at 1440px and 375px wide.'],
+    ['e-nav', 'The app draws no header, side navigation or top-level tabs that copy the admin\'s.', 'Look at every screen at 1440px and 390px wide.'],
     ['e-navigate', 'Every screen change updates the admin\'s address (`app.navigate`).', 'Move between screens and watch the admin\'s address bar. Back and Forward move between the same screens.'],
     ['e-savebar', 'Unsaved changes show the admin\'s save bar, and both Save and Discard work.', 'Change a field: the admin save bar appears. Press Save, check the change stuck; change it again and press Discard.'],
     ['e-leave', 'Leaving with unsaved changes asks first.', 'Change a field, then select another item in the admin\'s navigation.'],
     ['e-toast', 'Confirmations use the admin\'s toast (`app.toast.show`); there is no toast inside the frame.', 'Complete an action (save, delete) and look where the confirmation appears.'],
     ['e-modal', 'Destructive actions ask first, in the admin\'s modal or a Modal in the frame, and the button names the action.', 'Delete something. The confirm button says "Delete …", not "OK" or "Yes"; Cancel works.'],
-    ['e-resize', 'The frame has no scroll bar of its own: only the admin page scrolls.', 'At 1440px and 375px, scroll a long screen, and open and close something that changes its height. The frame grows and shrinks with it.'],
+    ['e-resize', 'The frame has no scroll bar of its own: only the admin page scrolls.', 'At 1440px and 390px, scroll a long screen, and open and close something that changes its height. The frame grows and shrinks with it.'],
     ['e-loading', 'Work that takes more than a second shows the admin\'s loading bar or skeletons.', 'In developer tools, throttle the network to "Slow 4G" and use each screen.'],
     ['e-links', 'Links to other websites open in a new tab; the app never changes the admin window\'s address.', 'Select every external link.'],
   ] },
@@ -1442,7 +1442,7 @@ const REVIEW = [
     ['d-header', 'Every screen starts with a page header that has the screen\'s title and at most one primary action.', 'Count the primary (filled) buttons on each screen.'],
     ['d-cards', 'Content sits in cards on the page background, each with a heading.', 'Look at every screen.'],
     ['d-states', 'Loading, empty and error states are designed.', 'Use an empty test store, a slow network and a blocked API (as above).'],
-    ['d-375', 'Every screen works at 375px wide with no sideways scrolling.', 'Use developer tools\' device mode at 375px.'],
+    ['d-375', 'Every screen works at 390px wide, and down to 320px with no sideways scrolling.', 'Use developer tools\' device mode at 390px and 320px, or run `check_page`, which checks both.'],
     ['d-pinned', 'The app loads a pinned version of Commmerce UI.', 'In the Network panel, the files come from `/v/<version>/` or your own bundle, not `/vendor/`.'],
   ] },
   { id: 'accessibility', title: 'Accessibility', items: [
@@ -1493,7 +1493,7 @@ pages['/apps/review-checklist'] = () => ({ title: 'Marketplace review checklist'
   <p class="lead">Every check an app should pass before it is listed in the Commmerce marketplace, and how to test each one yourself. Tick them off as you go.</p>
   <p>Each check comes from the <a href="#/apps/guidelines">app design guidelines</a>. Your ticks are kept in this browser only.</p>
   ${note(`<strong>How submission works.</strong> Listing an app and getting it reviewed will happen in the Commmerce developer portal, not in these docs. Until the portal is available, email ${mail('App listing')}. ${tbd('Review times, and whether reviewers use exactly this checklist, are not decided yet.')}`)}
-  <div class="rc-bar"><p id="rc-progress" role="status" class="rc-progress">0 of ${REVIEW_TOTAL} checked</p><cm-button id="rc-clear" size="slim">Clear All Ticks</cm-button></div>
+  <div class="rc-bar"><p id="rc-progress" role="status" class="rc-progress">0 of ${REVIEW_TOTAL} checked</p><cm-button id="rc-clear" size="slim">Clear all ticks</cm-button></div>
   ${REVIEW.map((g) => `${h2(g.title, g.id)}
   <p class="muted small rc-count" data-group="${g.id}">0 of ${g.items.length} checked</p>
   <ul class="rc-list">${g.items.map(([id, check, test, open]) => `<li class="rc-item">
@@ -1522,7 +1522,7 @@ pages['/apps/review-checklist'] = () => ({ title: 'Marketplace review checklist'
 // The live example: a small "Product reviews" app in an iframe, connected to this page (the "admin") through
 // createReferenceHost. The demo signs session tokens in the browser with a made-up secret; the real admin
 // gets them from Commmerce's servers, which hold your app secret.
-const DEMO_APP = (bridge, font, css, ui, hostOrigin) => `<!doctype html><html lang="en" data-cm-theme="light"><head><meta charset="utf-8">
+const DEMO_APP = (bridge, font, css, ui, hostOrigin) => `<!doctype html><html lang="en-IN" data-cm-theme="light"><head><meta charset="utf-8">
 <link rel="stylesheet" href="${font}"><link rel="stylesheet" href="${css}"><script type="module" src="${ui}"></script>
 <style>body{margin:0;background:var(--cm-bg-page);font-family:var(--cm-font-sans);color:var(--cm-text-default)}
 .row{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 16px}#log{margin:16px 0 0;font-size:14px;word-break:break-word}</style></head><body>
@@ -1545,7 +1545,10 @@ const app = createApp({ hostOrigin: '${hostOrigin}', apiKey: 'demo-reviews-app' 
 app.autoResize(); // the admin keeps the frame as tall as the page
 const log = (t) => { document.getElementById('log').textContent = t; };
 const on = (id, fn) => document.getElementById(id).addEventListener('click', () => fn().catch((e) => log('Error: ' + e.code + ', ' + e.message)));
-app.ready.then((info) => log('Connected. Admin theme: ' + info.theme + ', locale: ' + info.locale + '.'), (e) => log('Not connected: ' + e.message));
+// Follow the admin's theme: the one it reports in ready, and every change after that.
+const theme = (t) => { document.documentElement.dataset.cmTheme = t === 'dark' ? 'dark' : 'light'; };
+app.ready.then((info) => { theme(info.theme); log('Connected. Admin theme: ' + info.theme + ', locale: ' + info.locale + '.'); }, (e) => log('Not connected: ' + e.message));
+app.on('theme.change', ({ theme: t }) => { theme(t); log('Admin theme changed to ' + t + '.'); });
 on('toast', () => app.toast.show('Reply published', { tone: 'success' }).then(() => log('Toast shown by the admin.')));
 on('modal', async () => log('Modal closed with: ' + await app.modal.open({ title: 'Delete review?', message: 'The customer\\'s review will be removed from your store. This can\\'t be undone.', primaryAction: { label: 'Delete review', destructive: true }, secondaryAction: { label: 'Cancel' } })));
 on('pick', async () => { const r = await app.resourcePicker({ type: 'product', multiple: true }); log(r ? 'Picked: ' + (r.map((p) => p.title).join(', ') || 'nothing') : 'Picker cancelled.'); });
@@ -1707,8 +1710,8 @@ const FB_TYPES = [
 const tf = (name, label, extra = '') => `<cm-text-field name="${name}" label="${label}" ${extra}></cm-text-field>`;
 const FB_FIELDS = [
   ['title', 'bug,component-request,refinement,question', 'bug,component-request,refinement,question', tf('title', 'Short title', 'help-text="For example: Select clips its menu at 320px."')],
-  ['url', 'review', '', tf('url', 'URL of your build', 'type="url" placeholder="https://" help-text="Optional if you add screenshots. We open it only if it is reachable from the internet."')],
-  ['questions', 'review', '', tf('questions', 'What should we look at?', 'multiline rows="3" help-text="Optional. For example: is the orders table right on phones?"')],
+  ['url', 'review', '', tf('url', 'URL of your build', 'type="url" placeholder="https://" hint="optional with screenshots" help-text="Add the URL or screenshots. We open it only if it is reachable from the internet."')],
+  ['questions', 'review', '', tf('questions', 'What should we look at?', 'multiline rows="3" hint="optional" help-text="For example: is the orders table right on phones?"')],
   ['component', 'bug,refinement', 'refinement', tf('component', 'Component', 'placeholder="cm-select" help-text="The tag or name, if you know it."')],
   ['version', 'bug', '', tf('version', 'Commmerce UI version', 'placeholder="1.20.2"')],
   ['steps', 'bug', 'bug', tf('steps', 'Steps to reproduce', 'multiline rows="4"')],
@@ -1736,7 +1739,7 @@ const feedbackForm = `<form id="fb-form" class="rv-form" novalidate>
       <cm-radio value="internal" label="A Commmerce product (internal team)"></cm-radio>
       <cm-radio value="third-party" label="An app for the Commmerce admin (third-party developer)"></cm-radio>
     </cm-radio-group>
-    <cm-text-field name="key" label="Review key (optional)" autocomplete="off" help-text="If Commmerce gave your team a key, add it: what you send is then shared with your team."></cm-text-field>
+    <cm-text-field name="key" label="Review key" hint="optional" autocomplete="off" help-text="If Commmerce gave your team a key, add it: what you send is then shared with your team."></cm-text-field>
     <div class="rv-hp" aria-hidden="true" inert><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
     <cm-checkbox name="demo" required label="Screenshots and pages show demo data only" description="No real customer names, emails, phone numbers or addresses."></cm-checkbox>
     <div id="fb-turnstile" class="fb-turnstile"></div>
@@ -2022,7 +2025,7 @@ npx playwright install chromium && npm test   # builds it and checks it in Chrom
     <li>Every backend route verifies the session token first, takes the store from the token, never from the request, and refuses stores that did not install the app.</li>
     <li>Only the admin may frame the app (<code>Content-Security-Policy: frame-ancestors</code>), and the app secret never leaves the server.</li>
   </ul>
-  ${note('The dev admin signs tokens with a throwaway secret on your machine. In production the Commmerce admin signs them with your real app secret; run without development mode (<code>--dev</code> / <code>COMMMERCE_DEV=1</code>) and set the three <code>COMMMERCE_*</code> settings described in the README. Set <code>COMMMERCE_ADMIN_ORIGIN</code> to <code>https://*.commmerce.com</code> so the app works in every Commmerce admin (see <a href="#/apps/app-bridge?s=admin-origin">Admin origin</a>); patterns need an App Bridge build newer than 1.0.0-rc.2.')}`.replace(/\[\[([^|]+)\|([^\]]+)\]\]/g, '<a href="#$2">$1</a>') });
+  ${note('The dev admin signs tokens with a throwaway secret on your machine. In production the Commmerce admin signs them with your real app secret; run without development mode (<code>--dev</code> / <code>COMMMERCE_DEV=1</code>) and set the three <code>COMMMERCE_*</code> settings described in the README. Set <code>COMMMERCE_ADMIN_ORIGIN</code> to <code>https://*.commmerce.com</code> so the app works in every Commmerce admin (see <a href="#/apps/app-bridge?s=admin-origin">Admin origin</a>).')}`.replace(/\[\[([^|]+)\|([^\]]+)\]\]/g, '<a href="#$2">$1</a>') });
 pages['/apps/app-bridge'] = () => ({ title: 'App Bridge', html: `
   <h1>App Bridge ${badge('ready')}</h1>
   <p class="lead">App Bridge connects your app, running in a frame inside the admin, to the admin around it: toasts and modals over the whole admin, the save bar, a loading bar, the resource picker, the admin's address, and a session token that tells your backend which store and staff member is using your app.</p>
@@ -2035,7 +2038,7 @@ pages['/apps/app-bridge'] = () => ({ title: 'App Bridge', html: `
   </div>
   ${h2('Add it to your app')}
   ${codeBlock([{ label: 'JavaScript', lang: 'jsx', code: `import { createApp } from '${PREVIEW.bridge}';
-// or, with npm when it is published: import { createApp } from '@commmerce/app-bridge';
+// or, with npm: import { createApp } from '@commmerce/app-bridge';
 
 const app = createApp({
   hostOrigin: ADMIN_ORIGIN, // from your app settings: 'https://*.commmerce.com' (any Commmerce admin) or one exact origin
@@ -2078,9 +2081,9 @@ await fetch('/api/reviews', { headers: { Authorization: \`Bearer \${token}\` } }
     <li>The admin side (<code>createHost</code>) takes your app's one exact origin as <code>appOrigin</code>: an app has one origin, so patterns are refused there.</li>
     <li>On your server, the same pattern works in <code>Content-Security-Policy: frame-ancestors https://*.commmerce.com</code>, where it means the same thing.</li>
   </ul>
-  ${note('Patterns need App Bridge 1.0.0-rc.3 or later. Earlier pinned files (<code>/v/1.0.0-rc.2/</code> and before) compare an exact origin only: with them, use one exact origin.')}
+  ${note('Every 1.x App Bridge accepts patterns. Only pre-release files pinned at <code>/v/1.0.0-rc.2/</code> or earlier compare one exact origin: if you still load one, use an exact origin or move to a current version.')}
   ${h2('Requests')}
-  ${table(['Call', 'What the admin does', 'Resolves with'], rowsMd(BRIDGE_REQUESTS))}
+  ${table(['Call', 'What the admin does', 'Resolves with'], rowsMd(BRIDGE_REQUESTS), 'sig')}
   <p>Every call returns a promise. It rejects with an <code>AppBridgeError</code> whose <code>code</code> is one of:</p>
   ${table(['Code', 'Meaning'], rowsMd(ERROR_CODES))}
   ${h2('Session tokens')}
@@ -2113,7 +2116,7 @@ app.use('/api', async (req, res, next) => {
   ${h2('Protocol')}
   <p>For other languages and for the admin side. Plain objects over <code>postMessage</code>, each with <code>protocol: 'commmerce-app-bridge'</code> and <code>version: 1</code>:</p>
   <ul>
-    <li>Request, app to admin: <code>{ kind: 'request', id, type, payload }</code>. The first is always <code>ready</code> (<code>{ apiKey }</code>), answered with <code>{ version, theme, locale, path }</code> (<code>path</code> since 1.0.0-rc.5; older admins leave it out).</li>
+    <li>Request, app to admin: <code>{ kind: 'request', id, type, payload }</code>. The first is always <code>ready</code> (<code>{ apiKey }</code>), answered with <code>{ version, theme, locale, path }</code> (an admin that leaves out <code>path</code> means <code>/</code>).</li>
     <li>Response, admin to app: <code>{ kind: 'response', id, ok, result }</code> or <code>{ …, ok: false, error: { code, message } }</code>.</li>
     <li>Event, admin to app: <code>{ kind: 'event', type, payload }</code>.</li>
   </ul>
@@ -2124,6 +2127,8 @@ app.use('/api', async (req, res, next) => {
 
 // Plays the admin for a demo app in #ab-frame: App Bridge's reference host answers its requests with Commmerce UI
 // components inside #ab-host, and #ab-address shows the admin address the app asks for.
+// The connected demo host, told when the site theme changes (setThemeUI) so the demo app can follow it.
+let demoHost = null, demoTheme = null;
 async function runDemoApp(main, apiKey, doc, ownUrl = false) {
   const f = $('#ab-frame', main);
   if (!f) return;
@@ -2132,13 +2137,14 @@ async function runDemoApp(main, apiKey, doc, ownUrl = false) {
     const secret = 'demo-secret-not-for-real-use';
     const host = bridge.createReferenceHost({
       iframe: f, appOrigin: location.origin, root: $('#ab-host', main), apiKey,
-      info: { theme: document.documentElement.dataset.cmTheme === 'dark' ? 'dark' : 'light', locale: 'en-IN' },
+      info: { theme: effectiveTheme(), locale: 'en-IN' },
       navigate: (path) => { $('#ab-address', main).textContent = `/apps/product-reviews${path}`; },
       resources: () => [{ id: 'p1', title: 'Blue linen kurta' }, { id: 'p2', title: 'Hand-block printed scarf' }, { id: 'p3', title: 'Brass diya, set of 4' }],
       sessionToken: () => bridge.signSessionToken({ iss: location.origin, dest: 'https://preprod.commmerce.com', aud: apiKey, sub: 'staff-7', sid: 'demo-session' }, secret),
     });
     // Disconnect once the reader leaves this page (the router replaces the page content).
-    const stop = () => setTimeout(() => { if (!f.isConnected) { host.destroy(); window.removeEventListener('hashchange', stop); } });
+    demoHost = host; demoTheme = effectiveTheme();
+    const stop = () => setTimeout(() => { if (!f.isConnected) { host.destroy(); if (demoHost === host) demoHost = null; window.removeEventListener('hashchange', stop); } });
     window.addEventListener('hashchange', stop);
     const html = doc({ bridge: asset('vendor/app-bridge.js'), font: asset('vendor/fonts.css'), css: asset('vendor/tokens.css'), ui: asset('vendor/cdn.js'), hostOrigin: location.origin });
     // An app with its own routes needs its own document address (a srcdoc frame shares this page's), so it gets a blob: URL.
@@ -2161,8 +2167,8 @@ pages['/components'] = (params) => {
   <p class="lead">${FACTS.inProgress || FACTS.planned ? `${FACTS.ready} components ready to use, ${FACTS.inProgress} in progress and ${FACTS.planned} planned. Each ready component` : `${FACTS.ready} components, all ready to use. Each one`} is a web component with a React wrapper.</p>
   ${FACTS.inProgress || FACTS.planned ? statusKey() : ''}
   <div class="toolbar catalog-tools">
-    <div class="search" style="position:relative"><cm-icon name="search" size="16"></cm-icon><input id="cq" type="search" placeholder="Search components" aria-label="Search components" autocomplete="off"></div>
-    <label class="sel"><span>Category</span><select id="cgroup"><option value="">All categories</option>${groups.map((g) => `<option>${g}</option>`).join('')}</select></label>
+    <cm-search id="cq" size="small" label="Search components" placeholder="Search components" style="width:320px;max-width:100%"></cm-search>
+    <cm-select id="cgroup" size="small" aria-label="Category" style="width:220px;max-width:100%"><option value="" selected>All categories</option>${groups.map((g) => `<option value="${g}">${g}</option>`).join('')}</cm-select>
     ${FACTS.inProgress || FACTS.planned ? `<div class="seg" role="group" aria-label="Status">${[['', 'All'], ['ready', 'Ready'], ['in-progress', 'In progress'], ['planned', 'Planned']].map(([v, l]) => `<button data-st="${v}" aria-pressed="${(want ?? '') === v}">${l}</button>`).join('')}</div>` : ''}
     <span class="muted" id="ccount" role="status"></span>
   </div>
@@ -2183,6 +2189,8 @@ pages['/components'] = (params) => {
       out.innerHTML = groups.filter((x) => g[x]).map((x) => `<section class="cgroup"><h2>${x}</h2><div class="cgrid">${g[x].map(card).join('')}</div></section>`).join('')
         || `<p class="muted">No components match. Request one at ${mail('Component request')}.</p>`;
       $('#ccount', main).textContent = `${list.length} of ${all.length}`;
+      fitThumbs(out);
+      requestAnimationFrame(() => fitThumbs(out));
     };
     q.addEventListener('input', draw); grp.addEventListener('change', draw);
     main.querySelectorAll('[data-st]').forEach((b) => b.addEventListener('click', () => {
@@ -2191,6 +2199,21 @@ pages['/components'] = (params) => {
     draw();
   } };
 };
+
+// Gallery previews: block-level previews (page, layout, table, board) take the card's full width; inline ones (buttons,
+// badges) keep their own size, centred. Anything open in a preview (a results list, a menu) is closed: previews are
+// pictures, and an open overlay would cover the cards around it.
+function fitThumbs(root) {
+  root.querySelectorAll('.ccard .thumb').forEach((thumb) => {
+    for (const el of thumb.children) {
+      const d = getComputedStyle(el).display;
+      if (!d.startsWith('inline') && d !== 'contents' && d !== 'none') el.style.width = '100%';
+    }
+    for (const el of [thumb, ...thumb.querySelectorAll('*')]) {
+      if (el.open === true) { try { el.open = false; } catch {} el.removeAttribute('open'); }
+    }
+  });
+}
 
 /* ---------------- Built-in text (localisation) ---------------- */
 // Every component's English strings, by namespace (the tag without cm-, in camelCase), from the components themselves.
@@ -2227,6 +2250,14 @@ function componentPage(c) {
   ${builtInText(tag, sfx)}
   ${d.cssProperties?.length ? `<h3>CSS custom properties${sfx}</h3>` + table(['Property', 'Description'], d.cssProperties.map((p) => `<tr><td><code>${esc(p.name)}</code></td><td>${md(p.description ?? '')}</td></tr>`), 'api') : ''}`;
   };
+  // A long lead (more than three sentences, or one that opens with a version) would push the example below the first
+  // screen on phones: the page shows the one-line summary as the lead, and the full description moves into Specs
+  // ("How it looks"; sentences that start "Since x.y" go to "History"). The data keeps the full lead (CLI, search).
+  const sentences = c.lead.split(/(?<=[.!?])\s+(?=[A-Z`"([])/);
+  const longLead = sentences.length > 3 || /^Since \d/.test(c.lead);
+  const history = longLead ? sentences.filter((x) => /^Since \d/.test(x)) : [];
+  const look = longLead ? sentences.filter((x) => !/^Since \d/.test(x)) : [];
+  const specs = longLead ? [...(look.length ? [['How it looks', look.join(' ')]] : []), ...(c.specs ?? []), ...(history.length ? [['History', history.join(' ')]] : [])] : c.specs;
   const tags = [c.tag, ...(c.parts ?? []).map((p) => p.tag)];
   const reacts = [c.react, ...(c.parts ?? []).map((p) => p.react)];
   const ex = c.examples.map((e) => ({ ...e, html: inlineLayout(e.html) }));
@@ -2236,7 +2267,7 @@ function componentPage(c) {
   return { title: c.name, html: `
   <h1>${c.name}</h1>
   <p class="status-line">${badge('ready')} <span class="muted">${STABLE ? 'Stable API: follows the compatibility policy.' : 'Preview API: may change before 1.0.'} <a href="#/releases/stability">Stability</a></span></p>
-  <p class="lead">${md(c.lead)}</p>
+  <p class="lead">${md(longLead ? c.summary : c.lead)}</p>
   ${c.adminOnly ? note('<strong>For Commmerce products only, not for apps.</strong> This is part of the admin itself. Apps run inside the admin, which already shows this navigation; an app never draws its own.') : ''}
   <div class="example" id="viewer">
     <div class="ex-bar">
@@ -2247,11 +2278,11 @@ function componentPage(c) {
       <div class="seg" role="group" aria-label="Preview width"><button data-w="wide" aria-pressed="true">Desktop</button><button data-w="narrow" aria-pressed="false">Phone</button></div>
     </div>
     <p class="ex-desc" id="exdesc"></p>
-    <div class="ex-stage" id="stage" data-cm-theme="light"><div class="ex-frame" id="frame"></div></div>
+    <div class="ex-stage" id="stage" data-cm-theme="light" lang="en-IN"><div class="ex-frame" id="frame"></div></div>
     <div id="excode"></div>
   </div>
-  ${c.specs?.length ? `${h2('Specs', 'specs')}
-  ${table(null, c.specs.map(([k, v]) => `<tr><th scope="row">${esc(k)}</th><td>${md(v)}</td></tr>`), 'kv')}` : ''}
+  ${specs?.length ? `${h2('Specs', 'specs')}
+  ${table(null, specs.map(([k, v]) => `<tr><th scope="row">${esc(k)}</th><td>${md(v)}</td></tr>`), 'kv')}` : ''}
   ${h2('Use it')}
   ${table(null, [
     `<tr><th scope="row">HTML element</th><td>${tags.map((t) => `<code>&lt;${t}&gt;</code>`).join(' ')}</td></tr>`,
@@ -2263,14 +2294,14 @@ function componentPage(c) {
   <p class="muted">Set attributes in HTML (kebab-case, <code>help-text</code>) or properties in JavaScript and React (camelCase, <code>helpText</code>). Generated from the component source.</p>
   ${tags.map((t) => api(t, tags.length > 1)).join('')}
   ${c.states || stateEx.length || c.stateTable ? `${h2('States')}
-  ${c.stateTable ? `<p class="muted">How each state looks (owner standard, 1.6: every interactive component defines them all).</p>
+  ${c.stateTable ? `<p class="muted">How each state looks (since 1.6, every interactive component defines them all).</p>
   ${table(['State', 'How it looks and behaves'], c.stateTable.map(([st, how]) => `<tr><th scope="row">${esc(st)}</th><td>${md(how)}</td></tr>`))}` : ''}
   ${stateEx.length ? `<p>In the example picker above: ${stateEx.map(({ e, i }) => `<a href="#/components/${c.slug}?s=viewer" data-ex="${i}">${esc(e.title)}</a>`).join(', ')}.</p>` : ''}
   ${c.states ? `<p class="muted">${stateEx.length ? 'More' : 'Beyond the examples above'}: ${c.states.map((st) => esc(st.title.toLowerCase())).join(', ')}.</p>` : ''}
   ${c.states ? `<div class="states">${c.states.map((st, i) => `<section class="state" aria-labelledby="state-${i}">
     <h3 id="state-${i}">${esc(st.title)}</h3>
     ${st.description ? `<p>${md(st.description)}</p>` : ''}
-    <div class="ex-stage state-stage" data-cm-theme="light"><div class="ex-frame">${inlineLayout(st.html)}</div></div>
+    <div class="ex-stage state-stage" data-cm-theme="light" lang="en-IN"><div class="ex-frame">${inlineLayout(st.html)}</div></div>
     <details><summary>Code</summary>${codeBlock([{ label: 'HTML', lang: 'html', code: inlineLayout(st.html) }, { label: 'React', lang: 'jsx', code: toReact(inlineLayout(st.html)) }], { flush: true })}</details>
   </section>`).join('')}</div>` : ''}` : ''}
   ${c.responsive?.length ? `${h2('Responsive behaviour', 'responsive')}
@@ -2338,7 +2369,7 @@ components.forEach((c) => (pages[`/components/${c.slug}`] = () => componentPage(
 planned.forEach((p) => (pages[`/components/${p.slug}`] = () => ({ title: p.name, html: `
   <h1>${p.name}</h1>
   <p class="status-line">${badge(p.status)} <span class="muted">${STATUS[p.status].text}</span></p>
-  <p class="lead">${p.name} is designed in the Commmerce Design System (Figma page "${esc(p.figma)}") and ${p.status === 'in-progress' ? 'is in the next build batch' : 'is scheduled in a later build batch'}. There is no element or API to use yet.</p>
+  <p class="lead">${p.name} is designed in the Commmerce Design System and ${p.status === 'in-progress' ? 'is in the next build batch' : 'is scheduled in a later build batch'}. There is no element or API to use yet.</p>
   ${p.adminOnly ? note('This is part of the admin itself. When built, it is for Commmerce\'s own products only. Apps don\'t draw their own admin navigation.') : ''}
   ${h2('What to use meanwhile')}
   <p>${md(p.use ?? 'Nothing equivalent yet. Design the screen without it, or keep it out of your first release.')}</p>
@@ -2348,14 +2379,14 @@ planned.forEach((p) => (pages[`/components/${p.slug}`] = () => ({ title: p.name,
 /* ---- Patterns ---- */
 // A whole page around the admin frame: what the merchant's window loads.
 const frameDoc = (body, a, theme) => `<!doctype html>
-<html lang="en" data-cm-look="refined"${theme ? ` data-cm-theme="${theme}"` : ''}>
+<html lang="en-IN" data-cm-look="refined"${theme ? ` data-cm-theme="${theme}"` : ''}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <link rel="stylesheet" href="${a.font}">
   <link rel="stylesheet" href="${a.css}">
   <script type="module" src="${a.js}"></script>
-  <style>body { margin: 0; }</style>
+  <style>body { margin: 0; } [data-cm-theme='dark'] img[src*='logo-placeholder'] { filter: invert(1); }</style>
 </head>
 <body>
 ${body}
@@ -2430,8 +2461,8 @@ patterns.forEach((p) => (pages[`/patterns/${p.slug}`] = () => ({ wide: true, tit
   <h1>${p.name}</h1>
   <div class="kind-line kind-line--${p.kind}"><cm-badge tone="${KIND[p.kind][1]}">${KIND[p.kind][0]}</cm-badge><p>${kindLine(p)}${p.status ? ` ${esc(p.status)}` : ''}</p></div>
   <div class="task"><span>Merchant task</span><p>${esc(p.task)}</p></div>
-  ${p.states ? `<div class="example"><div class="ex-bar"><cm-option-group id="state-pick" aria-label="State to show">${Object.keys(statesHtml).map((k, i) => `<option value="${k}" ${i ? '' : 'selected'}>${k[0].toUpperCase() + k.slice(1)}</option>`).join('')}</cm-option-group></div>
-      <div class="ex-stage"><div class="ex-frame" id="state-frame"></div></div><div id="state-code"></div></div>`
+  ${p.states ? `<div class="example"><div class="ex-bar"><cm-segmented-control id="state-pick" size="small" aria-label="State to show">${Object.keys(statesHtml).map((k, i) => `<option value="${k}" ${i ? '' : 'selected'}>${k[0].toUpperCase() + k.slice(1)}</option>`).join('')}</cm-segmented-control></div>
+      <div class="ex-stage" lang="en-IN"><div class="ex-frame" id="state-frame"></div></div><div id="state-code"></div></div>`
     : p.app ? `<div class="example ab-demo">
       <div class="ex-bar"><span class="muted small">Admin address</span> <code id="ab-address">/apps/product-reviews</code></div>
       <div id="ab-host" class="ab-host"><iframe id="ab-frame" title="Example app: Product reviews" loading="lazy"></iframe></div>
@@ -2441,8 +2472,8 @@ patterns.forEach((p) => (pages[`/patterns/${p.slug}`] = () => ({ wide: true, tit
         <figure class="frame-shot"><figcaption>Desktop: 1440px window, scaled to fit</figcaption><div class="frame-fit" data-w="1440" data-h="900"><iframe title="Example: ${framesOf(p).label} in a 1440px window" loading="lazy"></iframe></div></figure>
         <figure class="frame-shot frame-shot--phone"><figcaption>Phone: 390px window</figcaption><div class="frame-fit" data-w="390" data-h="780"><iframe title="Example: ${framesOf(p).label} in a 390px phone window" loading="lazy"></iframe></div></figure>
       </div>
-      ${codeBlock([{ label: 'HTML', lang: 'html', code: frameDoc(framesOf(p).html + (framesOf(p).script ? '\n' + framesOf(p).script : ''), { font: PREVIEW.font, css: PREVIEW.css, js: PREVIEW.js }) }, { label: 'React', lang: 'jsx', code: framesOf(p).react }], { flush: true })}</div>`
-    : p.html ? `<div class="example">${p.banner ? '<div class="ex-msg"><cm-banner data-pattern-status hidden></cm-banner></div>' : ''}<div class="ex-stage ex-stage--app"><div class="ex-app" id="pattern-live">${p.html}</div></div>
+      ${codeBlock([{ label: 'HTML', lang: 'html', code: frameDoc(framesOf(p).html + (framesOf(p).script ? '\n' + framesOf(p).script : ''), { font: PREVIEW.font, css: PREVIEW.css, js: PREVIEW.js }) }, { label: 'React', lang: 'jsx', code: framesOf(p).react ?? toReact(framesOf(p).html) }], { flush: true })}</div>`
+    : p.html ? `<div class="example">${p.banner ? '<div class="ex-msg"><cm-banner data-pattern-status hidden></cm-banner></div>' : ''}<div class="ex-stage ex-stage--app" lang="en-IN"><div class="ex-app" id="pattern-live">${p.html}</div></div>
       ${codeBlock([{ label: 'HTML', lang: 'html', code: p.html }, { label: 'React', lang: 'jsx', code: toReact(p.html) }], { flush: true })}</div>` : ''}
   ${h2('Recommended layout and behaviour')}
   <ul>${p.layout.map((x) => `<li>${md(x)}</li>`).join('')}</ul>
@@ -2486,7 +2517,7 @@ pages['/foundations/accessibility'] = () => ({ title: 'Accessibility', html: `
     ['text-speciality', '#1EC81A', '#008800', '2.3 → 4.6:1'], ['text-critical', '#E50000', '#DE0000', '4.4 → 4.6:1'],
     ['text-attention', '#3274B6', '#2D6CAB', '4.3 → 4.8:1'], ['text-counter', '#3E6CFF', '#3B68F9', '4.4 → 4.6:1'],
     ['icon-default', '#9E9E9E', '#8B8B8B', '2.5 → 3.4:1'], ['border-input', '#D6D6D6', '#8B8B8B', '1.5 → 3.4:1'],
-  ].map(([t, a, b, c]) => `<tr><td><code>${t}</code></td><td><span class="swatch" style="background:${a}"></span>${a}</td><td><span class="swatch" style="background:${b}"></span>${b}</td><td>${c}</td></tr>`), 'scroll')}
+  ].map(([t, a, b, c]) => `<tr><td><code>${t}</code></td><td><span class="swatch" style="background:${a}"></span>${a}</td><td><span class="swatch" style="background:${b}"></span>${b}</td><td>${c}</td></tr>`))}
   ${h2('What the components do for you')}
   <ul>
     <li>Native elements inside each component, so roles and keyboard behaviour come from the browser.</li>
@@ -2605,6 +2636,22 @@ configure({
   <p>New components follow the same pattern: extend <code>CmLocalizedElement</code>, register English text with <code>defineStrings('datePicker', {…})</code>, and write <code>this.t('key', { count })</code> instead of English in templates. The full rule is in the repository's <code>CLAUDE.md</code>.</p>` };
 };
 
+// An alias token ("{bg-hover}") resolves to the colour it points to, in each theme.
+const resolveColor = (v, theme, depth = 0) => {
+  const m = /^\{([\w-]+)\}$/.exec(v ?? '');
+  const to = m && depth < 5 && colorTokens.find((x) => x.name === m[1]);
+  return to ? resolveColor(to.value[theme] ?? to.value.light, theme, depth + 1) : v;
+};
+// The grey scale in numeric order (50, 100 … 1000); every other token keeps its order.
+const greyStep = (t) => { const m = /^gray-(\d+)$/.exec(t.name); return m ? +m[1] : null; };
+const sortGreys = (list) => {
+  const at = list.map((t, i) => (greyStep(t) === null ? -1 : i)).filter((i) => i >= 0);
+  const greys = at.map((i) => list[i]).sort((a, b) => greyStep(a) - greyStep(b));
+  at.forEach((i, k) => { list[i] = greys[k]; });
+  return list;
+};
+// Token family names in sentence case: fontSize -> Font size, color -> Colour.
+const famLabel = (f) => f === 'all' ? 'All' : f === 'color' ? 'Colour' : (f[0].toUpperCase() + f.slice(1).replace(/[A-Z]/g, (c) => ' ' + c.toLowerCase()));
 const colorGroups = [
   ['Surfaces', (n) => n.startsWith('bg-') && !/(attention|information|success|critical|error)/.test(n)],
   ['Status', (n) => /(attention|information|success|critical|error)/.test(n) && !n.startsWith('border')],
@@ -2614,21 +2661,17 @@ const colorGroups = [
 ];
 pages['/foundations/colors'] = () => {
   const used = new Set();
-  // An alias ("{bg-hover}") shows the colour it points to, in each theme.
-  const resolve = (v, theme, depth = 0) => {
-    const m = /^\{([\w-]+)\}$/.exec(v ?? '');
-    const to = m && depth < 5 && colorTokens.find((x) => x.name === m[1]);
-    return to ? resolve(to.value[theme] ?? to.value.light, theme, depth + 1) : v;
-  };
+  const resolve = resolveColor;
+  const shown = (v, theme) => { const m = /^\{([\w-]+)\}$/.exec(v ?? ''); return m ? `${resolve(v, theme)} (= ${m[1]})` : v; };
   const chip = (t) => `<button class="chip copyable" data-copy="var(${t.cssVar})" aria-label="Copy var(${t.cssVar})">
     <span class="fill"><i style="background:${resolve(t.value.light, 'light')}"></i><i style="background:${resolve(t.value.dark ?? t.value.light, 'dark')}"></i></span>
-    <span class="info"><b>${t.name}</b><small>${t.value.light}${t.value.dark && t.value.dark !== t.value.light ? ' · ' + t.value.dark : ''}</small></span></button>`;
+    <span class="info"><b>${t.name}</b><small>${shown(t.value.light, 'light')}${t.value.dark && t.value.dark !== t.value.light ? ' · ' + shown(t.value.dark, 'dark') : ''}</small></span></button>`;
   return { wide: true, title: 'Colour', html: `
   <h1>Colour</h1>
   <p class="lead">Black and white first; colour only for meaning. Each swatch shows light on the left and dark on the right. Select one to copy its variable.</p>
   ${note('Information is <strong>orange</strong> and attention is <strong>blue</strong> in this system, the reverse of many others. Always pick tokens by name.')}
   ${colorGroups.map(([title, test]) => {
-    const list = colorTokens.filter((t) => !used.has(t.name) && test(t.name));
+    const list = sortGreys(colorTokens.filter((t) => !used.has(t.name) && test(t.name)));
     list.forEach((t) => used.add(t.name));
     return list.length ? `${h2(title)}<div class="palette">${list.map(chip).join('')}</div>` : '';
   }).join('')}` };
@@ -2670,9 +2713,9 @@ pages['/foundations/scale'] = () => {
   return { title: 'Scale', html: `
   <h1>Scale</h1>
   <p class="lead">One standard system for sizes (since 1.5): a 4px spacing grid, eight type sizes (plus one marketing/hero size), three control heights, four corner radii, three icon sizes, three overlay shadows and two motion speeds. Components use only these; <code>npm run check:scale</code> fails the build when component CSS strays from them.</p>
-  ${note('The scale is decided by judgement, not taken from the Figma file: its sizes were a designer mistake (owner decision, 16 Nov 2026). Since 1.6 the component sizes follow the owner standard below (the owner\'s UI/UX standardisation brief, issue #33), which overrides 1.5 where the numbers differ.')}
-  ${h2('Owner standard (1.6)')}
-  <p>The numbers every Commmerce app follows, written by the owner after reviewing all CRM screens (credit: the owner's brief, commmerce-ui issue #33). The components draw them by default; use the same numbers in your own markup. "Phones" means two things: <strong>sizes of controls</strong> follow the pointer (<code>pointer: coarse</code>, every touch screen, so a tablet gets touch sizes too), and <strong>layout</strong> (paddings, page title, tabs) follows the width (640px or less).</p>
+  ${note('Sizes come from this scale, not from the sizes in the design file. Since 1.6 the component sizes follow the standard below, which overrides 1.5 where the numbers differ.')}
+  ${h2('Component standard (1.6)', 'owner-standard-1-6')}
+  <p>The numbers every Commmerce app follows, set after reviewing the screens of Commmerce's own products. The components draw them by default; use the same numbers in your own markup. "Phones" means two things: <strong>sizes of controls</strong> follow the pointer (<code>pointer: coarse</code>, every touch screen, so a tablet gets touch sizes too), and <strong>layout</strong> (paddings, page title, tabs) follows the width (640px or less).</p>
   ${table(['Part', 'Desktop', 'Touch / phone', 'Where'], [
     ['Buttons (primary, secondary)', '36px (slim 32, large 40)', '40px drawn, 44px hit area', '<code>cm-button</code>, <code>cm-action-menu</code>'],
     ['Icon buttons', '36 x 36', '40 x 40 (44px hit area)', '<code>cm-button icon-only</code>, page-header arrows'],
@@ -2697,7 +2740,7 @@ pages['/foundations/scale'] = () => {
     ['Menu items and options', '36px rows (compact or small 32), 12px side padding, 14px text, 16px icons, 12px shortcut hints and section headings', '44px rows', '<code>cm-action-menu</code>, <code>cm-select</code>, <code>cm-combobox</code>'],
     ['Upload', 'Empty: one 72px row (icon, "Drag files here or Browse", 12px hint); hover, drag-over, uploading (bar, Cancel) and per-file error states; photo tile at most 120px tall', 'same', '<code>cm-file-upload</code>'],
     ['Tooltip', '12px on the dark surface, 8 x 12 padding, radius 6, up to 240px wide; shows after 400ms, hides at once, on keyboard focus too, Esc hides', 'not shown (touch)', '<code>cm-tooltip</code>'],
-  ].map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`))}
+  ].map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`), 'even')}
   <p>Every interactive component shows default, hover, focus-visible (a 2px <code>border-strong</code> ring), pressed, selected, disabled and, where it runs an action, loading states; component pages list them in a "States" table (select, combobox, tag, file upload, action menu, tooltip so far). One deviation from the brief: badge text stays 12px (the scale has no 11px text, for readability).</p>
   ${h2('Controls')}
   <p>Buttons, fields, selects, pickers, segmented controls and menus share three heights. Buttons are 36px; fields (text field, select, combobox, search, date pickers) are 40px since 1.6; <code>size="small"</code> fields and <code>size="slim"</code> buttons are 32px for toolbars and filter rows; large buttons are 40px. On touch screens (<code>pointer: coarse</code>) fields are 44px and buttons are drawn 40px (icon buttons 40 by 40) with a hit area that reaches 44px.</p>
@@ -2763,8 +2806,8 @@ pages['/foundations/tokens'] = (params) => {
   <h1>Tokens</h1>
   <p class="lead">${FACTS.tokens} named design decisions. Use the variable, never the raw value, so your UI follows the theme and future updates. Select a name to copy it.</p>
   <div class="toolbar">
-    <div class="search" style="position:relative"><cm-icon name="search" size="16"></cm-icon><input id="tq" type="search" placeholder="Filter tokens" aria-label="Filter tokens" value="${esc(params.get('q') ?? '')}"></div>
-    <div class="seg" role="group" aria-label="Token family">${fams.map((f, i) => `<button data-fam="${f}" aria-pressed="${i === 0}">${f === 'all' ? 'All' : f[0].toUpperCase() + f.slice(1)}</button>`).join('')}</div>
+    <cm-search id="tq" size="small" label="Filter tokens" placeholder="Filter tokens" value="${esc(params.get('q') ?? '')}" style="width:320px;max-width:100%"></cm-search>
+    <cm-segmented-control id="tfam" size="small" aria-label="Token family">${fams.map((f, i) => `<option value="${f}"${i === 0 ? ' selected' : ''}>${famLabel(f)}</option>`).join('')}</cm-segmented-control>
     <span class="muted" id="tcount" role="status"></span>
   </div>
   ${table(TOKEN_HEAD, [], 'tokens').replace('<tbody role="rowgroup">', '<tbody role="rowgroup" id="tbody">')}
@@ -2781,21 +2824,21 @@ pages['/foundations/tokens'] = (params) => {
     const val = (t, th) => {
       if (t.family === 'type' && t.group) return `<code>${t.value.fontSize} / ${t.value.fontWeight}</code>`;
       const v = tokenValue(t, th);
-      const sw = t.family === 'color' ? `<span class="swatch" style="background:${v}"></span>` : '';
-      return `${sw}<code>${esc(v)}</code>`;
+      if (t.family !== 'color') return `<code>${esc(v)}</code>`;
+      // An alias ("{bg-hover}") shows the colour it points to, and its name.
+      const to = resolveColor(v, th), alias = /^\{([\w-]+)\}$/.exec(v ?? '');
+      return `<span class="swatch" style="background:${to}"></span><code>${esc(to)}</code>${alias ? `<br><small class="muted">= ${alias[1]}</small>` : ''}`;
     };
     const draw = () => {
       const s = q.value.trim().toLowerCase();
-      const list = tokens.filter((t) => (fam === 'all' || t.family === fam) && (!s || `${t.name} ${t.usage ?? ''} ${JSON.stringify(t.value)}`.toLowerCase().includes(s)));
+      const list = sortGreys(tokens.filter((t) => (fam === 'all' || t.family === fam) && (!s || `${t.name} ${t.usage ?? ''} ${JSON.stringify(t.value)}`.toLowerCase().includes(s))));
       body.innerHTML = list.map((t) => labelRow(`<tr><td>${t.cssVar ? `<button class="copyable" data-copy="var(${t.cssVar})" aria-label="Copy var(${t.cssVar})"><code>${t.cssVar}</code></button>` : `<code>${t.name}</code><br><small class="muted">--cm-${t.name}-size, -weight, -line-height</small>`}</td>
         <td>${val(t, 'light')}</td><td>${t.family === 'color' ? val(t, 'dark') : '<span class="muted">same</span>'}</td><td>${md(t.usage ?? '')}</td></tr>`, TOKEN_HEAD)).join('') || `<tr role="row"><td colspan="4" class="muted" role="cell">No tokens match.</td></tr>`;
       $('#tcount', main).textContent = `${list.length} of ${tokens.length}`;
       markWideTables(); // the rows arrive after the page renders
     };
     q.addEventListener('input', draw);
-    main.querySelectorAll('[data-fam]').forEach((b) => b.addEventListener('click', () => {
-      fam = b.dataset.fam; main.querySelectorAll('[data-fam]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); draw();
-    }));
+    $('#tfam', main).addEventListener('change', (e) => { fam = e.currentTarget.value || 'all'; draw(); });
     draw();
   } };
 };
@@ -2877,7 +2920,7 @@ pages['/releases/stability'] = () => ({ title: 'Versioning and stability', html:
     `<tr><th scope="row">Hosted files</th><td>Pinned files (<code>/v/&lt;version&gt;/</code>) stay online and never change. <code>/vendor/</code> always serves the latest, so pin a version in production.</td></tr>`,
     `<tr><th scope="row">App Bridge</th><td>When a new protocol version ships, the admin keeps supporting the previous one for at least <strong>6 months</strong>, so embedded apps keep working while they upgrade.</td></tr>`,
     `<tr><th scope="row">Visual updates</th><td>Small colour and spacing adjustments to match the design system are not breaking changes, as long as layouts keep working. They are listed in the release notes.</td></tr>`,
-    `<tr><th scope="row">Browsers</th><td>The last two versions of Chrome, Edge, Firefox and Safari (macOS and iOS). See <a href="#/support">Support and compatibility</a>.</td></tr>`,
+    `<tr><th scope="row">Browsers</th><td>Current Chrome and Edge, Firefox 98 or later, and Safari 16.4 or later (macOS and iOS): the browsers the test suites run in. See <a href="#/support">Support and compatibility</a>.</td></tr>`,
   ], 'kv')}` });
 
 pages['/support'] = () => ({ title: 'Support and compatibility', html: `
@@ -2888,10 +2931,10 @@ pages['/support'] = () => ({ title: 'Support and compatibility', html: `
     ['Chrome and Edge (current)', `${badge('ready')} Full test suites on every change (Chromium): components, React wrappers with React 18 and 19, App Bridge.`],
     ['Firefox 98 or later', `${badge('ready')} The same suites on every change (Playwright's Firefox build, on Linux).`],
     ['Safari 16.4 or later (macOS, iOS)', `${badge('ready')} The same suites in WebKit 18.2, the engine behind Safari, on every change. The component suite also ran in real Safari 27 on macOS (181 of 182 pass; the other fails only because Safari's automation driver cannot type into a field inside a component, and the same keystrokes work when sent directly). The Commmerce team also uses it day to day in Safari.`],
-    ['Older browsers, Internet Explorer', 'Not supported. They lack form-associated custom elements.'],
+    ['Older browsers, Internet Explorer', '<cm-badge>Not supported</cm-badge> They lack form-associated custom elements.'],
   ].map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`))}
   ${h2('Frameworks')}
-  ${table(['Setup', 'Status', 'Notes'], FRAMEWORKS.map(([a, s, n]) => `<tr><td>${a}</td><td>${s === 'ready' ? badge('ready') : `<cm-badge>Not tested</cm-badge>`}</td><td>${linkifyText(n)}</td></tr>`))}
+  ${table(['Setup', 'Status', 'Notes'], FRAMEWORKS.map(([a, s, n]) => `<tr><td>${a}</td><td>${s === 'ready' ? badge('ready') : `<cm-badge>Not tested</cm-badge>`}</td><td>${linkifyText(n)}</td></tr>`), 'fw')}
   ${h2('Get help, report a problem, request a component')}
   ${table(['Who', 'Where'], [
     ['Third-party app developers', `Email ${mail('Commmerce UI')} for questions, bug reports, component requests and setting up your app in the admin.`],
@@ -2899,21 +2942,21 @@ pages['/support'] = () => ({ title: 'Support and compatibility', html: `
   ].map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`))}
   <p>When you report a problem, include the component, the browser and its version, what you expected, what happened, and the smallest markup that shows it.</p>
   ${h2('Ownership and maintenance')}
-  <p>Commmerce UI is made and maintained by Commmerce. The design source is the Commmerce Design System file in Figma; the code lives in the private <code>commmerce-ui</code> repository. Components are being added in batches, with each batch tested, documented and announced in the <a href="#/releases">release notes</a>. Use of the packages is covered by the <a href="vendor/LICENSE.txt">Commmerce UI Licence</a>: they may be used in software built for the Commmerce platform, including apps for the Commmerce app marketplace. The licence and the <a href="vendor/THIRD_PARTY_NOTICES.txt">third-party notices</a> also ship inside every package.</p>` });
+  <p>Commmerce UI is made and maintained by Commmerce. The design source is the Commmerce Design System; the code is public in the <a href="https://github.com/commmerce-dev/commmerce-ui"><code>commmerce-ui</code> repository</a> on GitHub. Components are being added in batches, with each batch tested, documented and announced in the <a href="#/releases">release notes</a>. Use of the packages is covered by the <a href="vendor/LICENSE.txt">Commmerce UI Licence</a>: they may be used in software built for the Commmerce platform, including apps for the Commmerce app marketplace. The licence and the <a href="vendor/THIRD_PARTY_NOTICES.txt">third-party notices</a> also ship inside every package.</p>` });
 
 pages['/contributing'] = () => ({ title: 'Contributing', html: `
   <h1>Contributing</h1>
-  <p class="lead">How a component goes from the Figma file to this site, and how to take part.</p>
+  <p class="lead">How a component goes from the design system to this site, and how to take part.</p>
   ${h2('Commmerce product teams')}
   <ol class="steps">
-    <li><h3>Design</h3><p>The component exists in the Commmerce Design System Figma file, with guidance in the design system.</p></li>
+    <li><h3>Design</h3><p>The component exists in the Commmerce Design System, with its guidance.</p></li>
     <li><h3>Build</h3><p>Add <code>packages/ui/src/components/&lt;name&gt;.ts</code>. Style only with <code>--cm-*</code> tokens, render native elements inside, and document every property with a JSDoc comment: the API tables on this site are generated from them.</p></li>
     <li><h3>Test</h3><p>Add browser tests for keyboard use, ARIA, events and form behaviour. Run <code>npm test</code>. New colour pairs go in the token contrast check.</p></li>
     <li><h3>Document</h3><p>Add examples, best practices, content and accessibility notes to <code>docs/content.js</code>, and a release note to <code>docs/releases.js</code>.</p></li>
     <li><h3>Release</h3><p>Raise the version in every package and add a release note (the docs build fails otherwise). Pushing to the main branch publishes the docs and <code>/v/&lt;version&gt;/</code> within five minutes.</p></li>
   </ol>
   ${h2('Third-party developers')}
-  <p>The source is private, so outside code contributions are not possible yet. Feedback, bug reports and component requests are welcome at ${mail('Commmerce UI feedback')}.</p>
+  <p>The source is public at <a href="https://github.com/commmerce-dev/commmerce-ui">github.com/commmerce-dev/commmerce-ui</a>, so you can read how every component works. Feedback, bug reports and component requests are welcome at ${mail('Commmerce UI feedback')}.</p>
   ${h2('Rules for every component')}
   <ul><li>No raw colour values in components.</li><li>Native events keep working; custom events are prefixed <code>cm-</code>.</li><li>Every colour pair goes in the token contrast check.</li><li>Elements register with <code>define()</code>, so loading the library twice is harmless.</li></ul>` });
 
@@ -2929,12 +2972,12 @@ try { sideNav.collapsed = localStorage.getItem(NAV_PREF) === '1'; } catch {}
 // on a menu label over 20 characters.
 const MENU_LABEL = {
   '/start/install': 'Install', '/start/frameworks': 'Other frameworks',
-  '/apps': 'How apps run', '/apps/native': 'Native apps', '/apps/guidelines': 'Design guidelines', '/apps/review-checklist': 'Review checklist', '/apps/review': 'Review your build',
+  '/apps': 'How apps run', '/apps/native': 'Native apps', '/apps/guidelines': 'Design guidelines', '/apps/review-checklist': 'Review checklist', '/apps/review': 'Review with agent',
   '/patterns/admin-frame': 'Admin frame', '/patterns/admin-dashboard': 'Dashboard', '/patterns/order-list': 'Lists',
   '/patterns/product-editor': 'Product editor', '/patterns/states': 'States', '/patterns/pipeline-board': 'Board or list',
   '/patterns/pick-record': 'Pick a record', '/patterns/inventory-fulfilment': 'Inventory states', '/patterns/search-filter-sort': 'Search and filter',
   '/patterns/undo-instead-of-confirm': 'Undo', '/patterns/confirm-delete': 'Confirm delete', '/patterns/unsaved-changes': 'Unsaved changes',
-  '/patterns/app-layout': 'App layout', '/foundations/localisation': 'Localisation', '/releases/stability': 'Versioning', '/support': 'Support',
+  '/patterns/app-layout': 'App layout', '/foundations/localisation': 'Localisation and RTL', '/releases/stability': 'Versioning', '/support': 'Support',
 };
 const pageItem = (p, path) => ({ label: MENU_LABEL[p.path] ?? p.title, href: `#${p.path}`, value: p.path, current: p.path === path || undefined, badge: p.status ? STATUS[p.status].label : undefined });
 function renderNav(section, path) {
@@ -2976,9 +3019,11 @@ const onNavigate = (e) => {
 sideNav.addEventListener('cm-collapse', (e) => { try { localStorage.setItem(NAV_PREF, e.detail.collapsed ? '1' : '0'); } catch {} });
 function crumbs(section, meta) {
   if (!section) return '';
-  const items = [['Home', '/'], [section.title, section.pages[0].path]];
+  const first = meta.path === section.pages[0].path;
+  // A section's first page with its own title (Release notes in Releases and support) is named too.
+  const items = [['Home', '/'], [section.title, first ? null : section.pages[0].path]];
   if (meta.group && meta.group !== 'Not available yet' && section.id !== 'foundations') items.push([meta.group, null]);
-  if (meta.path !== section.pages[0].path) items.push([meta.title, null]);
+  if (!first || meta.title !== section.title) items.push([meta.title, null]);
   return `<nav class="crumb" aria-label="Breadcrumb"><ol>${items.map(([t, h], i) => `<li>${h && i < items.length - 1 ? `<a href="#${h}">${t}</a>` : `<span ${i === items.length - 1 ? 'aria-current="page"' : ''}>${t}</span>`}</li>`).join('')}</ol></nav>`;
 }
 
@@ -3025,10 +3070,20 @@ function route() {
   if (section) {
     const i = section.pages.findIndex((p) => p.path === path);
     const prev = section.pages[i - 1], next = section.pages[i + 1];
-    pager = `<nav class="pager" aria-label="Previous and next page">${prev ? `<a href="#${prev.path}"><small>Previous</small>${prev.title}</a>` : ''}${next ? `<a class="next" href="#${next.path}"><small>Next</small>${next.title}</a>` : ''}</nav>`;
+    if (prev || next) pager = `<nav class="pager" aria-label="Previous and next page">${prev ? `<a href="#${prev.path}"><small>Previous</small>${prev.title}</a>` : ''}${next ? `<a class="next" href="#${next.path}"><small>Next</small>${next.title}</a>` : ''}</nav>`;
   }
   main.innerHTML = `<div class="page ${page.wide ? 'page--wide' : ''}"><div class="page-body">${meta ? crumbs(section, meta) : ''}${page.html}${page.side === false ? '' : pager}</div></div>`;
+  // Component pages: the heading, lead and example viewer go in a .page-head above the body, so on wide screens the
+  // viewer spans the "On this page" column too (docs.css) and the Desktop preview is wide enough for desktop layouts.
+  const viewer = main.querySelector('.page-body > #viewer');
+  if (viewer) {
+    const body = viewer.parentElement, head = Object.assign(document.createElement('div'), { className: 'page-head' });
+    while (body.firstChild !== viewer) head.append(body.firstChild);
+    head.append(viewer);
+    body.before(head);
+  }
   page.after?.(main);
+  main.querySelectorAll('.ex-stage[data-cm-theme]:not(#stage)').forEach((st) => { st.dataset.cmTheme = effectiveTheme(); });
   wireCode(main);
   buildToc(main.firstElementChild, page);
   markWideTables();
@@ -3066,7 +3121,8 @@ function buildToc(pageEl, page) {
   pageEl.classList.add('has-toc');
   pageEl.insertAdjacentHTML('beforeend', `<nav class="toc toc--side" aria-label="On this page"><p class="toc-title">On this page</p>${list}</nav>`);
   const top = `<details class="toc toc--top"><summary>On this page <span class="muted">(${heads.length} sections)</span></summary><nav aria-label="On this page">${list}</nav></details>`;
-  const after = body.querySelector(':scope > .lead') ?? body.querySelector(':scope > .status-line') ?? body.querySelector(':scope > h1');
+  const top0 = pageEl.querySelector(':scope > .page-head') ?? body;
+  const after = top0.querySelector(':scope > .lead') ?? top0.querySelector(':scope > .status-line') ?? top0.querySelector(':scope > h1');
   if (after) after.insertAdjacentHTML('afterend', top); else body.insertAdjacentHTML('afterbegin', top);
   pageEl.querySelectorAll('.toc--top a').forEach((a) => a.addEventListener('click', () => { a.closest('details').open = false; }));
   tocLinks = [...pageEl.querySelectorAll('.toc--side a')];
@@ -3082,10 +3138,14 @@ function onScroll() {
   scrollQueued = true;
   requestAnimationFrame(() => {
     scrollQueued = false;
-    toTop.hidden = !(main.querySelector('.page.is-long') && scrollY > innerHeight);
+    // Hidden near the top, and once the pager is on screen, so it never covers Previous or Next.
+    const pager = main.querySelector('.pager');
+    toTop.hidden = !(main.querySelector('.page.is-long') && scrollY > innerHeight) || (!!pager && pager.getBoundingClientRect().top < innerHeight);
     if (!tocHeads.length) return;
     let current = tocHeads[0].id;
     for (const h of tocHeads) if (h.getBoundingClientRect().top < 120) current = h.id;
+    // At the bottom of the page the last sections can't scroll up to the top: mark the last one.
+    if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) current = tocHeads[tocHeads.length - 1].id;
     tocLinks.forEach((a) => (a.dataset.toc === current ? a.setAttribute('aria-current', 'location') : a.removeAttribute('aria-current')));
   });
 }
@@ -3097,8 +3157,14 @@ function markWideTables() {
     const pre = [...c.querySelectorAll('pre')].find((p) => p.offsetParent);
     c.classList.toggle('overflows', !!pre && pre.scrollWidth > pre.clientWidth + 1);
   });
-  // Short inline code keeps its shape on narrow screens (space-24 never becomes "space-" and "24").
-  main.querySelectorAll(':not(pre) > code:not(.nobr)').forEach((c) => { if (c.textContent.length <= 20 && !c.closest('.ex-stage')) c.classList.add('nobr'); });
+  // Code tabs that don't fit scroll sideways; a fade at the end says there are more until the row is scrolled to it.
+  main.querySelectorAll('.code .tabs').forEach((t) => {
+    const mark = () => t.classList.toggle('more', t.scrollLeft + t.clientWidth < t.scrollWidth - 1);
+    mark();
+    if (!t.dataset.fade) { t.dataset.fade = '1'; t.addEventListener('scroll', mark, { passive: true }); }
+  });
+  // Short inline code (24 characters or fewer) keeps its shape on narrow screens (space-24 never becomes "space-" and "24").
+  main.querySelectorAll(':not(pre) > code:not(.nobr)').forEach((c) => { if (c.textContent.length <= 24 && !c.closest('.ex-stage')) c.classList.add('nobr'); });
   main.querySelectorAll('.tbl-wrap').forEach((w) => {
     const wide = w.scrollWidth > w.clientWidth + 1;
     w.classList.toggle('overflows', wide);
@@ -3132,6 +3198,10 @@ const setThemeUI = () => {
   document.documentElement.classList.toggle('is-dark', dark);
   themeBtn.icon = dark ? 'sun' : 'moon';
   themeBtn.label = dark ? 'Switch to light theme' : 'Switch to dark theme';
+  const t = dark ? 'dark' : 'light';
+  // Previews without their own Light/Dark switch (state previews, the RTL example) follow the site theme.
+  main.querySelectorAll('.ex-stage[data-cm-theme]:not(#stage)').forEach((st) => { st.dataset.cmTheme = t; });
+  if (demoHost?.connected && t !== demoTheme) { demoTheme = t; demoHost.send('theme.change', { theme: t }); }
 };
 themeBtn.addEventListener('click', () => {
   const t = effectiveTheme() === 'dark' ? 'light' : 'dark';
@@ -3147,6 +3217,8 @@ themeBtn.addEventListener('click', () => {
 });
 setThemeUI();
 mq.addEventListener('change', setThemeUI);
+// However data-cm-theme changes (this site's button, the host, another script), the logo class and button follow.
+new MutationObserver(setThemeUI).observe(document.documentElement, { attributes: true, attributeFilter: ['data-cm-theme'] });
 // Follow the host's light/dark setting when the viewer hasn't picked one on this site.
 new MutationObserver(() => {
   let saved = null; try { saved = localStorage.getItem('cm-docs-theme'); } catch {}
