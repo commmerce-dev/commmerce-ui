@@ -95,7 +95,8 @@ class _BottomItemState extends State<_BottomItem> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 48),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(2, 2, 2, 0),
+              // 4px each side: neighbouring labels stay at least 8px apart; a long one ends with an ellipsis.
+              padding: const EdgeInsets.fromLTRB(CmSpace.s4, 2, CmSpace.s4, 0),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 icon,
                 const SizedBox(height: CmSpace.s4),

@@ -28,7 +28,7 @@ declare module '../localize.js' { interface CmStrings { headerBar: typeof string
  * than 900px; at 900px or narrower the bar shows a search button instead, which opens the search full screen.
  * @element cm-header-bar
  * @slot logo - The product logo (an `<img>` or `<svg>`), linked to the dashboard if you wrap it in `<a>`.
- * @slot actions - Buttons such as "Hire an Expert" (secondary) and "My Subscription" (primary).
+ * @slot actions - Buttons such as "Hire an expert" (secondary) and "My subscription" (primary).
  * @slot end - Controls before the signed-in person, in this order: refresh, then notifications (1.9.2: the user comes last).
  * @slot account - The signed-in person's menu, last in the bar: a `cm-account-menu` (since 1.9.2). Use it instead of `user-name`.
  * @slot search - One search box for the whole product, usually `cm-global-search`. Inline on wide bars; behind a search button that opens a full-screen layer at 900px or narrower.

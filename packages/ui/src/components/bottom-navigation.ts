@@ -59,10 +59,12 @@ export class CmBottomNavigation extends CmLocalizedElement {
         border-block-start: var(--cm-border-1) solid var(--cm-border-subtle);
         padding: var(--cm-space-8) var(--cm-space-4) calc(var(--cm-space-8) + env(safe-area-inset-bottom, 0px));
       }
-      ul { display: flex; list-style: none; margin: 0; padding: 0; }
+      /* A 4px gap and 4px inline padding per item keep neighbouring labels at least 12px apart; a label that can't fit
+         ends with an ellipsis instead of running into the next one ("ComponentsPatterns"). */
+      ul { display: flex; gap: var(--cm-space-4); list-style: none; margin: 0; padding: 0; }
       li { flex: 1; min-width: 0; display: flex; }
       .item {
-        flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--cm-space-4);
+        flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--cm-space-4);
         min-height: var(--cm-space-48); padding: var(--cm-space-4) var(--cm-space-4) 0;
         font: inherit; font-size: var(--cm-font-size-12); line-height: var(--cm-line-height-12); font-weight: 500;
         color: var(--cm-text-tertiary); text-decoration: none; background: none; border: 0; border-radius: var(--cm-radius-sm); cursor: pointer;
