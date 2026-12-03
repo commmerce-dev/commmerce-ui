@@ -764,7 +764,8 @@ class _CmProgressBarState extends State<CmProgressBar> with SingleTickerProvider
     final track = Container(
       height: h,
       clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(color: c.bgInset, borderRadius: radius, border: Border.all(color: c.borderSubtle, width: 1, strokeAlign: BorderSide.strokeAlignInside)),
+      // toggleOff (web 1.25 review): shows on bgPage and bgSurface in both themes; bgInset with a hairline all but vanished.
+      decoration: BoxDecoration(color: c.toggleOff, borderRadius: radius),
       child: v == null
           ? LayoutBuilder(builder: (context, box) => AnimatedBuilder(
                 animation: _a,

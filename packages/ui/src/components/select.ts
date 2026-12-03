@@ -135,6 +135,8 @@ export class CmSelect extends CmLocalizedElement {
       :host([open]) .chev { transform: rotate(180deg); }
       :host([error]:not([error=''])) .box, :host([data-cm-invalid]) .box { border-color: var(--cm-border-critical); }
       :host([disabled]) .box { background: var(--cm-bg-input-filled); color: var(--cm-text-secondary); border-color: var(--cm-border-subtle); cursor: not-allowed; }
+      /* The chevron greys with the value: a full-black chevron read as still usable. */
+      :host([disabled]) .chev { color: var(--cm-text-secondary); }
       [role='listbox'] {
         position: absolute; z-index: 20; top: calc(100% + var(--cm-space-4)); inset-inline: 0; min-width: max-content;
         background: var(--cm-bg-surface); border: var(--cm-border-1) solid var(--cm-border-subtle);

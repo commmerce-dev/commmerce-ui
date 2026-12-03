@@ -543,6 +543,16 @@ describe('cm-search', () => {
     btn.click();
     expect(filters).toBe(1);
   });
+  it('the filter count sits beside the filter icon, not over it, inside the box', async () => {
+    const el = await mount<CmSearch>('<cm-search filter filter-count="12"></cm-search>');
+    const icon = shadow(el, '.filter cm-icon').getBoundingClientRect();
+    const count = shadow(el, '.count').getBoundingClientRect();
+    const box = shadow(el, '.box').getBoundingClientRect();
+    const overlap = Math.max(0, Math.min(icon.right, count.right) - Math.max(icon.left, count.left));
+    expect(overlap).toBe(0);
+    expect(count.top).toBeGreaterThanOrEqual(box.top);
+    expect(count.right).toBeLessThanOrEqual(box.right);
+  });
   it('submits its value with the form', async () => {
     const el = await mount<CmSearch>('<form><cm-search name="q" value="saree"></cm-search></form>');
     expect(new FormData(el.closest('form')!).get('q')).toBe('saree');
