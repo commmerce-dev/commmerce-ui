@@ -440,7 +440,7 @@ pages['/'] = () => ({ wide: true, side: false, title: 'Commmerce UI', html: `
     </div>
     <p class="muted small">${STABLE ? 'Breaking changes come only in major versions (<a href="#/releases/stability">compatibility policy</a>).' : 'APIs can change between preview releases.'} Pin a version to stay on one, and read the <a href="#/releases">release notes</a> before moving to the next.</p>
   </section>
-  <footer class="footer">Commmerce UI is made and maintained by Commmerce. Design source: the Commmerce Design System Figma file. Questions and requests: ${mail()} · <a href="#/support">Support and compatibility</a> · <a href="#/releases">Release notes</a> · <a href="vendor/LICENSE.txt">Licence</a> · <a href="vendor/THIRD_PARTY_NOTICES.txt">Third-party notices</a></footer>`,
+  <footer class="footer">Commmerce UI is made and maintained by Commmerce. Design source: the Commmerce Design System. Questions and requests: ${mail()} · <a href="#/support">Support and compatibility</a> · <a href="#/releases">Release notes</a> · <a href="vendor/LICENSE.txt">Licence</a> · <a href="vendor/THIRD_PARTY_NOTICES.txt">Third-party notices</a></footer>`,
   after(main) { runHomeFrame(main); } });
 
 /* ---- Get started ---- */
@@ -2369,7 +2369,7 @@ components.forEach((c) => (pages[`/components/${c.slug}`] = () => componentPage(
 planned.forEach((p) => (pages[`/components/${p.slug}`] = () => ({ title: p.name, html: `
   <h1>${p.name}</h1>
   <p class="status-line">${badge(p.status)} <span class="muted">${STATUS[p.status].text}</span></p>
-  <p class="lead">${p.name} is designed in the Commmerce Design System (Figma page "${esc(p.figma)}") and ${p.status === 'in-progress' ? 'is in the next build batch' : 'is scheduled in a later build batch'}. There is no element or API to use yet.</p>
+  <p class="lead">${p.name} is designed in the Commmerce Design System and ${p.status === 'in-progress' ? 'is in the next build batch' : 'is scheduled in a later build batch'}. There is no element or API to use yet.</p>
   ${p.adminOnly ? note('This is part of the admin itself. When built, it is for Commmerce\'s own products only. Apps don\'t draw their own admin navigation.') : ''}
   ${h2('What to use meanwhile')}
   <p>${md(p.use ?? 'Nothing equivalent yet. Design the screen without it, or keep it out of your first release.')}</p>
@@ -2942,14 +2942,14 @@ pages['/support'] = () => ({ title: 'Support and compatibility', html: `
   ].map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`))}
   <p>When you report a problem, include the component, the browser and its version, what you expected, what happened, and the smallest markup that shows it.</p>
   ${h2('Ownership and maintenance')}
-  <p>Commmerce UI is made and maintained by Commmerce. The design source is the Commmerce Design System file in Figma; the code is public in the <a href="https://github.com/commmerce-dev/commmerce-ui"><code>commmerce-ui</code> repository</a> on GitHub. Components are being added in batches, with each batch tested, documented and announced in the <a href="#/releases">release notes</a>. Use of the packages is covered by the <a href="vendor/LICENSE.txt">Commmerce UI Licence</a>: they may be used in software built for the Commmerce platform, including apps for the Commmerce app marketplace. The licence and the <a href="vendor/THIRD_PARTY_NOTICES.txt">third-party notices</a> also ship inside every package.</p>` });
+  <p>Commmerce UI is made and maintained by Commmerce. The design source is the Commmerce Design System; the code is public in the <a href="https://github.com/commmerce-dev/commmerce-ui"><code>commmerce-ui</code> repository</a> on GitHub. Components are being added in batches, with each batch tested, documented and announced in the <a href="#/releases">release notes</a>. Use of the packages is covered by the <a href="vendor/LICENSE.txt">Commmerce UI Licence</a>: they may be used in software built for the Commmerce platform, including apps for the Commmerce app marketplace. The licence and the <a href="vendor/THIRD_PARTY_NOTICES.txt">third-party notices</a> also ship inside every package.</p>` });
 
 pages['/contributing'] = () => ({ title: 'Contributing', html: `
   <h1>Contributing</h1>
-  <p class="lead">How a component goes from the Figma file to this site, and how to take part.</p>
+  <p class="lead">How a component goes from the design system to this site, and how to take part.</p>
   ${h2('Commmerce product teams')}
   <ol class="steps">
-    <li><h3>Design</h3><p>The component exists in the Commmerce Design System Figma file, with guidance in the design system.</p></li>
+    <li><h3>Design</h3><p>The component exists in the Commmerce Design System, with its guidance.</p></li>
     <li><h3>Build</h3><p>Add <code>packages/ui/src/components/&lt;name&gt;.ts</code>. Style only with <code>--cm-*</code> tokens, render native elements inside, and document every property with a JSDoc comment: the API tables on this site are generated from them.</p></li>
     <li><h3>Test</h3><p>Add browser tests for keyboard use, ARIA, events and form behaviour. Run <code>npm test</code>. New colour pairs go in the token contrast check.</p></li>
     <li><h3>Document</h3><p>Add examples, best practices, content and accessibility notes to <code>docs/content.js</code>, and a release note to <code>docs/releases.js</code>.</p></li>

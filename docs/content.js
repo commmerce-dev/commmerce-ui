@@ -209,7 +209,7 @@ export const components = [
   <cm-text-field label="Follow up on" type="datetime-local" name="follow_up" min="2026-11-16T09:00" step="900"></cm-text-field>
   <cm-text-field label="Call at" type="time" name="call_at" min="09:00" max="18:00" help-text="Between 9 am and 6 pm"></cm-text-field>
 </div>` },
-      { title: 'Required', description: 'Marked with a red asterisk. The form will not submit while it is empty: a failed save shows "Please fill in this field." under it and moves focus to it (since 1.14). Tabbing past it shows nothing.',
+      { title: 'Required', description: 'Marked with a red asterisk. The form will not submit while it is empty: a failed save shows "Fill in this field." under it and moves focus to it (since 1.14). Tabbing past it shows nothing.',
         html: `<cm-text-field label="Product title" required></cm-text-field>` },
       { title: 'Pattern', description: '`pattern` (since 1.14) is a regular expression the whole value must match, as on a native input. Say what is expected in `pattern-message`; without it the field says "Enter a value in the requested format.". Type something else and leave the field to see it. An empty value is left to `required`.',
         html: `<cm-text-field label="PIN code" pattern="[0-9]{6}" pattern-message="Enter the 6-digit PIN code." help-text="6 digits, like 560001"></cm-text-field>` },
@@ -486,8 +486,8 @@ export const components = [
       ['Typing', '`cm-search` fires with the query; matching actions show at once (every word must appear in the title or a keyword, any case); your records appear when you set `results`.'],
       ['Loading', '`loading`: a small spinner and "Loading" (announced) above the matching actions, in place of the records.'],
       ['No results', 'Nothing matches: the list is replaced by "No results" (`empty-text`), announced politely.'],
-      ['Hover', 'The row under the pointer is highlighted (`bg-hover`).'],
-      ['Focus-visible', 'Focus stays in the search box (`border-strong` outline and a 1px ring); the highlighted row has `bg-hover` and a 2px `border-strong` bar on its start edge, and is announced through `aria-activedescendant`.'],
+      ['Hover', 'The row under the pointer is highlighted: black with white text, the same row style as Select\'s list.'],
+      ['Focus-visible', 'Focus stays in the search box (`border-strong` outline and a 1px ring); the highlighted row is black with white text, like Select\'s, and is announced through `aria-activedescendant`.'],
       ['Pressed / selected', 'Enter or a click chooses the highlighted row: the palette closes, focus goes back to the opener, then `cm-select` fires (cancelable) and the link is followed or `run` is called.'],
       ['Disabled', 'Not applicable: leave an action out of `actions` while it can\'t run.'],
     ],
@@ -674,7 +674,7 @@ export const components = [
       { title: 'With a date', description: 'For one moment (a follow-up, a delivery slot), use [[Date picker|/components/date-picker]] with `time`; it keeps the date and time in one value. Use the time picker when only the time matters, or for a daily time.',
         html: `<cm-date-picker locale="en-IN" name="follow_up" label="Follow up on" time step="15"></cm-date-picker>` },
       { title: 'Required', html: `<cm-time-picker locale="en-IN" name="slot" label="Delivery slot" required></cm-time-picker>` },
-      { title: 'Error', html: `<cm-time-picker locale="en-IN" name="slot" label="Delivery slot" value="23:30" error="The last slot starts at 9 pm"></cm-time-picker>` },
+      { title: 'Error', html: `<cm-time-picker locale="en-IN" name="slot" label="Delivery slot" value="23:30" error="The last slot starts at 9:00 pm"></cm-time-picker>` },
       { title: 'Small', description: '`size="small"` is 32px for filter rows; `size="medium"` 36px. All sizes are 44px on touch screens.',
         html: `<cm-time-picker locale="en-IN" size="small" label="From"></cm-time-picker>` },
     ],
@@ -690,7 +690,7 @@ export const components = [
   },
   {
     slug: 'file-upload', tag: 'cm-file-upload', react: 'FileUpload', name: 'File upload', group: 'Forms',
-    responsive: ["Empty, the zone is one 72px row at every width (since 1.6; it was a 160px box): the icon tile, the prompt and the hint; long hints wrap inside it.", "Chosen files are shown as tiles: each row holds as many 112–140px tiles as fit, 16px apart.", "The empty photo tile (`variant=\"photo\"`) is 4:3 and at most 120px tall, so 160 x 120px in a wide column.", "When the window is 640px wide or less, the label is smaller."],
+    responsive: ["Empty, the zone is one 72px row at every width (since 1.6; it was a 160px box): the icon tile, the prompt and the hint; long hints wrap inside it.", "Chosen files are shown as tiles: each row holds as many 112–140px tiles as fit, 16px apart.", "The empty photo tile (`variant=\"photo\"`) is 4:3 and at most 120px tall, so 160 x 120px in a wide column.", "The label is a 13px field label at every width, 8px above the zone (since 1.26; it was a 16px heading)."],
     summary: 'Lets the merchant choose or drop files, such as product images or documents.',
     lead: 'A compact dashed drop zone under a heading (since 1.6): one 72px row with an upload icon, "Drag files here or **Browse**" and the accepted types and size in 12px grey. Its outline darkens on hover, turns solid while files are dragged over it, and gets a focus ring from the keyboard. Chosen images show as thumbnails with a remove button; with `multiple`, a dashed tile at the end adds more. Upload the files yourself and report progress with `setProgress(file, percent)` (a bar and a Cancel button on the tile) and failures with `setFileError(file, message)`.',
     examples: [
@@ -704,7 +704,7 @@ export const components = [
         html: `<cm-file-upload name="banner" prompt="Drop the banner image here or {browse}" hint="1200 x 400px" accept="image/*"></cm-file-upload>` },
       { title: 'Required with error', html: `<cm-file-upload name="kyc" label="Address proof" hint="PDF or photo, up to 5 MB" required error="Upload an address proof to continue"></cm-file-upload>` },
       { title: 'Photo from the camera', description: 'Since 1.3. `variant="photo"` is one tile for one photo, the usual pattern on phones; `capture="environment"` opens the back camera directly (desktop browsers show the file chooser). Empty, the tile is 4:3 and at most 120px tall (since 1.6; it grew to 300px in wide columns). After a photo is taken it fills the width, with Retake and Remove under it. Images only unless you set `accept`.',
-        html: `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,160px));gap:var(--cm-space-16)">
+        html: `<div style="display:grid;grid-template-columns:repeat(auto-fill,160px);gap:var(--cm-space-16)">
   <cm-file-upload name="shop_photo" variant="photo" capture="environment" label="Shop front photo" required max-size="5242880"></cm-file-upload>
   <cm-file-upload name="card_photo" variant="photo" capture="environment" label="Visiting card" hint="max. 5 MB" max-size="5242880"></cm-file-upload>
 </div>` },
@@ -995,7 +995,7 @@ export const components = [
     slug: 'card', tag: 'cm-card', react: 'Card', name: 'Card', group: 'Layout',
     responsive: ['Follows the card\'s own width, not the window. When the heading and its `title-adornment` don\'t fit on one line, the adornment moves under the heading instead of squeezing it (since 1.2).', 'The header actions stay beside the title while the heading keeps about 12 characters of room (or its whole text, if shorter); below that they move under the title. Wide cards keep everything on one row.'],
     summary: 'Groups related content and actions into a section of the page.',
-    lead: 'The white section container every admin page is built from: flat, with a 1px `border-subtle` edge, 8px corners and no shadow. The heading is 16px semibold, the description 13px grey. Three variants (since 1.6): `standard` (default) is padded 24px with 16px between header and body, `compact` 16px and 12px (dashboards, task summaries, metrics), and `interactive` makes the whole card a link (`href`) or a button (`cm-action`) with hover, pressed, focus and `selected` states. On phones every card is padded 16px. With `flush` the body starts 8px under the heading, so a list sits right under it.',
+    lead: 'The white section container every admin page is built from: flat, with a 1px `border-subtle` edge, 8px corners and no shadow. The heading is 16px semibold, the description 13px grey. Three variants (since 1.6): `standard` (default) is padded 24px with 16px between header and body, `compact` 16px and 12px (dashboards, task summaries, metrics), and `interactive` makes the whole card a link (`href`) or a button (`cm-action`) with hover, pressed, focus and `selected` states. On phones, and wherever the card itself is 400px wide or less (a side panel, a narrow column), every card is padded 16px. With `flush` the body starts 8px under the heading, so a list sits right under it; line its rows up with the heading with `padding-inline: var(--cm-card-padding)` (read-only, the card\'s padding right now; since 1.26).',
     examples: [
       { title: 'Basic', html: `<cm-card heading="Pricing">
   <div class="stack">
@@ -1402,7 +1402,7 @@ export const components = [
   },
   {
     slug: 'action-bar', tag: 'cm-action-bar', react: 'ActionBar', name: 'Action bar', group: 'Layout',
-    responsive: ["When the window is 640px wide or less, the bar is at least 56px tall instead of 64px, with 8px by 12px padding, a 14px heading, a 12px eyebrow and a 32px icon.", "The actions move under the text when there is no room for both side by side (the text keeps at least 280px)."],
+    responsive: ["Follows the bar's own width, not the window: when the bar is 640px wide or less, it is at least 56px tall instead of 64px, with 8px by 12px padding, a 14px heading, a 12px eyebrow and a 32px icon, and the actions stack under the text as full-width buttons in their order, so the primary action (last) is at the bottom.", "Wider, the actions move under the text when there is no room for both side by side (the text keeps at least 280px)."],
     summary: 'Keeps a record\'s name and its main actions in reach at the bottom of long pages.',
     lead: 'A bar at least 64px tall: a 13px eyebrow and optional badge over a 16px semibold record name, buttons 8px apart on the right. Add `sticky` to pin it to the bottom of the scrolling area. With `tone="critical"` it explains a blocking error and offers the fix.',
     examples: [
@@ -1528,7 +1528,7 @@ export const components = [
   },
   {
     slug: 'empty-state', tag: 'cm-empty-state', react: 'EmptyState', name: 'Empty state', group: 'Feedback',
-    responsive: ["The default tile is the same at every width. With `size=\"large\"`, when the window is 640px wide or less, the circle is 120px, as in the small size."],
+    responsive: ["The default tile is the same at every width. With `size=\"large\"`, when the empty state itself is 640px wide or less (a phone, a narrow column or panel), the circle is 120px, as in the small size."],
     summary: 'Fills a list or page that has nothing in it yet, and offers the next step.',
     lead: 'Since 1.6, a 48px icon tile with a 24px icon, a 16px semibold line saying what is missing, 13px supporting text and one 36px action, 8 to 12px apart, so an empty card stays compact. `size="large"` keeps the 160px illustration circle (120px on phones) for a first-run page with a real illustration; it was the default before 1.6. `size="small"` is a 120px circle and `size="inline"` one line of text.',
     examples: [
@@ -1706,7 +1706,7 @@ export const components = [
   },
   {
     slug: 'comment', tag: 'cm-comment-box', react: 'CommentBox', name: 'Comment', group: 'Feedback',
-    responsive: ["When the window is 640px wide or less, the text area starts 96px tall instead of 128px, and the post button moves to the end of the row."],
+    responsive: ["Follows the box's own width, not the window: when it is 640px wide or less (a phone, a side panel), the text area starts 96px tall instead of 128px, and the post button moves to the end of the row."],
     parts: [{ tag: 'cm-comment', react: 'Comment' }],
     summary: 'Staff notes on an order or customer: a box to write one and the timeline of earlier ones.',
     lead: 'A 16px semibold "Comments" heading, a 128px text box and a primary "Post comment" button, 12px apart. Each comment is a bordered 6px-radius box with the time, the text and the author, 12px padding and 8px between comments.',
@@ -2386,7 +2386,7 @@ ${outreachEvents}
   },
   {
     slug: 'metric', tag: 'cm-metric', react: 'Metric', name: 'Metric', group: 'Lists',
-    responsive: ['Fills the width it is given; put a row of metrics in a `cm-grid` with `min-column-width`, which drops to fewer columns, and to one on phones, as the space shrinks.', 'When the window is 640px wide or less, the tile padding is 12px instead of 20px and the figure is 20px instead of 24px. Long figures and labels wrap instead of overflowing.', 'In a grid row, every metric stretches to the height of the tallest, so tiles with and without a hint line up.'],
+    responsive: ['Fills the width it is given; put a row of metrics in a `cm-grid` with `min-column-width`, which drops to fewer columns, and to one on phones, as the space shrinks.', 'When the tile itself is 640px wide or less (a phone, a narrow column), the padding is 12px instead of 20px and the figure is 20px instead of 24px. Long figures and labels wrap instead of overflowing.', 'In a grid row, every metric stretches to the height of the tallest, so tiles with and without a hint line up.'],
     summary: 'One number with its name, such as a report total or KPI, optionally linking to the list behind it.',
     lead: 'A card-like tile: a 14px medium label, a 24px semibold figure in tabular numerals (`type-heading-lg`), then an optional change ("+12%" with an arrow) and a quieter hint line. A number in `value` is formatted for the page language ("1,240"; lakh grouping "12,40,000" in `en-IN`); any other text is shown as given. With `href` the whole tile is one link. For a row of totals use [[Grid|/components/grid]]: there is no separate container.',
     examples: [
@@ -2666,9 +2666,9 @@ ${outreachEvents}
   },
   {
     slug: 'flash-offer-bar', tag: 'cm-flash-offer-bar', react: 'FlashOfferBar', name: 'Flash offer bar', group: 'Navigation',
-    responsive: ["When the window is 640px wide or less, the text starts at the left instead of the centre, and the bar is at least 44px tall."],
+    responsive: ["Follows the bar's own width, not the window: when the bar is 640px wide or less, the text starts at the start edge instead of the centre, and the bar is at least 44px tall."],
     summary: 'A dark strip across the top of the page with one short offer and a green link.',
-    lead: 'A 48px `bg-flash-bar` strip with a green send icon and one centred 14px line of white text. The link inside it is green and medium weight. On phones the text starts at the left.',
+    lead: 'A 48px `bg-flash-bar` strip with a green send icon and one centred 14px line of white text. The link inside it is green and medium weight. When the bar is 640px wide or less the text starts at the start edge.',
     examples: [
       { title: 'Plan offer', html: `<cm-flash-offer-bar>
   Publish your store with a Commmerce plan. <a href="#plans">Pick a plan</a>
@@ -2764,7 +2764,7 @@ ${outreachEvents}
 <cm-modal id="track" heading="Change tracking info">
   <div style="display:grid;gap:var(--cm-space-16)">
     <cm-text-field label="Tracking number" autofocus></cm-text-field>
-    <cm-select label="Carrier"><option>Delhivery</option><option>Blue Dart</option><option>Other</option></cm-select>
+    <cm-select label="Carrier" placeholder="Choose a carrier"><option>Delhivery</option><option>Blue Dart</option><option>Other</option></cm-select>
   </div>
   <cm-button slot="footer">Cancel</cm-button>
   <cm-button slot="footer" variant="primary">Save</cm-button>
@@ -2863,7 +2863,7 @@ ${outreachEvents}
   <cm-account-menu slot="account" name="Asha Rao" meta="Owner · Bangalore" profile-href="#profile"
     org-name="Bangalore" org-meta="POS store" org-href="#store" plan="POS Standard">
     <cm-menu-item icon="settings" href="#settings">Settings</cm-menu-item>
-    <cm-menu-item value="lock">Lock screen</cm-menu-item>
+    <cm-menu-item icon="lock" value="lock">Lock screen</cm-menu-item>
     <cm-menu-item icon="log-out" value="log-out">Log out</cm-menu-item>
   </cm-account-menu>
 </cm-header-bar></div>` },
