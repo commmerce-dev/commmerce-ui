@@ -105,11 +105,15 @@ export class TopLayer {
 
   #onMove = () => this.place();
 
-  /** Re-places the list whenever the anchor changes size (a width change usually moves it as well). */
+  /**
+   * Re-places the list whenever the anchor changes size: a width change usually moves it as well, and a taller anchor
+   * (a multiple combobox showing all its tags once it opens) pushes it down. The border box is watched, so growth
+   * from padding or borders counts too.
+   */
   #observe(anchor: HTMLElement) {
     if (typeof ResizeObserver !== 'function') return;
     this.#ro?.disconnect();
     this.#ro = new ResizeObserver(() => this.place());
-    this.#ro.observe(anchor);
+    this.#ro.observe(anchor, { box: 'border-box' });
   }
 }

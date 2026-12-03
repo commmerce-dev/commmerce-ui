@@ -320,7 +320,7 @@ export class CmColorField extends CmLocalizedElement {
     if (changed.has('_open')) {
       const pop = this.renderRoot.querySelector<HTMLElement>('.pop');
       if (this._open) {
-        if (!this.#layer.open(pop, this.renderRoot.querySelector<HTMLElement>('.anchor'), { align: 'start', gap: 8 })) pop?.setAttribute('data-open', '');
+        if (!this.#layer.open(pop, this.renderRoot.querySelector<HTMLElement>('.anchor'), { align: 'start', gap: 4 })) pop?.setAttribute('data-open', '');
         this.renderRoot.querySelector('cm-color-picker')?.updateComplete.then(() => {
           (this.renderRoot.querySelector('cm-color-picker')?.shadowRoot?.querySelector('.area') as HTMLElement | null)?.focus();
         });

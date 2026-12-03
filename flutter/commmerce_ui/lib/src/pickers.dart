@@ -1754,7 +1754,8 @@ class _CmComboboxState<T extends Object> extends State<CmCombobox<T>> {
             return Align(
               alignment: Alignment.topLeft,
               child: Padding(
-                padding: const EdgeInsets.only(top: CmSpace.s8),
+                // 4px under the field, as every other list (web 1.26).
+                padding: const EdgeInsets.only(top: CmSpace.s4),
                 child: Material(
                   color: c.bgSurface,
                   elevation: 2,
@@ -1804,7 +1805,7 @@ class _CmComboboxState<T extends Object> extends State<CmCombobox<T>> {
                             child: Container(
                               constraints: const BoxConstraints(minHeight: 40),
                               padding: const EdgeInsets.symmetric(horizontal: CmSpace.s20, vertical: CmSpace.s8),
-                              color: single ? (active ? c.actionPrimaryHover : c.actionPrimary) : (active ? c.bgHover : null),
+                              color: single ? c.actionPrimary : (active ? c.bgHover : null),
                               child: Row(
                                 children: [
                                   if (r.create != null) ...[CmIcon(CmIcons.plus, size: 16, color: c.textDefault), const SizedBox(width: CmSpace.s8)],
@@ -2144,26 +2145,29 @@ class _ReportPanelState extends State<_ReportPanel> {
 
     Widget item(String id, String label, String? span, bool on, VoidCallback onTap) {
       final radius = BorderRadius.circular(narrow ? CmRadius.full : CmRadius.sm);
+      // The pressed preset is the same black row with white text as a chosen option in CmSelect (web 1.26; was a
+      // tint, a tab-indicator bar and bold text on wide screens).
       final box = Container(
+        key: ValueKey('cm-preset-box-$id'),
         constraints: const BoxConstraints(minHeight: CmControlHeight.sm),
         width: narrow ? null : double.infinity,
         padding: EdgeInsets.symmetric(horizontal: CmSpace.s12, vertical: narrow ? CmSpace.s4 : CmSpace.s8),
         alignment: narrow ? Alignment.center : AlignmentDirectional.centerStart,
         decoration: narrow
             ? BoxDecoration(color: on ? c.actionPrimary : null, border: Border.all(color: on ? c.actionPrimary : c.borderSubtle), borderRadius: radius)
-            : BoxDecoration(color: on ? c.bgSelected : null, borderRadius: radius),
+            : BoxDecoration(color: on ? c.actionPrimary : null, borderRadius: radius),
         child: narrow
             ? Text(label, maxLines: 1, style: CmType.bodyMd.copyWith(color: on ? c.actionPrimaryText : c.textDefault))
             : Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(label, style: CmType.bodyMd.copyWith(color: c.textDefault, fontWeight: on ? FontWeight.w600 : null)),
+                  Text(label, style: CmType.bodyMd.copyWith(color: on ? c.actionPrimaryText : c.textDefault)),
                   if (span != null)
                     Text(
                       span,
                       key: ValueKey('cm-preset-span-$id'),
-                      style: CmType.bodyXs.copyWith(color: on ? c.textDefault : c.textTertiary, fontFeatures: const [FontFeature.tabularFigures()]),
+                      style: CmType.bodyXs.copyWith(color: on ? c.actionPrimaryText : c.textTertiary, fontFeatures: const [FontFeature.tabularFigures()]),
                     ),
                 ],
               ),
@@ -2178,22 +2182,7 @@ class _ReportPanelState extends State<_ReportPanel> {
           key: ValueKey('cm-preset-$id'),
           onTap: onTap,
           borderRadius: radius,
-          child: narrow || !on
-              ? box
-              : Stack(children: [
-                  box,
-                  // The selected preset's tab-indicator bar at the start edge.
-                  PositionedDirectional(
-                    start: 0,
-                    top: CmSpace.s8,
-                    bottom: CmSpace.s8,
-                    child: Container(
-                      key: const ValueKey('cm-preset-indicator'),
-                      width: 3,
-                      decoration: BoxDecoration(color: c.tabIndicator, borderRadius: BorderRadius.circular(CmRadius.full)),
-                    ),
-                  ),
-                ]),
+          child: box,
         ),
       );
     }

@@ -356,7 +356,7 @@ export function renderGrid(o: GridOptions): TemplateResult {
 /** Styles for the popover and grid. Hosts render `.pop[role=dialog]` around `renderGrid`. */
 export const calendarStyles = css`
   .pop {
-    position: absolute; z-index: 20; inset-block-start: calc(100% + var(--cm-space-8)); inset-inline-start: 0;
+    position: absolute; z-index: 20; inset-block-start: calc(100% + var(--cm-space-4)); inset-inline-start: 0;
     width: max-content; max-width: calc(100vw - 32px); padding: var(--cm-space-12);
     background: var(--cm-bg-surface); color: var(--cm-text-default);
     border: var(--cm-border-1) solid var(--cm-border-subtle); border-radius: var(--cm-radius-md); box-shadow: var(--cm-shadow-md);

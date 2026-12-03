@@ -4,7 +4,7 @@ import { fieldStyles, optionStyles } from '../field.js';
 import { base, define, nextId, logicalKey } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import { FieldValidity } from '../validation.js';
-import { popoverStyles, groupStyles, sortByGroup, groupRuns, closeOnOutsidePointer, onRealMove } from '../popover.js';
+import { popoverStyles, groupStyles, sortByGroup, groupRuns, closeOnOutsidePointer, onRealMove, scrollFadeStyles, ScrollFade } from '../popover.js';
 import { TopLayer, topLayerStyles } from '../top-layer.js';
 import type { SelectOption } from './select.js';
 import './icon.js';
@@ -164,9 +164,13 @@ export class CmCombobox extends CmLocalizedElement {
     popoverStyles,
     optionStyles,
     groupStyles,
+    scrollFadeStyles,
     css`
       :host { display: block; position: relative; }
       .wrap { position: relative; }
+      /* The popup may be given a max-height (little room above and below the box): the list shrinks and scrolls. */
+      .pop:not([hidden]) { display: flex; flex-direction: column; }
+      .pop [role='listbox'] { min-height: 0; }
       .box {
         display: flex; align-items: center; gap: var(--cm-space-8); width: 100%; min-height: var(--_cm-field-h);
         /* One row of 24px tags sits centred in the 40px (32, 44) box; more rows grow it 28px each. */
@@ -198,8 +202,8 @@ export class CmCombobox extends CmLocalizedElement {
       [role='option'] .check { flex: none; visibility: hidden; }
       [role='option'][aria-selected='true'] .check { visibility: visible; }
       [role='option'].active { background: var(--cm-bg-hover); }
+      /* The chosen option stays black when it is also the active row (1.26), as in cm-select. */
       :host(:not([multiple])) [role='option'][aria-selected='true'] { background: var(--cm-action-primary); color: var(--cm-action-primary-text); }
-      :host(:not([multiple])) [role='option'][aria-selected='true'].active { background: var(--cm-action-primary-hover); }
       [role='option'][aria-disabled='true'] { color: var(--cm-text-secondary); cursor: not-allowed; }
       [role='option'] mark { background: none; color: inherit; font-weight: 600; }
       .create { font-style: normal; }
@@ -340,7 +344,11 @@ export class CmCombobox extends CmLocalizedElement {
     if ((changed.has('_active') || changed.has('open')) && this.open && this._active >= 0) {
       this.renderRoot.querySelector(`#${this.#id}-o${this._active}`)?.scrollIntoView({ block: 'nearest' });
     }
+    if (this.open) this.#fade.watch(this.renderRoot.querySelector<HTMLElement>('[role=listbox]'));
+    else this.#fade.stop();
   }
+
+  #fade = new ScrollFade();
 
   #emit() {
     this.dispatchEvent(new Event('input', { bubbles: true, composed: true }));

@@ -410,14 +410,14 @@ describe('right-to-left: 1.6 other components (#33)', () => {
     m.show(); await m.updateComplete;
     expect(shadow(m, '.shortcut').getBoundingClientRect().left).toBeLessThan(shadow(m, '.label').getBoundingClientRect().left);
   });
-  it('command palette: search icon at the right of the box, highlight bar on the right edge, keycaps at the left end', async () => {
+  it('command palette: search icon at the right of the box, black highlighted row without a bar, keycaps at the left end', async () => {
     const el = await mountRtl<any>('<cm-command-palette style="--cm-border-strong:#000"></cm-command-palette>', 'cm-command-palette');
     el.actions = [{ label: 'Actions', items: [{ title: 'New lead', icon: 'plus', shortcut: 'mod+shift+l' }] }];
     el.show(); await el.updateComplete; await nextFrame();
     const box = shadow(el, '.box').getBoundingClientRect();
     expect(box.right - shadow(el, '.box > cm-icon').getBoundingClientRect().right).toBeLessThan(20);
     const opt = shadow(el, '[role="option"]');
-    expect(getComputedStyle(opt).boxShadow).toContain('-2px 0px 0px');
+    expect(getComputedStyle(opt).boxShadow).toBe('none');
     expect(opt.querySelector('.keys')!.getBoundingClientRect().left).toBeLessThan(opt.querySelector('.title')!.getBoundingClientRect().left);
     el.close(); await el.updateComplete;
   });
