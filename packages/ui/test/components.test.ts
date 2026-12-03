@@ -1526,7 +1526,7 @@ describe('cm-app-card', () => {
     const el = await mount<CmAppCard>(`<cm-app-card name="Cashfree Payments" developer="Appsell" rating="4.3" reviews="902" reviews-href="/apps/cashfree#reviews"
         pricing="Free plan available. 7-day free trial." offer="Bundle offer" href="/apps/cashfree">
       <img slot="logo" alt="Cashfree Payments" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">
-      <cm-button slot="actions" variant="primary">Sign Up</cm-button>
+      <cm-button slot="actions" variant="primary">Sign up</cm-button>
     </cm-app-card>`);
     expect(shadow(el, 'article').getAttribute('aria-labelledby')).toBe('name');
     const h = shadow(el, '[role="heading"]');
@@ -1534,7 +1534,7 @@ describe('cm-app-card', () => {
     expect(h.getAttribute('aria-level')).toBe('3');
     expect(shadow(el, '.by').textContent).toBe('By Appsell');
     expect(shadow(el, '.rating').textContent!.replace(/\s+/g, ' ')).toContain('Rated 4.3 out of 5');
-    expect(shadow(el, '.rating a').textContent).toBe('902 Reviews');
+    expect(shadow(el, '.rating a').textContent).toBe('902 reviews');
     expect(shadow(el, '.offer').textContent).toContain('Offer: Bundle offer');
     const d = shadow(el, '.details') as HTMLAnchorElement;
     expect(d.getAttribute('href')).toBe('/apps/cashfree');

@@ -192,7 +192,7 @@ class CmStrings {
     this.byDeveloper = _byDeveloper,
     this.rated = _rated,
     this.offer = _offer,
-    this.viewDetails = 'View Details',
+    this.viewDetails = 'View details',
     this.viewDetailsOf = _viewDetailsOf,
     this.mainNavigation = 'Main navigation',
     this.openNavigation = 'Open navigation',
@@ -787,7 +787,7 @@ class CmStrings {
 
   // Marketplace
 
-  /// App card review count: "1,204 Reviews".
+  /// App card review count: "1,204 reviews".
   final String Function(int count) reviews;
 
   /// App card developer line: "By Commmerce".
@@ -1140,7 +1140,7 @@ class CmStrings {
   static String _retakePhotoOf(String name) => 'Retake $name';
   static String _removePhotoOf(String name) => 'Remove $name';
   static String _grouped(String group, String label) => '$group: $label';
-  static String _reviews(int count) => '${groupDigits(count)} ${count == 1 ? 'Review' : 'Reviews'}';
+  static String _reviews(int count) => '${groupDigits(count)} ${count == 1 ? 'review' : 'reviews'}';
   static String _byDeveloper(String developer) => 'By $developer';
   static String _rated(double rating) => 'Rated ${rating.toStringAsFixed(1)} out of 5';
   static String _offer(String offer) => 'Offer: $offer';
