@@ -177,7 +177,8 @@ p, li { max-width: 72ch; }
 .ex-app { background: var(--cm-bg-page); }
 /* Pattern previews that are loose cards or blocks, not a full page, get space around them and between them. */
 .ex-app:has(> :first-child:is(cm-card, div)) { display: grid; gap: var(--cm-space-16); padding: var(--cm-space-20); }
-@media (max-width: 600px) { .ex-app:has(> :first-child:is(cm-card, div)) { padding: var(--cm-space-16); } }
+/* Phones: no side padding, so a 390px-wide pattern (tables on phones) gets the whole column, as it would in the admin. */
+@media (max-width: 600px) { .ex-app:has(> :first-child:is(cm-card, div)) { padding: var(--cm-space-16) 0; } }
 /* Placeholder logos (assets/logo-placeholder*.svg) are drawn in #1A1A1A: in a dark preview they are inverted, which
    gives the -white variant. Follows the nearest theme: the site's, or the example stage's own Light/Dark switch. */
 :is(.is-dark, [data-cm-theme='dark']) img[src*='logo-placeholder'] { filter: invert(1); }

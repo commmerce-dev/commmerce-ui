@@ -1090,7 +1090,7 @@ MaterialApp(
   header: (context, openMenu) => CmHeaderBar(
     logo: Image.asset('assets/logo.png'),
     storeName: 'preprod.commmerce.com',
-    walletBalance: '₹ 2,312',
+    walletBalance: 'Rs. 2,312',
     userName: 'Demo user',
     onMenuTap: openMenu, // set on phones only
   ),
@@ -2453,7 +2453,7 @@ patterns.forEach((p) => (pages[`/patterns/${p.slug}`] = () => ({ wide: true, tit
   <h1>${p.name}</h1>
   <div class="kind-line kind-line--${p.kind}"><cm-badge tone="${KIND[p.kind][1]}">${KIND[p.kind][0]}</cm-badge><p>${kindLine(p)}${p.status ? ` ${esc(p.status)}` : ''}</p></div>
   <div class="task"><span>Merchant task</span><p>${esc(p.task)}</p></div>
-  ${p.states ? `<div class="example"><div class="ex-bar"><cm-option-group id="state-pick" aria-label="State to show">${Object.keys(statesHtml).map((k, i) => `<option value="${k}" ${i ? '' : 'selected'}>${k[0].toUpperCase() + k.slice(1)}</option>`).join('')}</cm-option-group></div>
+  ${p.states ? `<div class="example"><div class="ex-bar"><cm-segmented-control id="state-pick" size="small" aria-label="State to show">${Object.keys(statesHtml).map((k, i) => `<option value="${k}" ${i ? '' : 'selected'}>${k[0].toUpperCase() + k.slice(1)}</option>`).join('')}</cm-segmented-control></div>
       <div class="ex-stage" lang="en-IN"><div class="ex-frame" id="state-frame"></div></div><div id="state-code"></div></div>`
     : p.app ? `<div class="example ab-demo">
       <div class="ex-bar"><span class="muted small">Admin address</span> <code id="ab-address">/apps/product-reviews</code></div>
@@ -2464,7 +2464,7 @@ patterns.forEach((p) => (pages[`/patterns/${p.slug}`] = () => ({ wide: true, tit
         <figure class="frame-shot"><figcaption>Desktop: 1440px window, scaled to fit</figcaption><div class="frame-fit" data-w="1440" data-h="900"><iframe title="Example: ${framesOf(p).label} in a 1440px window" loading="lazy"></iframe></div></figure>
         <figure class="frame-shot frame-shot--phone"><figcaption>Phone: 390px window</figcaption><div class="frame-fit" data-w="390" data-h="780"><iframe title="Example: ${framesOf(p).label} in a 390px phone window" loading="lazy"></iframe></div></figure>
       </div>
-      ${codeBlock([{ label: 'HTML', lang: 'html', code: frameDoc(framesOf(p).html + (framesOf(p).script ? '\n' + framesOf(p).script : ''), { font: PREVIEW.font, css: PREVIEW.css, js: PREVIEW.js }) }, { label: 'React', lang: 'jsx', code: framesOf(p).react }], { flush: true })}</div>`
+      ${codeBlock([{ label: 'HTML', lang: 'html', code: frameDoc(framesOf(p).html + (framesOf(p).script ? '\n' + framesOf(p).script : ''), { font: PREVIEW.font, css: PREVIEW.css, js: PREVIEW.js }) }, { label: 'React', lang: 'jsx', code: framesOf(p).react ?? toReact(framesOf(p).html) }], { flush: true })}</div>`
     : p.html ? `<div class="example">${p.banner ? '<div class="ex-msg"><cm-banner data-pattern-status hidden></cm-banner></div>' : ''}<div class="ex-stage ex-stage--app" lang="en-IN"><div class="ex-app" id="pattern-live">${p.html}</div></div>
       ${codeBlock([{ label: 'HTML', lang: 'html', code: p.html }, { label: 'React', lang: 'jsx', code: toReact(p.html) }], { flush: true })}</div>` : ''}
   ${h2('Recommended layout and behaviour')}
@@ -3130,7 +3130,9 @@ function onScroll() {
   scrollQueued = true;
   requestAnimationFrame(() => {
     scrollQueued = false;
-    toTop.hidden = !(main.querySelector('.page.is-long') && scrollY > innerHeight);
+    // Hidden near the top, and once the pager is on screen, so it never covers Previous or Next.
+    const pager = main.querySelector('.pager');
+    toTop.hidden = !(main.querySelector('.page.is-long') && scrollY > innerHeight) || (!!pager && pager.getBoundingClientRect().top < innerHeight);
     if (!tocHeads.length) return;
     let current = tocHeads[0].id;
     for (const h of tocHeads) if (h.getBoundingClientRect().top < 120) current = h.id;

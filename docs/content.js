@@ -444,7 +444,7 @@ export const components = [
       { title: 'Grouped results', description: 'Opens with results for "ravi"; type in the box to search again (this demo shows the same results for any query). Arrow keys move through every result across groups, Enter opens one, Escape closes.',
         html: `<div style="min-height:420px;max-width:560px">
   <cm-global-search label="Search the CRM" placeholder="Search leads, deals, tickets" value="ravi" open
-    results='[{"label": "Leads", "total": 12, "href": "#leads", "items": [{"title": "Ravi Stores", "description": "Lead · Mumbai · +91 98200 12345", "href": "#lead-ravi-stores", "icon": "user"}, {"title": "Ravi Traders", "description": "Lead · Pune", "href": "#lead-ravi-traders", "icon": "user"}]}, {"label": "Deals", "total": 3, "href": "#deals", "items": [{"title": "Ravi Stores annual plan", "description": "Deal · ₹ 48,000 · Negotiation", "href": "#deal-1042", "icon": "wallet"}]}, {"label": "Tickets", "items": [{"title": "Ravi Stores cannot print invoices", "description": "Ticket #5531 · Open", "href": "#ticket-5531", "icon": "help"}]}]'></cm-global-search>
+    results='[{"label": "Leads", "total": 12, "href": "#leads", "items": [{"title": "Ravi Stores", "description": "Lead · Mumbai · +91 98200 12345", "href": "#lead-ravi-stores", "icon": "user"}, {"title": "Ravi Traders", "description": "Lead · Pune", "href": "#lead-ravi-traders", "icon": "user"}]}, {"label": "Deals", "total": 3, "href": "#deals", "items": [{"title": "Ravi Stores annual plan", "description": "Deal · Rs. 48,000 · Negotiation", "href": "#deal-1042", "icon": "wallet"}]}, {"label": "Tickets", "items": [{"title": "Ravi Stores cannot print invoices", "description": "Ticket #5531 · Open", "href": "#ticket-5531", "icon": "help"}]}]'></cm-global-search>
 </div>` },
       { title: 'With a shortcut key', description: '`shortcut="/"` lets the merchant press / anywhere on the page to jump to the box (not while typing in a field). It is off by default: turn it on for one search per page, usually the one in the header.',
         html: `<div style="max-width:560px"><cm-global-search label="Search the CRM" placeholder="Search everything" shortcut="/"></cm-global-search></div>` },
@@ -793,7 +793,7 @@ export const components = [
         html: `<cm-button variant="primary" data-opens="sign-now">Sign now</cm-button>
 <cm-modal id="sign-now" heading="Sign quote Q-1042">
   <div style="display:grid;gap:var(--cm-space-16)">
-    <p style="margin:0">By signing, you accept quote Q-1042 for ₹48,500.</p>
+    <p style="margin:0">By signing, you accept quote Q-1042 for Rs. 48,500.</p>
     <cm-signature-field name="signature" label="Your signature" required onchange="this.closest('cm-modal').querySelector('[data-sign]').disabled = this.empty"></cm-signature-field>
   </div>
   <cm-button slot="footer">Cancel</cm-button>
@@ -1409,7 +1409,7 @@ export const components = [
       { title: 'Order actions', description: 'Badge in the `adornment` slot, extra content (an amount) in the default slot.',
         html: `<cm-action-bar eyebrow="#ODYOD0744">
   <cm-badge slot="adornment" tone="information">Order placed</cm-badge>
-  <p style="margin:0;font-size:16px;font-weight:600">Amount payable: ₹2,234.00</p>
+  <p style="margin:0;font-size:16px;font-weight:600">Amount payable: Rs. 2,234</p>
   <cm-button slot="actions" size="large">Cancel order</cm-button>
   <cm-button slot="actions" size="large">Mark as processing</cm-button>
   <cm-button slot="actions" size="large" variant="primary">Mark as paid</cm-button>
@@ -2564,7 +2564,7 @@ ${outreachEvents}
     summary: 'The white bar across the top of the admin: logo, store switcher, account actions and the user.',
     lead: 'A 56px white bar with 14px text. The logo sits on the left, then the store switcher (with a chevron). On the right: your action buttons, the wallet balance in an outlined 36px pill and the user in a 36px rounded pill with the name and a 28px avatar. It fits its own width: under 900px the action buttons hide, and under 640px only the logo, the store and the avatar remain (put the rest in the Mobile menu). A product-wide search goes in the `search` slot: inline after the store switcher on wide bars, and behind a search button that opens it full screen at 900px or narrower.',
     examples: [
-      { title: 'Commmerce admin', html: `<cm-header-bar store="preprod.commmerce.com" balance="₹ 2,312" user-name="Demo user">
+      { title: 'Commmerce admin', html: `<cm-header-bar store="preprod.commmerce.com" balance="Rs. 2,312" user-name="Demo user">
   <img slot="logo" src="assets/logo-placeholder.svg" alt="Store logo" width="190" height="14">
   <cm-button slot="actions">Hire an expert</cm-button>
   <cm-button slot="actions" variant="primary">My subscription</cm-button>
@@ -2725,7 +2725,7 @@ ${outreachEvents}
     <cm-button slot="actions">Contact</cm-button>
   </cm-app-card>
   <cm-app-card name="ShipQuick" developer="Lumen Labs" rating="4.1" reviews="318" reviews-href="#reviews"
-      pricing="From ₹ 499 a month." href="#shipquick">
+      pricing="From Rs. 499 a month." href="#shipquick">
     <cm-icon slot="logo" name="send" size="32" label="ShipQuick"></cm-icon>
     <cm-button slot="actions" variant="primary">Sign up</cm-button>
     <cm-button slot="actions">Contact</cm-button>
