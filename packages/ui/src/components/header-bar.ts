@@ -155,6 +155,8 @@ export class CmHeaderBar extends CmLocalizedElement {
         padding-block: var(--cm-space-8); padding-inline: var(--cm-space-20);
         font-size: var(--cm-font-size-14); line-height: var(--cm-line-height-14);
       }
+      /* The store name gives way first: its flex-shrink is far larger than the logo's, so it ellipsises down to its
+         chevron before the logo shrinks at all (a 260x20 logo used to shrink to 47x7 beside a half-shown name). */
       .logo { display: flex; align-items: center; flex: 0 1 auto; min-width: 0; }
       ::slotted([slot='logo']) { display: block; max-height: var(--cm-space-24); width: auto; max-width: 100%; object-fit: contain; }
       .store, .pill, .user {
@@ -163,7 +165,7 @@ export class CmHeaderBar extends CmLocalizedElement {
       }
       .store {
         margin-inline-start: var(--cm-space-24); padding: 0 var(--cm-space-8); border: 0; border-radius: var(--cm-radius-sm);
-        min-width: 0; flex: 0 1 auto;
+        min-width: calc(2 * var(--cm-space-8) + var(--cm-space-16)); flex: 0 1000 auto;
       }
       .store span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .store:hover { background: var(--cm-bg-hover); }
