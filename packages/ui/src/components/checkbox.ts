@@ -5,7 +5,7 @@ import { FieldValidity } from '../validation.js';
 
 const strings = defineStrings('checkbox', {
   /** Validation message when `required` and not ticked. */
-  required: 'Please tick this box.',
+  required: 'Tick this box.',
 });
 declare module '../localize.js' { interface CmStrings { checkbox: typeof strings } }
 
