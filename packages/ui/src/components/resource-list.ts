@@ -146,7 +146,7 @@ export class CmResourceItem extends CmLocalizedElement {
       :host([columns]) .content {
         display: grid; grid-template-columns: var(--cm-table-columns, minmax(0, 1fr)); column-gap: var(--cm-space-20); align-items: center;
       }
-      :host([columns]) ::slotted(*) { min-width: 0; overflow-wrap: anywhere; }
+      :host([columns]) ::slotted(*) { min-width: 0; overflow-wrap: break-word; } /* wrap between words; break a word only when it can't fit */
       a { position: absolute; inset: 0; z-index: 0; border-radius: var(--cm-radius-xs); }
       a:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: -2px; }
       .check, .actions { position: relative; z-index: 1; }

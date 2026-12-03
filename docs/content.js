@@ -1300,9 +1300,9 @@ export const components = [
     examples: [
       { title: 'Sizes', description: '40px in dense lists, 60px in resource lists, 80px on detail pages.',
         html: `<div class="row">
-  <cm-thumbnail size="small" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 60'%3E%3Crect width='40' height='60' rx='6' fill='%23327EC2'/%3E%3C/svg%3E"></cm-thumbnail>
-  <cm-thumbnail alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 60'%3E%3Crect width='40' height='60' rx='6' fill='%23327EC2'/%3E%3C/svg%3E"></cm-thumbnail>
-  <cm-thumbnail size="large" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 60'%3E%3Crect width='40' height='60' rx='6' fill='%23327EC2'/%3E%3C/svg%3E"></cm-thumbnail>
+  <cm-thumbnail size="small" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='60' viewBox='0 0 40 60'%3E%3Crect width='40' height='60' fill='%23327EC2'/%3E%3C/svg%3E"></cm-thumbnail>
+  <cm-thumbnail alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='60' viewBox='0 0 40 60'%3E%3Crect width='40' height='60' fill='%23327EC2'/%3E%3C/svg%3E"></cm-thumbnail>
+  <cm-thumbnail size="large" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='60' viewBox='0 0 40 60'%3E%3Crect width='40' height='60' fill='%23327EC2'/%3E%3C/svg%3E"></cm-thumbnail>
 </div>` },
       { title: 'In a list', description: 'Next to the product name, the image is decorative: leave `alt` empty. Use `loading="lazy"` in long lists.',
         html: `<div class="row" style="gap:var(--cm-space-8)">
@@ -1752,7 +1752,7 @@ export const components = [
     slug: 'pagination', tag: 'cm-pagination', react: 'Pagination', name: 'Pagination', group: 'Lists',
     responsive: ["When the window is 640px wide or less, rows per page and the \"Showing…\" summary are hidden: only the page field and the previous and next arrows remain, the arrows at either end, 36px tall instead of 32px.", "On touch screens (any width) the fields and arrows are 44px."],
     summary: 'Moves through a long list or table one page at a time.',
-    lead: 'A 48px bar under a list or table, in 13px text and tabular numbers: "Number of rows" on the left, what is showing in the middle, and "Page [n] of N" with compact 32px previous and next arrows on the right. On phones (640px or less) only the page field and arrows remain, 36px tall; on touch screens the fields and arrows are 44px. Since 1.6 (before: 14px text in a 52px bar).',
+    lead: 'A 48px bar under a list or table, in 13px text and tabular numbers: "Number of rows" on the left, what is showing in the middle, and "Page [n] of N" with compact 32px previous and next arrows on the right. It adapts to its own width, not the window\'s: under 720px the "Showing" summary goes, and under 520px (phones, side panels, narrow columns) only the page field and arrows remain, 36px tall; on touch screens the fields and arrows are 44px. Since 1.6 (before: 14px text in a 52px bar).',
     examples: [
       { title: 'Under a product list', html: `<cm-pagination total="290" page="2" page-size="20" resource-name="products"></cm-pagination>` },
       { title: 'Without rows per page', description: 'Set `page-sizes="[]"` when the page size is fixed.', html: `<cm-pagination total="58" page-size="20" page-sizes="[]" style="max-width:480px"></cm-pagination>` },
@@ -2580,10 +2580,10 @@ ${outreachEvents}
         html: `<cm-header-bar user-name="Asha Rao">
   <img slot="logo" src="assets/logo-placeholder.svg" alt="Store logo" width="190" height="14">
 </cm-header-bar>` },
-      { title: 'Notifications bell', description: 'Put an icon-only Button in the `end` slot with the unread count, and open the Notification panel when it is pressed (here with `data-opens`; in your product, call the panel\'s `show()` in a click listener). Keep `count` in step with the unread items. The bar has no notifications API of its own: the button and the panel are yours to wire.',
+      { title: 'Notifications bell', description: 'Put an icon-only, `variant="tertiary"` Button in the `end` slot with the unread count, and open the Notification panel when it is pressed (here with `data-opens`; in your product, call the panel\'s `show()` in a click listener). Keep `count` in step with the unread items. The bar has no notifications API of its own: the button and the panel are yours to wire.',
         html: `<cm-header-bar user-name="Asha Rao">
   <img slot="logo" src="assets/logo-placeholder.svg" alt="Store logo" width="190" height="14">
-  <cm-button slot="end" icon-only icon="bell" label="Notifications" count="2" size="large" data-opens="header-notes"></cm-button>
+  <cm-button slot="end" variant="tertiary" icon-only icon="bell" label="Notifications" count="2" size="large" data-opens="header-notes"></cm-button>
 </cm-header-bar>
 <cm-notification-panel id="header-notes" more-href="#notifications">
   <cm-notification-item time="1 min ago" href="#order-1042" unread>New order received</cm-notification-item>
@@ -2591,7 +2591,7 @@ ${outreachEvents}
   <cm-notification-item time="1 hr ago" tone="success" href="#order-1041">Payment received</cm-notification-item>
 </cm-notification-panel>` },
     ],
-    do: ['Show it on every admin page, above the Side navigation.', 'Put one product-wide search in the `search` slot, not in `actions` (actions hide on narrow bars; the search slot collapses to a button instead).', 'Keep to two action buttons, with at most one primary.', 'Open a store list on `cm-store-switch` and an account menu on `cm-account` (menus arrive with batch 4).'],
+    do: ['Show it on every admin page, above the Side navigation.', 'Put one product-wide search in the `search` slot, not in `actions` (actions hide on narrow bars; the search slot collapses to a button instead).', 'Keep to two action buttons, with at most one primary.', 'Make icon-only buttons in the `end` slot (refresh, notifications) `variant="tertiary"`: no outline until hovered, so they sit quietly next to the avatar.', 'Open a store list on `cm-store-switch` and an account menu on `cm-account` (menus arrive with batch 4).'],
     dont: ['Don\'t use it inside an app: the admin already shows it above the app.', 'Don\'t put page actions ("Save", "Add product") here; they belong in the Page header.', 'Don\'t format the balance in the component: pass the text the merchant should see.'],
     content: ['Show the store\'s address or name exactly as the merchant set it.', 'Buttons are short and in title case as in the live admin: "Hire an Expert", "My Subscription".'],
     a11y: ['A `banner` landmark. The store switcher, balance and user pill are buttons named "Store: … Switch store", "Wallet balance …" and "Account: …", which include their visible text.', 'On narrow bars the search button is named "Search" (`search-label`) with `aria-haspopup="dialog"` and `aria-expanded`. It opens a full-screen modal `<dialog>` with the same name: focus moves into the search box, the page behind is inert and does not scroll, Escape (once the results are closed) or the close button closes it, and focus returns to the button.', 'The store and user buttons say they open a menu (`aria-haspopup`).', 'The logo needs its own `alt` text that names it: the store, product or app.', 'Differs from the live admin screenshot: the avatar is a person line icon on `bg-input-filled` when there is no photo; the examples show a placeholder logo, since the `logo` slot takes your product\'s or app\'s own logo; the 18px store text shrinks to 16px when the bar is under 1100px wide.'],
@@ -2859,8 +2859,8 @@ ${outreachEvents}
     examples: [
       { title: 'In the header bar', description: 'Refresh, notifications, then the person, left to right. Select the avatar to open the panel.',
         html: `<div style="min-height:420px"><cm-header-bar>
-  <cm-button slot="end" icon-only icon="refresh" label="Refresh"></cm-button>
-  <cm-button slot="end" icon-only icon="bell" label="Notifications" count="4"></cm-button>
+  <cm-button slot="end" variant="tertiary" icon-only icon="refresh" label="Refresh"></cm-button>
+  <cm-button slot="end" variant="tertiary" icon-only icon="bell" label="Notifications" count="4"></cm-button>
   <cm-account-menu slot="account" name="Asha Rao" meta="Owner · Bangalore" profile-href="#profile"
     org-name="Bangalore" org-meta="POS store" org-href="#store" plan="POS Standard">
     <cm-menu-item icon="settings" href="#settings">Settings</cm-menu-item>

@@ -214,8 +214,9 @@ export class CmHeaderBar extends CmLocalizedElement {
         .actions, .pill { display: none; }
         .user { padding: 0; min-width: var(--_h); justify-content: center; border-color: transparent; }
         .user .name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-        /* The controls on the right keep their touch areas, so they need no gap between them; the logo gives way first. */
-        .end { gap: 0; }
+        /* A smaller gap on phones (the logo gives way first), but never none: outlined controls would share a border
+           and tertiary ones would run their hover fills together. */
+        .end { gap: var(--cm-space-4); }
       }
       @media (pointer: coarse) {
         @container (max-width: 640px) { .user { min-width: var(--_touch); } }

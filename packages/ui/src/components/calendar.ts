@@ -372,12 +372,17 @@ export class CmCalendar extends CmLocalizedElement {
       }
       .hb.icon { padding: 0; color: var(--cm-icon-selected); }
       .hb:hover { background: var(--cm-bg-hover); }
-      .views { display: inline-flex; }
-      .views .hb { border-radius: 0; }
-      .views .hb:first-child { border-start-start-radius: var(--cm-radius-sm); border-end-start-radius: var(--cm-radius-sm); }
-      .views .hb:last-child { border-start-end-radius: var(--cm-radius-sm); border-end-end-radius: var(--cm-radius-sm); }
-      .views .hb + .hb { margin-inline-start: -1px; }
-      .views .hb[aria-pressed='true'] { background: var(--cm-action-primary); color: var(--cm-action-primary-text); border-color: var(--cm-action-primary); position: relative; }
+      /* Month / Week / Day: the same look as cm-segmented-control (a grey track, the chosen view a white tab). */
+      .views {
+        display: inline-flex; height: var(--cm-control-height-md); padding: 2px; gap: 2px;
+        background: var(--cm-bg-hover); border: var(--cm-border-1) solid var(--cm-border-subtle); border-radius: var(--cm-radius-sm);
+      }
+      .views .hb {
+        height: 100%; min-width: 0; font-weight: 500; color: var(--cm-text-tertiary); background: none;
+        border-color: transparent; border-radius: var(--cm-radius-xs);
+      }
+      .views .hb:hover { color: var(--cm-text-default); background: none; }
+      .views .hb[aria-pressed='true'] { color: var(--cm-text-default); background: var(--cm-bg-surface); border-color: var(--cm-border-input); }
 
       /* Chips */
       .chip {
@@ -439,7 +444,7 @@ export class CmCalendar extends CmLocalizedElement {
       @media (hover: hover) {
         .month td:not(:hover) .add:not(:focus-visible), .adcell:not(:hover) .add:not(:focus-visible) { opacity: 0; }
       }
-      .evs { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+      .evs { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--cm-space-4); min-width: 0; }
       .evs li { display: block; min-width: 0; }
       .more {
         display: block; width: 100%; min-height: 24px; margin-block-start: 2px; padding: 2px var(--cm-space-4); border: 0; border-radius: var(--cm-radius-xs);

@@ -62,7 +62,8 @@ export class CmPagination extends CmLocalizedElement {
   static styles = [
     base,
     css`
-      :host { display: block; }
+      /* It adapts to its own width, not the window's: a pagination in a side panel or a narrow column folds up too. */
+      :host { display: block; container-type: inline-size; }
       nav {
         display: flex; align-items: center; gap: var(--cm-space-20); min-height: 48px; padding: 0 var(--cm-space-16);
         background: var(--cm-bg-surface); border-radius: var(--cm-radius-md); font-size: var(--cm-font-size-13); line-height: var(--cm-line-height-13);
@@ -89,7 +90,12 @@ export class CmPagination extends CmLocalizedElement {
       button:hover:not(:disabled) { border-color: var(--cm-border-strong); }
       button:disabled { color: var(--cm-text-secondary); cursor: not-allowed; }
       .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-      @media (max-width: 640px) {
+      /* Not enough room for the whole row: drop the summary first (the page box already says where you are). */
+      @container (max-width: 720px) {
+        .summary { display: none; }
+        nav { justify-content: space-between; }
+      }
+      @container (max-width: 520px) {
         nav { min-height: 48px; padding: 0 var(--cm-space-8); justify-content: space-between; }
         select, input { height: var(--cm-control-height-md); }
         button { width: var(--cm-control-height-md); height: var(--cm-control-height-md); }

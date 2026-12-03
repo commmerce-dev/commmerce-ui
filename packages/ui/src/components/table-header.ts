@@ -101,7 +101,9 @@ export class CmTableHeader extends CmLocalizedElement {
         display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 2px 0; font: inherit; color: inherit;
         background: none; border: 0; cursor: pointer;
       }
-      button cm-icon { color: var(--cm-icon-selected); opacity: 0; }
+      /* The label inside a sort button ellipsises like a plain cell (text in a flex button doesn't take .cell's). */
+      button .lbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      button cm-icon { flex: none; color: var(--cm-icon-selected); opacity: 0; }
       button:hover cm-icon, button.on cm-icon { opacity: 1; }
       button:focus-visible, input:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; }
       .check { display: inline-flex; position: relative; width: 20px; height: 20px; }
@@ -126,6 +128,8 @@ export class CmTableHeader extends CmLocalizedElement {
         border: 0; border-radius: 0;
         box-shadow: inset 0 var(--cm-border-1) 0 var(--cm-border-subtle), inset 0 calc(-1 * var(--cm-border-1)) 0 var(--cm-border-subtle);
       }
+      /* First in the list: round the top corners with the list's, instead of square corners poking out of it. */
+      :host([resource-rows]:first-child) .bar { border-radius: var(--cm-radius-md) var(--cm-radius-md) 0 0; }
       :host([resource-rows='selectable']) .bar:not(.sel) { padding-inline-start: calc(var(--_rl) + var(--_rp) + 16px + var(--cm-space-12)); }
       :host([resource-rows]) .bar.sel { grid-template-columns: calc(16px + var(--cm-space-12) - var(--cm-space-20)) var(--cm-table-columns, var(--_cols)); }
       :host([resource-rows]) .bar.sel > .cell:first-child { overflow: visible; }
@@ -198,7 +202,7 @@ export class CmTableHeader extends CmLocalizedElement {
           const label = c.hidden ? html`<span class="sr">${c.label}</span>` : c.label;
           return html`<span class="cell" part="cell" data-align=${c.align ?? 'start'} role=${t ? 'columnheader' : nothing}
             aria-sort=${t && c.sortable ? state : nothing}>${c.sortable
-              ? html`<button type="button" class=${on ? 'on' : ''} @click=${() => this.#onSort(c)}>${label}${!t
+              ? html`<button type="button" class=${on ? 'on' : ''} @click=${() => this.#onSort(c)}>${c.hidden ? label : html`<span class="lbl">${label}</span>`}${!t
                   ? html`<span class="sr">${on ? this.t('sorted', { direction: this.t(state) }) : this.t('sortable')}</span>` : nothing}<cm-icon
                   name=${on && this.direction === 'descending' ? 'chevron-down' : 'chevron-up'} size="12"></cm-icon></button>`
               : label}</span>`;

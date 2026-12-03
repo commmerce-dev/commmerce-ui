@@ -29,7 +29,7 @@ export class CmSkeletonDisplay extends CmLocalizedElement {
   static styles = [
     base,
     css`
-      :host { display: block; }
+      :host { display: block; container-type: inline-size; }
       .page { display: grid; grid-template-columns: 1fr; gap: var(--cm-space-8); }
       :host([navigation]) .page { grid-template-columns: 250px minmax(0, 1fr); }
       .nav { grid-row: span 2; border-radius: var(--cm-radius-lg); min-height: 100%; }
@@ -38,15 +38,17 @@ export class CmSkeletonDisplay extends CmLocalizedElement {
       :host([layout='one-column']) .side { display: none; }
       .col { display: grid; gap: var(--cm-space-8); }
       .bone {
-        display: block; border-radius: var(--cm-radius-md); background: var(--cm-bg-input-filled);
+        display: block; border-radius: var(--cm-radius-md); background: var(--cm-thumb-bg);
         animation: pulse 1.6s ease-in-out infinite;
       }
       .head { height: 80px; }
-      @keyframes pulse { 50% { background: var(--cm-thumb-bg); } }
-      @media (prefers-reduced-motion: reduce) { .bone { animation: none; background: var(--cm-thumb-bg); } }
+      /* thumb-bg shows on the page and on cards in both themes (input-filled was lighter than the page); it pulses by fading. */
+      @keyframes pulse { 50% { opacity: 0.55; } }
+      @media (prefers-reduced-motion: reduce) { .bone { animation: none; } }
       @media (forced-colors: active) { .bone { border: 1px solid CanvasText; } }
       .sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-      @media (max-width: 768px) {
+      /* One column when the skeleton itself is narrow (a phone, a side panel), not only when the window is. */
+      @container (max-width: 768px) {
         :host([navigation]) .page { grid-template-columns: minmax(0, 1fr); }
         .nav { display: none; }
         .body { grid-template-columns: minmax(0, 1fr); }

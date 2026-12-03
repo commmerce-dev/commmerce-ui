@@ -2365,18 +2365,14 @@ class _ViewSwitch extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = CmTheme.colorsOf(context);
     final h = cmButtonHeight(context, CmControlHeight.md);
+    // The same look as CmSegmentedControl: a grey track, the chosen view a white tab with the control outline.
     return Container(
       height: h,
-      decoration: BoxDecoration(border: Border.all(color: c.borderInput), borderRadius: BorderRadius.circular(CmRadius.sm)),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(CmRadius.sm - 1),
-        child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          for (final v in CmCalendarView.values) ...[
-            if (v.index > 0) Container(width: 1, color: c.borderInput),
-            _ViewButton(label: labels[v]!, pressed: v == selected, onPressed: () => onSelected(v)),
-          ],
-        ]),
-      ),
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(color: c.bgHover, border: Border.all(color: c.borderSubtle), borderRadius: BorderRadius.circular(CmRadius.sm)),
+      child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 2, children: [
+        for (final v in CmCalendarView.values) _ViewButton(label: labels[v]!, pressed: v == selected, onPressed: () => onSelected(v)),
+      ]),
     );
   }
 }
@@ -2424,9 +2420,13 @@ class _ViewButtonState extends State<_ViewButton> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: CmSpace.s12),
               alignment: Alignment.center,
-              color: p ? c.actionPrimary : (_hover ? c.bgHover : c.bgSurface),
-              foregroundDecoration: _focus ? BoxDecoration(border: Border.all(color: c.borderStrong, width: 2)) : null,
-              child: Text(widget.label, style: CmType.bodyMd.copyWith(color: p ? c.actionPrimaryText : c.textDefault)),
+              decoration: BoxDecoration(
+                color: p ? c.bgSurface : Colors.transparent,
+                border: Border.all(color: p ? c.borderInput : Colors.transparent),
+                borderRadius: BorderRadius.circular(CmRadius.xs),
+                boxShadow: _focus ? [BoxShadow(color: c.bgSurface, spreadRadius: 1), BoxShadow(color: c.borderStrong, spreadRadius: 3)] : null,
+              ),
+              child: Text(widget.label, style: CmType.bodyMd.copyWith(fontWeight: FontWeight.w500, color: p || _hover ? c.textDefault : c.textTertiary)),
             ),
           ),
         ),

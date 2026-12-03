@@ -24,6 +24,7 @@
     "publish:npm": "node scripts/publish.mjs --yes",
     "flutter:generate": "node scripts/build-flutter.mjs",
     "a11y": "node scripts/a11y-audit.mjs",
+    "check:visual": "node scripts/check-visual.mjs",
     "docs:check": "node scripts/check-responsive.mjs",
     "check:scale": "node scripts/check-scale.mjs"
   },

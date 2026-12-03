@@ -43,9 +43,14 @@ export class CmThumbnail extends CmLocalizedElement {
       :host([size='small']) { --_size: var(--cm-thumbnail-size, 40px); }
       :host([size='large']) { --_size: var(--cm-thumbnail-size, 80px); }
       .box {
-        display: grid; place-items: center; overflow: hidden; inline-size: var(--_size); block-size: var(--_size);
-        border: var(--cm-border-1) solid var(--cm-border-subtle); border-radius: var(--cm-radius-sm);
-        background: var(--cm-thumb-bg); color: var(--cm-icon-selected);
+        position: relative; display: grid; place-items: center; overflow: hidden; inline-size: var(--_size); block-size: var(--_size);
+        border-radius: var(--cm-radius-sm); background: var(--cm-thumb-bg); color: var(--cm-icon-selected);
+      }
+      /* The frame is drawn over the image, so an image that fills the box never paints over the border or past its
+         corners (at 2x or a fractional position it used to cover the frame on one side). */
+      .box::after {
+        content: ''; position: absolute; inset: 0; pointer-events: none;
+        border: var(--cm-border-1) solid var(--cm-border-subtle); border-radius: inherit;
       }
       img { inline-size: 100%; block-size: 100%; object-fit: contain; display: block; }
     `,
