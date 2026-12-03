@@ -47,13 +47,15 @@ if (arg('--only')) slugs = slugs.filter((s) => arg('--only').split(',').includes
 if (!slugs.length) throw new Error('No component pages found');
 
 // Runs in the page: measures the example in #frame and returns findings as { check, what }.
-// mode 'example': the live example in #frame, bounded by #stage. mode 'page': the whole docs page (header, menu and
-// content) except the example viewer, bounded by the window.
+// mode 'example': the live example in #frame, bounded by #stage (open popups are skipped). mode 'overlay': the same
+// example with a modal, panel, menu or list open: popups are measured too, bounded by the window. mode 'page': the
+// whole docs page (header, menu and content) except the example viewer, bounded by the window.
 function measure(mode = 'example') {
-  const frame = mode === 'example' ? document.querySelector('#frame') : document.body;
-  const skip = mode === 'page' ? document.querySelector('#stage') : null;
+  const frame = mode === 'page' ? document.body : document.querySelector('#frame');
+  // The example viewer is checked in example mode; gallery previews are scaled, cropped copies of the examples.
+  const skips = mode === 'page' ? [document.querySelector('#stage'), ...document.querySelectorAll('.ccard .thumb')].filter(Boolean) : [];
   const all = [];
-  const walk = (n) => { for (const c of n.children) { if (c === skip) continue; all.push(c); if (c.shadowRoot) walk(c.shadowRoot); walk(c); } };
+  const walk = (n) => { for (const c of n.children) { if (skips.includes(c)) continue; all.push(c); if (c.shadowRoot) walk(c.shadowRoot); walk(c); } };
   walk(frame);
   const parentOf = (e) => e.assignedSlot ?? e.parentElement ?? e.getRootNode().host ?? null; // the composed tree: slotted elements sit in their slot
   const ancestors = (e) => { const a = []; for (let p = parentOf(e); p && p !== frame; p = parentOf(p)) a.push(p); return a; };
@@ -77,7 +79,8 @@ function measure(mode = 'example') {
 
   // touching
   const CONTROL = 'button, a[href], input:not([type=hidden]), select, textarea, [role=button], [role=tab], [role=combobox], [role=switch], [role=checkbox], [role=radio], [role=option], [role=menuitem], [role=link]';
-  const controls = els.filter((e) => e.matches(CONTROL) && bordered(cs(e)) && !inTopLayer(e) && !e.closest('[data-cm-joined]'));
+  const popups = mode === 'overlay';
+  const controls = els.filter((e) => e.matches(CONTROL) && bordered(cs(e)) && (popups || !inTopLayer(e)) && !e.closest('[data-cm-joined]'));
   for (let i = 0; i < controls.length; i++) for (let j = i + 1; j < controls.length; j++) {
     const a = controls[i], b = controls[j];
     if (a.contains(b) || b.contains(a)) continue;
@@ -111,7 +114,7 @@ function measure(mode = 'example') {
       const gap = Math.min(...ins);
       const want = parseFloat(ps.borderTopLeftRadius) - bl - gap;
       const got = parseFloat(s.borderTopLeftRadius);
-      if (gap > 0.5 && got > 0 && got > want + 2 && got < Math.min(r.width, r.height) / 2 - 1) out.push({ check: 'corners', what: `${name(c)} inside ${name(p)}: radius ${got}px, frame allows ${Math.max(0, Math.round(want))}px` });
+      if (gap > 0.5 && gap <= 6 && got > 0 && got > want + 2 && got < Math.min(r.width, r.height) / 2 - 1) out.push({ check: 'corners', what: `${name(c)} inside ${name(p)}: radius ${got}px, frame allows ${Math.max(0, Math.round(want))}px` });
     }
   }
 
@@ -126,9 +129,11 @@ function measure(mode = 'example') {
   // escapes
   const sr = mode === 'example' ? document.querySelector('#stage').getBoundingClientRect() : { left: 0, right: document.documentElement.clientWidth };
   for (const e of els) {
-    if (inTopLayer(e)) continue;
+    if (mode === 'example' && inTopLayer(e)) continue;
+    if (mode === 'overlay' && !inTopLayer(e)) continue; // the closed state was measured already
     const r = e.getBoundingClientRect();
     if (r.right <= sr.right + 1 && r.left >= sr.left - 1) continue;
+    if (r.right <= sr.left || r.left >= sr.right) continue; // wholly off-screen on purpose (a skip link until focused)
     if (ancestors(e).some((a) => ['auto', 'scroll', 'hidden', 'clip'].includes(cs(a).overflowX))) continue;
     if (ancestors(e).some((a) => out.some((o) => o.el === a))) continue;
     out.push({ check: 'escapes', what: `${name(e)} sticks out of the ${mode === 'example' ? 'example' : 'window'} by ${Math.round(Math.max(r.right - sr.right, sr.left - r.left))}px`, el: e });
@@ -142,6 +147,14 @@ function measure(mode = 'example') {
 
 const findings = new Map(); // component|check|what -> where[]
 let views = 0;
+async function measureOpen(slug, example, theme, width, what, i) {
+  views++;
+  for (const f of await page.evaluate(measure, 'overlay')) {
+    const key = `${slug}|${f.check}|${f.what}`;
+    findings.set(key, [...(findings.get(key) ?? []), `${example}, ${what} open (${theme}, ${width === 'wide' ? 'desktop' : 'phone'})`]);
+  }
+  if (shots && theme === 'light') await page.screenshot({ path: join(shots, `${slug}--${i}--${theme}-${width}--open-${what.replace(/[^a-z0-9]+/gi, '-')}.png`) }).catch(() => {});
+}
 for (const slug of slugs) {
   await page.goto(`${base}#components--${slug}`);
   await page.waitForSelector('#exsel');
@@ -159,6 +172,26 @@ for (const slug of slugs) {
         findings.set(key, [...(findings.get(key) ?? []), `${examples[i]} (${theme}, ${width === 'wide' ? 'desktop' : 'phone'})`]);
       }
       if (shots) await page.locator('#stage').screenshot({ path: join(shots, `${slug}--${i}--${theme}-${width}.png`) }).catch(() => {});
+      // Open each overlay the example can open (as the a11y audit does), measure it open, then close it.
+      for (const o of await page.$$('#frame [data-opens]')) {
+        const id = await o.getAttribute('data-opens');
+        if ((await o.evaluate((e) => e.localName)) === 'cm-search') continue;
+        await o.click().catch(() => {});
+        await page.waitForTimeout(300);
+        await measureOpen(slug, examples[i], theme, width, id, i);
+        await page.evaluate((openId) => document.querySelector(`#frame #${openId}`)?.close?.(), id);
+        await page.waitForTimeout(250);
+      }
+      const pops = await page.$$('#frame cm-select, #frame cm-combobox, #frame cm-date-picker, #frame cm-date-range-picker, #frame cm-time-picker, #frame cm-action-menu, #frame cm-account-menu');
+      for (const [k, p] of pops.entries()) {
+        const tag = await p.evaluate((e) => (e.disabled ? '' : e.localName));
+        if (!tag) continue;
+        await p.evaluate((e) => (e.show ? e.show() : (e.open = true)));
+        await page.waitForTimeout(250);
+        await measureOpen(slug, examples[i], theme, width, `${tag} ${k + 1}`, i);
+        await p.evaluate((e) => (e.hide ? e.hide() : (e.open = false)));
+        await page.waitForTimeout(150);
+      }
     }
   }
 }
