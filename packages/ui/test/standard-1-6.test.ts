@@ -289,3 +289,22 @@ describe('layout numbers', () => {
     expect([v('size'), v('line-height'), v('weight')]).toEqual(['18px', '26px', '600']);
   });
 });
+
+describe('status tabs follow their own width', () => {
+  it('mobile="select" shows the dropdown in a 360px column on a wide window, and the tabs in a wide one', async () => {
+    document.body.innerHTML = `<div id="col" style="width:360px"><cm-status-tabs mobile="select" aria-label="Task status">
+      <option value="open" count="4" selected>Open</option><option value="done">Done</option></cm-status-tabs></div>`;
+    const el = document.querySelector('cm-status-tabs') as HTMLElement & { updateComplete: Promise<unknown> };
+    await el.updateComplete;
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    await el.updateComplete;
+    const pick = el.shadowRoot!.querySelector('.pick') as HTMLElement, tabs = el.shadowRoot!.querySelector('.tabs') as HTMLElement;
+    expect(getComputedStyle(pick).display).toBe('block');
+    expect(getComputedStyle(tabs).display).toBe('none');
+    document.getElementById('col')!.style.width = '900px';
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    await el.updateComplete;
+    expect(getComputedStyle(pick).display).toBe('none');
+    expect(getComputedStyle(tabs).display).toBe('flex');
+  });
+});
