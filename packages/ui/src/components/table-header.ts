@@ -137,15 +137,14 @@ export class CmTableHeader extends CmLocalizedElement {
       :host([resource-rows='selectable']) .bar:not(.sel) { padding-inline-start: calc(var(--_rl) + var(--_rp) + 16px + var(--cm-space-12)); }
       :host([resource-rows]) .bar.sel { grid-template-columns: calc(16px + var(--cm-space-12) - var(--cm-space-20)) var(--cm-table-columns, var(--_cols)); }
       :host([resource-rows]) .bar.sel > .cell:first-child { overflow: visible; }
-      /* Narrow by the list's own width (cm-resource-list is the container), in step with its rows. */
-      @container cm-resource-list (max-width: 640px) {
-        :host([resource-rows]) .bar { padding-inline: var(--_rl) calc(var(--_rl) + var(--cm-space-8)); }
-        :host([resource-rows='selectable']) .bar:not(.sel) { padding-inline-start: calc(var(--_rl) + 20px + var(--cm-space-8)); }
-        :host([resource-rows]) .bar.sel { grid-template-columns: calc(20px + var(--cm-space-8) - var(--cm-space-20)) var(--cm-table-columns, var(--_cols)); }
-        /* The list's mobile="stack" (1.13): names wrap like the stacked rows, the first on a line of its own. */
-        :host([resource-rows][mobile='stack']) .bar:not(.sel) { display: flex; flex-wrap: wrap; gap: var(--cm-space-4) var(--cm-space-12); padding-block: var(--cm-space-8); }
-        :host([resource-rows][mobile='stack']) .bar:not(.sel) > .cell:first-child { flex: 1 1 100%; }
-      }
+      /* Narrow by the list's own width, in step with its rows: cm-resource-list sets "narrow" on its header when it is
+         640px wide or less. */
+      :host([resource-rows][narrow]) .bar { padding-inline: var(--_rl) calc(var(--_rl) + var(--cm-space-8)); }
+      :host([resource-rows='selectable'][narrow]) .bar:not(.sel) { padding-inline-start: calc(var(--_rl) + 20px + var(--cm-space-8)); }
+      :host([resource-rows][narrow]) .bar.sel { grid-template-columns: calc(20px + var(--cm-space-8) - var(--cm-space-20)) var(--cm-table-columns, var(--_cols)); }
+      /* The list's mobile="stack" (1.13): names wrap like the stacked rows, the first on a line of its own. */
+      :host([resource-rows][narrow][mobile='stack']) .bar:not(.sel) { display: flex; flex-wrap: wrap; gap: var(--cm-space-4) var(--cm-space-12); padding-block: var(--cm-space-8); }
+      :host([resource-rows][narrow][mobile='stack']) .bar:not(.sel) > .cell:first-child { flex: 1 1 100%; }
     `,
   ];
 

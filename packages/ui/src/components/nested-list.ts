@@ -93,12 +93,11 @@ export class CmNestedItem extends CmLocalizedElement {
       .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
       .children { margin-block: var(--cm-space-8) 0; margin-inline: var(--cm-space-48) 0; display: flex; flex-direction: column; gap: var(--cm-space-8); }
       .children:not(.has) { display: none; }
-      /* Narrow by the list's width (its host is the cm-nested-list container), so rows and bar switch together. */
-      @container cm-nested-list (max-width: 640px) {
-        .row { padding-inline: var(--cm-space-8); gap: var(--cm-space-8); }
-        .actions { gap: var(--cm-space-8); }
-        .children { margin-inline-start: var(--cm-space-20); }
-      }
+      /* Narrow by the list's width, so rows and bar switch together: the list measures itself and sets "narrow" on
+         every row (an attribute, not a container query across the shadow boundary, which WebKit doesn't resolve). */
+      :host([narrow]) .row { padding-inline: var(--cm-space-8); gap: var(--cm-space-8); }
+      :host([narrow]) .actions { gap: var(--cm-space-8); }
+      :host([narrow]) .children { margin-inline-start: var(--cm-space-20); }
     `,
   ];
 
@@ -298,7 +297,7 @@ export class CmNestedItem extends CmLocalizedElement {
       <div class="children ${this._hasChildren ? 'has' : ''}" role="list" aria-label=${this.label}>
         <slot @slotchange=${(e: Event) => {
           const kids = (e.target as HTMLSlotElement).assignedElements().filter((k) => k.localName === 'cm-nested-item') as CmNestedItem[];
-          kids.forEach((k) => (k.sortable = this.sortable));
+          kids.forEach((k) => { k.sortable = this.sortable; k.toggleAttribute('narrow', this.hasAttribute('narrow')); });
           this._hasChildren = kids.length > 0;
         }}></slot>
       </div>
@@ -388,7 +387,7 @@ export class CmNestedList extends CmLocalizedElement {
   static styles = [
     base,
     css`
-      :host { display: block; container: cm-nested-list / inline-size; }
+      :host { display: block; }
       /* The end padding matches a row's (16px inside a 1px border), so the bar's controls line up with the rows'. */
       .bar {
         display: flex; align-items: center; gap: var(--cm-space-12); min-height: 64px;
@@ -418,11 +417,9 @@ export class CmNestedList extends CmLocalizedElement {
       .rows.empty .drop-hint { display: block; }
       :host(.drop-target) .rows.empty { border: 2px solid var(--cm-border-strong); }
       .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-      @container cm-nested-list (max-width: 640px) {
-        .bar { min-height: 56px; padding-inline: var(--cm-space-8) calc(var(--cm-space-8) + var(--cm-border-1)); gap: var(--cm-space-8); }
-        .title { font-size: var(--cm-type-heading-sm-size); line-height: var(--cm-type-heading-sm-line-height); }
-        .rows { margin-inline-start: var(--cm-space-8); }
-      }
+      :host([narrow]) .bar { min-height: 56px; padding-inline: var(--cm-space-8) calc(var(--cm-space-8) + var(--cm-border-1)); gap: var(--cm-space-8); }
+      :host([narrow]) .title { font-size: var(--cm-type-heading-sm-size); line-height: var(--cm-type-heading-sm-line-height); }
+      :host([narrow]) .rows { margin-inline-start: var(--cm-space-8); }
     `,
   ];
 
@@ -445,6 +442,38 @@ export class CmNestedList extends CmLocalizedElement {
   #syncSortable() {
     const rows = this.items;
     rows.forEach((k) => { k.sortable = this.sortable; k.requestUpdate(); });
+    this.#applyNarrow();
+  }
+
+  // Narrow (640px or less) by the list's own width, from a ResizeObserver: reflected as a "narrow" attribute on the list
+  // and on the rows (and headers) it owns, which style themselves with :host([narrow]). A container query can't be used:
+  // WebKit doesn't resolve a row's query against the list across the shadow boundary.
+  #narrow = false;
+  #ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => this.#measure()) : null;
+
+  /** Reads the list's width now (also before the first observation, so the first paint is already right). */
+  #measure() {
+    const w = this.getBoundingClientRect().width, narrow = w > 0 && w <= 640;
+    if (narrow === this.#narrow) return;
+    this.#narrow = narrow;
+    this.#applyNarrow();
+  }
+
+  firstUpdated() { this.#measure(); }
+
+  #applyNarrow() {
+    this.toggleAttribute('narrow', this.#narrow);
+    this.querySelectorAll('cm-nested-item').forEach((k) => k.toggleAttribute('narrow', this.#narrow));
+  }
+
+  connectedCallback() {
+    super.connectedCallback();
+    this.#ro?.observe(this);
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.#ro?.disconnect();
   }
 
   willUpdate() {
