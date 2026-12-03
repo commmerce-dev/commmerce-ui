@@ -127,10 +127,14 @@ class _Parsed {
 /// A shortcut hint drawn as keycaps (12px text in a thin grey border, owner standard 1.6), e.g. in a menu item or a
 /// command palette row. Visual only: screen readers get the shortcut from the row's own label. Since 1.7.
 class CmKeys extends StatelessWidget {
-  const CmKeys(this.shortcut, {super.key});
+  const CmKeys(this.shortcut, {super.key, this.color});
 
   /// The shortcut, written as for [CmShortcut]: `mod+shift+l`, `g t`.
   final String shortcut;
+
+  /// Colour of the keycaps' text and outline. Default text-tertiary on a border-subtle outline; a highlighted
+  /// (black) row passes text-on-dark-secondary.
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -142,8 +146,8 @@ class CmKeys extends StatelessWidget {
           Container(
             constraints: const BoxConstraints(minWidth: 20),
             padding: const EdgeInsets.symmetric(horizontal: CmSpace.s4),
-            decoration: BoxDecoration(border: Border.all(color: c.borderSubtle), borderRadius: BorderRadius.circular(CmRadius.xs)),
-            child: Text(k, textAlign: TextAlign.center, style: CmType.bodyXs.copyWith(color: c.textTertiary)),
+            decoration: BoxDecoration(border: Border.all(color: color ?? c.borderSubtle), borderRadius: BorderRadius.circular(CmRadius.xs)),
+            child: Text(k, textAlign: TextAlign.center, style: CmType.bodyXs.copyWith(color: color ?? c.textTertiary)),
           ),
       ]),
     );

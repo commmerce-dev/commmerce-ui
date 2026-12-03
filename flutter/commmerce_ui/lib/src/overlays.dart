@@ -248,6 +248,7 @@ class _Panel extends StatelessWidget {
     this.expand = false,
     this.headerExtra,
     this.scroll = true,
+    this.headStart = CmSpace.s20,
   });
   final String title;
   final Widget body;
@@ -261,12 +262,16 @@ class _Panel extends StatelessWidget {
   /// Wraps [body] in a scroll view with 20px padding. Off when the body scrolls itself.
   final bool scroll;
 
+  /// Inset of the title from the start edge: 20, the same as the body and the footer (web 1.26; was 16). The
+  /// notification panel passes 16, the inset of its rows.
+  final double headStart;
+
   @override
   Widget build(BuildContext context) {
     final c = CmTheme.colorsOf(context);
     final head = Container(
       constraints: const BoxConstraints(minHeight: 40),
-      padding: const EdgeInsets.fromLTRB(CmSpace.s16, 8, CmSpace.s8, 8),
+      padding: EdgeInsetsDirectional.fromSTEB(headStart, 8, CmSpace.s8, 8),
       color: c.bgPanelHeader,
       child: Row(children: [
         Expanded(child: Semantics(header: true, child: Text(title, style: CmType.bodyMd.copyWith(height: 20 / 14, fontWeight: FontWeight.w500, color: c.textOnDark)))),
@@ -968,6 +973,7 @@ class CmNotificationPanel extends StatefulWidget {
       constraints: BoxConstraints(maxHeight: math.max(0, screen.height - y - 16)),
       child: _Panel(
         title: heading,
+        headStart: CmSpace.s16,
         closeLabel: closeLabel,
         onClose: close,
         scroll: false,

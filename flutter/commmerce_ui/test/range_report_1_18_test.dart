@@ -75,6 +75,9 @@ Future<String> spanOf(WidgetTester t, String key) async {
   return textOf(t, 'cm-preset-span-$key');
 }
 
+/// The fill of a preset's row: action-primary (black) when it is pressed.
+Color? presetFill(WidgetTester t, String id) => (t.widget<Container>(find.byKey(ValueKey('cm-preset-box-$id'))).decoration as BoxDecoration?)?.color;
+
 Finder get summary => find.byKey(const ValueKey('cm-report-range'));
 Finder get applyButton => find.widgetWithText(CmButton, 'Apply');
 bool applyEnabled(WidgetTester t) => t.widget<CmButton>(applyButton).onPressed != null;
@@ -190,18 +193,19 @@ void main() {
     expect(await spanOf(t, 'last-month'), '1 – 31 Dec 2026');
   });
 
-  testWidgets('a preset is a draft until Apply; Cancel drops it; the selected preset has the tab bar', (t) async {
+  testWidgets('a preset is a draft until Apply; Cancel drops it; the selected preset is the black row', (t) async {
     size(t);
     final h = Harness(value: range(11, 1, 11, 5), preset: '');
     await t.pumpWidget(h.build());
     await open(t);
-    expect(find.byKey(const ValueKey('cm-preset-indicator')), findsOneWidget, reason: 'Custom is pressed for picked dates');
+    expect(presetFill(t, 'custom'), CmColors.light.actionPrimary, reason: 'Custom is pressed for picked dates');
     await t.tap(find.byKey(const ValueKey('cm-preset-last-7-days')));
     await t.pumpAndSettle();
     expect(h.changes, isEmpty);
-    expect(find.descendant(of: find.byKey(const ValueKey('cm-preset-last-7-days')), matching: find.byKey(const ValueKey('cm-preset-indicator'))), findsOneWidget);
+    expect(presetFill(t, 'last-7-days'), CmColors.light.actionPrimary);
+    expect(presetFill(t, 'custom'), isNull);
     final label = t.widget<Text>(find.descendant(of: find.byKey(const ValueKey('cm-preset-last-7-days')), matching: find.text('Last 7 days')));
-    expect(label.style!.fontWeight, FontWeight.w600);
+    expect(label.style!.color, CmColors.light.actionPrimaryText);
     expect(textOf(t, 'cm-range-draft'), '14 – 20 Nov 2026 · 7 days');
     expect(t.widget<TextField>(find.byKey(const ValueKey('cm-report-start'))).controller!.text, '11/14/2026');
 
@@ -241,7 +245,7 @@ void main() {
     expect(t.widget<TextField>(find.byKey(const ValueKey('cm-report-start'))).controller!.text, '11/01/2026');
     await typeInto(t, 'cm-report-end', '11/20/2026');
     expect(textOf(t, 'cm-range-draft'), '1 – 20 Nov 2026 · 20 days');
-    expect(find.descendant(of: find.byKey(const ValueKey('cm-preset-custom')), matching: find.byKey(const ValueKey('cm-preset-indicator'))), findsOneWidget);
+    expect(presetFill(t, 'custom'), CmColors.light.actionPrimary);
 
     await t.enterText(find.byKey(const ValueKey('cm-report-start')), 'not a date');
     await t.pump();
@@ -347,7 +351,7 @@ void main() {
     expect(today0.dy, custom.dy, reason: 'one row');
     expect(today0.dx, greaterThan(custom.dx));
     expect(find.byKey(const ValueKey('cm-preset-span-today')), findsNothing);
-    expect(find.byKey(const ValueKey('cm-preset-indicator')), findsNothing, reason: 'pressed = black fill on phones');
+    expect(presetFill(t, 'last-7-days'), CmColors.light.actionPrimary, reason: 'pressed = black fill on phones');
     expect(t.getSize(find.byKey(const ValueKey('cm-report-months'))).height, lessThanOrEqualTo(700 * 0.4));
     expect(applyButton.hitTestable(), findsOneWidget);
     expect(t.getBottomLeft(applyButton).dy, lessThanOrEqualTo(700));

@@ -590,18 +590,22 @@ class _CmCommandPaletteState extends State<CmCommandPalette> {
     final it = row.item;
     final key = _rowKeys.putIfAbsent(index, GlobalKey.new);
     final seeAll = row.group.seeAllLabel ?? widget.seeAllLabel ?? s.seeAll;
+    // The highlighted row is the same black row with white text as a CmActionMenu item (web 1.26; was a grey fill
+    // with a 2px bar on the start edge).
+    final fg = active ? c.textOnDark : c.textDefault;
+    final fg2 = active ? c.textOnDarkSecondary : c.textTertiary;
     final content = it == null
-        ? Text(seeAll, style: CmType.bodyMd.copyWith(height: 20 / 14, color: c.textDefault, decoration: TextDecoration.underline))
+        ? Text(seeAll, style: CmType.bodyMd.copyWith(height: 20 / 14, color: fg, decoration: TextDecoration.underline, decorationColor: fg))
         : Row(children: [
-            if (it.icon != null) ...[CmIcon(it.icon!, size: 16, color: c.iconSelected), const SizedBox(width: CmSpace.s8)],
+            if (it.icon != null) ...[CmIcon(it.icon!, size: 16, color: active ? c.textOnDark : c.iconSelected), const SizedBox(width: CmSpace.s8)],
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                Text(it.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: CmType.bodyMd.copyWith(height: 20 / 14, color: c.textDefault)),
+                Text(it.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: CmType.bodyMd.copyWith(height: 20 / 14, color: fg)),
                 if (it.description != null)
-                  Text(it.description!, maxLines: 1, overflow: TextOverflow.ellipsis, style: CmType.bodyXs.copyWith(color: c.textTertiary)),
+                  Text(it.description!, maxLines: 1, overflow: TextOverflow.ellipsis, style: CmType.bodyXs.copyWith(color: fg2)),
               ]),
             ),
-            if (it.shortcut != null && it.shortcut!.isNotEmpty) ...[const SizedBox(width: CmSpace.s8), CmKeys(it.shortcut!)],
+            if (it.shortcut != null && it.shortcut!.isNotEmpty) ...[const SizedBox(width: CmSpace.s8), CmKeys(it.shortcut!, color: active ? fg2 : null)],
           ]);
     final spoken = it?.shortcut == null ? '' : CmShortcut.spoken(it!.shortcut!, apple: CmShortcut.isApple(Theme.of(context).platform));
     final name = it == null ? seeAll : [it.title, if (it.description != null) it.description!, if (spoken.isNotEmpty) spoken].join(', ');
@@ -622,11 +626,7 @@ class _CmCommandPaletteState extends State<CmCommandPalette> {
             constraints: BoxConstraints(minHeight: touch ? CmControlHeight.touch : CmControlHeight.md),
             padding: const EdgeInsets.symmetric(horizontal: CmSpace.s12, vertical: CmSpace.s8),
             alignment: AlignmentDirectional.centerStart,
-            decoration: BoxDecoration(
-              color: active ? c.bgHover : null,
-              borderRadius: BorderRadius.circular(CmRadius.sm),
-              border: active ? BorderDirectional(start: BorderSide(color: c.borderStrong, width: 2)) : null,
-            ),
+            decoration: BoxDecoration(color: active ? c.bgPanelHeader : null, borderRadius: BorderRadius.circular(CmRadius.sm)),
             child: content,
           ),
         ),

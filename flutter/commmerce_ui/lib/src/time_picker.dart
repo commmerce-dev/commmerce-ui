@@ -562,7 +562,7 @@ class _CmTimePickerState extends State<CmTimePicker> {
                     key: ValueKey('cm-time-$m'),
                     alignment: AlignmentDirectional.centerStart,
                     padding: const EdgeInsets.symmetric(horizontal: CmSpace.s12),
-                    color: selected ? (active ? c.actionPrimaryHover : c.actionPrimary) : (active ? c.bgHover : null),
+                    color: selected ? c.actionPrimary : (active ? c.bgHover : null),
                     child: Text(
                       text,
                       maxLines: 1,
