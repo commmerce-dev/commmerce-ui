@@ -1145,7 +1145,7 @@ export const patterns = [
       'Route inside your frame (here: its `#` address) and call `app.navigate(path)` on every screen change, so the admin\'s address, reloads and shared links open the same screen.',
       'Use the admin\'s save bar (`app.saveBar.show()`) for unsaved changes and the admin\'s modal (`app.modal.open()`) for confirmations: they cover the whole admin, not just your frame.',
       'Confirm finished actions with `app.toast.show()`. Follow the admin\'s theme from `app.ready` and `theme.change`.',
-      'Design for the admin\'s content width at desktop and for 414px phones; every ready component already adapts.',
+      'Design for the admin\'s content width at desktop and for 390px phones (the width the review tools test); every ready component already adapts.',
     ],
     notes: ['Try it: open a review, type a reply (the save bar above the frame appears), save, then delete the review. Watch the admin address above the frame.', 'This page plays the admin with App Bridge\'s reference host; your app\'s code is exactly what runs in the frame. Before relying on App Bridge in a store, confirm with support that your store\'s admin is connected (see [[App Bridge|/apps/app-bridge]]).'],
   },

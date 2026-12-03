@@ -176,13 +176,13 @@ const SECTIONS = [
     { path: '/start', title: 'Quickstart' },
     { path: '/start/ai', title: 'Working with AI' },
     { path: '/start/install', title: 'Install and frameworks' },
-    { path: '/start/frameworks', title: 'Vue, Angular, Svelte, Next.js' },
+    { path: '/start/frameworks', title: 'Vue, Angular, Svelte and Next.js' },
     { path: '/start/typescript', title: 'TypeScript' },
     { path: '/start/themes', title: 'Themes and tokens' },
     { path: '/start/flutter', title: 'Flutter' },
     { path: '/start/troubleshooting', title: 'Troubleshooting' },
   ] },
-  { id: 'apps', title: 'Build an admin app', nav: 'Admin apps', pages: [
+  { id: 'apps', title: 'Build an admin app', pages: [
     { path: '/apps', title: 'How apps run in the admin' },
     { path: '/apps/native', title: 'What makes an app native' },
     { path: '/apps/guidelines', title: 'App design guidelines' },
@@ -533,7 +533,7 @@ pages['/start/install'] = () => ({ title: 'Install and frameworks', html: `
   <h1>Install and frameworks</h1>
   <p class="lead">Two ways to install Commmerce UI: the hosted, versioned build (one link and one script, any website), or the npm packages for apps with a build step.</p>
   ${h2('Framework support')}
-  ${table(['Setup', 'Status', 'Notes'], FRAMEWORKS.map(([a, s, n]) => `<tr><td>${a}</td><td>${s === 'ready' ? badge('ready') : `<cm-badge>Not tested</cm-badge>`}</td><td>${linkifyText(n)}</td></tr>`))}
+  ${table(['Setup', 'Status', 'Notes'], FRAMEWORKS.map(([a, s, n]) => `<tr><td>${a}</td><td>${s === 'ready' ? badge('ready') : `<cm-badge>Not tested</cm-badge>`}</td><td>${linkifyText(n)}</td></tr>`), 'fw')}
   ${h2('Plain HTML and server-rendered pages')}
   <p>Add the three lines to your page's <code>&lt;head&gt;</code>, then use any <code>&lt;cm-*&gt;</code> element in your markup.</p>
   ${codeBlock(setupCode('<cm-button variant="primary">Save</cm-button>'))}
@@ -542,7 +542,7 @@ pages['/start/install'] = () => ({ title: 'Install and frameworks', html: `
     `<tr><td><code>${PREVIEW.js}</code><br><code>${PREVIEW.css}</code></td><td>Never. Each release gets a new number.</td><td>Apps merchants use. Upgrade by changing the number after reading the <a href="#/releases">release notes</a>.</td></tr>`,
     `<tr><td><code>${PREVIEW.jsdelivrJs}</code><br><code>${PREVIEW.jsdelivrCss}</code></td><td>Never.</td><td>The same release from the npm packages on jsDelivr, if you prefer a public CDN.</td></tr>`,
     `<tr><td><code>…/commmerceui/vendor/cdn.js</code><br><code>…/commmerceui/vendor/tokens.css</code></td><td>Every release.</td><td>Prototypes, and checking an upcoming release.</td></tr>`,
-  ])}
+  ], 'urls')}
   ${h2('React')}
   <p>The React wrappers (<code>@commmerce/ui-react</code>) give you typed props and <code>on…</code> event props. Install them from npm (below), or load the hosted build as above and use the elements in JSX:</p>
   ${codeBlock([{ label: 'React 19', lang: 'jsx', code: `// React 19 passes properties and listens to events on custom elements directly.
@@ -577,7 +577,7 @@ npm run ${dev}     # http://localhost:${port}
 npx playwright install chromium && npm test   # builds it and runs the browser tests in Chromium` }]);
 const bindRows = (rows) => table(['To', 'Write'], rows.map(([a, b]) => `<tr><td>${md(a)}</td><td>${md(b)}</td></tr>`));
 const STARTER = Object.fromEntries(FRAMEWORK_STARTERS.map((s) => [s.id, s]));
-pages['/start/frameworks'] = () => ({ title: 'Vue, Angular, Svelte, Next.js', html: `
+pages['/start/frameworks'] = () => ({ title: 'Vue, Angular, Svelte and Next.js', html: `
   <h1>Vue, Angular, Svelte and Next.js</h1>
   <p class="lead">Commmerce UI components are standard custom elements, so they work in any framework that renders HTML. Each framework below has a small starter app, installed from npm, whose browser tests run on every change: an orders table rendered from an array, a modal opened and closed from framework state, and a form with a text field, a select and a checkbox bound both ways and submitted with <code>FormData</code>.</p>
   <p>The rules are the same everywhere: load <code>@commmerce/tokens/fonts.css</code> and <code>tokens.css</code> once; import <code>@commmerce/ui</code> before the app mounts, so the elements are registered and the framework sets <em>properties</em> (arrays and objects arrive as arrays and objects); read values from the element in <code>input</code> and <code>change</code> handlers; and listen for <code>cm-close</code> on overlays, because Esc, the backdrop and the close button close them without asking your state. For React, see <a href="#/start/install?s=react">React</a>; for types in every framework, see <a href="#/start/typescript">TypeScript</a>.</p>
@@ -997,15 +997,15 @@ args = ["-y", "@commmerce/cli", "mcp"]` }])}
     ['<code>ERR_SETUP</code>', 'Something the command needs is not installed (for example Playwright and Chromium).'],
     ['<code>ERR_TIMEOUT</code>', '<code>wait</code> gave up before the item was done.'],
     ['<code>ERR_NO_DIR</code>', 'The project folder does not exist.'],
-    ['<code>ERR_NOT_A_PROJECT</code>', 'The folder has no package.json (doctor and upgrade work on npm projects).'],
+    ['<code>ERR_NOT_A_PROJECT</code>', 'The folder has no <code>package.json</code> (<code>doctor</code> and <code>upgrade</code> work on npm projects).'],
     ['<code>ERR_OUTSIDE_PROJECT</code>', 'A path points outside the project folder.'],
-    ['<code>ERR_NOT_MARKDOWN</code>', 'init only writes Markdown (.md) files.'],
+    ['<code>ERR_NOT_MARKDOWN</code>', '<code>init</code> only writes Markdown (<code>.md</code>) files.'],
     ['<code>ERR_SYMLINK</code>', 'The file is a symbolic link; the CLI never writes through one.'],
     ['<code>ERR_NOT_A_FILE</code>', 'The path is not a regular file.'],
     ['<code>ERR_MARKERS</code>', 'The Commmerce UI markers in the file are broken.'],
-    ['<code>ERR_UNKNOWN_STACK</code>', 'Unknown --stack value.'],
-    ['<code>ERR_DIRTY_TREE</code>', 'upgrade --apply needs a clean git working tree (commit or stash first, or pass --force).'],
-    ['<code>ERR_BAD_VERSION</code>', 'The version is not a valid release number, or crosses a major version without --allow-major.'],
+    ['<code>ERR_UNKNOWN_STACK</code>', 'Unknown <code>--stack</code> value.'],
+    ['<code>ERR_DIRTY_TREE</code>', '<code>upgrade --apply</code> needs a clean git working tree (commit or stash first, or pass <code>--force</code>).'],
+    ['<code>ERR_BAD_VERSION</code>', 'The version is not a valid release number, or crosses a major version without <code>--allow-major</code>.'],
     ['<code>ERR_INTERNAL</code>', 'An unexpected error in the CLI. Please report it (<code>commmerce feedback --kind bug</code>).'],
   ].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`))}
   ${h2('Where agents read Commmerce UI', 'sources')}
@@ -1034,7 +1034,7 @@ pages['/start/troubleshooting'] = () => ({ title: 'Troubleshooting', html: `
     ['Elements show as plain text, unstyled', 'The component script did not load or ran as a classic script.', 'Load it with <code>type="module"</code>. Check the browser console and network tab for the script URL.'],
     ['Components look right but the page font is a default serif', 'Only components use the tokens on their own.', 'Set <code>font-family: var(--cm-font-sans)</code> on <code>body</code>.'],
     ['Colours are missing or everything is black', 'The tokens stylesheet is not loaded.', 'Add the <code>tokens.css</code> link before the script.'],
-    ['Text is in the system font, not Poppins', 'The font stylesheet is not loaded. Since 1.0.0-rc.3, <code>tokens.css</code> no longer loads it.', 'Add the <code>fonts.css</code> link (or <code>import \'@commmerce/tokens/fonts.css\'</code>) before <code>tokens.css</code>. If you copy the files to your own server, keep the <code>fonts/</code> folder next to <code>fonts.css</code>.'],
+    ['Text is in the system font, not Poppins', 'The font stylesheet is not loaded: <code>tokens.css</code> doesn\'t load it.', 'Add the <code>fonts.css</code> link (or <code>import \'@commmerce/tokens/fonts.css\'</code>) before <code>tokens.css</code>. If you copy the files to your own server, keep the <code>fonts/</code> folder next to <code>fonts.css</code>.'],
     ['Dark theme does nothing', 'No theme attribute is set.', 'Set <code>data-cm-theme="dark"</code> or <code>"auto"</code> on <code>&lt;html&gt;</code>.'],
     ['Form values are missing on submit', 'The control has no <code>name</code>, or is outside the form.', 'Give each control a <code>name</code> and put it inside the <code>&lt;form&gt;</code>.'],
     ['Nothing happens in older Safari', 'Safari before 16.4 lacks form-associated custom elements.', 'Use a current browser; see <a href="#/support">supported browsers</a>.'],
@@ -1133,7 +1133,7 @@ pages['/apps'] = () => ({ title: 'How apps run in the admin', html: `
     ['Build app screens with Commmerce UI', badge('ready'), 'Components, tokens, icons and patterns in the hosted build.'],
     ['Run your app inside the admin', badge('ready'), `Live. To set up your app in a store, email ${mail('App in the Commmerce admin')}.`],
     ['App Bridge (admin navigation, toasts, modals, session tokens)', badge('ready'), `In the hosted build. Confirm your store's admin is connected first: <a href="#/apps/app-bridge">App Bridge</a>.`],
-    ['Installable npm packages', badge('ready'), 'All five packages are on npm. <a href="#/start/install">Install</a>'],
+    ['Installable npm packages', badge('ready'), 'Every package is on npm: <code>@commmerce/tokens</code>, <code>icons</code>, <code>ui</code>, <code>ui-react</code>, <code>app-bridge</code>, <code>cli</code> and <code>review</code> (the CLI under a shorter name). <a href="#/start/install">Install</a>'],
   ].map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`))}
   ${h2('How it works')}
   <p>Your app is served from your own domain and shown inside the admin, in the page area. The admin keeps its header and navigation; your app draws everything below them, using Commmerce UI. With <a href="#/apps/app-bridge">App Bridge</a>, your app can also update the admin's address, open admin-level toasts and modals, and confirm who the merchant is.</p>
@@ -1153,7 +1153,7 @@ const NATIVE = [
   ['Interaction and feedback', 'ready', 'Banners, save bar, empty states, skeletons, form errors, modals, side panels and menus behave the same way in every app.', 'ready', 'Admin-level toasts, modals, the save bar and the loading bar come from [[App Bridge|/apps/app-bridge]]; inside your app\'s page, use Modal and Side panel.'],
   ['Theme', 'ready', 'Light and dark themes through tokens; `data-cm-theme="auto"` follows the device. Apps use Commmerce\'s palette: merchant or app brand colours are not supported inside the admin, by design.', 'ready', 'Follow the admin\'s theme with [[App Bridge|/apps/app-bridge]] (`app.ready` and `theme.change`).'],
   ['Accessibility', 'ready', 'Keyboard behaviour, focus, labels and contrast are built in. See [[how it is checked|/foundations/accessibility]].', null, ''],
-  ['Responsive and embedded constraints', 'ready', 'Components adapt from desktop to 414px phones.', 'ready', 'Call `app.autoResize()` so the admin sizes your frame to your page and the merchant scrolls the admin, not a box inside it.'],
+  ['Responsive and embedded constraints', 'ready', 'Components adapt from desktop to 390px phones, and down to 320px with no sideways scrolling.', 'ready', 'Call `app.autoResize()` so the admin sizes your frame to your page and the merchant scrolls the admin, not a box inside it.'],
 ];
 const linkify = (s) => md(s).replace(/\[\[([^|]+)\|([^\]]+)\]\]/g, '<a href="#$2">$1</a>');
 pages['/apps/native'] = () => ({ title: 'What makes an app native', html: `
@@ -1161,7 +1161,7 @@ pages['/apps/native'] = () => ({ title: 'What makes an app native', html: `
   <p class="lead">A merchant should not notice when they move from a Commmerce screen into your app. That comes from six things, and Commmerce UI handles part of each one.</p>
   ${statusKey()}
   ${NATIVE.map(([area, s1, t1, s2, t2]) => `<section class="native-row"><h3>${area}</h3>
-    <div class="native-cells"><div>${badge(s1)}<p>${linkify(t1)}</p></div>${s2 ? `<div>${badge(s2)}<p>${linkify(t2)}</p></div>` : ''}</div></section>`).join('')}
+    <div class="native-cells"><div><p class="native-who">Commmerce UI</p>${badge(s1)}<p>${linkify(t1)}</p></div>${s2 ? `<div><p class="native-who">App Bridge and the admin</p>${badge(s2)}<p>${linkify(t2)}</p></div>` : ''}</div></section>`).join('')}
   ${h2('Checklist before you ship a screen')}
   <ul class="checklist">
     <li>Every control is a Commmerce UI component; no restyled native controls.</li>
@@ -1190,7 +1190,7 @@ pages['/apps/page-structure'] = () => ({ title: 'Page structure', html: `
   </ol>
   ${h2('Widths and spacing')}
   <ul>
-    <li>The admin is designed at 1440–1600px wide and at 414px for phones. Let your layout fill the page area; don't fix a width.</li>
+    <li>The admin is designed at 1440–1600px wide and at 390px for phones (the width the review tools test). Let your layout fill the page area; don't fix a width.</li>
     <li>Gaps: <code>space-20</code> to <code>space-30</code> on desktop, <code>space-10</code> to <code>space-22</code> on phones. See <a href="#/foundations/spacing">Spacing</a>.</li>
   </ul>
   <p>See the full layout working in the <a href="#/patterns/product-editor">product editor</a> and <a href="#/patterns/order-list">order list</a> patterns.</p>` });
@@ -1235,7 +1235,7 @@ const PERF = [
   ['Largest contentful paint (the first screen is readable)', '2.5 s or less', 'Google\'s "good" threshold for Core Web Vitals, at the 75th percentile of page loads. Inside the admin, the merchant has already waited for the admin itself.'],
   ['Interaction to next paint (a tap or key gets a response)', '200 ms or less', 'Core Web Vitals "good" threshold. Merchants work through lists quickly; a slow tick or tab switch feels broken.'],
   ['Cumulative layout shift', '0.1 or less', 'Core Web Vitals "good" threshold. With `autoResize()`, every jump in your page also resizes the admin\'s frame, so it is felt twice. Skeletons the size of the real content keep it still.'],
-  ['Your own JavaScript for the first screen', '150 KB or less, compressed', 'The whole Commmerce UI component library (`cdn.js`) is about 56 KB compressed, and App Bridge about 7 KB (measured on 1.0.0-rc.4). JavaScript costs the most to load on phones, because it is parsed and run as well as downloaded. Load the rest when a screen needs it.'],
+  ['Your own JavaScript for the first screen', '150 KB or less, compressed', 'For comparison, the whole Commmerce UI component library (`cdn.js`) is about 165 KB with gzip, and App Bridge about 7 KB (measured on 1.25.1). JavaScript costs the most to load on phones, because it is parsed and run as well as downloaded. Load the rest when a screen needs it.'],
   ['Feedback for slow work', 'Within 1 second', 'Show the admin\'s loading bar (`app.loading.start()`) or skeletons for anything that takes longer, as App Bridge recommends.'],
 ];
 
@@ -1289,7 +1289,7 @@ async function show(path) {
   document.getElementById('screen').focus();   // keyboard and screen-reader users start at the top
   await app.navigate(path);                    // the admin's address follows: /reviews/42
 }` }])}
-  <p>When the app opens after a reload or from a shared link, <code>app.ready</code> gives the screen to show in <code>path</code> (<code>/</code> when there is none; admins older than 1.0.0-rc.5 leave it out). When the merchant presses Back or Forward, the admin sends <code>path.change</code>: show that screen without calling <code>navigate</code> again.</p>
+  <p>When the app opens after a reload or from a shared link, <code>app.ready</code> gives the screen to show in <code>path</code> (<code>/</code> when there is none). When the merchant presses Back or Forward, the admin sends <code>path.change</code>: show that screen without calling <code>navigate</code> again.</p>
   ${codeBlock([{ label: 'JavaScript', lang: 'jsx', code: `const { path = '/' } = await app.ready;   // reload or shared link: open the same screen
 render(path);
 app.on('path.change', ({ path }) => {      // Back or Forward in the admin
@@ -1311,7 +1311,7 @@ app.on('path.change', ({ path }) => {      // Back or Forward in the admin
 
   ${h2('Errors', 'errors')}
   <ul>
-    <li><strong>Your backend fails</strong>: a critical <a href="#/components/banner">banner</a> at the top of the area that failed, saying what failed, that nothing was lost (if so), and a Try Again action.</li>
+    <li><strong>Your backend fails</strong>: a critical <a href="#/components/banner">banner</a> at the top of the area that failed, saying what failed, that nothing was lost (if so), and a "Try again" action.</li>
     <li><strong>A field is wrong</strong>: the field's <code>error</code>, saying how to fix it ("Enter a price above 0"). Check when the merchant saves, and move focus to the first field with an error. See the <a href="#/patterns/product-editor">product editor</a> and Validation below.</li>
     <li><strong>App Bridge refuses a request</strong>: every call rejects with an <code>AppBridgeError</code> and a <code>code</code> (<a href="#/apps/app-bridge?s=requests">codes</a>). Catch it, and fall back to the in-page component where there is one.</li>
     <li><strong>App Bridge doesn't connect</strong>: <code>app.ready</code> rejects with <code>timeout</code> after 10 seconds, or <code>createApp</code> throws when the page is not inside a matching admin. Show a banner that says the app must be opened from the Commmerce admin, not a broken page.</li>
@@ -1335,7 +1335,7 @@ app.on('path.change', ({ path }) => {      // Back or Forward in the admin
     <li>Call <code>app.autoResize()</code> once after your first screen renders. The admin then keeps the frame as tall as your page.</li>
     <li>Don't size content with <code>vh</code> units or fix the height of the page; <code>autoResize()</code> measures your content, not the window.</li>
     <li>Don't fix bars to the bottom of your frame: fixed-position elements are left out of the measured height, and the admin's save bar already covers that job.</li>
-    <li>Let your layout fill the width you are given. The admin is designed at 1440–1600px and at 414px for phones; test at 375px too. Every ready component adapts, and component pages list exactly how under "Responsive behaviour". "The window" there means your frame.</li>
+    <li>Let your layout fill the width you are given. The admin is designed at 1440–1600px and at 390px for phones, the width the review tools test; check down to 320px for sideways scrolling. Every ready component adapts, and component pages list exactly how under "Responsive behaviour". "The window" there means your frame.</li>
   </ul>
 
   ${h2('Performance', 'performance')}
@@ -1425,13 +1425,13 @@ const REVIEW = [
     ['f-back', 'Back and Forward in the admin move between the app\'s screens.', 'Go two screens deep, press Back twice, then Forward. The app listens for `path.change`.'],
   ] },
   { id: 'embedded', title: 'Embedded experience', items: [
-    ['e-nav', 'The app draws no header, side navigation or top-level tabs that copy the admin\'s.', 'Look at every screen at 1440px and 375px wide.'],
+    ['e-nav', 'The app draws no header, side navigation or top-level tabs that copy the admin\'s.', 'Look at every screen at 1440px and 390px wide.'],
     ['e-navigate', 'Every screen change updates the admin\'s address (`app.navigate`).', 'Move between screens and watch the admin\'s address bar. Back and Forward move between the same screens.'],
     ['e-savebar', 'Unsaved changes show the admin\'s save bar, and both Save and Discard work.', 'Change a field: the admin save bar appears. Press Save, check the change stuck; change it again and press Discard.'],
     ['e-leave', 'Leaving with unsaved changes asks first.', 'Change a field, then select another item in the admin\'s navigation.'],
     ['e-toast', 'Confirmations use the admin\'s toast (`app.toast.show`); there is no toast inside the frame.', 'Complete an action (save, delete) and look where the confirmation appears.'],
     ['e-modal', 'Destructive actions ask first, in the admin\'s modal or a Modal in the frame, and the button names the action.', 'Delete something. The confirm button says "Delete …", not "OK" or "Yes"; Cancel works.'],
-    ['e-resize', 'The frame has no scroll bar of its own: only the admin page scrolls.', 'At 1440px and 375px, scroll a long screen, and open and close something that changes its height. The frame grows and shrinks with it.'],
+    ['e-resize', 'The frame has no scroll bar of its own: only the admin page scrolls.', 'At 1440px and 390px, scroll a long screen, and open and close something that changes its height. The frame grows and shrinks with it.'],
     ['e-loading', 'Work that takes more than a second shows the admin\'s loading bar or skeletons.', 'In developer tools, throttle the network to "Slow 4G" and use each screen.'],
     ['e-links', 'Links to other websites open in a new tab; the app never changes the admin window\'s address.', 'Select every external link.'],
   ] },
@@ -1442,7 +1442,7 @@ const REVIEW = [
     ['d-header', 'Every screen starts with a page header that has the screen\'s title and at most one primary action.', 'Count the primary (filled) buttons on each screen.'],
     ['d-cards', 'Content sits in cards on the page background, each with a heading.', 'Look at every screen.'],
     ['d-states', 'Loading, empty and error states are designed.', 'Use an empty test store, a slow network and a blocked API (as above).'],
-    ['d-375', 'Every screen works at 375px wide with no sideways scrolling.', 'Use developer tools\' device mode at 375px.'],
+    ['d-375', 'Every screen works at 390px wide, and down to 320px with no sideways scrolling.', 'Use developer tools\' device mode at 390px and 320px, or run `check_page`, which checks both.'],
     ['d-pinned', 'The app loads a pinned version of Commmerce UI.', 'In the Network panel, the files come from `/v/<version>/` or your own bundle, not `/vendor/`.'],
   ] },
   { id: 'accessibility', title: 'Accessibility', items: [
@@ -1522,7 +1522,7 @@ pages['/apps/review-checklist'] = () => ({ title: 'Marketplace review checklist'
 // The live example: a small "Product reviews" app in an iframe, connected to this page (the "admin") through
 // createReferenceHost. The demo signs session tokens in the browser with a made-up secret; the real admin
 // gets them from Commmerce's servers, which hold your app secret.
-const DEMO_APP = (bridge, font, css, ui, hostOrigin) => `<!doctype html><html lang="en" data-cm-theme="light"><head><meta charset="utf-8">
+const DEMO_APP = (bridge, font, css, ui, hostOrigin) => `<!doctype html><html lang="en-IN" data-cm-theme="light"><head><meta charset="utf-8">
 <link rel="stylesheet" href="${font}"><link rel="stylesheet" href="${css}"><script type="module" src="${ui}"></script>
 <style>body{margin:0;background:var(--cm-bg-page);font-family:var(--cm-font-sans);color:var(--cm-text-default)}
 .row{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 16px}#log{margin:16px 0 0;font-size:14px;word-break:break-word}</style></head><body>
@@ -1545,7 +1545,10 @@ const app = createApp({ hostOrigin: '${hostOrigin}', apiKey: 'demo-reviews-app' 
 app.autoResize(); // the admin keeps the frame as tall as the page
 const log = (t) => { document.getElementById('log').textContent = t; };
 const on = (id, fn) => document.getElementById(id).addEventListener('click', () => fn().catch((e) => log('Error: ' + e.code + ', ' + e.message)));
-app.ready.then((info) => log('Connected. Admin theme: ' + info.theme + ', locale: ' + info.locale + '.'), (e) => log('Not connected: ' + e.message));
+// Follow the admin's theme: the one it reports in ready, and every change after that.
+const theme = (t) => { document.documentElement.dataset.cmTheme = t === 'dark' ? 'dark' : 'light'; };
+app.ready.then((info) => { theme(info.theme); log('Connected. Admin theme: ' + info.theme + ', locale: ' + info.locale + '.'); }, (e) => log('Not connected: ' + e.message));
+app.on('theme.change', ({ theme: t }) => { theme(t); log('Admin theme changed to ' + t + '.'); });
 on('toast', () => app.toast.show('Reply published', { tone: 'success' }).then(() => log('Toast shown by the admin.')));
 on('modal', async () => log('Modal closed with: ' + await app.modal.open({ title: 'Delete review?', message: 'The customer\\'s review will be removed from your store. This can\\'t be undone.', primaryAction: { label: 'Delete review', destructive: true }, secondaryAction: { label: 'Cancel' } })));
 on('pick', async () => { const r = await app.resourcePicker({ type: 'product', multiple: true }); log(r ? 'Picked: ' + (r.map((p) => p.title).join(', ') || 'nothing') : 'Picker cancelled.'); });
@@ -1707,8 +1710,8 @@ const FB_TYPES = [
 const tf = (name, label, extra = '') => `<cm-text-field name="${name}" label="${label}" ${extra}></cm-text-field>`;
 const FB_FIELDS = [
   ['title', 'bug,component-request,refinement,question', 'bug,component-request,refinement,question', tf('title', 'Short title', 'help-text="For example: Select clips its menu at 320px."')],
-  ['url', 'review', '', tf('url', 'URL of your build', 'type="url" placeholder="https://" help-text="Optional if you add screenshots. We open it only if it is reachable from the internet."')],
-  ['questions', 'review', '', tf('questions', 'What should we look at?', 'multiline rows="3" help-text="Optional. For example: is the orders table right on phones?"')],
+  ['url', 'review', '', tf('url', 'URL of your build', 'type="url" placeholder="https://" hint="optional with screenshots" help-text="Add the URL or screenshots. We open it only if it is reachable from the internet."')],
+  ['questions', 'review', '', tf('questions', 'What should we look at?', 'multiline rows="3" hint="optional" help-text="For example: is the orders table right on phones?"')],
   ['component', 'bug,refinement', 'refinement', tf('component', 'Component', 'placeholder="cm-select" help-text="The tag or name, if you know it."')],
   ['version', 'bug', '', tf('version', 'Commmerce UI version', 'placeholder="1.20.2"')],
   ['steps', 'bug', 'bug', tf('steps', 'Steps to reproduce', 'multiline rows="4"')],
@@ -1736,7 +1739,7 @@ const feedbackForm = `<form id="fb-form" class="rv-form" novalidate>
       <cm-radio value="internal" label="A Commmerce product (internal team)"></cm-radio>
       <cm-radio value="third-party" label="An app for the Commmerce admin (third-party developer)"></cm-radio>
     </cm-radio-group>
-    <cm-text-field name="key" label="Review key (optional)" autocomplete="off" help-text="If Commmerce gave your team a key, add it: what you send is then shared with your team."></cm-text-field>
+    <cm-text-field name="key" label="Review key" hint="optional" autocomplete="off" help-text="If Commmerce gave your team a key, add it: what you send is then shared with your team."></cm-text-field>
     <div class="rv-hp" aria-hidden="true" inert><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
     <cm-checkbox name="demo" required label="Screenshots and pages show demo data only" description="No real customer names, emails, phone numbers or addresses."></cm-checkbox>
     <div id="fb-turnstile" class="fb-turnstile"></div>
@@ -2022,7 +2025,7 @@ npx playwright install chromium && npm test   # builds it and checks it in Chrom
     <li>Every backend route verifies the session token first, takes the store from the token, never from the request, and refuses stores that did not install the app.</li>
     <li>Only the admin may frame the app (<code>Content-Security-Policy: frame-ancestors</code>), and the app secret never leaves the server.</li>
   </ul>
-  ${note('The dev admin signs tokens with a throwaway secret on your machine. In production the Commmerce admin signs them with your real app secret; run without development mode (<code>--dev</code> / <code>COMMMERCE_DEV=1</code>) and set the three <code>COMMMERCE_*</code> settings described in the README. Set <code>COMMMERCE_ADMIN_ORIGIN</code> to <code>https://*.commmerce.com</code> so the app works in every Commmerce admin (see <a href="#/apps/app-bridge?s=admin-origin">Admin origin</a>); patterns need an App Bridge build newer than 1.0.0-rc.2.')}`.replace(/\[\[([^|]+)\|([^\]]+)\]\]/g, '<a href="#$2">$1</a>') });
+  ${note('The dev admin signs tokens with a throwaway secret on your machine. In production the Commmerce admin signs them with your real app secret; run without development mode (<code>--dev</code> / <code>COMMMERCE_DEV=1</code>) and set the three <code>COMMMERCE_*</code> settings described in the README. Set <code>COMMMERCE_ADMIN_ORIGIN</code> to <code>https://*.commmerce.com</code> so the app works in every Commmerce admin (see <a href="#/apps/app-bridge?s=admin-origin">Admin origin</a>).')}`.replace(/\[\[([^|]+)\|([^\]]+)\]\]/g, '<a href="#$2">$1</a>') });
 pages['/apps/app-bridge'] = () => ({ title: 'App Bridge', html: `
   <h1>App Bridge ${badge('ready')}</h1>
   <p class="lead">App Bridge connects your app, running in a frame inside the admin, to the admin around it: toasts and modals over the whole admin, the save bar, a loading bar, the resource picker, the admin's address, and a session token that tells your backend which store and staff member is using your app.</p>
@@ -2035,7 +2038,7 @@ pages['/apps/app-bridge'] = () => ({ title: 'App Bridge', html: `
   </div>
   ${h2('Add it to your app')}
   ${codeBlock([{ label: 'JavaScript', lang: 'jsx', code: `import { createApp } from '${PREVIEW.bridge}';
-// or, with npm when it is published: import { createApp } from '@commmerce/app-bridge';
+// or, with npm: import { createApp } from '@commmerce/app-bridge';
 
 const app = createApp({
   hostOrigin: ADMIN_ORIGIN, // from your app settings: 'https://*.commmerce.com' (any Commmerce admin) or one exact origin
@@ -2078,9 +2081,9 @@ await fetch('/api/reviews', { headers: { Authorization: \`Bearer \${token}\` } }
     <li>The admin side (<code>createHost</code>) takes your app's one exact origin as <code>appOrigin</code>: an app has one origin, so patterns are refused there.</li>
     <li>On your server, the same pattern works in <code>Content-Security-Policy: frame-ancestors https://*.commmerce.com</code>, where it means the same thing.</li>
   </ul>
-  ${note('Patterns need App Bridge 1.0.0-rc.3 or later. Earlier pinned files (<code>/v/1.0.0-rc.2/</code> and before) compare an exact origin only: with them, use one exact origin.')}
+  ${note('Every 1.x App Bridge accepts patterns. Only pre-release files pinned at <code>/v/1.0.0-rc.2/</code> or earlier compare one exact origin: if you still load one, use an exact origin or move to a current version.')}
   ${h2('Requests')}
-  ${table(['Call', 'What the admin does', 'Resolves with'], rowsMd(BRIDGE_REQUESTS))}
+  ${table(['Call', 'What the admin does', 'Resolves with'], rowsMd(BRIDGE_REQUESTS), 'sig')}
   <p>Every call returns a promise. It rejects with an <code>AppBridgeError</code> whose <code>code</code> is one of:</p>
   ${table(['Code', 'Meaning'], rowsMd(ERROR_CODES))}
   ${h2('Session tokens')}
@@ -2113,7 +2116,7 @@ app.use('/api', async (req, res, next) => {
   ${h2('Protocol')}
   <p>For other languages and for the admin side. Plain objects over <code>postMessage</code>, each with <code>protocol: 'commmerce-app-bridge'</code> and <code>version: 1</code>:</p>
   <ul>
-    <li>Request, app to admin: <code>{ kind: 'request', id, type, payload }</code>. The first is always <code>ready</code> (<code>{ apiKey }</code>), answered with <code>{ version, theme, locale, path }</code> (<code>path</code> since 1.0.0-rc.5; older admins leave it out).</li>
+    <li>Request, app to admin: <code>{ kind: 'request', id, type, payload }</code>. The first is always <code>ready</code> (<code>{ apiKey }</code>), answered with <code>{ version, theme, locale, path }</code> (an admin that leaves out <code>path</code> means <code>/</code>).</li>
     <li>Response, admin to app: <code>{ kind: 'response', id, ok, result }</code> or <code>{ …, ok: false, error: { code, message } }</code>.</li>
     <li>Event, admin to app: <code>{ kind: 'event', type, payload }</code>.</li>
   </ul>
@@ -2124,6 +2127,8 @@ app.use('/api', async (req, res, next) => {
 
 // Plays the admin for a demo app in #ab-frame: App Bridge's reference host answers its requests with Commmerce UI
 // components inside #ab-host, and #ab-address shows the admin address the app asks for.
+// The connected demo host, told when the site theme changes (setThemeUI) so the demo app can follow it.
+let demoHost = null, demoTheme = null;
 async function runDemoApp(main, apiKey, doc, ownUrl = false) {
   const f = $('#ab-frame', main);
   if (!f) return;
@@ -2132,13 +2137,14 @@ async function runDemoApp(main, apiKey, doc, ownUrl = false) {
     const secret = 'demo-secret-not-for-real-use';
     const host = bridge.createReferenceHost({
       iframe: f, appOrigin: location.origin, root: $('#ab-host', main), apiKey,
-      info: { theme: document.documentElement.dataset.cmTheme === 'dark' ? 'dark' : 'light', locale: 'en-IN' },
+      info: { theme: effectiveTheme(), locale: 'en-IN' },
       navigate: (path) => { $('#ab-address', main).textContent = `/apps/product-reviews${path}`; },
       resources: () => [{ id: 'p1', title: 'Blue linen kurta' }, { id: 'p2', title: 'Hand-block printed scarf' }, { id: 'p3', title: 'Brass diya, set of 4' }],
       sessionToken: () => bridge.signSessionToken({ iss: location.origin, dest: 'https://preprod.commmerce.com', aud: apiKey, sub: 'staff-7', sid: 'demo-session' }, secret),
     });
     // Disconnect once the reader leaves this page (the router replaces the page content).
-    const stop = () => setTimeout(() => { if (!f.isConnected) { host.destroy(); window.removeEventListener('hashchange', stop); } });
+    demoHost = host; demoTheme = effectiveTheme();
+    const stop = () => setTimeout(() => { if (!f.isConnected) { host.destroy(); if (demoHost === host) demoHost = null; window.removeEventListener('hashchange', stop); } });
     window.addEventListener('hashchange', stop);
     const html = doc({ bridge: asset('vendor/app-bridge.js'), font: asset('vendor/fonts.css'), css: asset('vendor/tokens.css'), ui: asset('vendor/cdn.js'), hostOrigin: location.origin });
     // An app with its own routes needs its own document address (a srcdoc frame shares this page's), so it gets a blob: URL.
@@ -2877,7 +2883,7 @@ pages['/releases/stability'] = () => ({ title: 'Versioning and stability', html:
     `<tr><th scope="row">Hosted files</th><td>Pinned files (<code>/v/&lt;version&gt;/</code>) stay online and never change. <code>/vendor/</code> always serves the latest, so pin a version in production.</td></tr>`,
     `<tr><th scope="row">App Bridge</th><td>When a new protocol version ships, the admin keeps supporting the previous one for at least <strong>6 months</strong>, so embedded apps keep working while they upgrade.</td></tr>`,
     `<tr><th scope="row">Visual updates</th><td>Small colour and spacing adjustments to match the design system are not breaking changes, as long as layouts keep working. They are listed in the release notes.</td></tr>`,
-    `<tr><th scope="row">Browsers</th><td>The last two versions of Chrome, Edge, Firefox and Safari (macOS and iOS). See <a href="#/support">Support and compatibility</a>.</td></tr>`,
+    `<tr><th scope="row">Browsers</th><td>Current Chrome and Edge, Firefox 98 or later, and Safari 16.4 or later (macOS and iOS): the browsers the test suites run in. See <a href="#/support">Support and compatibility</a>.</td></tr>`,
   ], 'kv')}` });
 
 pages['/support'] = () => ({ title: 'Support and compatibility', html: `
@@ -2888,10 +2894,10 @@ pages['/support'] = () => ({ title: 'Support and compatibility', html: `
     ['Chrome and Edge (current)', `${badge('ready')} Full test suites on every change (Chromium): components, React wrappers with React 18 and 19, App Bridge.`],
     ['Firefox 98 or later', `${badge('ready')} The same suites on every change (Playwright's Firefox build, on Linux).`],
     ['Safari 16.4 or later (macOS, iOS)', `${badge('ready')} The same suites in WebKit 18.2, the engine behind Safari, on every change. The component suite also ran in real Safari 27 on macOS (181 of 182 pass; the other fails only because Safari's automation driver cannot type into a field inside a component, and the same keystrokes work when sent directly). The Commmerce team also uses it day to day in Safari.`],
-    ['Older browsers, Internet Explorer', 'Not supported. They lack form-associated custom elements.'],
+    ['Older browsers, Internet Explorer', '<cm-badge>Not supported</cm-badge> They lack form-associated custom elements.'],
   ].map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`))}
   ${h2('Frameworks')}
-  ${table(['Setup', 'Status', 'Notes'], FRAMEWORKS.map(([a, s, n]) => `<tr><td>${a}</td><td>${s === 'ready' ? badge('ready') : `<cm-badge>Not tested</cm-badge>`}</td><td>${linkifyText(n)}</td></tr>`))}
+  ${table(['Setup', 'Status', 'Notes'], FRAMEWORKS.map(([a, s, n]) => `<tr><td>${a}</td><td>${s === 'ready' ? badge('ready') : `<cm-badge>Not tested</cm-badge>`}</td><td>${linkifyText(n)}</td></tr>`), 'fw')}
   ${h2('Get help, report a problem, request a component')}
   ${table(['Who', 'Where'], [
     ['Third-party app developers', `Email ${mail('Commmerce UI')} for questions, bug reports, component requests and setting up your app in the admin.`],
@@ -2899,7 +2905,7 @@ pages['/support'] = () => ({ title: 'Support and compatibility', html: `
   ].map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`))}
   <p>When you report a problem, include the component, the browser and its version, what you expected, what happened, and the smallest markup that shows it.</p>
   ${h2('Ownership and maintenance')}
-  <p>Commmerce UI is made and maintained by Commmerce. The design source is the Commmerce Design System file in Figma; the code lives in the private <code>commmerce-ui</code> repository. Components are being added in batches, with each batch tested, documented and announced in the <a href="#/releases">release notes</a>. Use of the packages is covered by the <a href="vendor/LICENSE.txt">Commmerce UI Licence</a>: they may be used in software built for the Commmerce platform, including apps for the Commmerce app marketplace. The licence and the <a href="vendor/THIRD_PARTY_NOTICES.txt">third-party notices</a> also ship inside every package.</p>` });
+  <p>Commmerce UI is made and maintained by Commmerce. The design source is the Commmerce Design System file in Figma; the code is public in the <a href="https://github.com/commmerce-dev/commmerce-ui"><code>commmerce-ui</code> repository</a> on GitHub. Components are being added in batches, with each batch tested, documented and announced in the <a href="#/releases">release notes</a>. Use of the packages is covered by the <a href="vendor/LICENSE.txt">Commmerce UI Licence</a>: they may be used in software built for the Commmerce platform, including apps for the Commmerce app marketplace. The licence and the <a href="vendor/THIRD_PARTY_NOTICES.txt">third-party notices</a> also ship inside every package.</p>` });
 
 pages['/contributing'] = () => ({ title: 'Contributing', html: `
   <h1>Contributing</h1>
@@ -2913,7 +2919,7 @@ pages['/contributing'] = () => ({ title: 'Contributing', html: `
     <li><h3>Release</h3><p>Raise the version in every package and add a release note (the docs build fails otherwise). Pushing to the main branch publishes the docs and <code>/v/&lt;version&gt;/</code> within five minutes.</p></li>
   </ol>
   ${h2('Third-party developers')}
-  <p>The source is private, so outside code contributions are not possible yet. Feedback, bug reports and component requests are welcome at ${mail('Commmerce UI feedback')}.</p>
+  <p>The source is public at <a href="https://github.com/commmerce-dev/commmerce-ui">github.com/commmerce-dev/commmerce-ui</a>, so you can read how every component works. Feedback, bug reports and component requests are welcome at ${mail('Commmerce UI feedback')}.</p>
   ${h2('Rules for every component')}
   <ul><li>No raw colour values in components.</li><li>Native events keep working; custom events are prefixed <code>cm-</code>.</li><li>Every colour pair goes in the token contrast check.</li><li>Elements register with <code>define()</code>, so loading the library twice is harmless.</li></ul>` });
 
@@ -2929,7 +2935,7 @@ try { sideNav.collapsed = localStorage.getItem(NAV_PREF) === '1'; } catch {}
 // on a menu label over 20 characters.
 const MENU_LABEL = {
   '/start/install': 'Install', '/start/frameworks': 'Other frameworks',
-  '/apps': 'How apps run', '/apps/native': 'Native apps', '/apps/guidelines': 'Design guidelines', '/apps/review-checklist': 'Review checklist', '/apps/review': 'Review your build',
+  '/apps': 'How apps run', '/apps/native': 'Native apps', '/apps/guidelines': 'Design guidelines', '/apps/review-checklist': 'Review checklist', '/apps/review': 'Review with agent',
   '/patterns/admin-frame': 'Admin frame', '/patterns/admin-dashboard': 'Dashboard', '/patterns/order-list': 'Lists',
   '/patterns/product-editor': 'Product editor', '/patterns/states': 'States', '/patterns/pipeline-board': 'Board or list',
   '/patterns/pick-record': 'Pick a record', '/patterns/inventory-fulfilment': 'Inventory states', '/patterns/search-filter-sort': 'Search and filter',
@@ -2976,9 +2982,11 @@ const onNavigate = (e) => {
 sideNav.addEventListener('cm-collapse', (e) => { try { localStorage.setItem(NAV_PREF, e.detail.collapsed ? '1' : '0'); } catch {} });
 function crumbs(section, meta) {
   if (!section) return '';
-  const items = [['Home', '/'], [section.title, section.pages[0].path]];
+  const first = meta.path === section.pages[0].path;
+  // A section's first page with its own title (Release notes in Releases and support) is named too.
+  const items = [['Home', '/'], [section.title, first ? null : section.pages[0].path]];
   if (meta.group && meta.group !== 'Not available yet' && section.id !== 'foundations') items.push([meta.group, null]);
-  if (meta.path !== section.pages[0].path) items.push([meta.title, null]);
+  if (!first || meta.title !== section.title) items.push([meta.title, null]);
   return `<nav class="crumb" aria-label="Breadcrumb"><ol>${items.map(([t, h], i) => `<li>${h && i < items.length - 1 ? `<a href="#${h}">${t}</a>` : `<span ${i === items.length - 1 ? 'aria-current="page"' : ''}>${t}</span>`}</li>`).join('')}</ol></nav>`;
 }
 
@@ -3025,7 +3033,7 @@ function route() {
   if (section) {
     const i = section.pages.findIndex((p) => p.path === path);
     const prev = section.pages[i - 1], next = section.pages[i + 1];
-    pager = `<nav class="pager" aria-label="Previous and next page">${prev ? `<a href="#${prev.path}"><small>Previous</small>${prev.title}</a>` : ''}${next ? `<a class="next" href="#${next.path}"><small>Next</small>${next.title}</a>` : ''}</nav>`;
+    if (prev || next) pager = `<nav class="pager" aria-label="Previous and next page">${prev ? `<a href="#${prev.path}"><small>Previous</small>${prev.title}</a>` : ''}${next ? `<a class="next" href="#${next.path}"><small>Next</small>${next.title}</a>` : ''}</nav>`;
   }
   main.innerHTML = `<div class="page ${page.wide ? 'page--wide' : ''}"><div class="page-body">${meta ? crumbs(section, meta) : ''}${page.html}${page.side === false ? '' : pager}</div></div>`;
   // Component pages: the heading, lead and example viewer go in a .page-head above the body, so on wide screens the
@@ -3096,6 +3104,8 @@ function onScroll() {
     if (!tocHeads.length) return;
     let current = tocHeads[0].id;
     for (const h of tocHeads) if (h.getBoundingClientRect().top < 120) current = h.id;
+    // At the bottom of the page the last sections can't scroll up to the top: mark the last one.
+    if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) current = tocHeads[tocHeads.length - 1].id;
     tocLinks.forEach((a) => (a.dataset.toc === current ? a.setAttribute('aria-current', 'location') : a.removeAttribute('aria-current')));
   });
 }
@@ -3106,6 +3116,12 @@ function markWideTables() {
   main.querySelectorAll('.code').forEach((c) => {
     const pre = [...c.querySelectorAll('pre')].find((p) => p.offsetParent);
     c.classList.toggle('overflows', !!pre && pre.scrollWidth > pre.clientWidth + 1);
+  });
+  // Code tabs that don't fit scroll sideways; a fade at the end says there are more until the row is scrolled to it.
+  main.querySelectorAll('.code .tabs').forEach((t) => {
+    const mark = () => t.classList.toggle('more', t.scrollLeft + t.clientWidth < t.scrollWidth - 1);
+    mark();
+    if (!t.dataset.fade) { t.dataset.fade = '1'; t.addEventListener('scroll', mark, { passive: true }); }
   });
   // Short inline code keeps its shape on narrow screens (space-24 never becomes "space-" and "24").
   main.querySelectorAll(':not(pre) > code:not(.nobr)').forEach((c) => { if (c.textContent.length <= 20 && !c.closest('.ex-stage')) c.classList.add('nobr'); });
@@ -3142,6 +3158,8 @@ const setThemeUI = () => {
   document.documentElement.classList.toggle('is-dark', dark);
   themeBtn.icon = dark ? 'sun' : 'moon';
   themeBtn.label = dark ? 'Switch to light theme' : 'Switch to dark theme';
+  const t = dark ? 'dark' : 'light';
+  if (demoHost?.connected && t !== demoTheme) { demoTheme = t; demoHost.send('theme.change', { theme: t }); }
 };
 themeBtn.addEventListener('click', () => {
   const t = effectiveTheme() === 'dark' ? 'light' : 'dark';

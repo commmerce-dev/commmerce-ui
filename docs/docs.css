@@ -24,8 +24,14 @@ code.nobr { white-space: nowrap; }
 .brand { display: inline-flex; align-items: center; gap: var(--cm-space-8); text-decoration: none; color: inherit; flex: none; }
 .logo { height: var(--cm-space-12); width: auto; display: block; }
 .logo--dark { display: none; }
-.is-dark .logo--light { display: none; }
-.is-dark .logo--dark { display: block; }
+/* The wordmark follows the site theme from the theme attribute itself (set before any script runs), and the is-dark
+   class app.js sets, so the white one shows in dark whichever way dark was chosen. */
+:is(.is-dark, [data-cm-theme='dark']) .logo--light { display: none; }
+:is(.is-dark, [data-cm-theme='dark']) .logo--dark { display: block; }
+@media (prefers-color-scheme: dark) {
+  [data-cm-theme='auto'] .logo--light { display: none; }
+  [data-cm-theme='auto'] .logo--dark { display: block; }
+}
 .brand-ui { font-size: var(--cm-font-size-12); line-height: var(--cm-line-height-12); font-weight: 600; padding: 0 var(--cm-space-4); border: 1px solid currentColor; border-radius: var(--cm-radius-xs); }
 /* The page sits in cm-app-frame's white panel (1.19); #main is the frame's page, inside its main landmark. */
 #main { min-width: 0; padding: var(--cm-space-32) clamp(var(--cm-space-16), 4vw, var(--cm-space-48)) var(--cm-space-64); outline: none; }
@@ -36,8 +42,8 @@ code.nobr { white-space: nowrap; }
 .crumb { margin: 0 0 var(--cm-space-4); font-size: var(--cm-font-size-13); line-height: var(--cm-line-height-13); color: var(--cm-text-tertiary); }
 .crumb ol { list-style: none; margin: 0 0 var(--cm-space-8); padding: 0; display: flex; flex-wrap: wrap; gap: var(--cm-space-4); font-size: var(--cm-font-size-13); line-height: var(--cm-line-height-13); color: var(--cm-text-tertiary); }
 .crumb li { display: inline-flex; align-items: center; }
-/* The "/" ends the crumb before it, so a wrapped trail never starts a line with a separator. */
-.crumb li:not(:last-child)::after { content: "/"; margin-left: var(--cm-space-4); color: var(--cm-text-tertiary); }
+/* The "/" starts the crumb after it, so a wrapped trail never leaves a separator dangling at the end of a line. */
+.crumb li + li::before { content: "/"; margin-right: var(--cm-space-4); color: var(--cm-text-tertiary); }
 .crumb a, .crumb span { display: inline-flex; align-items: center; min-height: var(--cm-space-24); }
 .crumb a { color: inherit; text-decoration: none; }
 .crumb a:hover { color: var(--cm-text-default); }
@@ -183,9 +189,16 @@ p, li { max-width: 72ch; }
 
 /* Code blocks: a calm inset surface in both themes, 13px mono, colours from the text tokens. */
 .code { position: relative; max-width: 100%; margin: var(--cm-space-12) 0; border: 1px solid var(--cm-border-subtle); border-radius: var(--cm-radius-lg); overflow: hidden; background: var(--cm-bg-inset); color: var(--cm-text-default); }
+/* A table straight after a code block gets the same space as after a paragraph. */
+.code + .tbl-wrap { margin-top: var(--cm-space-16); }
 .code--flush { border: 0; border-top: 1px solid var(--cm-border-subtle); border-radius: 0; margin: 0; }
 .code-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--cm-space-8); min-height: var(--cm-control-height-lg); padding: 0 var(--cm-space-8) 0 var(--cm-space-12); border-bottom: 1px solid var(--cm-border-subtle); }
-.code .tabs { display: flex; align-items: center; gap: var(--cm-space-4); padding: 0; background: none; border: 0; }
+.code .tabs { display: flex; align-items: center; gap: var(--cm-space-4); padding: 0; background: none; border: 0; min-width: 0; flex: 0 1 auto; overflow-x: auto; scrollbar-width: none; }
+.code .tabs::-webkit-scrollbar { display: none; }
+/* Phones: more tabs than fit scroll sideways, with a fade at the end saying there are more; Copy never scrolls away. */
+.code .tabs.more { mask-image: linear-gradient(to right, #000 calc(100% - var(--cm-space-24)), transparent); }
+.code .tabs button { flex: none; }
+.code .copy { flex: none; }
 .code .tabs button { height: calc(var(--cm-control-height-sm) - var(--cm-space-4)); padding: 0 var(--cm-space-8); border: 1px solid transparent; border-radius: var(--cm-radius-sm); background: none; color: var(--cm-text-tertiary); font: inherit; font-size: var(--cm-font-size-13); line-height: var(--cm-line-height-13); font-weight: 500; cursor: pointer; transition: color var(--cm-duration-fast) var(--cm-easing-standard), background-color var(--cm-duration-fast) var(--cm-easing-standard); }
 .code .tabs button:hover { color: var(--cm-text-default); }
 .code .tabs button[aria-selected='true'] { color: var(--cm-text-default); background: var(--cm-bg-surface); border-color: var(--cm-border-subtle); }
@@ -203,15 +216,35 @@ p, li { max-width: 72ch; }
 .tk-tag { color: var(--cm-text-attention); } .tk-attr { color: var(--cm-text-information); } .tk-str { color: var(--cm-text-success); } .tk-com { color: var(--cm-text-tertiary); }
 
 /* Tables: 14px cells, quiet heads, hairline rules, tabular figures. */
-.tbl-wrap { overflow-x: auto; border: 1px solid var(--cm-border-subtle); border-radius: var(--cm-radius-lg); }
+.tbl-wrap { overflow-x: auto; margin: 0 0 var(--cm-space-16); border: 1px solid var(--cm-border-subtle); border-radius: var(--cm-radius-lg); }
 table { width: 100%; border-collapse: collapse; font-size: var(--cm-font-size-14); line-height: var(--cm-line-height-14); font-variant-numeric: tabular-nums; }
 th { text-align: left; font-weight: 500; font-size: var(--cm-font-size-13); line-height: var(--cm-line-height-13); color: var(--cm-text-tertiary); background: var(--cm-bg-inset); }
 th, td { padding: var(--cm-space-12) var(--cm-space-16); border-bottom: 1px solid var(--cm-border-subtle); vertical-align: top; }
 tr:last-child td { border-bottom: 0; }
 td code { white-space: nowrap; }
+/* Longer code (a signature such as toast.show(message, { tone })) wraps at its spaces, so it never squeezes the other
+   columns or pushes the last one off the page. Short code (.nobr, set by markWideTables) keeps its shape. */
+td code:not(.nobr) { white-space: normal; }
+/* Signature tables (call, what it does, result): fixed columns so the description keeps a readable width. */
+@media (min-width: 601px) {
+  /* Address tables: long URLs wrap anywhere, the two short columns keep room for their words. */
+  .tbl-wrap.urls table { table-layout: fixed; }
+  .tbl-wrap.urls th:nth-child(1) { width: 44%; }
+  .tbl-wrap.urls th:nth-child(2) { width: 22%; }
+  .tbl-wrap.urls td code { overflow-wrap: anywhere; }
+  /* Framework tables: the setup name and status keep their width beside long notes. */
+  .tbl-wrap.fw table { table-layout: fixed; }
+  .tbl-wrap.fw th:nth-child(1) { width: 30%; }
+  .tbl-wrap.fw th:nth-child(2) { width: 18%; }
+  .tbl-wrap.sig table { table-layout: fixed; }
+  .tbl-wrap.sig th:nth-child(1) { width: 38%; }
+  .tbl-wrap.sig th:nth-child(3) { width: 22%; }
+}
 td small { font-size: var(--cm-font-size-12); }
 td.type code { white-space: normal; }
-.tbl-wrap.kv th[scope='row'] { width: 160px; font-size: var(--cm-font-size-14); line-height: var(--cm-line-height-14); color: var(--cm-text-default); background: var(--cm-bg-inset); }
+/* Row headers look the same in every two-column table (Themes, Versioning, Specs): 14px, default text, on the inset. */
+th[scope='row'] { font-size: var(--cm-font-size-14); line-height: var(--cm-line-height-14); font-weight: 500; color: var(--cm-text-default); background: var(--cm-bg-inset); }
+.tbl-wrap.kv th[scope='row'] { width: 160px; }
 .tbl-wrap.api { margin-bottom: var(--cm-space-8); }
 #main h3[id^='props-'] { margin-top: var(--cm-space-24); }
 
@@ -274,6 +307,8 @@ td.type code { white-space: normal; }
 .steps > li { counter-increment: s; position: relative; padding-left: var(--cm-space-40); margin: 0 0 var(--cm-space-24); }
 .steps > li::before { content: counter(s); position: absolute; left: 0; top: 0; width: var(--cm-space-24); height: var(--cm-space-24); border-radius: 50%; background: var(--cm-bg-tag); color: var(--cm-text-default); display: grid; place-items: center; font-size: var(--cm-font-size-12); line-height: var(--cm-line-height-12); font-weight: 600; font-variant-numeric: tabular-nums; }
 .steps h3 { margin-top: 0; }
+/* A callout right after the steps lines up with the step text, not the step numbers. */
+.steps + .note { margin-left: var(--cm-space-40); }
 .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--cm-space-16); }
 .pill { display: inline-block; font-size: var(--cm-font-size-12); line-height: var(--cm-line-height-12); font-weight: 500; padding: calc(var(--cm-space-4) / 2) var(--cm-space-8); border-radius: var(--cm-radius-full); background: var(--cm-bg-tag); }
 .related { display: flex; gap: var(--cm-space-8); flex-wrap: wrap; }
@@ -318,7 +353,9 @@ h1 cm-badge { vertical-align: middle; margin-left: var(--cm-space-8); }
 /* Build an admin app */
 .native-row { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: var(--cm-space-16); padding: var(--cm-space-16) 0; border-top: 1px solid var(--cm-border-subtle); }
 .native-row h3 { margin: var(--cm-space-4) 0 0; font-size: var(--cm-font-size-16); }
-.native-cells { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--cm-space-16); }
+.native-cells { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--cm-space-16); }
+/* Says which column is which (Commmerce UI, or App Bridge and the admin), on every width. */
+.native-cells p.native-who { margin: 0 0 var(--cm-space-4); font-size: var(--cm-font-size-12); line-height: var(--cm-line-height-12); font-weight: 500; color: var(--cm-text-tertiary); }
 .native-cells p { margin: var(--cm-space-8) 0 0; font-size: var(--cm-font-size-14); }
 .checklist { list-style: none; padding: 0; }
 .checklist li { position: relative; padding-left: var(--cm-space-32); margin: var(--cm-space-8) 0; }
@@ -335,12 +372,14 @@ h1 cm-badge { vertical-align: middle; margin-left: var(--cm-space-8); }
 .path-card--stretch:has(.path-link:focus-visible) { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; }
 .path-card--stretch:hover { border-color: var(--cm-border-strong); }
 .path-also { position: relative; z-index: 1; margin: 0; font-size: var(--cm-font-size-13); }
-.tbd { display: inline; }
-.tbd cm-badge { vertical-align: middle; margin-right: var(--cm-space-4); }
+/* The badge and its text side by side: wrapped text stays under the text, not under the badge. */
+.tbd { display: inline-flex; align-items: flex-start; gap: var(--cm-space-4); max-width: 100%; vertical-align: top; }
+.tbd cm-badge { flex: none; }
 .rc-bar { display: flex; flex-wrap: wrap; gap: var(--cm-space-12); align-items: center; justify-content: space-between; margin: var(--cm-space-20) 0 0; padding: var(--cm-space-12) var(--cm-space-16); border: 1px solid var(--cm-border-subtle); border-radius: var(--cm-radius-lg); background: var(--cm-bg-surface); }
 .rc-progress { margin: 0; font-weight: 500; font-variant-numeric: tabular-nums; }
 .rc-count { margin: calc(-1 * var(--cm-space-4)) 0 var(--cm-space-8); }
 .rc-list { list-style: none; padding: 0; margin: 0; }
+.rc-list > li { max-width: none; }
 .rc-item { padding: var(--cm-space-12) 0; border-top: 1px solid var(--cm-border-subtle); }
 .rc-item cm-checkbox { display: block; }
 .rc-open { margin: var(--cm-space-8) 0 0 var(--cm-space-32); font-size: var(--cm-font-size-13); }
@@ -408,6 +447,9 @@ h1 cm-badge { vertical-align: middle; margin-left: var(--cm-space-8); }
 @media (min-width: 1200px) {
   .page.has-toc { display: grid; grid-template-columns: minmax(0, 1fr) 200px; gap: var(--cm-space-48); max-width: calc(800px + 248px); }
   .page--wide.has-toc { max-width: calc(1160px + 248px); }
+  /* Guide pages without an "On this page" list keep the same text column position as pages with one. */
+  .page:not(.page--wide):not(.has-toc) { max-width: calc(800px + 248px); }
+  .page:not(.page--wide):not(.has-toc) > .page-body { max-width: 800px; }
   /* Component pages: heading, lead and example viewer span both columns; the TOC starts beside the sections below. */
   .page.has-toc:has(> .page-head) { row-gap: 0; }
   .page.has-toc > .page-head { grid-column: 1 / -1; }
@@ -434,11 +476,15 @@ h1 cm-badge { vertical-align: middle; margin-left: var(--cm-space-8); }
   .ramp > div { grid-template-columns: 1fr; gap: var(--cm-space-4); }
   .ex-stage { padding: var(--cm-space-24) var(--cm-space-12); }
   .steps > li { padding-left: var(--cm-space-32); }
+  .steps + .note { margin-left: var(--cm-space-32); }
   .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   td code { white-space: normal; }
 }
 @media (max-width: 700px) { .native-row { grid-template-columns: 1fr; } }
 @media (max-width: 600px) {
+  /* Status key: badges in one column, descriptions lined up in the next. */
+  .status-key { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: center; }
+  .status-key > div { display: contents; }
   .task { grid-template-columns: 1fr; }
   .a-body { grid-template-columns: 1fr; }
   .kind-line { flex-direction: column; gap: var(--cm-space-8); }
@@ -481,3 +527,6 @@ h1 cm-badge { vertical-align: middle; margin-left: var(--cm-space-8); }
 .rv-proposed figure { margin: 0; max-inline-size: 100%; }
 .rv-proposed img { display: block; max-inline-size: 100%; max-block-size: 480px; border: 1px solid var(--cm-border-subtle); border-radius: var(--cm-radius-sm); }
 .rv-proposed figcaption { font-size: var(--cm-font-size-12); color: var(--cm-text-tertiary); }
+
+/* Feedback form: cm-file-upload's label is a card heading by default; in a form it reads as a field label like the rest. */
+.rv-form cm-file-upload::part(label) { font-size: var(--cm-type-label-size); line-height: var(--cm-type-label-line-height); font-weight: var(--cm-type-label-weight); }
