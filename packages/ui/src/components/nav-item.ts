@@ -54,7 +54,7 @@ export class CmNavItem extends LitElement {
   current = false;
   /** Short text after the label, e.g. "New". */
   badge = '';
-  /** Sub-items start open. */
+  /** Sub-items start open. A section also opens when the current page moves into it, and closes when it moves out. */
   expanded = false;
   /** Bottom navigation only: the one main action, drawn as a black square (Quick add). */
   primary = false;

@@ -198,8 +198,8 @@ export const components = [
     examples: [
       { title: 'Default', html: `<cm-text-field label="Store name" placeholder="Anika's Boutique"></cm-text-field>` },
       { title: 'With hint', description: 'A bracketed, lowercase note after the label explains a unit or rule without adding a line.',
-        html: `<cm-text-field label="Ordered" hint="points earned per rupee (rs. 1) spent" type="number" value="1"></cm-text-field>` },
-      { title: 'Help text', html: `<cm-text-field label="Phone" type="tel" autocomplete="tel" help-text="Phone otp is only for Indian numbers"></cm-text-field>` },
+        html: `<cm-text-field label="Ordered" hint="points earned per rupee (Rs. 1) spent" type="number" value="1"></cm-text-field>` },
+      { title: 'Help text', html: `<cm-text-field label="Phone" type="tel" autocomplete="tel" help-text="Phone OTP is only for Indian numbers"></cm-text-field>` },
       { title: 'Error', description: 'Say what is wrong and how to fix it. The border turns critical and the message is announced.',
         html: `<cm-text-field label="SKU" value="TS-0042" error="This SKU is already used by another product"></cm-text-field>` },
       { title: 'Multiline', html: `<cm-text-field label="Description" multiline rows="4" help-text="Plain text, up to 500 characters"></cm-text-field>` },
@@ -248,7 +248,7 @@ export const components = [
         html: `<fieldset class="stack" style="border:0;margin:0;padding:0;gap:var(--cm-space-12)">
   <legend style="font-size:14px;font-weight:500;margin-bottom:var(--cm-space-8)">Notify customers by</legend>
   <cm-checkbox name="notify" value="email" label="Email" checked></cm-checkbox>
-  <cm-checkbox name="notify" value="sms" label="SMS" description="Phone otp is only for Indian numbers"></cm-checkbox>
+  <cm-checkbox name="notify" value="sms" label="SMS" description="Phone OTP is only for Indian numbers"></cm-checkbox>
   <cm-checkbox name="notify" value="whatsapp" label="WhatsApp"></cm-checkbox>
 </fieldset>` },
       { title: 'Indeterminate', description: 'For a "select all" box when only some rows are selected.',
