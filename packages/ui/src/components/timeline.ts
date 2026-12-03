@@ -78,7 +78,10 @@ export class CmTimelineItem extends CmLocalizedElement {
 
   /** Icon name from `@commmerce/icons` for the kind of event ("mail", "note", "edit", "chat"). Empty shows a small dot. */
   icon = '';
-  /** Colours the icon: `neutral` (default), `information`, `attention`, `success` or `critical`. */
+  /**
+   * The event's tone: `neutral` (default), `information`, `attention`, `success` or `critical`. Icons stay neutral (no
+   * coloured icons); the tone colours the dot of an item without an icon. Show the tone on a `cm-badge` in the `badge` slot.
+   */
   tone: Tone | 'neutral' = 'neutral';
   /** What happened: "Email sent", "Status changed". Use the `heading` slot for a link. */
   heading = '';
@@ -103,24 +106,27 @@ export class CmTimelineItem extends CmLocalizedElement {
   static styles = [
     base,
     css`
-      :host { display: block; min-width: 0; font-size: 14px; line-height: 20px; }
+      :host { display: block; min-width: 0; font-size: 14px; line-height: 20px; container-type: inline-size; }
       .item { display: flex; gap: var(--cm-space-12); align-items: flex-start; }
       .icon {
         position: relative; z-index: 1; display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: var(--cm-radius-full);
         background: var(--cm-bg-inset); color: var(--cm-icon-default); border: var(--cm-border-1) solid var(--cm-border-subtle);
       }
-      .icon.information { background: var(--cm-bg-information-soft); color: var(--cm-text-information); border-color: transparent; }
-      .icon.attention { background: var(--cm-bg-attention); color: var(--cm-text-attention); border-color: transparent; }
-      .icon.success { background: var(--cm-bg-success-soft); color: var(--cm-text-success); border-color: transparent; }
-      .icon.critical { background: var(--cm-bg-critical); color: var(--cm-text-critical); border-color: transparent; }
+      /* No coloured icons (design review rule): an icon stays neutral whatever the tone, and a badge carries the tone.
+         Only the small dot (an item without an icon) takes the tone, as a status dot. */
+      .icon.information .dot { color: var(--cm-text-information); }
+      .icon.attention .dot { color: var(--cm-text-attention); }
+      .icon.success .dot { color: var(--cm-text-success); }
+      .icon.critical .dot { color: var(--cm-text-critical); }
       .dot { width: 8px; height: 8px; border-radius: var(--cm-radius-full); background: currentColor; }
       .main { flex: 1; min-width: 0; padding-block-start: calc((32px - 20px) / 2); } /* the first line centred on the 32px icon */
-      .head { display: flex; align-items: flex-start; gap: var(--cm-space-8); }
+      /* Baseline: the time lines up with the title's text, also when a 24px badge makes the first line taller. */
+      .head { display: flex; align-items: baseline; gap: var(--cm-space-8); }
       /* Heading and badges wrap inside their own column, so the time keeps its place at the end of the first line
          however long the heading is (1.8.1; before, a long heading pushed the time onto a line of its own). */
       .lead { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--cm-space-8); row-gap: 4px; }
       .title { min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
-      .when { flex: none; display: flex; margin-inline-start: auto; margin-block-start: 2px; } /* 16px time on the 20px first line */
+      .when { flex: none; display: flex; margin-inline-start: auto; }
       time {
         position: relative; display: inline-block; font-size: 12px; line-height: 16px; color: var(--cm-text-tertiary); white-space: nowrap; font-variant-numeric: tabular-nums;
         border-radius: var(--cm-radius-xs);
@@ -138,11 +144,11 @@ export class CmTimelineItem extends CmLocalizedElement {
       }
       .toggle:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; border-radius: var(--cm-radius-xs); }
       .actions { display: flex; flex-wrap: wrap; gap: var(--cm-space-8); margin-block-start: var(--cm-space-8); }
-      /* Phones: the time goes under the heading, left-aligned, so the heading keeps the full width. */
-      @media (max-width: 640px) {
+      /* Narrow items (640px or less, the item's own width): the time goes under the heading, so the heading keeps the full width. */
+      @container (max-width: 640px) {
         .head { flex-wrap: wrap; row-gap: 2px; }
         .lead { flex-basis: 100%; }
-        .when { margin-inline-start: 0; margin-block-start: 0; }
+        .when { margin-inline-start: 0; }
       }
       [hidden] { display: none !important; }
       .sr { position: absolute; inset-block-start: 0; inset-inline-start: 0; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -296,7 +302,7 @@ export class CmTimeline extends CmLocalizedElement {
   static styles = [
     base,
     css`
-      :host { display: block; }
+      :host { display: block; container-type: inline-size; }
       ol { margin: 0; padding: 0; list-style: none; }
       ol:focus { outline: none; }
       li { position: relative; padding-block-end: var(--cm-space-20); }
@@ -315,7 +321,7 @@ export class CmTimeline extends CmLocalizedElement {
       .sk .ic { flex: none; width: 32px; --cm-skeleton-height: 32px; }
       .sk .tx { flex: 1; }
       .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-      @media (max-width: 640px) {
+      @container (max-width: 640px) {
         .more { padding-inline-start: 0; }
       }
     `,
