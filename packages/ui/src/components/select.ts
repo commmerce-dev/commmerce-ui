@@ -2,7 +2,7 @@ import { LitElement, html, css, nothing } from 'lit';
 import { base, define, nextId } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import { FieldValidity } from '../validation.js';
-import { groupStyles, sortByGroup, groupRuns, onRealMove } from '../popover.js';
+import { groupStyles, sortByGroup, groupRuns, onRealMove, scrollFadeStyles, ScrollFade } from '../popover.js';
 import { fieldStyles, optionStyles } from '../field.js';
 import { TopLayer, topLayerStyles } from '../top-layer.js';
 import './icon.js';
@@ -114,6 +114,7 @@ export class CmSelect extends CmLocalizedElement {
     fieldStyles,
     optionStyles,
     groupStyles,
+    scrollFadeStyles,
     css`
       :host { display: block; position: relative; }
       .label { cursor: default; }
@@ -143,8 +144,9 @@ export class CmSelect extends CmLocalizedElement {
         border-radius: var(--cm-radius-md); box-shadow: var(--cm-shadow-md);
       }
       [role='option'].active { background: var(--cm-bg-hover); }
+      /* The chosen option stays black when it is also the active (hovered or keyboard) row: the mid-grey hover black
+         read as disabled (1.26). */
       [role='option'][aria-selected='true'] { background: var(--cm-action-primary); color: var(--cm-action-primary-text); }
-      [role='option'][aria-selected='true'].active { background: var(--cm-action-primary-hover); }
       [role='option'][aria-disabled='true'] { color: var(--cm-text-secondary); cursor: not-allowed; }
       [role='group'] { display: block; }
       slot { display: none; }
@@ -211,9 +213,12 @@ export class CmSelect extends CmLocalizedElement {
     if ((changed.has('_active') || changed.has('open')) && this.open) {
       this.renderRoot.querySelector(`#${this.#id}-o${this._active}`)?.scrollIntoView({ block: 'nearest' });
     }
+    if (this.open) this.#fade.watch(this.renderRoot.querySelector<HTMLElement>('[role=listbox]'));
+    else this.#fade.stop();
   }
 
   #layer = new TopLayer();
+  #fade = new ScrollFade();
 
   #enabledIndexes() { return this.items.flatMap((o, i) => (o.disabled ? [] : [i])); }
 

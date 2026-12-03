@@ -325,7 +325,7 @@ export class CmDatePicker extends CmLocalizedElement {
 
   updated(changed: PropertyValues) {
     // The calendar opens in the top layer (1.10.1, #35), so rows after this one and scroll containers can't cover or clip it.
-    if (this.open && !this.#layer.active) this.#layer.open(this.renderRoot.querySelector<HTMLElement>('.pop'), this.renderRoot.querySelector<HTMLElement>('.wrap'), { align: 'start', gap: 8 });
+    if (this.open && !this.#layer.active) this.#layer.open(this.renderRoot.querySelector<HTMLElement>('.pop'), this.renderRoot.querySelector<HTMLElement>('.wrap'), { align: 'start', gap: 4 });
     else if (!this.open && this.#layer.active) this.#layer.close();
     else if (this.open) this.#layer.place();
 

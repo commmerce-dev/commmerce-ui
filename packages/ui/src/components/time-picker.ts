@@ -4,7 +4,7 @@ import { base, define, nextId } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import { FieldValidity } from '../validation.js';
 import { TopLayer, topLayerStyles } from '../top-layer.js';
-import { onRealMove } from '../popover.js';
+import { onRealMove, scrollFadeStyles, ScrollFade } from '../popover.js';
 import { optionStyles } from '../field.js';
 import { timeToMinutes, minutesToTime, timeFormat, timePattern, parseTime, resolveLocale, dateFieldStyles, type TimeFormat } from '../calendar.js';
 import './icon.js';
@@ -112,7 +112,7 @@ export class CmTimePicker extends CmLocalizedElement {
   #layer = new TopLayer();
 
   static styles = [
-    base, topLayerStyles, dateFieldStyles, optionStyles,
+    base, topLayerStyles, dateFieldStyles, optionStyles, scrollFadeStyles,
     css`
       :host([data-cm-invalid]) .box { border-color: var(--cm-border-critical); }
       :host { max-width: 100%; }
@@ -121,11 +121,15 @@ export class CmTimePicker extends CmLocalizedElement {
         background: var(--cm-bg-surface); color: var(--cm-text-default);
         border: var(--cm-border-1) solid var(--cm-border-subtle); border-radius: var(--cm-radius-md); box-shadow: var(--cm-shadow-md);
       }
+      /* The popup may be given a max-height (little room above and below the box): the list shrinks and scrolls. */
+      .pop:not([hidden]) { display: flex; flex-direction: column; }
       .pop[hidden] { display: none; }
+      [role='listbox'] { min-height: 0; }
       [role='option'] { font-variant-numeric: tabular-nums; white-space: nowrap; }
       [role='option'].active { background: var(--cm-bg-hover); }
+      /* The chosen time stays black when it is also the active row, as it is when the list opens (1.26): the
+         mid-grey hover black read as disabled. Same as cm-select. */
       [role='option'][aria-selected='true'] { background: var(--cm-action-primary); color: var(--cm-action-primary-text); }
-      [role='option'][aria-selected='true'].active { background: var(--cm-action-primary-hover); }
       input { font-variant-numeric: tabular-nums; }
     `,
   ];
@@ -204,7 +208,8 @@ export class CmTimePicker extends CmLocalizedElement {
     if (this.open && !this.#layer.active) this.#layer.open(this.renderRoot.querySelector<HTMLElement>('.pop'), this.renderRoot.querySelector<HTMLElement>('.box'), { align: 'stretch', gap: 4 });
     else if (!this.open && this.#layer.active) this.#layer.close();
     else if (this.open) this.#layer.place();
-    if (this.open) this.#scrollToActive(changed.has('open'));
+    if (this.open) { this.#fade.watch(this.renderRoot.querySelector<HTMLElement>('[role=listbox]')); this.#scrollToActive(changed.has('open')); }
+    else this.#fade.stop();
 
     const m = timeToMinutes(this.value);
     this.#internals.setFormValue(m === null ? null : this.value, this.value);
@@ -221,16 +226,23 @@ export class CmTimePicker extends CmLocalizedElement {
     this.#v.sync();
   }
 
-  /** Keeps the active time in view: in the middle of the list when it opens, else just inside its edge. Only the list scrolls. */
+  /**
+   * Keeps the active time in view: in the middle of the list when it opens, else inside its edge and clear of the
+   * edge's fade (the list's `scroll-padding`), so the row is never cut through its text. Only the list scrolls.
+   */
   #scrollToActive(center: boolean) {
     const list = this.renderRoot.querySelector<HTMLElement>('[role=listbox]');
     const opt = this.renderRoot.querySelector<HTMLElement>('[role=option].active');
     if (!list || !opt) return;
-    const top = opt.offsetTop - list.offsetTop, bottom = top + opt.offsetHeight;
+    const pad = Number.parseFloat(getComputedStyle(list).scrollPaddingTop) || 0;
+    const top = opt.getBoundingClientRect().top - list.getBoundingClientRect().top - list.clientTop + list.scrollTop;
+    const bottom = top + opt.offsetHeight;
     if (center) list.scrollTop = top - (list.clientHeight - opt.offsetHeight) / 2;
-    else if (top < list.scrollTop) list.scrollTop = top;
-    else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
+    else if (top - pad < list.scrollTop) list.scrollTop = top - pad;
+    else if (bottom + pad > list.scrollTop + list.clientHeight) list.scrollTop = bottom + pad - list.clientHeight;
   }
+
+  #fade = new ScrollFade();
 
   #setValue(v: string) {
     if (v === this.value) return;

@@ -193,6 +193,12 @@ export class CmCommandPalette extends CmOverlay {
       .x:focus-visible { outline: 2px solid var(--cm-border-strong); }
       .list { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-inline: var(--cm-space-8); padding-block-end: var(--cm-space-4); }
       [role='option'] { border-radius: var(--cm-radius-sm); }
+      /* The highlighted row is the same black row with white text as a cm-action-menu item (1.26; was a grey fill with
+         a 2px bar on the start edge, which curved with the row's corners). */
+      [role='option'].active, [role='option'].active:dir(rtl) { background: var(--cm-bg-panel-header); color: var(--cm-text-on-dark); box-shadow: none; }
+      [role='option'].active cm-icon { color: var(--cm-text-on-dark); }
+      [role='option'].active .desc, [role='option'].active kbd { color: var(--cm-text-on-dark-secondary); }
+      [role='option'].active kbd { border-color: var(--cm-text-on-dark-secondary); }
       .keys { display: flex; flex: none; gap: var(--cm-space-4); }
       .message { padding-inline: var(--cm-space-12); }
       @media (max-width: 640px) {

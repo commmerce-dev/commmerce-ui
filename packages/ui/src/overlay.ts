@@ -78,8 +78,9 @@ export class CmOverlay extends CmLocalizedElement {
         display: flex; flex-direction: column; background: var(--cm-bg-surface); color: var(--cm-text-default);
         overflow: hidden; outline: none;
       }
+      /* The title starts 20px in, the same inset as the body and the footer (1.26; was 16). */
       .head {
-        display: flex; align-items: center; gap: var(--cm-space-8); flex: none; min-height: 40px; padding-block: var(--cm-space-8); padding-inline: var(--cm-space-16) var(--cm-space-8);
+        display: flex; align-items: center; gap: var(--cm-space-8); flex: none; min-height: 40px; padding-block: var(--cm-space-8); padding-inline: var(--cm-space-20) var(--cm-space-8);
         background: var(--cm-bg-panel-header); color: var(--cm-text-on-dark);
       }
       .head h2 { flex: 1; min-width: 0; margin: 0; font-size: 14px; line-height: 20px; font-weight: 500; overflow-wrap: anywhere; }

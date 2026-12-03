@@ -4,6 +4,7 @@ import { base, define, nextId, logicalKey } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import { FieldValidity } from '../validation.js';
 import { TopLayer, topLayerStyles } from '../top-layer.js';
+import { scrollFadeStyles, ScrollFade } from '../popover.js';
 import {
   fromISO, toISO, addDays, addMonths, startOfMonth, endOfMonth, clamp, gridKey, renderGrid, calendarStyles, dateFormat,
   parseDate, resolveLocale, localeFirstDay, listConverter, asList, trapTab, dateFieldStyles, datePattern, type DateFormat,
@@ -280,7 +281,7 @@ export class CmDateRangePicker extends CmLocalizedElement {
   get #confirming() { return this.confirm || this.#report; }
 
   static styles = [
-    base, topLayerStyles, dateFieldStyles, calendarStyles,
+    base, topLayerStyles, dateFieldStyles, calendarStyles, scrollFadeStyles,
     css`
       :host([data-cm-invalid]) .box { border-color: var(--cm-border-critical); }
       .sep { flex: none; color: var(--cm-text-tertiary); }
@@ -347,12 +348,10 @@ export class CmDateRangePicker extends CmLocalizedElement {
       .r-presets .preset { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 0; padding: var(--cm-space-8) var(--cm-space-12); }
       .r-presets li.custom { padding-block-end: var(--cm-space-8); margin-block-end: var(--cm-space-8); border-block-end: var(--cm-border-1) solid var(--cm-border-subtle); }
       .p-span { font-size: var(--cm-font-size-12); line-height: var(--cm-line-height-12, 16px); color: var(--cm-text-tertiary); font-variant-numeric: tabular-nums; }
-      .r-presets .preset[aria-pressed='true'] { background: var(--cm-bg-selected); color: var(--cm-text-default); font-weight: 600; }
-      .r-presets .preset[aria-pressed='true']::before {
-        content: ''; position: absolute; inset-block: var(--cm-space-8); inset-inline-start: 0; width: 3px; border-radius: var(--cm-radius-full);
-        background: var(--cm-tab-indicator);
-      }
-      .r-presets .preset[aria-pressed='true'] .p-span { font-weight: 400; color: var(--cm-text-default); }
+      /* The chosen preset is the same black row with white text as a chosen option in cm-select (1.26; was a tint,
+         a bar and bold text). Hover stays bg-hover on the others. */
+      .r-presets .preset[aria-pressed='true'] { background: var(--cm-action-primary); color: var(--cm-action-primary-text); }
+      .r-presets .preset[aria-pressed='true'] .p-span { color: var(--cm-action-primary-text); }
       .r-main { display: flex; flex-direction: column; min-height: 0; width: 312px; padding: var(--cm-space-16) var(--cm-space-16) 0; }
       .r-inputs { display: flex; align-items: flex-end; gap: var(--cm-space-8); }
       .r-in { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--cm-space-4); font-size: var(--cm-font-size-12); line-height: var(--cm-line-height-12, 16px); color: var(--cm-text-secondary); }
@@ -388,8 +387,7 @@ export class CmDateRangePicker extends CmLocalizedElement {
         .r-presets { width: auto; max-height: none; flex-direction: row; flex-wrap: nowrap; overflow-x: auto; padding: var(--cm-space-8) var(--cm-space-12); border-inline-end: 0; }
         .r-presets li.custom { padding: 0; margin: 0; border: 0; }
         .r-presets .preset { padding: var(--cm-space-4) var(--cm-space-12); white-space: nowrap; }
-        .r-presets .preset[aria-pressed='true'] { background: var(--cm-action-primary); color: var(--cm-action-primary-text); }
-        .r-presets .preset[aria-pressed='true']::before, .p-span { display: none; }
+        .p-span { display: none; }
         .r-main { width: auto; padding-block-start: var(--cm-space-4); }
         .r-body { overflow-y: auto; }
         .r-presets { flex: none; }
@@ -520,7 +518,7 @@ export class CmDateRangePicker extends CmLocalizedElement {
 
   updated() {
     // The calendar opens in the top layer (1.10.1, #35), so rows after this one and scroll containers can't cover or clip it.
-    if (this.open && !this.#layer.active) this.#layer.open(this.renderRoot.querySelector<HTMLElement>('.pop'), this.renderRoot.querySelector<HTMLElement>('.wrap'), { align: 'start', gap: 8 });
+    if (this.open && !this.#layer.active) this.#layer.open(this.renderRoot.querySelector<HTMLElement>('.pop'), this.renderRoot.querySelector<HTMLElement>('.wrap'), { align: 'start', gap: 4 });
     else if (!this.open && this.#layer.active) this.#layer.close();
     else if (this.open) this.#layer.place();
 
@@ -557,7 +555,15 @@ export class CmDateRangePicker extends CmLocalizedElement {
       const week = list?.querySelector<HTMLElement>('.r-week');
       if (list && month) list.scrollTop = month.offsetTop - (week?.offsetHeight ?? 0);
     }
+    // Fades show that the presets and the months list scroll (1.26; no scrollbars). The months list has no top fade:
+    // its sticky weekday row and month name already show there is more above.
+    const report = this.open && this.#report;
+    this.#presetFade.watch(report ? this.renderRoot.querySelector<HTMLElement>('.r-presets') : null);
+    this.#monthFade.watch(report ? this.renderRoot.querySelector<HTMLElement>('.r-months') : null);
   }
+
+  #presetFade = new ScrollFade();
+  #monthFade = new ScrollFade({ above: false });
 
   #emit() {
     this.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
