@@ -162,19 +162,18 @@ export class CmResourceItem extends CmLocalizedElement {
       :host([actions='wrap']) .row.has-actions { flex-wrap: wrap; }
       :host([actions='wrap']) .has-actions .content { flex: 1 1 12rem; }
       .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-      /* Narrow: the list's own width (cm-resource-list is the container), not the window's, so a list in a side panel
-         or a narrow column switches too. */
-      @container cm-resource-list (max-width: 640px) {
-        :host(:not([actions='inline']):not([columns])) .row.has-actions { flex-wrap: wrap; }
-        :host(:not([actions='inline']):not([columns])) .has-actions .content { flex: 1 1 12rem; }
-        .row { gap: var(--cm-space-8); padding-inline: var(--_cm-row-inset, 0px); }
-        .check { width: 20px; height: 20px; }
-        ::slotted([slot='media']) { width: 32px; height: 32px; }
-        ::slotted(cm-thumbnail[slot='media']) { --cm-thumbnail-size: 32px; }
-        /* mobile="stack" (1.13): the first cell on its own line, the others after it, wrapping as words, not letters. */
-        :host([columns][mobile='stack']) .content { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cm-space-4) var(--cm-space-12); }
-        :host([columns][mobile='stack']) ::slotted(:first-child) { flex: 1 1 100%; }
-      }
+      /* Narrow: the list's own width, not the window's, so a list in a side panel or a narrow column switches too. The
+         list measures itself and sets "narrow" on its rows (an attribute, not a container query across the shadow
+         boundary, which WebKit doesn't resolve). */
+      :host([narrow]:not([actions='inline']):not([columns])) .row.has-actions { flex-wrap: wrap; }
+      :host([narrow]:not([actions='inline']):not([columns])) .has-actions .content { flex: 1 1 12rem; }
+      :host([narrow]) .row { gap: var(--cm-space-8); padding-inline: var(--_cm-row-inset, 0px); }
+      :host([narrow]) .check { width: 20px; height: 20px; }
+      :host([narrow]) ::slotted([slot='media']) { width: 32px; height: 32px; }
+      :host([narrow]) ::slotted(cm-thumbnail[slot='media']) { --cm-thumbnail-size: 32px; }
+      /* mobile="stack" (1.13): the first cell on its own line, the others after it, wrapping as words, not letters. */
+      :host([narrow][columns][mobile='stack']) .content { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cm-space-4) var(--cm-space-12); }
+      :host([narrow][columns][mobile='stack']) ::slotted(:first-child) { flex: 1 1 100%; }
     `,
   ];
 
@@ -307,7 +306,7 @@ export class CmResourceList extends CmLocalizedElement {
          no longer paint square corners over the rounded card. (Menus and tooltips use the top layer or position: fixed.) */
       :host {
         display: block; position: relative; background: var(--cm-bg-surface); border-radius: var(--cm-radius-md); overflow: clip;
-        container: cm-resource-list / inline-size; --_pad: var(--cm-space-12); --_cm-row-inset: var(--_pad);
+        --_pad: var(--cm-space-12); --_cm-row-inset: var(--_pad);
       }
       /* Density (since 1.6): the rows are this element's children, so they inherit these. See density.ts. */
       :host([density='compact']) { --cm-resource-row-height: 40px; --cm-resource-row-padding: 4px; --cm-resource-media-size: 32px; }
@@ -361,17 +360,42 @@ export class CmResourceList extends CmLocalizedElement {
       @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
       .empty:not(.show) { display: none; }
       .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-      @container cm-resource-list (max-width: 640px) {
-        .toolbar { padding-inline: var(--_pad); }
-        .toolbar .check { width: 20px; height: 20px; }
-        .spinner { width: 32px; height: 32px; margin: -16px; border-width: 3px; }
-      }
+      :host([narrow]) .toolbar { padding-inline: var(--_pad); }
+      :host([narrow]) .toolbar .check { width: 20px; height: 20px; }
+      :host([narrow]) .spinner { width: 32px; height: 32px; margin: -16px; border-width: 3px; }
     `,
   ];
 
   connectedCallback() {
     super.connectedCallback();
     adoptDensity(this);
+    this.#ro?.observe(this);
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.#ro?.disconnect();
+  }
+
+  // Narrow (640px or less) by the list's own width, from a ResizeObserver: reflected as a "narrow" attribute on the list
+  // and on the rows (and headers) it owns, which style themselves with :host([narrow]). A container query can't be used:
+  // WebKit doesn't resolve a row's query against the list across the shadow boundary.
+  #narrow = false;
+  #ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => this.#measure()) : null;
+
+  /** Reads the list's width now (also before the first observation, so the first paint is already right). */
+  #measure() {
+    const w = this.getBoundingClientRect().width, narrow = w > 0 && w <= 640;
+    if (narrow === this.#narrow) return;
+    this.#narrow = narrow;
+    this.#applyNarrow();
+  }
+
+  firstUpdated() { this.#measure(); }
+
+  #applyNarrow() {
+    this.toggleAttribute('narrow', this.#narrow);
+    for (const el of [...this.items, ...this.#headers]) el.toggleAttribute('narrow', this.#narrow);
   }
 
   constructor() {
@@ -409,9 +433,10 @@ export class CmResourceList extends CmLocalizedElement {
       if (el.localName === 'cm-table-header') found.add(el as HTMLElement);
       el.querySelectorAll<HTMLElement>('cm-table-header').forEach((h) => found.add(h));
     }
-    for (const h of this.#headers) if (!found.has(h)) { h.removeAttribute('resource-rows'); h.removeAttribute('mobile'); }
+    for (const h of this.#headers) if (!found.has(h)) { h.removeAttribute('resource-rows'); h.removeAttribute('mobile'); h.removeAttribute('narrow'); }
     for (const h of found) {
       h.setAttribute('resource-rows', this.selectable ? 'selectable' : 'plain');
+      h.toggleAttribute('narrow', this.#narrow);
       if (this.mobile === 'stack') h.setAttribute('mobile', 'stack'); else h.removeAttribute('mobile');
     }
     this.#headers = found;
@@ -430,7 +455,7 @@ export class CmResourceList extends CmLocalizedElement {
 
   #sync() {
     const items = this.items;
-    items.forEach((i) => { i.selectable = this.selectable; i.mobile = this.mobile === 'stack' ? 'stack' : undefined; });
+    items.forEach((i) => { i.selectable = this.selectable; i.mobile = this.mobile === 'stack' ? 'stack' : undefined; i.toggleAttribute('narrow', this.#narrow); });
     this._rows = items.length;
     this._count = items.filter((i) => i.selected).length;
   }
