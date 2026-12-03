@@ -3,6 +3,10 @@
 The Flutter package shares its version number with the Commmerce UI web packages. Full release notes:
 https://commmerce.com/blog/commmerceui/#releases
 
+## 1.25.0
+
+* No Flutter changes.
+
 ## 1.24.0
 
 * CmDataTable: the column picker sizes to its content (200 to 320 px wide, scrolling when the list is long) and stays anchored under the Columns button, also in RTL. Its shadow no longer draws over its checkboxes.

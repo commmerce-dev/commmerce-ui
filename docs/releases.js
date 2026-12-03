@@ -1,6 +1,12 @@
 // Release notes, newest first. Cloud build sessions add an entry here when a batch ships
 // (an <h2 id="vX-Y-Z"> heading and a list). Plain HTML; internal links use href="#/path".
 export const releaseNotes = `
+  <h2 id="v1-25-0">v1.25.0</h2>
+  <ul>
+    <li><strong>New page, <a href="#/apps/key">Get a review key</a>:</strong> enter your email, name and team and Commmerce emails you a free review key with the command to add it. The key is never shown on the page. A link can fill in the details, and the page then removes them from the address bar.</li>
+    <li><strong><code>commmerce key request</code></strong> now prints the key form link, with your details filled in from <code>--email</code>, <code>--name</code> and <code>--team</code>, instead of sending the request itself. The MCP tool <code>request_key</code> without a key returns the same link. The form has an anti-spam check that only a person can pass.</li>
+    <li>The <a href="#/apps/review">Review with your agent</a> page, the CLI help, the agent rules from <code>commmerce init</code> and the missing-key error all point to the key form.</li>
+  </ul>
   <h2 id="v1-24-0">v1.24.0</h2>
   <ul>
     <li><strong><code>commmerce docs</code> covers the guide pages:</strong> every pattern, foundation (scale, tokens, colour, content, accessibility and the rest), get-started, apps and release page, as plain text from the same page code as this site. Ask for one by name, such as <code>commmerce docs confirm-delete</code> or <code>commmerce docs scale --detail full</code>, or list them with <code>docs pages</code>, <code>docs patterns</code> or <code>docs foundations</code>. Long pages are cut at about 6,000 characters unless you add <code>--detail full</code>.</li>
