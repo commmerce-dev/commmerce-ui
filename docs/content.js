@@ -404,7 +404,7 @@ export const components = [
     lead: 'A box with a search icon, placed at the top of lists, in the same white box and grey outline as the other fields. It can carry a filter button that opens a filter panel. Sizes: `small` 32px for toolbars, filter rows and table headers, `default` 40px (since 1.6; was 36px); all 44px on touch screens. `large` is the same as the default since 1.6, kept so older pages still work.',
     examples: [
       { title: 'Default', html: `<cm-search label="Search products" placeholder="Search something"></cm-search>` },
-      { title: 'With filter', description: 'Listen for `cm-filter` and open your filter panel. `filter-count` shows how many filters are applied.',
+      { title: 'With filter', description: 'Listen for `cm-filter` and open your filter panel. `filter-count` shows how many filters are applied, as a count beside the filter icon inside the button.',
         html: `<cm-search label="Search orders" placeholder="Search by order ID or customer" filter filter-count="2"></cm-search>` },
       { title: 'Small', description: 'Since 1.5. 32px, for toolbars and filter rows next to small selects and slim buttons.',
         html: `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
@@ -1029,8 +1029,8 @@ export const components = [
       { title: 'Flush', description: '`flush` removes the body padding for lists and tables that run edge to edge.',
         html: `<cm-card heading="Recent orders" flush>
   <ul style="list-style:none;margin:0;padding:0">
-    <li style="display:flex;justify-content:space-between;padding:var(--cm-space-12) var(--cm-space-24);border-top:1px solid var(--cm-border-subtle)">#1042 · Priya S. <cm-badge tone="success">Paid</cm-badge></li>
-    <li style="display:flex;justify-content:space-between;padding:var(--cm-space-12) var(--cm-space-24);border-top:1px solid var(--cm-border-subtle)">#1041 · Rahul M. <cm-badge tone="information">Order placed</cm-badge></li>
+    <li style="display:flex;justify-content:space-between;padding:var(--cm-space-12) var(--cm-card-padding, var(--cm-space-24));border-top:1px solid var(--cm-border-subtle)">#1042 · Priya S. <cm-badge tone="success">Paid</cm-badge></li>
+    <li style="display:flex;justify-content:space-between;padding:var(--cm-space-12) var(--cm-card-padding, var(--cm-space-24));border-top:1px solid var(--cm-border-subtle)">#1041 · Rahul M. <cm-badge tone="information">Order placed</cm-badge></li>
   </ul>
 </cm-card>` },
       { title: 'Actions without a heading', description: 'Since 1.3, the `actions` slot also shows on a card with no `heading` or `description`: the actions sit in a row of their own at the top, at the end. (Before 1.3 they were not shown at all.) With a heading, the header is unchanged.',
@@ -1359,7 +1359,7 @@ export const components = [
   },
   {
     slug: 'page-header', tag: 'cm-page-header', react: 'PageHeader', name: 'Page header', group: 'Layout',
-    responsive: ["When the window is 640px wide or less, the breadcrumbs are replaced by a back link to the parent page, the title is 20px, the sides are padded 16px instead of 24px, and the header is at least 48px tall and stays on one line."],
+    responsive: ["Follows the header's own width, not the window (a side panel or a narrow column counts too): when it is 640px wide or less, the breadcrumbs are replaced by a back link to the parent page, the title is 20px, the sides are padded 16px instead of 24px, and the header is at least 48px tall.", "Action buttons stay on the title row while the title and the buttons fit side by side, and wrap below it otherwise. The record arrows (`pagination`) take the size of the action buttons: 40px beside large buttons, 32px when all are slim."],
     summary: 'Tops every admin page with breadcrumbs, the page title and the page\'s main actions.',
     lead: 'A white bar at least 64px tall: 13px breadcrumbs over a 24/32 semibold title on the left (with an optional 13px `description` under it, since 1.6), buttons 8px apart on the right. A badge in `title-adornment` sits beside the title and wraps under it only when the title runs out of room (fixed in 1.6, issue #32). Its sides are padded 24px (16px on phones), the same as Page content, so the title lines up with the cards below. Pass the parent pages as `breadcrumbs`; the title is added as the current page. On phones it is at least 48px with a 20px title, and the breadcrumbs become a back arrow to the parent page. `back-href` (since 1.7) shows that back arrow at every width, before the title: use it on record pages opened from a list.',
     examples: [
@@ -1476,7 +1476,7 @@ export const components = [
 </div>` },
       { title: 'Order details', html: `<div style="max-width:380px">
 <cm-info-panel heading="Order details" action="Remove" action-label="Remove order details">
-  <cm-info-item label="Ordered on">Mar 29, 2023 3:45 AM</cm-info-item>
+  <cm-info-item label="Ordered on">29 Mar 2023, 3:45 am</cm-info-item>
   <cm-info-item label="Order status"><cm-badge tone="information">Order placed</cm-badge></cm-info-item>
   <cm-info-item label="Order type">Store pickup</cm-info-item>
   <cm-info-item label="Payment status"><cm-badge tone="success">Accepted</cm-badge></cm-info-item>
@@ -1509,10 +1509,10 @@ export const components = [
     examples: [
       { title: 'Customer matches', html: `<div class="stack" style="gap:var(--cm-space-8);max-width:480px">
   <cm-accordion heading="Email and phone found in an abandoned cart">
-    <p style="margin:0">Cart from 18-12-2022 · 3 items · Rs. 1,240</p>
+    <p style="margin:0">Cart from 18 Dec 2022 · 3 items · Rs. 1,240</p>
   </cm-accordion>
   <cm-accordion heading="Email and phone found in 2 orders" open>
-    <p style="margin:0">#NAYOD0736 · 20-12-2022<br>#NAYOD0741 · 02-01-2023</p>
+    <p style="margin:0">#NAYOD0736 · 20 Dec 2022<br>#NAYOD0741 · 2 Jan 2023</p>
   </cm-accordion>
 </div>` },
     ],
@@ -1644,7 +1644,7 @@ export const components = [
   {
     slug: 'progress-bar', tag: 'cm-progress-bar', react: 'ProgressBar', name: 'Progress bar', group: 'Feedback',
     summary: 'Shows how far a longer task has got, such as an import or a bulk update.',
-    lead: 'A label above an 8px (`medium`) or 4px (`small`) rounded track in `bg-inset`, filled with `action-primary`. Without a `value` it is indeterminate: a segment slides along the track.',
+    lead: 'A label above an 8px (`medium`) or 4px (`small`) rounded grey track (`toggle-off`, the toggle\'s off colour), filled with `action-primary`. Without a `value` it is indeterminate: a segment slides along the track.',
     examples: [
       { title: 'Determinate', html: `<cm-progress-bar label="Importing 1,240 products" value="62" show-value style="max-width:520px"></cm-progress-bar>` },
       { title: 'Indeterminate', description: 'Leave out `value` when you can\'t tell how far along it is.',
@@ -1764,7 +1764,7 @@ export const components = [
   },
   {
     slug: 'status-tabs', tag: 'cm-status-tabs', react: 'StatusTabs', name: 'Status tabs', group: 'Lists',
-    responsive: ["Tabs stay on one line; when they don't fit the component's width, the row scrolls sideways, snaps to a tab and fades out at the edge that has more tabs past it (since 1.6), so it reads as a row that scrolls.", "When the window is 640px wide or less, tabs are `space-16` apart instead of `space-24`. With `mobile=\"select\"` they become a dropdown of the same choices (with counts) instead (since 1.6)."],
+    responsive: ["Tabs stay on one line; when they don't fit the component's width, the row scrolls sideways, snaps to a tab and fades out at the edge that has more tabs past it (since 1.6), so it reads as a row that scrolls.", "When the tabs are 640px wide or less (their own width, not the window's), they are `space-16` apart instead of `space-24`. With `mobile=\"select\"` they become a dropdown of the same choices (with counts) instead (since 1.6)."],
     summary: 'Filters a list by status, with a count for each status.',
     lead: 'Statuses in a 40px row of 14px medium labels, `space-24` apart, over a hairline. The chosen one is black and semibold with a 2px underline (black, or Commmerce blue in the [[refined look|/start/themes?s=looks]]); the others are grey. A count sits after the label in a small neutral pill. `size="small"` (13px, 32px row) is for view switches inside a card. Since 1.5 (before: 18px labels with counts in brackets).',
     examples: [
@@ -1940,7 +1940,7 @@ export const components = [
   },
   {
     slug: 'resource-list', tag: 'cm-resource-list', react: 'ResourceList', name: 'Resource list', group: 'Lists',
-    responsive: ["When the window is 640px wide or less, rows have no side padding, a 20px checkbox (easier to tap) and 32px thumbnails; bulk actions wrap under the \"2 orders selected\" status when they don't fit.", "Row buttons (`slot=\"actions\"`) wrap onto their own line under the content, at the start, when the content would get narrower than 12rem: on phones by default, at any width with `actions=\"wrap\"` on the `cm-resource-item`, never with `actions=\"inline\"` (since 1.6, issue #31).", "On touch screens rows are at least 44px tall at either density."],
+    responsive: ["Follows the list's own width, not the window (so a list in a side panel or a narrow column switches too): when the list is 640px wide or less, rows have no side padding, a 20px checkbox (easier to tap) and 32px thumbnails; bulk actions wrap under the \"2 orders selected\" status when they don't fit.", "Row buttons (`slot=\"actions\"`) wrap onto their own line under the content, at the start, when the content would get narrower than 12rem: in a list 640px wide or less by default, at any width with `actions=\"wrap\"` on the `cm-resource-item`, never with `actions=\"inline\"` (since 1.6, issue #31).", "On touch screens rows are at least 44px tall at either density."],
     parts: [{ tag: 'cm-resource-item', react: 'ResourceItem' }],
     specs: [
       ['Rows', 'Comfortable 56px: a 40px thumbnail with 8px above and below. Compact 40px: a 32px thumbnail with 4px above and below. At least 44px on touch screens.'],
@@ -1981,7 +1981,7 @@ export const components = [
     <cm-button slot="actions" size="slim">Call</cm-button>
   </cm-resource-item>
 </cm-resource-list>` },
-      { title: 'With column headings', description: 'A `cm-table-header` in the `header` slot, `--cm-table-columns` on the list and `columns` on each row, one element per column. The list lines the headings up with the cells and puts its select-all box in the header\'s checkbox column. Tick a row: the selection status and bulk actions cover the column names until the selection is cleared. Seven columns can\'t fit a phone, so `mobile="stack"` puts each row\'s name on a line of its own with the other cells after it when the window is 640px or less.',
+      { title: 'With column headings', description: 'A `cm-table-header` in the `header` slot, `--cm-table-columns` on the list and `columns` on each row, one element per column. The list lines the headings up with the cells and puts its select-all box in the header\'s checkbox column. Tick a row: the selection status and bulk actions cover the column names until the selection is cleared. Seven columns can\'t fit a phone, so `mobile="stack"` puts each row\'s name on a line of its own with the other cells after it when the list is 640px wide or less (its own width, not the window\'s).',
         html: `<cm-resource-list selectable total="128" resource-name="lead" mobile="stack" style="--cm-table-columns: 1.6fr 1.4fr 1.8fr 1.2fr 1.1fr 1fr 110px">
   <cm-button slot="bulk-actions" size="slim">Assign owner</cm-button>
   <cm-table-header slot="header" sort="created" direction="descending">
@@ -2289,10 +2289,10 @@ ${outreachEvents}
   },
   {
     slug: 'nested-list', tag: 'cm-nested-list', react: 'NestedList', name: 'Nested list', group: 'Lists',
-    responsive: ["When the window is 640px wide or less, rows keep their 48px height with 8px side padding; child rows are indented 20px instead of 48px, and the list header is at least 56px tall with a 16px title."],
+    responsive: ["Follows the list's own width, not the window: when the list is 640px wide or less, rows keep their 48px height with 8px side padding, child rows are indented 20px instead of 48px, and the list header is at least 56px tall with a 16px title.", "A row too narrow for its label and actions side by side (under about 128px left for the label) puts the actions on a line of their own under the label."],
     parts: [{ tag: 'cm-nested-item', react: 'NestedItem' }],
     summary: 'Rows that nest inside each other, such as menu links or sub-categories, with reordering.',
-    lead: 'A grey bar at least 64px tall with a 20px semibold title and actions, then 48px bordered rows of 14px text indented 48px per level. With `sortable`, each row starts with a drag handle; with `collapsible`, a round black button shows and hides the rows.',
+    lead: 'A grey bar at least 64px tall with a 20px semibold title and actions, then 48px bordered rows of 14px text indented 48px per level. With `sortable`, each row starts with a drag handle; with `collapsible`, a quiet 40px icon button (no fill until hovered; 44px on touch screens) shows and hides the rows. An empty list in a `group` shows a dashed drop area saying "Drag items here".',
     examples: [
       { title: 'Categories, sortable', html: `<cm-nested-list heading="Clothing & accessories" sortable>
   <cm-toggle slot="actions" checked aria-label="Show Clothing & accessories"></cm-toggle>
@@ -2337,10 +2337,10 @@ ${outreachEvents}
   },
   {
     slug: 'report-tile', tag: 'cm-report-tiles', react: 'ReportTiles', name: 'Report tile', group: 'Lists',
-    responsive: ["When the window is wider than 640px, tiles are 146px wide and each row holds as many as fit.", "At 640px or less, each row holds exactly three tiles, which share the width; tiles are 104px tall with 32px icons and 13px names."],
+    responsive: ["Follows the group's own width, not the window: tiles are at least 146px wide and share each row, so the grid fills the card.", "When the group is 640px wide or less, each row holds exactly three tiles, which share the width; tiles narrower than 146px are 104px tall with 32px icons and 13px names."],
     parts: [{ tag: 'cm-report-tile', react: 'ReportTile' }],
     summary: 'Square tiles that open reports, grouped under a title such as "Sales".',
-    lead: '146 × 120px tiles with a `border-subtle` edge, a 40px icon and a 14px medium name, 12px apart. Pinned tiles show a pin in the corner. On phones tiles are 104px high, three to a row, with a 32px icon.',
+    lead: 'Tiles at least 146px wide and 120px tall, sharing each row, with a `border-subtle` edge, a 40px icon and a 14px medium name at the top, 12px apart. Pinned tiles show a pin in the corner. In a group 640px wide or less tiles are 104px high, three to a row, with a 32px icon.',
     examples: [
       { title: 'Sales reports', html: `<cm-report-tiles heading="Sales">
   <cm-report-tile label="Hourly sales" icon="clock" href="#/components/report-tile"></cm-report-tile>
@@ -2686,9 +2686,9 @@ ${outreachEvents}
   },
   {
     slug: 'link-tabs', tag: 'cm-link-tabs', react: 'LinkTabs', name: 'Link tabs', group: 'Navigation',
-    responsive: ["Tabs stay on one line; when they don't fit the component's width, the row scrolls sideways.", "When the window is 640px wide or less, tabs are 16px apart instead of 24px."],
+    responsive: ["Tabs stay on one line; when they don't fit the component's width, the row scrolls sideways.", "When the tabs are 640px wide or less (their own width, not the window's), they are 16px apart instead of 24px."],
     summary: 'Links between sibling pages, such as the sections of Settings.',
-    lead: 'A row of 14px medium links over a thin rule, 24px apart. The page you are on is black with a underline (black, or Commmerce blue in the [[refined look|/start/themes?s=looks]]); the others are grey. Each tab is its own page with its own address, so it can be bookmarked and opened in a new tab. To filter one list in place, use Status tabs.',
+    lead: 'A 40px row of 14px medium links over a thin rule, 24px apart, like Status tabs. The page you are on is black and semibold with a 2px underline (black, or Commmerce blue in the [[refined look|/start/themes?s=looks]]); the others are grey. Counts sit after the label in a small neutral pill. Each tab is its own page with its own address, so it can be bookmarked and opened in a new tab. To filter one list in place, use Status tabs.',
     examples: [
       { title: 'Settings sections', html: `<cm-link-tabs label="Settings sections">
   <cm-nav-item label="General" href="#general" current></cm-nav-item>
@@ -2796,15 +2796,15 @@ ${outreachEvents}
     examples: [
       { title: 'Enquiry details', description: 'Press the button to open it. In your app, call `show()` or set `open`.',
         html: `<cm-button data-opens="inq">View enquiry</cm-button>
-<cm-side-panel id="inq" heading="Inquiry">
+<cm-side-panel id="inq" heading="Enquiry">
   <cm-info-panel>
-    <cm-info-item label="Date added">Mar 29, 2026 3:45 AM</cm-info-item>
+    <cm-info-item label="Date added">29 Mar 2026, 3:45 am</cm-info-item>
     <cm-info-item label="Name">Robinson Painatillo</cm-info-item>
     <cm-info-item label="Email"><a href="mailto:robinson@example.com">robinson@example.com</a></cm-info-item>
     <cm-info-item label="Message">Do you ship to Pune? I'd like 20 shirts for a team event.</cm-info-item>
   </cm-info-panel>
   <cm-accordion heading="Email and phone were found in 2 orders" style="margin-top:var(--cm-space-20)">
-    <p style="margin:0"><a href="#order">#NAY0D0736</a>, 20-12-2025</p>
+    <p style="margin:0"><a href="#order">#NAY0D0736</a>, 20 Dec 2025</p>
   </cm-accordion>
   <cm-button slot="footer" variant="primary">Reply</cm-button>
 </cm-side-panel>` },
@@ -2812,11 +2812,11 @@ ${outreachEvents}
     states: [
       { title: 'Loading', description: 'Open the panel at once and fill it with skeletons while the details load. Press the button to open it.',
         html: `<cm-button data-opens="inq-load">View enquiry</cm-button>
-<cm-side-panel id="inq-load" heading="Inquiry">
+<cm-side-panel id="inq-load" heading="Enquiry">
   <div aria-busy="true" class="stack"><cm-skeleton lines="6"></cm-skeleton></div>
 </cm-side-panel>` },
     ],
-    do: ['Use it to look at or lightly edit one item from a list, keeping the list in place behind.', 'Keep the title to what the item is: "Inquiry", "Order #1042".'],
+    do: ['Use it to look at or lightly edit one item from a list, keeping the list in place behind.', 'Keep the title to what the item is: "Enquiry", "Order #1042".'],
     dont: ['Don\'t use it for a task that needs the whole page: open the item\'s page instead.', 'Don\'t stack a Modal on top of it.'],
     content: ['Show the most useful facts first; group the rest in Accordions.'],
     a11y: ['A native modal `<dialog>` named by its heading; the page behind is inert.', 'Opening focuses an `autofocus` child, otherwise the panel. Esc, the close button and the backdrop fire a cancelable `cm-close`; focus returns to the opener.', 'Square corners on desktop, with three widths; on phones a card inset 16px with 12px corners.'],

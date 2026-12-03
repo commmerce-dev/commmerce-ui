@@ -2250,6 +2250,14 @@ function componentPage(c) {
   ${builtInText(tag, sfx)}
   ${d.cssProperties?.length ? `<h3>CSS custom properties${sfx}</h3>` + table(['Property', 'Description'], d.cssProperties.map((p) => `<tr><td><code>${esc(p.name)}</code></td><td>${md(p.description ?? '')}</td></tr>`), 'api') : ''}`;
   };
+  // A long lead (more than three sentences, or one that opens with a version) would push the example below the first
+  // screen on phones: the page shows the one-line summary as the lead, and the full description moves into Specs
+  // ("How it looks"; sentences that start "Since x.y" go to "History"). The data keeps the full lead (CLI, search).
+  const sentences = c.lead.split(/(?<=[.!?])\s+(?=[A-Z`"(\[])/);
+  const longLead = sentences.length > 3 || /^Since \d/.test(c.lead);
+  const history = longLead ? sentences.filter((x) => /^Since \d/.test(x)) : [];
+  const look = longLead ? sentences.filter((x) => !/^Since \d/.test(x)) : [];
+  const specs = longLead ? [...(look.length ? [['How it looks', look.join(' ')]] : []), ...(c.specs ?? []), ...(history.length ? [['History', history.join(' ')]] : [])] : c.specs;
   const tags = [c.tag, ...(c.parts ?? []).map((p) => p.tag)];
   const reacts = [c.react, ...(c.parts ?? []).map((p) => p.react)];
   const ex = c.examples.map((e) => ({ ...e, html: inlineLayout(e.html) }));
@@ -2259,7 +2267,7 @@ function componentPage(c) {
   return { title: c.name, html: `
   <h1>${c.name}</h1>
   <p class="status-line">${badge('ready')} <span class="muted">${STABLE ? 'Stable API: follows the compatibility policy.' : 'Preview API: may change before 1.0.'} <a href="#/releases/stability">Stability</a></span></p>
-  <p class="lead">${md(c.lead)}</p>
+  <p class="lead">${md(longLead ? c.summary : c.lead)}</p>
   ${c.adminOnly ? note('<strong>For Commmerce products only, not for apps.</strong> This is part of the admin itself. Apps run inside the admin, which already shows this navigation; an app never draws its own.') : ''}
   <div class="example" id="viewer">
     <div class="ex-bar">
@@ -2273,8 +2281,8 @@ function componentPage(c) {
     <div class="ex-stage" id="stage" data-cm-theme="light" lang="en-IN"><div class="ex-frame" id="frame"></div></div>
     <div id="excode"></div>
   </div>
-  ${c.specs?.length ? `${h2('Specs', 'specs')}
-  ${table(null, c.specs.map(([k, v]) => `<tr><th scope="row">${esc(k)}</th><td>${md(v)}</td></tr>`), 'kv')}` : ''}
+  ${specs?.length ? `${h2('Specs', 'specs')}
+  ${table(null, specs.map(([k, v]) => `<tr><th scope="row">${esc(k)}</th><td>${md(v)}</td></tr>`), 'kv')}` : ''}
   ${h2('Use it')}
   ${table(null, [
     `<tr><th scope="row">HTML element</th><td>${tags.map((t) => `<code>&lt;${t}&gt;</code>`).join(' ')}</td></tr>`,
