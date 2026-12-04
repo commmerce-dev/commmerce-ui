@@ -321,10 +321,10 @@
    {
     "name": "text-counter",
     "value": {
-     "light": "#3b68f9",
-     "dark": "#4b7cff"
+     "light": "#3160f9",
+     "dark": "#5080ff"
     },
-    "usage": "Counters and badges. Figma #3E6CFF nudged to 4.6:1."
+    "usage": "Counters and badges. Figma #3E6CFF darkened (lightened in dark) to reach 4.5:1 on bg-page, bg-inset and bg-surface."
    },
    {
     "name": "border-default",
