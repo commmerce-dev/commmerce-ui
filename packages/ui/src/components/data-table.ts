@@ -108,7 +108,7 @@ cm-data-table > table th, cm-data-table > table td { box-sizing: border-box; }
 cm-data-table > table thead th { height: var(--cm-table-header-height, 40px); font-size: var(--cm-font-size-12); line-height: var(--cm-line-height-12); font-weight: 600; color: var(--cm-text-tertiary); text-align: start; padding: 0 var(--cm-space-12); background: var(--cm-bg-hover); border-block: var(--cm-border-1) solid var(--cm-border-subtle); white-space: nowrap; }
 cm-data-table > table thead th:first-child { border-inline-start: var(--cm-border-1) solid var(--cm-border-subtle); border-start-start-radius: var(--cm-radius-md); }
 cm-data-table > table thead th:last-child { border-inline-end: var(--cm-border-1) solid var(--cm-border-subtle); border-start-end-radius: var(--cm-radius-md); }
-cm-data-table > table tbody td, cm-data-table > table tbody th, cm-data-table > table tfoot td, cm-data-table > table tfoot th { height: var(--cm-table-row-height, 48px); padding: 10px var(--cm-space-12); border-block-end: var(--cm-border-1) solid var(--cm-border-subtle); vertical-align: middle; text-align: start; } /* scale-exempt: pre-existing 10px cell padding, found Dec 2026 when LIGHT_CSS was first linted; tables work to decide */
+cm-data-table > table tbody td, cm-data-table > table tbody th, cm-data-table > table tfoot td, cm-data-table > table tfoot th { height: var(--cm-table-row-height, 48px); padding: 10px var(--cm-space-12); border-block-end: var(--cm-border-1) solid var(--cm-border-subtle); vertical-align: middle; text-align: start; } /* scale-exempt: the table standard (#33) pads cells 10px down */
 cm-data-table > table tbody th { font-weight: 400; }
 /* The frame (1.26): the heading band and the body share one border-subtle outline, rounded on all four corners (the
    body had no sides and a square bottom). */
@@ -266,6 +266,10 @@ const up = (n: Element): Element | null => n.parentElement ?? ((n.getRootNode() 
  * @cssprop --cm-data-table-sticky-top - With `sticky-header`, how far from the top the heading row sticks, e.g. under a
  *   sticky app header. Default `0px`.
  * @cssprop --cm-data-table-cell-max-width - Widest a text column grows before its text ends in "…". Default `320px` (and never more than 45% of the table's width).
+ * @cssprop --cm-data-table-column-panel-max-height - With `column-panel-fit`, tallest the column picker's panel grows before
+ *   its list scrolls (it is never taller than the space left in the window either). Default `60vh`.
+ * @cssprop --cm-data-table-column-panel-max-width - With `column-panel-fit`, widest the column picker's panel grows; longer
+ *   column names wrap. Default `320px`.
  * @cssprop --cm-table-row-height - Height of body rows. Set by `density`/`data-cm-density`: 48px, compact 40px.
  */
 export class CmDataTable extends CmLocalizedElement {
@@ -288,6 +292,7 @@ export class CmDataTable extends CmLocalizedElement {
     resizable: { type: Boolean, reflect: true },
     columnPicker: { type: Boolean, attribute: 'column-picker', reflect: true },
     columnPickerDataOnly: { type: Boolean, attribute: 'column-picker-data-only', reflect: true },
+    columnPanelFit: { type: Boolean, attribute: 'column-panel-fit', reflect: true },
     _light: { state: true },
     _announce: { state: true },
     _widths: { state: true },
@@ -346,6 +351,14 @@ export class CmDataTable extends CmLocalizedElement {
    * always shown, so the merchant can't hide the buttons they act with (even if a stored `visible: false` says so).
    */
   columnPickerDataOnly = false;
+  /**
+   * With `column-picker` (since 1.27): the panel sits end-aligned just under the Columns button, sizes to its content
+   * between 200px and `--cm-data-table-column-panel-max-width` (320px) wide, is at most
+   * `--cm-data-table-column-panel-max-height` (60vh) tall, and scrolls inside its one bordered, shadowed surface when
+   * the list is taller than that or than the space left below the button. Without it, the panel keeps its earlier size
+   * and place (and also scrolls when it is taller than the space left in the window).
+   */
+  columnPanelFit = false;
 
   _light = false;
   _announce = '';
@@ -499,8 +512,18 @@ export class CmDataTable extends CmLocalizedElement {
       .panel {
         position: absolute; inset-block-start: 100%; inset-inline-end: 0; z-index: 10; min-inline-size: 200px; margin: 0; padding: var(--cm-space-8);
         background: var(--cm-bg-surface); border: var(--cm-border-1) solid var(--cm-border-subtle); border-radius: var(--cm-radius-md); box-shadow: var(--cm-shadow-md);
+        /* The top layer caps the height to the space left in the window; the list scrolls so every column can be reached. */
+        overflow-y: auto; overscroll-behavior: contain;
       }
       .panel legend { padding: 0; }
+      /* column-panel-fit (1.27): sized to its content within limits. The panel is the one surface that carries the
+         border and shadow, and it scrolls (the top layer also caps its height to the space left under the button). */
+      :host([column-panel-fit]) .panel {
+        box-sizing: border-box; inline-size: max-content;
+        max-inline-size: min(var(--cm-data-table-column-panel-max-width, 320px), calc(100vw - 2 * var(--cm-space-8)));
+        max-block-size: var(--cm-data-table-column-panel-max-height, 60vh); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+      }
+      :host([column-panel-fit]) .opt { overflow-wrap: anywhere; padding-block: var(--cm-space-4); }
       .opt {
         display: flex; align-items: center; gap: var(--cm-space-8); min-block-size: var(--cm-control-height-sm, 32px); padding: 0 var(--cm-space-8);
         font-size: var(--cm-font-size-13); border-radius: var(--cm-radius-sm); cursor: pointer;

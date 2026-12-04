@@ -440,6 +440,57 @@ describe('column picker', () => {
     await settle(el);
     expect(shown($(el, '.panel'))).toBe(false);
   });
+
+  it('column-panel-fit: end-aligned under the button, sized to its content within limits, scrolls when taller', async () => {
+    const many: DataTableColumn[] = Array.from({ length: 30 }, (_, i) => ({ key: `c${i}`, label: i === 3 ? 'A very long column name that would make the panel far wider than it should be' : `Column ${i + 1}` }));
+    const el = await table('column-picker column-panel-fit', { columns: many }, (m) => `<div style="width:600px;margin-inline-start:200px">${m}</div>`);
+    expect(el.columnPanelFit).toBe(true);
+    const button = $(el, '.pick');
+    button.click();
+    await settle(el);
+    const panel = $(el, '.panel');
+    expect(shown(panel)).toBe(true);
+    const p = panel.getBoundingClientRect(), b = button.getBoundingClientRect();
+    // End-aligned (right edge in left-to-right) and just under the button.
+    expect(Math.abs(p.right - b.right)).toBeLessThanOrEqual(1);
+    expect(p.top).toBeGreaterThanOrEqual(b.bottom);
+    expect(p.top - b.bottom).toBeLessThanOrEqual(8);
+    // Within 200px to 320px wide; the long name wraps instead of widening it.
+    expect(p.width).toBeGreaterThanOrEqual(199.5);
+    expect(p.width).toBeLessThanOrEqual(320.5);
+    // At most 60% of the window tall, never past the bottom of the window, and the list scrolls inside.
+    expect(p.height).toBeLessThanOrEqual(innerHeight * 0.6 + 1);
+    expect(p.bottom).toBeLessThanOrEqual(innerHeight);
+    expect(getComputedStyle(panel).overflowY).toBe('auto');
+    expect(panel.scrollHeight).toBeGreaterThan(panel.clientHeight);
+    // One surface: the panel carries the border and the shadow.
+    expect(getComputedStyle(panel).boxShadow).not.toBe('none');
+    // Every column is still listed and reachable.
+    expect($$(el, '.panel input')).toHaveLength(30);
+  });
+
+  it('a short list keeps its natural height with column-panel-fit; the default panel scrolls a long list', async () => {
+    const fit = await table('column-picker column-panel-fit');
+    $(fit, '.pick').click();
+    await settle(fit);
+    const panel = $(fit, '.panel');
+    expect(panel.scrollHeight).toBeLessThanOrEqual(panel.clientHeight + 1);
+    expect(panel.getBoundingClientRect().width).toBeGreaterThanOrEqual(199.5);
+    // Without column-panel-fit the panel keeps its place and size, but a list taller than the window scrolls, so
+    // every column can be reached (it used to run off the bottom of the window).
+    const many: DataTableColumn[] = Array.from({ length: 60 }, (_, i) => ({ key: `c${i}`, label: `Column ${i + 1}` }));
+    const plain = await table('column-picker', { columns: many });
+    expect(plain.columnPanelFit).toBe(false);
+    $(plain, '.pick').click();
+    await settle(plain);
+    const list = $(plain, '.panel');
+    expect(getComputedStyle(list).overflowY).toBe('auto');
+    expect(list.getBoundingClientRect().bottom).toBeLessThanOrEqual(innerHeight + 1);
+    expect(list.scrollHeight).toBeGreaterThan(list.clientHeight);
+    const last = $$(plain, '.panel input').at(-1) as HTMLElement;
+    last.scrollIntoView({ block: 'nearest' });
+    expect(last.getBoundingClientRect().bottom).toBeLessThanOrEqual(list.getBoundingClientRect().bottom + 1);
+  });
 });
 
 describe('phone strategies, by the table\'s own width (640px)', () => {
