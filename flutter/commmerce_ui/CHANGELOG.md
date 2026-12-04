@@ -3,6 +3,10 @@
 The Flutter package shares its version number with the Commmerce UI web packages. Full release notes:
 https://commmerce.com/blog/commmerceui/#releases
 
+## 1.26.1
+
+* No Flutter changes.
+
 ## 1.26.0
 
 * Visual consistency pass, matching the web components: calendar view switcher and command palette rows match the segmented control and menus; checked checkboxes are filled and disabled checkboxes and radios stay visible; pagination arrows, link tabs and signature field tabs match the rest of the library.
