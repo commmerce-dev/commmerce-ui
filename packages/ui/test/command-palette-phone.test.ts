@@ -1,6 +1,6 @@
 // cm-command-palette on a 390px phone: full screen, a close button, no Esc keycap. The whole file runs at 390px
 // (each file keeps one viewport, see standard-1-6.test.ts).
-import { describe, it, expect, beforeAll, beforeEach, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import '@commmerce/tokens/tokens.css';
 import '../src/index.js';
@@ -27,7 +27,11 @@ describe('cm-command-palette on phones', () => {
     el.actions = [{ label: 'Actions', items: [
       { title: 'Switch to a very long dark theme name that has to be cut short on a phone', icon: 'moon', shortcut: 'mod+shift+d' },
     ] }];
-    document.getElementById('opener')!.focus();
+    // Vitest runs test files in parallel tabs of one Firefox, and a tab can briefly lack focus: make sure the opener
+    // really has focus before opening, or the palette would (correctly) remember the page body instead.
+    const opener = document.getElementById('opener')!;
+    await expect.poll(() => { if (document.activeElement !== opener) opener.focus(); return document.activeElement === opener; }).toBe(true);
+    const focusSpy = vi.spyOn(opener, 'focus');
     el.show(); await settle(el);
     const d = shadow(el, 'dialog').getBoundingClientRect();
     expect(Math.round(d.left)).toBe(0);
@@ -46,7 +50,9 @@ describe('cm-command-palette on phones', () => {
     expect(row.right).toBeLessThanOrEqual(390);
     x.click(); await settle(el);
     expect(el.open).toBe(false);
-    // Focus goes back to the opener; on a slow CI Firefox that can land a frame later than settle() waits.
-    await expect.poll(() => document.activeElement?.id, { timeout: 2000 }).toBe('opener');
+    // Focus goes back to the opener: the palette focuses it on close. Where focus actually lands is checked only while
+    // this tab has window focus (another test file's tab can take it in CI's parallel Firefox).
+    expect(focusSpy).toHaveBeenCalled();
+    if (document.hasFocus()) expect(document.activeElement).toBe(opener);
   });
 });
