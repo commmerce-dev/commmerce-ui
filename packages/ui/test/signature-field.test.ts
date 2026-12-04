@@ -186,6 +186,10 @@ describe('cm-signature-field: drawing', () => {
     expect(r.r).toBeLessThan(0.35); // the second stroke is gone from the screen
 
     await stroke(el, line(0.5, 0.3, 0.8, 0.6));
+    // A real click on a spare button first: it gives this test's frame window focus, so focus() takes even while other
+    // test files run in parallel in the same Firefox window (issue #2).
+    const spare = document.body.appendChild(Object.assign(document.createElement('button'), { textContent: 'Focus' }));
+    await userEvent.click(spare); spare.remove();
     clearBtn().focus();
     clearBtn().click();
     await el.updateComplete; await el.updateComplete; await nextFrame(); await nextFrame();
