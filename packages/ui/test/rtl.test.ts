@@ -486,4 +486,13 @@ describe('right-to-left: 1.6 other components (#33)', () => {
     expect(markers[0]).toBeGreaterThan(markers[1]);
     expect(markers[1]).toBeGreaterThan(markers[2]);
   });
+  it('nested item description starts at the right edge of its label in RTL, under the label', async () => {
+    const list = await mountRtl<HTMLElement>(`<cm-nested-list heading="قواعد" style="width:800px">
+      <cm-nested-item label="شحن مجاني" description="الطلبات فوق 500"></cm-nested-item></cm-nested-list>`, 'cm-nested-list');
+    const row = list.querySelector('cm-nested-item') as HTMLElement & { updateComplete: Promise<unknown> };
+    await row.updateComplete; await nextFrame();
+    const label = shadow(row, '.label').getBoundingClientRect(), desc = shadow(row, '.desc').getBoundingClientRect();
+    expect(Math.round(desc.right)).toBe(Math.round(label.right));
+    expect(desc.top).toBeGreaterThan(label.top);
+  });
 });
