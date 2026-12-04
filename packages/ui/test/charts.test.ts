@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import '@commmerce/tokens/tokens.css';
 import '../src/index.js';
@@ -185,6 +185,13 @@ describe('cm-chart', () => {
 });
 
 describe('cm-donut-chart', () => {
+  // Park the real pointer away from where the ring mounts: one left over from an earlier test file can sit over an arc,
+  // and Firefox then fires pointerenter as the ring renders under it, so a part starts out active.
+  beforeEach(async () => {
+    document.body.innerHTML = '<div id="park" style="position:fixed;right:0;bottom:0;width:4px;height:4px"></div>';
+    await userEvent.hover(document.getElementById('park')!);
+  });
+
   const SEG = `segments='[{"name":"Online store","value":600},{"name":"Point of sale","value":300},{"name":"Marketplace","value":100}]'`;
 
   it('one arc per part in order, the total in the middle, every part listed with its share', async () => {
