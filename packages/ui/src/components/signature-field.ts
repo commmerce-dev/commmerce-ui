@@ -160,7 +160,8 @@ export class CmSignatureField extends CmLocalizedElement {
       .tab::after { content: ''; position: absolute; inset-inline: 0; bottom: 2px; height: 2px; border-radius: var(--cm-radius-full); background: transparent; }
       /* The same indicator as cm-status-tabs: a 2px tab-indicator line (black, or the Commmerce blue in the refined look)
          under a semibold label; each label reserves its bold width so choosing a tab doesn't shift the row. */
-      .tab:hover:not(:disabled), .tab[aria-selected='true'] { color: var(--cm-text-default); }
+      .tab[aria-selected='true'] { color: var(--cm-text-default); }
+      @media (hover: hover) { .tab:hover:not(:disabled) { color: var(--cm-text-default); } }
       .tab[aria-selected='true'] { font-weight: 600; }
       .tab[aria-selected='true']::after { background: var(--cm-tab-indicator); }
       .tab-text { display: inline-grid; }
@@ -177,7 +178,7 @@ export class CmSignatureField extends CmLocalizedElement {
         background: var(--cm-bg-surface); color: var(--cm-text-default);
         border: var(--cm-border-1) solid var(--cm-border-input); border-radius: var(--cm-radius-sm);
       }
-      .act:hover:not(:disabled) { background: var(--cm-bg-hover); }
+      @media (hover: hover) { .act:hover:not(:disabled) { background: var(--cm-bg-hover); } }
       .act:active:not(:disabled) { background: color-mix(in srgb, var(--cm-bg-hover), var(--cm-text-default) 8%); }
       .act:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; }
       .act:disabled { background: var(--cm-action-disabled); border-color: var(--cm-action-disabled); color: var(--cm-action-disabled-text); cursor: not-allowed; }

@@ -181,7 +181,7 @@ export class CmFileUpload extends CmLocalizedElement {
       .words { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
       .browse { font-weight: 500; text-decoration: underline; text-underline-offset: 2px; }
       .zone .hint { overflow-wrap: anywhere; }
-      .zone:hover { background: var(--cm-bg-hover); border-color: var(--cm-border-strong); }
+      @media (hover: hover) { .zone:hover { background: var(--cm-bg-hover); border-color: var(--cm-border-strong); } }
       .zone:active { background: color-mix(in srgb, var(--cm-bg-hover), var(--cm-text-default) 8%); }
       :host([data-over]) .zone { background: var(--cm-bg-hover); border-color: var(--cm-border-strong); border-style: solid; box-shadow: inset 0 0 0 1px var(--cm-border-strong); }
       .zone.tile { min-height: 0; aspect-ratio: 1; font-size: 14px; }
@@ -196,7 +196,7 @@ export class CmFileUpload extends CmLocalizedElement {
         position: absolute; inset-inline: var(--cm-space-8); inset-block-end: var(--cm-space-8); height: 4px; overflow: hidden;
         border-radius: var(--cm-radius-full); background: var(--cm-bg-inset); box-shadow: 0 0 0 1px var(--cm-bg-surface);
       }
-      .bar span { display: block; height: 100%; background: var(--cm-action-primary); border-radius: inherit; transition: inline-size var(--cm-duration-base) var(--cm-easing-standard); }
+      .bar span { display: block; height: 100%; background: var(--cm-action-primary); border-radius: inherit; transition: inline-size var(--cm-duration-base) var(--cm-easing-standard); } /* scale-exempt: the bar length is the progress being shown */
       .file {
         position: relative; aspect-ratio: 1; border-radius: var(--cm-radius-md); background: var(--cm-bg-inset);
         border: var(--cm-border-1) solid var(--cm-border-subtle);
@@ -237,7 +237,7 @@ export class CmFileUpload extends CmLocalizedElement {
         background: var(--cm-bg-hover); color: var(--cm-text-default);
         border: var(--cm-border-1) solid var(--cm-border-strong); border-radius: var(--cm-radius-sm);
       }
-      .action:hover { background: var(--cm-bg-surface); }
+      @media (hover: hover) { .action:hover { background: var(--cm-bg-surface); } }
       .action:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; }
       @media (pointer: coarse) { .action { min-height: var(--cm-control-height-touch); } }
       @media (prefers-reduced-motion: reduce) { .zone, .bar span { transition: none; } }

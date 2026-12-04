@@ -69,7 +69,7 @@ export class CmAccountMenu extends CmActionMenu {
         justify-content: center; box-sizing: border-box;
         border: var(--cm-border-1) solid var(--cm-account-ring, var(--cm-border-strong)); border-radius: var(--cm-radius-full); background: var(--cm-bg-surface);
       }
-      .trigger.account:hover { background: var(--cm-bg-hover); }
+      @media (hover: hover) { .trigger.account:hover { background: var(--cm-bg-hover); } }
       .trigger.account cm-avatar { --cm-avatar-size: 30px; } /* 36 less the 2px gap and 1px ring on each side: an even gap all round */
       @media (pointer: coarse) {
         .trigger.account { width: var(--cm-control-height-lg, 40px); height: var(--cm-control-height-lg, 40px); }
@@ -82,7 +82,7 @@ export class CmAccountMenu extends CmActionMenu {
         display: flex; align-items: center; gap: var(--cm-space-12); padding: var(--cm-space-8) var(--cm-space-12); border-radius: var(--cm-radius-sm);
         color: var(--cm-text-default); text-decoration: none;
       }
-      a.row:hover { background: var(--cm-bg-hover); }
+      @media (hover: hover) { a.row:hover { background: var(--cm-bg-hover); } }
       a.row:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: -2px; }
       .ring { flex: none; display: grid; place-items: center; width: 40px; height: 40px; box-sizing: border-box; padding: 2px; border: var(--cm-border-1) solid var(--cm-border-strong); border-radius: var(--cm-radius-full); }
       .ring cm-avatar { --cm-avatar-size: 34px; }

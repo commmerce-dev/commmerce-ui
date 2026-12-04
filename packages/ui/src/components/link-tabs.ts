@@ -68,7 +68,7 @@ export class CmLinkTabs extends CmLocalizedElement {
         font-size: var(--cm-font-size-14); line-height: var(--cm-line-height-14); font-weight: 500; color: var(--cm-text-tertiary); text-decoration: none;
       }
       a::after { content: ''; position: absolute; inset-inline: 0; bottom: 0; height: 2px; border-radius: var(--cm-radius-full); background: transparent; }
-      a:hover { color: var(--cm-text-default); }
+      @media (hover: hover) { a:hover { color: var(--cm-text-default); } }
       a[aria-current='page'] { color: var(--cm-text-default); font-weight: 600; }
       a[aria-current='page']::after { background: var(--cm-tab-indicator); }
       /* The current tab's bold label takes no extra room: each label reserves the width of its bold version. */

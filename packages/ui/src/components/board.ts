@@ -143,7 +143,7 @@ export class CmBoardCard extends CmLocalizedElement {
       .head { display: flex; align-items: flex-start; gap: var(--cm-space-8); }
       .title { flex: 1; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
       .title a { color: inherit; text-decoration: none; }
-      .title a:hover { text-decoration: underline; }
+      @media (hover: hover) { .title a:hover { text-decoration: underline; } }
       .lines { display: flex; flex-direction: column; font-size: 12px; line-height: 16px; color: var(--cm-text-tertiary); overflow-wrap: anywhere; }
       .badges { display: flex; flex-wrap: wrap; gap: var(--cm-space-4); margin-block-start: var(--cm-space-8); }
       .badges[hidden] { display: none; }

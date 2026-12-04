@@ -43,7 +43,7 @@ const checkboxStyles = css`
     color: var(--cm-text-default); background: var(--cm-bg-surface);
     border: var(--cm-border-1) solid var(--cm-border-strong); border-radius: var(--cm-radius-xs);
   }
-  .check:hover input:not(:disabled) + .box { border-color: var(--cm-text-default); background: var(--cm-bg-hover); }
+  @media (hover: hover) { .check:hover input:not(:disabled) + .box { border-color: var(--cm-text-default); background: var(--cm-bg-hover); } }
   .check input:focus-visible + .box { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; }
   .check input:disabled + .box { border-color: var(--cm-border-subtle); background: var(--cm-bg-input-filled); }
 `;
@@ -135,7 +135,7 @@ export class CmResourceItem extends CmLocalizedElement {
         font-size: var(--cm-font-size-14); line-height: var(--cm-line-height-14);
       }
       @media (pointer: coarse) { .row { min-height: max(var(--cm-resource-row-height, 56px), var(--cm-control-height-touch, 44px)); } }
-      :host(:hover:not([disabled])) .row { background: var(--cm-bg-hover); }
+      @media (hover: hover) { :host(:hover:not([disabled])) .row { background: var(--cm-bg-hover); } }
       :host([selected]) .row { background: var(--cm-bg-selected); }
       :host([selectable]:not([href]):not([disabled])) .row { cursor: pointer; }
       :host([disabled]) .row { color: var(--cm-text-tertiary); }

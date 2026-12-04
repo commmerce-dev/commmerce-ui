@@ -156,7 +156,7 @@ export class CmTextField extends CmLocalizedElement {
       textarea.input { height: auto; min-height: var(--_cm-field-h); padding: var(--cm-space-8) var(--_cm-field-pad); resize: vertical; }
       .input::placeholder { color: var(--cm-text-tertiary); }
       /* Hover (1.6): the outline darkens; focus adds the 2px ring. */
-      .input:hover:not(:disabled):not(:read-only):not(:focus) { border-color: var(--cm-border-strong); }
+      @media (hover: hover) { .input:hover:not(:disabled):not(:read-only):not(:focus) { border-color: var(--cm-border-strong); } }
       .input:focus { border-color: var(--cm-border-strong); box-shadow: 0 0 0 1px var(--cm-border-strong); }
       .input:read-only, .input:disabled { background: var(--cm-bg-input-filled); }
       .input:disabled { color: var(--cm-text-secondary); border-color: var(--cm-border-subtle); cursor: not-allowed; }

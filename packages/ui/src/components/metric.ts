@@ -100,10 +100,10 @@ export class CmMetric extends CmLocalizedElement {
         background: var(--cm-bg-surface); border: var(--cm-border-1) solid var(--cm-border-subtle); border-radius: var(--cm-radius-md);
       }
       a.tile { cursor: pointer; }
-      a.tile:hover { border-color: var(--cm-border-strong); }
+      @media (hover: hover) { a.tile:hover { border-color: var(--cm-border-strong); } }
       /* Flush (inside a card): the card is the box. A linked flush tile underlines its label on hover instead. */
       .tile.flush { padding: 0; background: none; border: 0; border-radius: 0; }
-      a.tile.flush:hover .label { text-decoration: underline; text-underline-offset: 3px; }
+      @media (hover: hover) { a.tile.flush:hover .label { text-decoration: underline; text-underline-offset: 3px; } }
       a.tile:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; }
       .label { font-size: var(--cm-type-body-md-size); font-weight: 500; line-height: var(--cm-type-body-md-line-height); overflow-wrap: anywhere; }
       .value {

@@ -40,7 +40,7 @@ export const packages = [
   { name: '@commmerce/ui-react', status: 'ready', what: 'React components generated from the web components, with typed props and events. Tested with React 18 and React 19 (every wrapper\'s props and events) in Chromium, Firefox and WebKit. On npm: `npm install @commmerce/ui-react`.' },
   { name: '@commmerce/icons', status: 'ready', what: 'The line icons as SVG files and path data. On npm: `npm install @commmerce/icons` (installed with `@commmerce/ui`).' },
   { name: '@commmerce/app-bridge', status: 'ready', what: 'Lets an app embedded in the admin open toasts and modals, navigate, show the save bar, pick resources and get a session token. Also in the hosted build as `app-bridge.js`. On npm: `npm install @commmerce/app-bridge`.' },
-  { name: '@commmerce/cli', status: 'ready', what: 'For coding agents and CI: `init` writes the Commmerce UI rules into AGENTS.md / CLAUDE.md, `mcp` runs the MCP server (component lookup, page checks, private reviews), `check` checks a running page. Run with `npx @commmerce/cli`. Its earlier name, `@commmerce/review`, still works. [[Working with AI|/start/ai]]' },
+  { name: '@commmerce/cli', status: 'ready', what: 'For coding agents and CI: `init` writes the Commmerce UI rules into AGENTS.md / CLAUDE.md and the look into DESIGN.md, `mcp` runs the MCP server (component lookup, page checks, private reviews), `check` checks a running page. Run with `npx @commmerce/cli`. Its earlier name, `@commmerce/review`, still works. [[Working with AI|/start/ai]]' },
 ];
 
 /* ---------------- Patterns ---------------- */

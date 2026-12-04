@@ -108,7 +108,7 @@ cm-data-table > table th, cm-data-table > table td { box-sizing: border-box; }
 cm-data-table > table thead th { height: var(--cm-table-header-height, 40px); font-size: var(--cm-font-size-12); line-height: var(--cm-line-height-12); font-weight: 600; color: var(--cm-text-tertiary); text-align: start; padding: 0 var(--cm-space-12); background: var(--cm-bg-hover); border-block: var(--cm-border-1) solid var(--cm-border-subtle); white-space: nowrap; }
 cm-data-table > table thead th:first-child { border-inline-start: var(--cm-border-1) solid var(--cm-border-subtle); border-start-start-radius: var(--cm-radius-md); }
 cm-data-table > table thead th:last-child { border-inline-end: var(--cm-border-1) solid var(--cm-border-subtle); border-start-end-radius: var(--cm-radius-md); }
-cm-data-table > table tbody td, cm-data-table > table tbody th, cm-data-table > table tfoot td, cm-data-table > table tfoot th { height: var(--cm-table-row-height, 48px); padding: 10px var(--cm-space-12); border-block-end: var(--cm-border-1) solid var(--cm-border-subtle); vertical-align: middle; text-align: start; }
+cm-data-table > table tbody td, cm-data-table > table tbody th, cm-data-table > table tfoot td, cm-data-table > table tfoot th { height: var(--cm-table-row-height, 48px); padding: 10px var(--cm-space-12); border-block-end: var(--cm-border-1) solid var(--cm-border-subtle); vertical-align: middle; text-align: start; } /* scale-exempt: pre-existing 10px cell padding, found Dec 2026 when LIGHT_CSS was first linted; tables work to decide */
 cm-data-table > table tbody th { font-weight: 400; }
 /* The frame (1.26): the heading band and the body share one border-subtle outline, rounded on all four corners (the
    body had no sides and a square bottom). */
@@ -128,11 +128,12 @@ cm-data-table[density="compact"] { --cm-table-row-height: 40px; }
 cm-data-table[density="comfortable"] { --cm-table-row-height: 48px; }
 @media (pointer: coarse) { cm-data-table > table tbody td, cm-data-table > table tbody th, cm-data-table > table tfoot td { height: max(var(--cm-table-row-height, 48px), var(--cm-control-height-touch, 44px)); } }
 cm-data-table > table tfoot td, cm-data-table > table tfoot th { font-weight: 500; background: var(--cm-bg-surface); border-block: var(--cm-border-1) solid var(--cm-border-subtle); color: var(--cm-text-default); }
-cm-data-table > table tbody tr:hover td, cm-data-table > table tbody tr:hover th { background: var(--cm-bg-hover); }
+@media (hover: hover) { cm-data-table > table tbody tr:hover td, cm-data-table > table tbody tr:hover th { background: var(--cm-bg-hover); } }
 cm-data-table > table th > button.cm-sort { display: inline-flex; align-items: center; gap: 4px; padding: 2px 0; font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: inherit; }
 cm-data-table > table th[data-type='numeric'] > button.cm-sort, cm-data-table > table th[data-type='money'] > button.cm-sort { flex-direction: row-reverse; }
 cm-data-table > table th > button.cm-sort cm-icon { color: var(--cm-icon-selected); opacity: 0; }
-cm-data-table > table th > button.cm-sort:hover cm-icon, cm-data-table > table th[aria-sort='ascending'] cm-icon, cm-data-table > table th[aria-sort='descending'] cm-icon { opacity: 1; }
+cm-data-table > table th[aria-sort='ascending'] cm-icon, cm-data-table > table th[aria-sort='descending'] cm-icon { opacity: 1; }
+@media (hover: hover) { cm-data-table > table th > button.cm-sort:hover cm-icon { opacity: 1; } }
 cm-data-table > table th > button.cm-sort:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; }
 @media (forced-colors: active) { cm-data-table > table th > button.cm-sort cm-icon { opacity: 1; } }
 cm-data-table > table .numeric, cm-data-table > table [data-type='numeric'], cm-data-table > table [data-type='money'], cm-data-table > table [data-type='actions'] { text-align: end; font-variant-numeric: tabular-nums; }
@@ -170,7 +171,7 @@ cm-data-table:has(> table) { container-type: inline-size; }
   cm-data-table[mobile='cards'] > table tr { display: flex; flex-direction: column; gap: var(--cm-space-4); margin-block-end: var(--cm-space-8); padding: var(--cm-space-12) var(--cm-space-16); border: var(--cm-border-1) solid var(--cm-border-subtle); border-radius: var(--cm-radius-md); background: var(--cm-bg-surface); }
   cm-data-table[mobile='cards'] > table thead > tr > *, cm-data-table[mobile='cards'] > table tbody > tr > *, cm-data-table[mobile='cards'] > table tfoot > tr > * { display: flex; justify-content: flex-start; align-items: baseline; gap: var(--cm-space-12); height: auto; padding: 0; border: 0; border-radius: 0; background: none; text-align: start; white-space: normal; overflow-wrap: anywhere; }
   cm-data-table[mobile='cards'] > table tr > .numeric:not(:first-child), cm-data-table[mobile='cards'] > table tr > [data-type='numeric']:not(:first-child), cm-data-table[mobile='cards'] > table tr > [data-type='money']:not(:first-child) { justify-content: space-between; text-align: end; white-space: nowrap; }
-  cm-data-table[mobile='cards'] > table tbody tr:hover > * { background: none; }
+  @media (hover: hover) { cm-data-table[mobile='cards'] > table tbody tr:hover > * { background: none; } }
   /* The value side of a card row may shrink, so one-line [data-lines] items end in "…" inside the card (CRM 1.7.1). */
   cm-data-table[mobile='cards'] > table tr > * > * { min-inline-size: 0; max-inline-size: 100%; box-sizing: border-box; }
   cm-data-table[mobile='cards'] > table tr > :first-child { font-size: var(--cm-font-size-14); line-height: var(--cm-line-height-14); font-weight: 600; text-align: start; padding-block-end: var(--cm-space-4); }
@@ -418,7 +419,7 @@ export class CmDataTable extends CmLocalizedElement {
       @media (pointer: coarse) {
         tbody td, tbody th, tfoot td { block-size: max(var(--cm-table-row-height, 48px), var(--cm-control-height-touch, 44px)); }
       }
-      tbody tr:hover td, tbody tr:hover th { background: var(--cm-bg-hover); }
+      @media (hover: hover) { tbody tr:hover td, tbody tr:hover th { background: var(--cm-bg-hover); } }
       tfoot td { font-weight: 500; }
       .end { text-align: end; }
       .num { font-variant-numeric: tabular-nums; }
@@ -456,7 +457,8 @@ export class CmDataTable extends CmLocalizedElement {
       }
       .end button.sort { flex-direction: row-reverse; }
       button.sort cm-icon { flex: none; color: var(--cm-icon-selected); opacity: 0; }
-      button.sort:hover cm-icon, button.sort.on cm-icon { opacity: 1; }
+      button.sort.on cm-icon { opacity: 1; }
+      @media (hover: hover) { button.sort:hover cm-icon { opacity: 1; } }
       button:focus-visible, .rz:focus-visible, input:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; }
       /* Resize handle: a 24px strip centred on the heading's end edge (inside the last heading). */
       .rz {
@@ -465,7 +467,8 @@ export class CmDataTable extends CmLocalizedElement {
       }
       th:last-child > .h > .rz { inset-inline-end: 0; }
       .rz::after { content: ''; inline-size: 2px; block-size: 100%; background: transparent; }
-      .rz:hover::after, .rz:focus-visible::after, .rz[data-dragging]::after { background: var(--cm-border-strong); }
+      .rz:focus-visible::after, .rz[data-dragging]::after { background: var(--cm-border-strong); }
+      @media (hover: hover) { .rz:hover::after { background: var(--cm-border-strong); } }
       .empty td { padding: var(--cm-space-20); block-size: auto; }
       .light { display: contents; }
       /* Scroll affordance: faded edges where there is more, and a hint under the table. */
@@ -492,7 +495,7 @@ export class CmDataTable extends CmLocalizedElement {
         font: inherit; font-size: var(--cm-font-size-13); font-weight: 500; color: var(--cm-text-default); cursor: pointer;
         background: var(--cm-bg-surface); border: var(--cm-border-1) solid var(--cm-border-input); border-radius: var(--cm-radius-sm);
       }
-      .pick:hover { background: var(--cm-bg-hover); }
+      @media (hover: hover) { .pick:hover { background: var(--cm-bg-hover); } }
       .panel {
         position: absolute; inset-block-start: 100%; inset-inline-end: 0; z-index: 10; min-inline-size: 200px; margin: 0; padding: var(--cm-space-8);
         background: var(--cm-bg-surface); border: var(--cm-border-1) solid var(--cm-border-subtle); border-radius: var(--cm-radius-md); box-shadow: var(--cm-shadow-md);
@@ -502,7 +505,7 @@ export class CmDataTable extends CmLocalizedElement {
         display: flex; align-items: center; gap: var(--cm-space-8); min-block-size: var(--cm-control-height-sm, 32px); padding: 0 var(--cm-space-8);
         font-size: var(--cm-font-size-13); border-radius: var(--cm-radius-sm); cursor: pointer;
       }
-      .opt:hover { background: var(--cm-bg-hover); }
+      @media (hover: hover) { .opt:hover { background: var(--cm-bg-hover); } }
       .opt input { inline-size: 16px; block-size: 16px; margin: 0; accent-color: var(--cm-icon-selected); }
       @media (pointer: coarse) {
         .pick { block-size: var(--cm-control-height-touch, 44px); }

@@ -1,10 +1,12 @@
-// `commmerce init`: writes a short Commmerce UI cheat sheet for coding agents into the project's AGENTS.md / CLAUDE.md.
+// `commmerce init`: writes a short Commmerce UI cheat sheet for coding agents into the project's AGENTS.md / CLAUDE.md,
+// and the system's visual language (colour roles, type, spacing, shape, motion) into DESIGN.md (lib/design.mjs).
 // Local only: it sends nothing anywhere. Non-interactive (no prompts), so agents, CI and scripts can run it.
 // It only ever replaces its own block between the markers below; the rest of the file is left exactly as it was.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { CliError } from './errors.mjs';
 import { projectRoot, writableTarget } from './project.mjs';
+import { designSheet } from './design.mjs';
 
 export const START = '<!-- commmerce-ui:start';
 export const END = '<!-- commmerce-ui:end -->';
@@ -62,11 +64,25 @@ ${STACK_LINES[stack] ?? STACK_LINES.html}
 - Look components up before writing UI: run \`npx @commmerce/cli mcp\` as an MCP server (tools \`search_components\`, \`get_component\`, \`get_docs\`), or \`npx @commmerce/cli docs <component>\` in a terminal, or read ${DOCS}/#components. Before a whole screen, read its pattern (\`npx @commmerce/cli docs patterns\` lists them: lists, record pages, confirm delete, unsaved changes, search and filter). Use a Commmerce UI component wherever one exists; don't rebuild buttons, fields, selects, menus, dialogs, tables or tabs with native elements or custom CSS.
 - Style only with tokens: no hex colours, no font sizes or spacing off the scale. Spacing is a 4px grid (4, 8, 12, 16, 20, 24, 32, 40, 48, 64); text is 12, 13, 14, 16, 18, 20, 24 or 30px, 14 for UI text, nothing under 12. Use the Commmerce palette only.
 - Sentence case for every label, title and button. Write short, plain words.
+- The look (colour roles with light and dark values, type, spacing, shape, motion, voice) is in DESIGN.md, written by init next to this file. Read it before designing a screen.
 - Every screen must work at 320px wide with no sideways scroll, and by keyboard alone.
 - Forms: browser validation is only for the user's convenience. Check every value again on the server.
 - Before you finish a screen, run \`npx @commmerce/cli check http://localhost:<port>/<path>\` and fix every blocker (needs Playwright: \`npm install --save-dev playwright && npx playwright install chromium\`).
 - Check the whole project with \`npx @commmerce/cli doctor\` (versions, tokens and fonts loaded, CSS on the scale). Upgrade all Commmerce UI packages together: \`npx @commmerce/cli@latest upgrade --apply\`.
 - Need a component that doesn't exist, or found a bug? \`npx @commmerce/cli request-component\` / \`feedback\` (private; needs a free key from ${DOCS}/#apps--key). Agents: ${DOCS}/#start--ai
+${END}`;
+}
+
+/** Whether a target gets the DESIGN.md block (by file name) rather than the agent cheat sheet. */
+export const isDesignFile = (file) => /(^|[\\/])DESIGN\.md$/i.test(file);
+
+/**
+ * The block written into DESIGN.md, between the same markers as the cheat sheet.
+ * @param {{ version: string, stack: string, tokens?: any[] }} o
+ */
+export function designBlock({ version, stack, tokens }) {
+  return `${START} v${version}: written by \`npx @commmerce/cli init\`. Run it again to update; edit outside these markers. -->
+${designSheet({ version, stack, tokens }).trimEnd()}
 ${END}`;
 }
 
@@ -100,11 +116,12 @@ function safeTarget(dir, file) {
 }
 
 /**
- * Plans (and, unless dryRun, writes) the cheat sheet. Default targets: every existing AGENTS.md / CLAUDE.md in the
- * project root; if neither exists, a new AGENTS.md.
- * @param {{ dir?: string, files?: string[], version: string, stack?: string, dryRun?: boolean }} o
+ * Plans (and, unless dryRun, writes) the cheat sheet and the design block. Default targets: every existing AGENTS.md /
+ * CLAUDE.md in the project root (if neither exists, a new AGENTS.md), and DESIGN.md. With `files`, only those; a file
+ * named DESIGN.md gets the design block, any other the cheat sheet.
+ * @param {{ dir?: string, files?: string[], version: string, stack?: string, dryRun?: boolean, tokens?: any[] }} o
  */
-export function runInit({ dir = process.cwd(), files, version, stack, dryRun = false }) {
+export function runInit({ dir = process.cwd(), files, version, stack, dryRun = false, tokens }) {
   let root;
   try { root = projectRoot(dir); } catch (e) { throw new InitError('ERR_NO_DIR', /** @type {any} */ (e).message); }
   const useStack = stack ?? detectStack(root);
@@ -112,11 +129,15 @@ export function runInit({ dir = process.cwd(), files, version, stack, dryRun = f
   const block = cheatSheet({ version, stack: useStack });
   let targets = files?.length ? files : ['AGENTS.md', 'CLAUDE.md'].filter((f) => existsSync(join(root, f)));
   if (!targets.length) targets = ['AGENTS.md'];
+  if (!files?.length) targets.push('DESIGN.md');
+  /** @type {string | undefined} */
+  let design;
+  const blockFor = (f) => (isDesignFile(f) ? (design ??= designBlock({ version, stack: useStack, tokens })) : block);
   // Check every target before writing any, so a refusal leaves the project untouched.
   const planned = targets.map((f) => {
     const t = safeTarget(root, f);
     const before = t.exists ? readFileSync(t.full, 'utf8') : '';
-    return { ...t, ...upsertBlock(before, block), created: !t.exists };
+    return { ...t, ...upsertBlock(before, blockFor(f)), created: !t.exists };
   });
   if (!dryRun) for (const p of planned) if (p.action !== 'unchanged') writeFileSync(p.full, p.text);
   const claudeHint = !files?.length && !planned.some((p) => /(^|\/)CLAUDE\.md$/i.test(p.rel))
@@ -124,6 +145,6 @@ export function runInit({ dir = process.cwd(), files, version, stack, dryRun = f
   return {
     stack: useStack, version, dryRun,
     files: planned.map((p) => ({ file: p.rel, action: p.created && p.action === 'added' ? 'created' : p.action })),
-    block, hint: claudeHint,
+    block, ...(design && { design }), hint: claudeHint,
   };
 }

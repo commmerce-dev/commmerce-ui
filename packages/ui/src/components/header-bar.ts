@@ -168,7 +168,7 @@ export class CmHeaderBar extends CmLocalizedElement {
         min-width: calc(2 * var(--cm-space-8) + var(--cm-space-16)); flex: 0 1000 auto;
       }
       .store span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .store:hover { background: var(--cm-bg-hover); }
+      @media (hover: hover) { .store:hover { background: var(--cm-bg-hover); } }
       .grow { flex: 1; }
       .end { display: flex; align-items: center; gap: var(--cm-space-12); flex: none; white-space: nowrap; }
       .actions { display: flex; align-items: center; gap: var(--cm-space-8); }
@@ -176,7 +176,7 @@ export class CmHeaderBar extends CmLocalizedElement {
         padding: 0 var(--cm-space-12); font-variant-numeric: tabular-nums;
         border: var(--cm-border-1) solid var(--cm-border-input); border-radius: var(--cm-radius-sm);
       }
-      .pill:hover, .user:hover { background: var(--cm-bg-hover); }
+      @media (hover: hover) { .pill:hover, .user:hover { background: var(--cm-bg-hover); } }
       /* The user pill: 36px, 14px name, 28px avatar (the pill's height less space-4), centred. */
       .user {
         padding-block: 0; padding-inline: var(--cm-space-12) var(--cm-space-4);
@@ -189,7 +189,7 @@ export class CmHeaderBar extends CmLocalizedElement {
         display: inline-grid; place-items: center; flex: none; width: var(--_h); height: var(--_h); padding: 0; border: 0;
         border-radius: var(--cm-radius-sm); background: none; color: var(--cm-icon-selected); cursor: pointer;
       }
-      .search-btn:hover, .layer-close:hover { background: var(--cm-bg-hover); }
+      @media (hover: hover) { .search-btn:hover, .layer-close:hover { background: var(--cm-bg-hover); } }
       .layer {
         position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
         background: var(--cm-bg-surface); color: var(--cm-text-default); font: inherit;

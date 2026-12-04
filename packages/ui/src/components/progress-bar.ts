@@ -49,7 +49,7 @@ export class CmProgressBar extends CmLocalizedElement {
          where bg-inset with a border-subtle hairline all but vanished (the 4px bar on dark cards especially). */
       .track { position: relative; block-size: 8px; border-radius: var(--cm-radius-full); background: var(--cm-toggle-off); overflow: hidden; }
       :host([size='small']) .track { block-size: 4px; }
-      .fill { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: inherit; background: var(--cm-action-primary); transition: inline-size var(--cm-duration-base) var(--cm-easing-standard); }
+      .fill { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: inherit; background: var(--cm-action-primary); transition: inline-size var(--cm-duration-base) var(--cm-easing-standard); } /* scale-exempt: the bar length is the progress being shown */
 
       .indeterminate .fill { inline-size: 35%; animation: slide 1.4s ease-in-out infinite; }
       @keyframes slide { from { inset-inline-start: -35%; } to { inset-inline-start: 100%; } }

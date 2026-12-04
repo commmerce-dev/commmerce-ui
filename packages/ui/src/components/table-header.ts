@@ -108,7 +108,8 @@ export class CmTableHeader extends CmLocalizedElement {
       /* The label inside a sort button ellipsises like a plain cell (text in a flex button doesn't take .cell's). */
       button .lbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       button cm-icon { flex: none; color: var(--cm-icon-selected); opacity: 0; }
-      button:hover cm-icon, button.on cm-icon { opacity: 1; }
+      button.on cm-icon { opacity: 1; }
+      @media (hover: hover) { button:hover cm-icon { opacity: 1; } }
       button:focus-visible, input:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; }
       .check { display: inline-flex; position: relative; width: 20px; height: 20px; }
       input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }

@@ -142,7 +142,7 @@ export class CmNotificationPanel extends CmOverlay {
         font: inherit; font-size: var(--cm-font-size-13); line-height: var(--cm-line-height-13); color: var(--cm-text-default); text-align: start; text-decoration: none;
         background: var(--cm-bg-surface); border: 0; cursor: pointer;
       }
-      .row:hover { text-decoration: underline; }
+      @media (hover: hover) { .row:hover { text-decoration: underline; } }
       .row:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: -2px; }
       .ic { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: var(--cm-radius-sm); }
       .information { background: var(--cm-bg-information-soft); color: var(--cm-text-information); }
@@ -158,7 +158,7 @@ export class CmNotificationPanel extends CmOverlay {
         flex: none; padding: var(--cm-space-4) var(--cm-space-8); border: 0; border-radius: var(--cm-radius-sm); background: none; color: inherit;
         font: inherit; font-size: 12px; line-height: 16px; text-decoration: underline; cursor: pointer;
       }
-      .mark:hover { text-decoration-thickness: 2px; }
+      @media (hover: hover) { .mark:hover { text-decoration-thickness: 2px; } }
       .mark:focus-visible { outline: 2px solid var(--cm-text-on-dark); outline-offset: 0; }
       .loading { flex: 1 1 auto; min-height: 0; margin: 0; padding: 0; list-style: none; }
       .loading li { display: flex; align-items: center; gap: var(--cm-space-8); min-height: 40px; padding: var(--cm-space-8) var(--cm-space-16); }

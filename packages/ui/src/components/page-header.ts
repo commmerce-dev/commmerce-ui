@@ -116,7 +116,7 @@ export class CmPageHeader extends CmLocalizedElement {
       nav li { white-space: nowrap; }
       nav li + li::before { content: '/'; padding: 0 0.35em; }
       nav a { color: inherit; text-decoration: none; border-radius: var(--cm-radius-xs); }
-      nav a:hover { color: var(--cm-text-default); text-decoration: underline; }
+      @media (hover: hover) { nav a:hover { color: var(--cm-text-default); text-decoration: underline; } }
       nav a:focus-visible, .back:focus-visible, .arrow:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; }
       nav [aria-current] { color: var(--cm-text-default); }
       h1 {
@@ -143,7 +143,7 @@ export class CmPageHeader extends CmLocalizedElement {
       }
       .arrows.large { --_arrow: var(--cm-control-height-lg, 40px); }
       .arrows.slim { --_arrow: var(--cm-control-height-sm, 32px); }
-      .arrow:hover:not(:disabled), .back:hover { background: var(--cm-bg-hover); }
+      @media (hover: hover) { .arrow:hover:not(:disabled), .back:hover { background: var(--cm-bg-hover); } }
       .arrow:active:not(:disabled), .back:active { background: color-mix(in srgb, var(--cm-bg-hover), var(--cm-text-default) 8%); }
       .arrow:disabled { color: var(--cm-text-secondary); border-color: var(--cm-border-subtle); cursor: not-allowed; }
       .back { display: none; border: 0; flex: none; text-decoration: none; }

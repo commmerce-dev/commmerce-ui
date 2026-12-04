@@ -80,7 +80,7 @@ export class CmSearch extends CmLocalizedElement {
         border: var(--cm-border-1) solid var(--cm-border-input); border-radius: var(--cm-radius-sm);
       }
       /* Hover (1.6): the outline darkens; focus adds the 2px ring. */
-      :host(:not([disabled])) .box:hover { border-color: var(--cm-border-strong); }
+      @media (hover: hover) { :host(:not([disabled])) .box:hover { border-color: var(--cm-border-strong); } }
       .box:focus-within { border-color: var(--cm-border-strong); box-shadow: 0 0 0 1px var(--cm-border-strong); }
       .icon { flex: none; color: var(--cm-text-tertiary); }
       input {
@@ -94,7 +94,7 @@ export class CmSearch extends CmLocalizedElement {
         width: 24px; height: 24px; margin: 0; padding: 0; border: 0; border-radius: var(--cm-radius-xs);
         background: none; color: var(--cm-icon-selected); cursor: pointer;
       }
-      button:hover { background: var(--cm-bg-hover); }
+      @media (hover: hover) { button:hover { background: var(--cm-bg-hover); } }
       button:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 0; }
       /* The applied-filter count sits beside the filter icon, inside the button (it covered the icon when it overlapped
          the 24px button's corner), in the same counter colours as cm-button's count. */
