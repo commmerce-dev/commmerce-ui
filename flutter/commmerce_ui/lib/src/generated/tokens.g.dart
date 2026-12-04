@@ -148,7 +148,7 @@ class CmColors {
   final Color iconRating;
   /// Primary text on bg-surface and bg-page (19:1 light, 15.7:1 dark).
   final Color textDefault;
-  /// Disabled text ONLY (WCAG exempts disabled controls). Never for placeholders or copy: use text-tertiary.
+  /// Disabled text only (WCAG exempts disabled controls). Never for placeholders or copy: use text-tertiary.
   final Color textSecondary;
   /// Help text, hints, breadcrumbs, placeholders (4.8:1 on bg-page, 4.5:1 or more on tinted banners; 6.4:1 dark).
   final Color textTertiary;
@@ -166,7 +166,7 @@ class CmColors {
   final Color textOnDarkSecondary;
   /// Speciality highlights on light grounds. Figma #1EC81A (2.3:1) darkened to 4.6:1. On the flash bar use text-speciality-on-dark.
   final Color textSpeciality;
-  /// Counters and badges. Figma #3E6CFF nudged to 4.6:1.
+  /// Counters and badges. Figma #3E6CFF darkened (lightened in dark) to reach 4.5:1 on bg-page, bg-inset and bg-surface.
   final Color textCounter;
   /// Deprecated since 1.5: use border-subtle (same value).
   @Deprecated('Deprecated since 1.5: use border-subtle (same value).')
@@ -234,9 +234,9 @@ class CmColors {
   final Color thumbBg;
   /// Scrim behind side popups and popups.
   final Color overlay;
-  /// Information status pill fill ("ORDER PLACED"). Text: text-information.
+  /// Information status pill fill ("Order placed"). Text: text-information.
   final Color bgInformationSoft;
-  /// Success status pill fill ("ACCEPTED"). Text: text-success.
+  /// Success status pill fill ("Accepted"). Text: text-success.
   final Color bgSuccessSoft;
   /// Attention icon tile in notifications.
   final Color bgAttentionSoft;
@@ -310,7 +310,7 @@ class CmColors {
     textOnDark: Color(0xFFFFFFFF),
     textOnDarkSecondary: Color(0xFFB5B5B5),
     textSpeciality: Color(0xFF008800),
-    textCounter: Color(0xFF3B68F9),
+    textCounter: Color(0xFF3160F9),
     borderDefault: Color(0xFFE5E5E5),
     borderStrong: Color(0xFF000000),
     borderInput: Color(0xFF8B8B8B),
@@ -399,7 +399,7 @@ class CmColors {
     textOnDark: Color(0xFFFFFFFF),
     textOnDarkSecondary: Color(0xFFB5B5B5),
     textSpeciality: Color(0xFF1EC81A),
-    textCounter: Color(0xFF4B7CFF),
+    textCounter: Color(0xFF5080FF),
     borderDefault: Color(0xFF2E2E2E),
     borderStrong: Color(0xFFF4F4F4),
     borderInput: Color(0xFF6F6F6F),
@@ -563,7 +563,7 @@ abstract final class CmSpace {
   static const double s20 = 20;
   /// Page padding (cm-page, cm-page-header); card padding (cm-card standard); gap between page sections (cm-layout).
   static const double s24 = 24;
-  /// Gap between page sections.
+  /// Roomy spacing inside empty states and other large, sparse blocks. Page sections are space-24 apart.
   static const double s32 = 32;
   /// Large section spacing.
   static const double s40 = 40;
