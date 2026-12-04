@@ -396,6 +396,42 @@ describe('column picker', () => {
     expect(el.shadowRoot!.activeElement).toBe(button);
   });
 
+  it('by default lists the actions column too', async () => {
+    const el = await table('column-picker');
+    const labels = $$(el, '.panel label').map((l) => l.textContent!.trim());
+    expect(labels).toEqual(['Account', 'Owner', 'City', 'Renewal', 'Value', 'Actions']);
+    expect(el.columnPickerDataOnly).toBe(false);
+  });
+
+  it('column-picker-data-only lists only data columns and keeps actions columns shown', async () => {
+    const el = await table('column-picker column-picker-data-only', {
+      columns: COLUMNS.map((c) => (c.type === 'actions' ? { ...c, visible: false } : c)),
+    });
+    expect(el.columnPickerDataOnly).toBe(true);
+    // The actions column stays, even with a stored `visible: false`.
+    expect($$(el, 'thead th').map((t) => t.textContent!.trim())).toContain('Actions');
+    expect($$(el, 'tbody tr:first-child .acts cm-button')).toHaveLength(2);
+    $(el, '.pick').click();
+    await settle(el);
+    const labels = $$(el, '.panel label').map((l) => l.textContent!.trim());
+    expect(labels).toEqual(['Account', 'Owner', 'City', 'Renewal', 'Value']);
+    // Hiding a data column still works, and the event carries every column, actions included.
+    const seen: Array<{ key: string; visible: boolean; columns: DataTableColumn[] }> = [];
+    el.addEventListener('cm-columns-change', (e) => seen.push((e as CustomEvent).detail));
+    ($$(el, '.panel input')[1] as HTMLInputElement).click();
+    await settle(el);
+    expect(seen[0].key).toBe('owner');
+    expect(seen[0].columns).toHaveLength(6);
+    const heads = $$(el, 'thead th').map((t) => t.textContent!.trim());
+    expect(heads).not.toContain('Owner');
+    expect(heads).toContain('Actions');
+    // Turning it off brings back today's behaviour.
+    el.columnPickerDataOnly = false;
+    await settle(el);
+    expect($$(el, '.panel label').map((l) => l.textContent!.trim())).toContain('Actions');
+    expect($$(el, 'thead th').map((t) => t.textContent!.trim())).not.toContain('Actions');
+  });
+
   it('a click outside closes it', async () => {
     const el = await table('column-picker');
     $(el, '.pick').click();

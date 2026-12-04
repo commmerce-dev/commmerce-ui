@@ -1921,6 +1921,10 @@ export const components = [
     <tfoot><tr><td>Total</td><td data-type="numeric">3</td><td data-type="money">Rs. 2,048</td></tr></tfoot>
   </table>
 </cm-data-table>` },
+      { title: 'Column picker: data columns only', description: '`column-picker-data-only` (since 1.27) lists only data columns in the Columns picker. `actions` columns are left out of it and always shown, so the merchant can hide Owner or Stage but never the buttons they act with, even if a stored `columns` says `visible: false`.',
+        html: `<cm-data-table caption="Accounts" column-picker column-picker-data-only row-actions="always"
+  columns='[{"key":"name","label":"Account"},{"key":"owner","label":"Owner"},{"key":"stage","label":"Stage"},{"key":"value","label":"Value","type":"money"},{"key":"actions","label":"Actions","type":"actions","actions":[{"label":"Open","value":"open"},{"label":"Snooze","value":"snooze"}]}]'
+  rows='[{"name":"Ravi Stores","owner":"Asha Rao","stage":"Renewal call booked","value":"Rs. 48,000"},{"name":"Blue Pottery House","owner":"Meera Iyer","stage":"Waiting for the owner","value":"Rs. 1,20,000"},{"name":"Delhi Spice Co.","owner":"Rahul Kumar","stage":"Asked for a discount","value":"Rs. 9,500"}]'></cm-data-table>` },
     ],
     states: [
       { title: 'Loading', description: '`loading` shows placeholder rows and marks the table busy; the headings stay.',

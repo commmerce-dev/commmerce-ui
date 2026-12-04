@@ -274,6 +274,26 @@ void main() {
       expect(find.text('Mumbai'), findsOneWidget, reason: 'new columns from the page reset the choice');
     });
 
+    testWidgets('columnPickerDataOnly leaves actions columns out of the picker and keeps them shown', (t) async {
+      // The actions column comes back from storage hidden.
+      final cols = [for (final c in people) c.type == CmDataColumnType.actions ? c.copyWith(visible: false) : c];
+      final changes = <String>[];
+      await t.pumpWidget(app(CmDataTable(caption: 'Customers', columns: cols, rows: rows, columnPicker: true, columnPickerDataOnly: true, onColumnsChange: (cols, k, v) => changes.add('$k $v ${cols.length}'))));
+      expect(find.text('Edit'), findsWidgets, reason: 'the actions column is shown even with visible: false');
+      await t.tap(find.text('Columns'));
+      await t.pump();
+      expect(find.byType(CmCheckbox), findsNWidgets(people.length - 1));
+      expect(find.widgetWithText(CmCheckbox, 'Actions'), findsNothing);
+      await t.tap(find.widgetWithText(CmCheckbox, 'City'));
+      await t.pump();
+      expect(changes, ['city false ${people.length}']);
+      expect(find.text('Edit'), findsWidgets);
+      // Off (the default): the actions column is listed and its visible: false is honoured.
+      await t.pumpWidget(app(CmDataTable(caption: 'Customers', columns: cols, rows: rows, columnPicker: true)));
+      expect(find.text('Edit'), findsNothing);
+      expect(find.byType(CmCheckbox), findsNWidgets(people.length), reason: 'the open picker now lists the actions column');
+    });
+
     for (final rtl in [false, true]) {
       testWidgets('column picker panel is a small card under the Columns button (${rtl ? 'RTL' : 'LTR'})', (t) async {
         t.view.physicalSize = const Size(1200, 800);
