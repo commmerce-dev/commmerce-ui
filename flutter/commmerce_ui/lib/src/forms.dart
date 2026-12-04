@@ -379,9 +379,16 @@ class CmOptionGroupHeading extends StatelessWidget {
 /// Options with a [CmSelectOption.group] are shown together under the group's heading (since 1.3); headings are
 /// read as headings and skipped by the keyboard. With [showGroup] the field shows "Lead: Company".
 class CmSelect<T> extends StatelessWidget {
-  const CmSelect({super.key, required this.label, required this.options, required this.value, required this.onChanged, this.placeholder, this.helpText, this.error, this.showGroup = false, this.small = false});
+  const CmSelect({super.key, this.label = '', required this.options, required this.value, required this.onChanged, this.placeholder, this.helpText, this.error, this.showGroup = false, this.small = false, this.semanticLabel});
 
+  /// Visible label above the field. Leave it empty and set [semanticLabel] when something else on screen is the
+  /// visible label, such as a list column header.
   final String label;
+
+  /// Accessible name when there is no visible [label], e.g. a select in a list column whose header is the visible
+  /// label ("Status for order #1001"). Read by screen readers only: no label is drawn and the field keeps its size. A
+  /// non-empty [label] wins. Mirrors `accessible-label` on `<cm-select>`. Since 1.27.
+  final String? semanticLabel;
   final List<CmSelectOption<T>> options;
   final T? value;
   final ValueChanged<T?>? onChanged;
@@ -420,10 +427,9 @@ class CmSelect<T> extends StatelessWidget {
       // One line ending in an ellipsis: the dense field is 24 tall, so a wrapped value would be clipped.
       shown.add(Align(alignment: AlignmentDirectional.centerStart, child: Text(text, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: cmFieldText(context).copyWith(color: ink))));
     }
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-      _FieldLabel(label: label, small: small),
-      SizedBox(height: small ? CmSpace.s4 : CmSpace.s8),
-      DropdownButtonFormField<T>(
+    // Named without a visible label (1.27): only when the label is empty, so today's fields are unchanged.
+    final hidden = label.isEmpty && (semanticLabel ?? '').isNotEmpty;
+    final field = DropdownButtonFormField<T>(
         value: value,
         items: items,
         selectedItemBuilder: (_) => shown,
@@ -446,7 +452,12 @@ class CmSelect<T> extends StatelessWidget {
           helperMaxLines: 3,
           errorMaxLines: 3,
         ),
-      ),
+      );
+    if (hidden) return MergeSemantics(child: Semantics(label: semanticLabel, child: field));
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+      _FieldLabel(label: label, small: small),
+      SizedBox(height: small ? CmSpace.s4 : CmSpace.s8),
+      field,
     ]);
   }
 }
