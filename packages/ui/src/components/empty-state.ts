@@ -92,7 +92,7 @@ export class CmEmptyState extends LitElement {
         font: inherit; font-weight: 500; color: var(--cm-text-default);
         text-decoration: underline; text-underline-offset: 3px; border-radius: var(--cm-radius-xs);
       }
-      .text-action:hover { text-decoration-thickness: 2px; }
+      @media (hover: hover) { .text-action:hover { text-decoration-thickness: 2px; } }
       .text-action:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; }
       .inline .text-action { display: inline; min-height: 0; vertical-align: baseline; margin: 0; margin-inline-start: var(--cm-space-8); padding-block: 2px; }
       @container (max-width: 640px) {

@@ -89,7 +89,8 @@ export class CmButtonGroup extends CmLocalizedElement {
       }
       .more.icon.slim::part(trigger) { width: var(--cm-control-height-sm, 32px); }
       .more.icon.large::part(trigger) { width: var(--cm-control-height-lg, 40px); }
-      .more.icon::part(trigger):hover, .more.icon[open]::part(trigger) { background: var(--cm-bg-hover); }
+      .more.icon[open]::part(trigger) { background: var(--cm-bg-hover); }
+      @media (hover: hover) { .more.icon::part(trigger):hover { background: var(--cm-bg-hover); } }
       @media (pointer: coarse) {
         .more::part(trigger), .more.slim::part(trigger) { min-height: var(--cm-control-height-lg, 40px); }
         .more.icon::part(trigger), .more.icon.slim::part(trigger) { width: var(--cm-control-height-lg, 40px); }

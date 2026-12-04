@@ -132,8 +132,9 @@ export class CmToast extends CmLocalizedElement {
         button::after { content: ''; position: absolute; inset: -2px; }
       }
       .hint { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-      button:hover { background: color-mix(in srgb, var(--cm-text-on-dark) 14%, transparent); }
-      :host([tone='critical']) button:hover { background: var(--cm-bg-hover); }
+      @media (hover: hover) { button:hover { background: color-mix(in srgb, var(--cm-text-on-dark) 14%, transparent); }
+        :host([tone='critical']) button:hover { background: var(--cm-bg-hover); }
+      }
       button:focus-visible { outline: 2px solid var(--cm-text-on-dark); outline-offset: 1px; }
       :host([tone='critical']) button:focus-visible { outline-color: var(--cm-border-strong); }
     `,

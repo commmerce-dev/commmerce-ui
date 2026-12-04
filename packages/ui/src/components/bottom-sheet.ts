@@ -60,8 +60,9 @@ export class CmBottomSheet extends CmOverlay {
       .icons .row .label { flex: 1; text-align: start; }
       .row.critical { color: var(--cm-text-critical); }
       .row[aria-disabled='true'] { color: var(--cm-text-secondary); cursor: default; }
-      .row:hover:not([aria-disabled='true']):not(.critical) { background: var(--cm-bg-hover); }
-      .row.critical:hover { text-decoration: underline; } /* text-critical on bg-hover is under 4.5:1 in dark */
+      @media (hover: hover) { .row:hover:not([aria-disabled='true']):not(.critical) { background: var(--cm-bg-hover); }
+        .row.critical:hover { text-decoration: underline; }
+      } /* text-critical on bg-hover is under 4.5:1 in dark */
       .row:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: -2px; border-radius: var(--cm-radius-sm); }
       .lead { color: var(--cm-icon-default); }
       @media (prefers-reduced-motion: no-preference) {

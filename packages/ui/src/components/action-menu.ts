@@ -100,7 +100,7 @@ export class CmActionMenu extends CmLocalizedElement {
         border-radius: var(--cm-radius-sm); cursor: pointer;
       }
       .trigger.icon { width: var(--cm-control-height-md, 36px); padding: 0; justify-content: center; border-color: transparent; background: none; }
-      .trigger:hover:not(:disabled) { background: var(--cm-bg-hover); }
+      @media (hover: hover) { .trigger:hover:not(:disabled) { background: var(--cm-bg-hover); } }
       .trigger:disabled { color: var(--cm-text-secondary); border-color: var(--cm-border-subtle); background: var(--cm-bg-input-filled); cursor: not-allowed; }
       .trigger.icon:disabled { background: none; }
       .trigger:active { background: color-mix(in srgb, var(--cm-bg-hover), var(--cm-text-default) 8%); }
@@ -141,14 +141,19 @@ export class CmActionMenu extends CmLocalizedElement {
       .item.critical { color: var(--cm-text-critical); }
       .item[aria-disabled='true'] { color: var(--cm-text-secondary); cursor: not-allowed; }
       .item[aria-disabled='true'] .shortcut, .item[aria-disabled='true'] .detail { color: var(--cm-text-secondary); }
-      .item.active:not([aria-disabled='true']), .item:not([aria-disabled='true']):hover {
+      .item.active:not([aria-disabled='true']) {
         background: var(--cm-bg-panel-header); color: var(--cm-text-on-dark);
       }
-      .item.active:not([aria-disabled='true']) .shortcut, .item:not([aria-disabled='true']):hover .shortcut,
-      .item.active:not([aria-disabled='true']) .detail, .item:not([aria-disabled='true']):hover .detail { color: var(--cm-text-on-dark-secondary); }
+      @media (hover: hover) { .item:not([aria-disabled='true']):hover {
+        background: var(--cm-bg-panel-header); color: var(--cm-text-on-dark);
+      } }
+      .item.active:not([aria-disabled='true']) .shortcut, .item.active:not([aria-disabled='true']) .detail { color: var(--cm-text-on-dark-secondary); }
+      @media (hover: hover) { .item:not([aria-disabled='true']):hover .shortcut, .item:not([aria-disabled='true']):hover .detail { color: var(--cm-text-on-dark-secondary); } }
       .item:not([aria-disabled='true']):active { background: color-mix(in srgb, var(--cm-bg-panel-header), var(--cm-text-on-dark) 16%); }
-      .item.critical.active:not([aria-disabled='true']), .item.critical:not([aria-disabled='true']):hover { background: var(--cm-bg-critical); color: var(--cm-text-critical); }
-      .item.critical.active .shortcut, .item.critical:hover .shortcut, .item.critical.active .detail, .item.critical:hover .detail { color: var(--cm-text-critical); }
+      .item.critical.active:not([aria-disabled='true']) { background: var(--cm-bg-critical); color: var(--cm-text-critical); }
+      @media (hover: hover) { .item.critical:not([aria-disabled='true']):hover { background: var(--cm-bg-critical); color: var(--cm-text-critical); } }
+      .item.critical.active .shortcut, .item.critical.active .detail { color: var(--cm-text-critical); }
+      @media (hover: hover) { .item.critical:hover .shortcut, .item.critical:hover .detail { color: var(--cm-text-critical); } }
       .item.critical:not([aria-disabled='true']):active { background: color-mix(in srgb, var(--cm-bg-critical), var(--cm-text-critical) 12%); }
       .item.active:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 1px; }
       [role='group'] { display: flex; flex-direction: column; }

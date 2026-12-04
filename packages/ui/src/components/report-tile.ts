@@ -50,7 +50,7 @@ export class CmReportTile extends CmLocalizedElement {
         color: var(--cm-text-default); text-decoration: none; background: var(--cm-bg-surface); cursor: pointer;
         border: var(--cm-border-1) solid var(--cm-border-subtle); border-radius: var(--cm-radius-md);
       }
-      .tile:hover { border-color: var(--cm-border-strong); }
+      @media (hover: hover) { .tile:hover { border-color: var(--cm-border-strong); } }
       .tile:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; }
       .icon { display: inline-flex; color: var(--cm-icon-selected); }
       ::slotted([slot='icon']) { width: 40px; height: 40px; }

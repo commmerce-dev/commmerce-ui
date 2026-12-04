@@ -13,6 +13,12 @@ export const base = css`
      shifts the layout. Overflow is shown instead by the component (fades, "more" hints, sticky edges). */
   :host, * { scrollbar-width: none; }
   ::-webkit-scrollbar { display: none; }
+  /* Text wrapping (Dec 2026): headings balance their lines, so a two-line title never ends on one word; descriptions
+     avoid a single word alone on their last line. The longhand (text-wrap-style) never turns wrapping back on where a
+     component truncates, and :where() keeps it at zero specificity so any component rule wins. Browsers without it
+     wrap as before. */
+  :where(h1, h2, h3, h4, h5, h6, .title, .heading) { text-wrap-style: balance; }
+  :where(p, .desc, .description) { text-wrap-style: pretty; }
 `;
 
 export const focusRing = css`

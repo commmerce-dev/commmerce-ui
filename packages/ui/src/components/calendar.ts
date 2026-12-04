@@ -376,7 +376,7 @@ export class CmCalendar extends CmLocalizedElement {
         border-radius: var(--cm-radius-sm); cursor: pointer; white-space: nowrap;
       }
       .hb.icon { padding: 0; color: var(--cm-icon-selected); }
-      .hb:hover { background: var(--cm-bg-hover); }
+      @media (hover: hover) { .hb:hover { background: var(--cm-bg-hover); } }
       /* Month / Week / Day: the same look as cm-segmented-control (a grey track, the chosen view a white tab). */
       .views {
         display: inline-flex; height: var(--cm-control-height-md); padding: 2px; gap: 2px;
@@ -386,7 +386,7 @@ export class CmCalendar extends CmLocalizedElement {
         height: 100%; min-width: 0; font-weight: 500; color: var(--cm-text-tertiary); background: none;
         border-color: transparent; border-radius: var(--cm-radius-xs);
       }
-      .views .hb:hover { color: var(--cm-text-default); background: none; }
+      @media (hover: hover) { .views .hb:hover { color: var(--cm-text-default); background: none; } }
       .views .hb[aria-pressed='true'] { color: var(--cm-text-default); background: var(--cm-bg-surface); border-color: var(--cm-border-input); }
 
       /* Chips */
@@ -449,7 +449,7 @@ export class CmCalendar extends CmLocalizedElement {
         display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--cm-radius-sm);
         background: none; color: var(--cm-icon-selected); cursor: pointer;
       }
-      .add:hover, .xb:hover { background: var(--cm-bg-hover); }
+      @media (hover: hover) { .add:hover, .xb:hover { background: var(--cm-bg-hover); } }
       @media (hover: hover) {
         .month td:not(:hover) .add:not(:focus-visible), .adcell:not(:hover) .add:not(:focus-visible) { opacity: 0; }
       }
@@ -459,7 +459,7 @@ export class CmCalendar extends CmLocalizedElement {
         display: block; width: 100%; min-height: 24px; margin-block-start: 2px; padding: 2px var(--cm-space-4); border: 0; border-radius: var(--cm-radius-xs);
         background: none; color: var(--cm-text-default); font-size: 12px; line-height: 16px; font-weight: 500; text-align: start; cursor: pointer;
       }
-      .more:hover { background: var(--cm-bg-hover); text-decoration: underline; }
+      @media (hover: hover) { .more:hover { background: var(--cm-bg-hover); text-decoration: underline; } }
       .pop {
         position: absolute; z-index: 5; inset-block-start: 0; inset-inline-start: 0; width: max(100%, 15rem); max-width: 80vw;
         padding: var(--cm-space-8); background: var(--cm-bg-surface); border: var(--cm-border-1) solid var(--cm-border-subtle);
@@ -479,7 +479,7 @@ export class CmCalendar extends CmLocalizedElement {
         display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; min-height: 44px; padding: 4px 0;
         border: 0; border-radius: var(--cm-radius-sm); background: none; cursor: pointer;
       }
-      .dayb:hover { background: var(--cm-bg-hover); }
+      @media (hover: hover) { .dayb:hover { background: var(--cm-bg-hover); } }
       td[aria-selected='true'] .num { box-shadow: 0 0 0 2px var(--cm-border-strong); }
       .dots { display: flex; gap: 2px; height: 6px; } /* scale-exempt: event dots are a mark, not a layout size */
       .dot { width: 6px; height: 6px; /* scale-exempt: event dot */ border-radius: var(--cm-radius-full); background: var(--bar); }
@@ -512,8 +512,9 @@ export class CmCalendar extends CmLocalizedElement {
       .hr:first-child .tcell { border-block-start: 0; }
       .slot { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: pointer; color: var(--cm-icon-selected); font-size: 16px; line-height: 1; }
 
-      .slot:hover { background: var(--cm-bg-hover); }
-      .slot:hover::after, .slot:focus-visible::after { content: '+'; }
+      @media (hover: hover) { .slot:hover { background: var(--cm-bg-hover); } }
+      .slot:focus-visible::after { content: '+'; }
+      @media (hover: hover) { .slot:hover::after { content: '+'; } }
       .slot:focus-visible { outline-offset: -2px; }
       .chip.time {
         position: absolute; z-index: 1; flex-direction: column; align-items: stretch; gap: 0; padding: 2px 4px;

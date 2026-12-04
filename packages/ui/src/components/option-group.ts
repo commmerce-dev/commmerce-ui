@@ -79,7 +79,7 @@ export class CmOptionGroup extends CmLocalizedElement {
         color: var(--cm-text-default); background: var(--cm-bg-surface); cursor: pointer;
         border: var(--cm-border-1) solid var(--cm-border-input); border-radius: var(--cm-radius-sm);
       }
-      button:hover { background: var(--cm-bg-hover); }
+      @media (hover: hover) { button:hover { background: var(--cm-bg-hover); } }
       button[aria-checked='true'] { background: var(--cm-action-primary); color: var(--cm-action-primary-text); border-color: var(--cm-action-primary); }
       button:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; }
       button:disabled { background: var(--cm-bg-input-filled); color: var(--cm-text-secondary); border-color: var(--cm-border-subtle); cursor: not-allowed; }
@@ -91,11 +91,11 @@ export class CmOptionGroup extends CmLocalizedElement {
       button.tone-critical:not(:disabled) { --_tone: var(--cm-text-critical); --_edge: var(--cm-border-critical); --_tint: var(--cm-bg-critical); }
       button.tone-success:not(:disabled) { --_tone: var(--cm-text-success); --_edge: var(--cm-text-success); --_tint: var(--cm-bg-success-soft); }
       button[class^='tone-']:not(:disabled) { background: var(--cm-bg-surface); color: var(--_tone); border-color: var(--_edge); }
-      button[class^='tone-']:not(:disabled):hover { background: linear-gradient(var(--_tint), var(--_tint)) var(--cm-bg-surface); }
+      @media (hover: hover) { button[class^='tone-']:not(:disabled):hover { background: linear-gradient(var(--_tint), var(--_tint)) var(--cm-bg-surface); } }
       button[class^='tone-'][aria-checked='true']:not(:disabled) { background: var(--_tone); border-color: var(--_tone); color: var(--cm-action-primary-text); }
-      button[class^='tone-'][aria-checked='true']:not(:disabled):hover {
+      @media (hover: hover) { button[class^='tone-'][aria-checked='true']:not(:disabled):hover {
         background: color-mix(in srgb, var(--_tone) 80%, var(--cm-text-default)); border-color: color-mix(in srgb, var(--_tone) 80%, var(--cm-text-default));
-      }
+      } }
       slot { display: none; }
       /* 1.14: the field's own message under the options. */
       .error { margin: var(--cm-space-8) 0 0; font-size: var(--cm-type-body-xs-size); line-height: var(--cm-type-body-xs-line-height); color: var(--cm-text-critical); }

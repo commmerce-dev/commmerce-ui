@@ -5,7 +5,8 @@ import { mkdtempSync, writeFileSync, readFileSync, existsSync, symlinkSync, mkdi
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { runInit, upsertBlock, detectStack, cheatSheet, START, END, InitError } from '../lib/init.mjs';
+import { runInit, upsertBlock, detectStack, cheatSheet, designBlock, START, END, InitError } from '../lib/init.mjs';
+import { designSheet, designTokens, usageText } from '../lib/design.mjs';
 
 const bin = join(import.meta.dirname, '..', 'bin', 'commmerce.mjs');
 const project = (files = {}) => {
@@ -16,10 +17,12 @@ const project = (files = {}) => {
 const read = (dir, f) => readFileSync(join(dir, f), 'utf8');
 const refuses = (fn, code) => assert.throws(fn, (e) => e instanceof InitError && e.code === code);
 
-test('no AGENTS.md or CLAUDE.md: creates AGENTS.md and suggests the CLAUDE.md import', () => {
+test('no AGENTS.md or CLAUDE.md: creates AGENTS.md and DESIGN.md, and suggests the CLAUDE.md import', () => {
   const dir = project();
   const r = runInit({ dir, version: '9.9.9' });
-  assert.deepEqual(r.files, [{ file: 'AGENTS.md', action: 'created' }]);
+  assert.deepEqual(r.files, [{ file: 'AGENTS.md', action: 'created' }, { file: 'DESIGN.md', action: 'created' }]);
+  assert.ok(read(dir, 'DESIGN.md').startsWith(`${START} v9.9.9`));
+  assert.match(read(dir, 'AGENTS.md'), /DESIGN\.md/);
   assert.ok(read(dir, 'AGENTS.md').startsWith(`${START} v9.9.9`));
   assert.ok(read(dir, 'AGENTS.md').trimEnd().endsWith(END));
   assert.match(r.hint, /@AGENTS\.md/);
@@ -29,16 +32,16 @@ test('no AGENTS.md or CLAUDE.md: creates AGENTS.md and suggests the CLAUDE.md im
 test('writes into every existing file, keeps the user text, and updates in place on the next run', () => {
   const dir = project({ 'AGENTS.md': '# Our rules\n\nUse tabs.\n', 'CLAUDE.md': '# Claude\nBe brief.' });
   const first = runInit({ dir, version: '1.0.0' });
-  assert.deepEqual(first.files.map((f) => f.action), ['added', 'added']);
+  assert.deepEqual(first.files.map((f) => f.action), ['added', 'added', 'created']);
   assert.equal(first.hint, undefined);
   assert.ok(read(dir, 'AGENTS.md').startsWith('# Our rules\n\nUse tabs.\n\n<!-- commmerce-ui:start v1.0.0'));
   assert.ok(read(dir, 'CLAUDE.md').startsWith('# Claude\nBe brief.\n\n<!-- commmerce-ui:start'));
   // The user adds text after the block; an upgrade replaces only the block.
   writeFileSync(join(dir, 'AGENTS.md'), `${read(dir, 'AGENTS.md')}\n## Later notes\nKeep me.\n`);
   const again = runInit({ dir, version: '1.0.0' });
-  assert.deepEqual(again.files.map((f) => f.action), ['unchanged', 'unchanged']);
+  assert.deepEqual(again.files.map((f) => f.action), ['unchanged', 'unchanged', 'unchanged']);
   const up = runInit({ dir, version: '1.1.0' });
-  assert.deepEqual(up.files.map((f) => f.action), ['updated', 'updated']);
+  assert.deepEqual(up.files.map((f) => f.action), ['updated', 'updated', 'updated']);
   const text = read(dir, 'AGENTS.md');
   assert.equal(text.split(START).length - 1, 1);
   assert.match(text, /v1\.1\.0/);
@@ -53,6 +56,43 @@ test('--dry-run writes nothing', () => {
   assert.equal(r.files[0].action, 'added');
   assert.equal(read(dir, 'CLAUDE.md'), 'x\n');
   assert.equal(existsSync(join(dir, 'AGENTS.md')), false);
+  assert.equal(existsSync(join(dir, 'DESIGN.md')), false);
+  assert.match(r.design, /^# Design: Commmerce UI/m);
+});
+
+test('DESIGN.md: the look from the bundled tokens, light and dark values, the user text kept outside the markers', () => {
+  const dir = project({ 'DESIGN.md': '# Our product\n\nWarm, friendly copy.\n' });
+  const r = runInit({ dir, version: '2.0.0' });
+  assert.deepEqual(r.files.find((f) => f.file === 'DESIGN.md'), { file: 'DESIGN.md', action: 'added' });
+  const text = read(dir, 'DESIGN.md');
+  assert.ok(text.startsWith('# Our product\n\nWarm, friendly copy.\n\n<!-- commmerce-ui:start v2.0.0'));
+  assert.ok(text.trimEnd().endsWith(END));
+  // Values come from the tokens this CLI was built with, so they match the release.
+  const tok = new Map(designTokens().tokens.map((t) => [t.name, t]));
+  const surface = tok.get('bg-surface').value;
+  assert.match(text, new RegExp(`\`--cm-bg-surface\` \\| ${surface.light} / ${surface.dark} \\|`));
+  for (const h of ['## Look and feel', '## Colour roles', '## Type', '## Spacing and size', '## Shape and elevation', '## Motion', '## Voice', '## Never']) assert.ok(text.includes(h), h);
+  assert.doesNotMatch(text, /Figma|deprecated|space-10\b/i);
+  // Flutter projects get the role names without the CSS prefix.
+  assert.match(designBlock({ version: '2.0.0', stack: 'flutter' }), /\| `bg-surface` \|/);
+});
+
+test('DESIGN.md: --file chooses the targets; DESIGN.md gets the design block, others the cheat sheet', () => {
+  const dir = project({ 'docs/README.md': '' });
+  const agents = runInit({ dir, version: '1.0.0', files: ['AGENTS.md'] });
+  assert.deepEqual(agents.files, [{ file: 'AGENTS.md', action: 'created' }]);
+  assert.equal(existsSync(join(dir, 'DESIGN.md')), false);
+  runInit({ dir, version: '1.0.0', files: ['docs/DESIGN.md'] });
+  assert.match(read(dir, 'docs/DESIGN.md'), /^# Design: Commmerce UI/m);
+  assert.doesNotMatch(read(dir, 'docs/DESIGN.md'), /## Commmerce UI\n/);
+});
+
+test('DESIGN.md: a missing role token is an error, not a silent gap; history is dropped from usage notes', () => {
+  const tokens = designTokens().tokens.filter((t) => t.name !== 'font-sans');
+  assert.throws(() => designSheet({ version: '1', stack: 'html', tokens }), /no token font-sans/);
+  assert.equal(usageText('Cards, header bar (Figma: Header Bg). Dark: Figma panel-header #1B1B1B.'), 'Cards, header bar.');
+  assert.equal(usageText('Outline of fields (3.4:1 on white). gray-600 from the Figma black scale. Since 1.5 the second level.'), 'Outline of fields (3.4:1 on white).');
+  assert.equal(usageText('A | B'), 'A \\| B');
 });
 
 test('detects the stack from package.json and pubspec.yaml, and says so in the sheet', () => {
@@ -85,6 +125,12 @@ test('refuses symbolic links, folders and very large files', () => {
   mkdirSync(join(dir, 'folder.md'));
   refuses(() => runInit({ dir, version: '1' }), 'ERR_SYMLINK');
   assert.equal(read(outside, 'secret.md'), 'outside\n');
+  // DESIGN.md as a link out of the project is refused too, and nothing is written anywhere.
+  const dir2 = project();
+  symlinkSync(join(outside, 'secret.md'), join(dir2, 'DESIGN.md'));
+  refuses(() => runInit({ dir: dir2, version: '1' }), 'ERR_SYMLINK');
+  assert.equal(read(outside, 'secret.md'), 'outside\n');
+  assert.equal(existsSync(join(dir2, 'AGENTS.md')), false);
   refuses(() => runInit({ dir, version: '1', files: ['folder.md'] }), 'ERR_NOT_A_FILE');
   refuses(() => runInit({ dir, version: '1', files: ['big.md'] }), 'ERR_TOO_LARGE');
 });
@@ -101,7 +147,7 @@ test('refuses broken markers, and a refusal on one file leaves every file untouc
 test('the command: writes, prints JSON, exits 2 with a message on a refusal', () => {
   const dir = project();
   const said = execFileSync(process.execPath, [bin, 'init'], { cwd: dir }).toString();
-  assert.match(said, /^Created AGENTS\.md \(Commmerce UI \S+, html\)/);
+  assert.match(said, /^Created AGENTS\.md \(Commmerce UI \S+, html\)\nCreated DESIGN\.md /);
   const json = JSON.parse(execFileSync(process.execPath, [bin, 'init', '--json', '--file', 'CLAUDE.md'], { cwd: dir }).toString());
   assert.deepEqual(json.files, [{ file: 'CLAUDE.md', action: 'created' }]);
   const bad = spawnSync(process.execPath, [bin, 'init', '--file', '../x.md'], { cwd: dir });

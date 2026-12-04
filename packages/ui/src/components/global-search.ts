@@ -144,7 +144,7 @@ export class CmGlobalSearch extends CmLocalizedElement {
         width: 28px; height: 28px; margin: 0 -4px; padding: 0; border: 0; border-radius: var(--cm-radius-sm);
         background: none; color: var(--cm-icon-selected); cursor: pointer;
       }
-      .clear:hover { background: var(--cm-bg-hover); }
+      @media (hover: hover) { .clear:hover { background: var(--cm-bg-hover); } }
       .clear:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 0; }
       .box:focus-within kbd { display: none; }
       .pop {

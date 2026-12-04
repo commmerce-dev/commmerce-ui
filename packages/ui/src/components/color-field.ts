@@ -227,7 +227,7 @@ export class CmColorField extends CmLocalizedElement {
       }
       .input::placeholder { color: var(--cm-text-tertiary); }
       /* Hover (1.6): the outline darkens; focus adds the 2px ring. */
-      .input:hover:not(:disabled):not(:focus) { border-color: var(--cm-border-strong); }
+      @media (hover: hover) { .input:hover:not(:disabled):not(:focus) { border-color: var(--cm-border-strong); } }
       .input:focus { border-color: var(--cm-border-strong); box-shadow: 0 0 0 1px var(--cm-border-strong); }
       .input[aria-invalid='true'] { border-color: var(--cm-border-critical); }
       .input:disabled { background: var(--cm-bg-input-filled); color: var(--cm-text-secondary); border-color: var(--cm-border-subtle); cursor: not-allowed; }

@@ -299,7 +299,7 @@ export class CmDateRangePicker extends CmLocalizedElement {
         width: 100%; min-height: var(--cm-control-height-sm, 32px); padding: var(--cm-space-4) var(--cm-space-8); border: 0; border-radius: var(--cm-radius-xs);
         background: none; font: inherit; font-size: 14px; text-align: start; color: var(--cm-text-default); cursor: pointer;
       }
-      .preset:hover { background: var(--cm-bg-hover); }
+      @media (hover: hover) { .preset:hover { background: var(--cm-bg-hover); } }
       .preset[aria-pressed='true'] { background: var(--cm-action-primary); color: var(--cm-action-primary-text); }
       .cals { display: flex; gap: var(--cm-space-24); }
       .foot {
@@ -312,9 +312,9 @@ export class CmDateRangePicker extends CmLocalizedElement {
         border-radius: var(--cm-radius-sm); background: var(--cm-bg-surface); color: var(--cm-text-default);
         font: inherit; font-size: var(--cm-font-size-14); font-weight: 500; cursor: pointer;
       }
-      .act:hover { background: var(--cm-bg-hover); }
+      @media (hover: hover) { .act:hover { background: var(--cm-bg-hover); } }
       .act.primary { background: var(--cm-action-primary); border-color: var(--cm-action-primary); color: var(--cm-action-primary-text); }
-      .act.primary:hover { background: var(--cm-action-primary-hover); border-color: var(--cm-action-primary-hover); }
+      @media (hover: hover) { .act.primary:hover { background: var(--cm-action-primary-hover); border-color: var(--cm-action-primary-hover); } }
       .act:disabled { opacity: 0.5; cursor: not-allowed; }
       .act:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; }
       @media (pointer: coarse) { .act { min-height: var(--cm-control-height-touch, 44px); } }
@@ -325,7 +325,7 @@ export class CmDateRangePicker extends CmLocalizedElement {
         border-radius: var(--cm-radius-sm); background: var(--cm-bg-surface); color: var(--cm-text-default);
         font: inherit; font-size: var(--_cm-field-font); text-align: start; cursor: pointer;
       }
-      .summary:hover { border-color: var(--cm-border-strong); background: var(--cm-bg-surface); }
+      @media (hover: hover) { .summary:hover { border-color: var(--cm-border-strong); background: var(--cm-bg-surface); } }
       .summary:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 0; }
       :host([data-cm-invalid]) .summary, :host([error]:not([error=''])) .summary { border-color: var(--cm-border-critical); }
       :host([disabled]) .summary { background: var(--cm-bg-input-filled); border-color: var(--cm-border-subtle); color: var(--cm-text-secondary); cursor: not-allowed; }

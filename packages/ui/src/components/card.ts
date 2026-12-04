@@ -113,14 +113,14 @@ export class CmCard extends LitElement {
       /* Interactive (1.6): hover darkens the outline and tints the card, pressing tints it a step more, focus draws the
          2px ring outside the card, selected draws a 2px dark outline. The control's ::after covers the card. */
       :host([variant~='interactive']) section { cursor: pointer; transition: background-color var(--cm-duration-fast) var(--cm-easing-standard), border-color var(--cm-duration-fast) var(--cm-easing-standard); }
-      :host([variant~='interactive']) section:hover { border-color: var(--cm-border-input); background: var(--cm-bg-hover); }
+      @media (hover: hover) { :host([variant~='interactive']) section:hover { border-color: var(--cm-border-input); background: var(--cm-bg-hover); } }
       :host([variant~='interactive']) section:active { background: color-mix(in srgb, var(--cm-bg-hover), var(--cm-text-default) 6%); }
       :host([variant~='interactive'][selected]) section { border-color: var(--cm-border-strong); box-shadow: inset 0 0 0 1px var(--cm-border-strong); }
       @media (prefers-reduced-motion: reduce) { :host([variant~='interactive']) section { transition: none; } }
       .hit { color: inherit; text-decoration: none; font: inherit; background: none; border: 0; padding: 0; margin: 0; text-align: inherit; cursor: pointer; outline: none; }
       .hit::after { content: ''; position: absolute; inset: calc(-1 * var(--cm-border-1)); z-index: 0; border-radius: var(--cm-radius-md); }
       .hit:focus-visible::after { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; }
-      .hit:hover { text-decoration: underline; text-underline-offset: 3px; }
+      @media (hover: hover) { .hit:hover { text-decoration: underline; text-underline-offset: 3px; } }
       .cover { position: absolute; inset: 0; }
       :host([variant~='interactive']) .actions, :host([variant~='interactive']) .bare { position: relative; z-index: 1; }
       /* Wraps only on narrow cards. .main grows from a 0 basis (wide cards look exactly as before: its content stays

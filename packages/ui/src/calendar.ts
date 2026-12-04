@@ -370,14 +370,14 @@ export const calendarStyles = css`
     background: none; color: var(--cm-icon-selected); cursor: pointer;
   }
   .cal-nav-gap { flex: none; width: 32px; }
-  .cal-nav:hover { background: var(--cm-bg-hover); }
+  @media (hover: hover) { .cal-nav:hover { background: var(--cm-bg-hover); } }
   .cal-nav:disabled { color: var(--cm-text-secondary); cursor: not-allowed; background: none; }
   .cal-nav:focus-visible, .day:focus, .preset:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 0; }
   .cal-grid { width: 100%; border-collapse: collapse; table-layout: fixed; }
   .cal-grid th { height: 32px; padding: 0; font-size: 12px; font-weight: 400; color: var(--cm-text-tertiary); text-align: center; }
   .day, .empty { height: 40px; padding: 0; text-align: center; font-size: 14px; }
   .day { cursor: pointer; border-radius: var(--cm-radius-sm); outline: none; }
-  .day:hover { background: var(--cm-bg-hover); }
+  @media (hover: hover) { .day:hover { background: var(--cm-bg-hover); } }
   .day.today span { text-decoration: underline; text-underline-offset: 3px; font-weight: 500; }
   .day.in-range { background: var(--cm-bg-attention-soft); border-radius: 0; }
   .day.selected, .day.start, .day.end { background: var(--cm-action-primary); color: var(--cm-action-primary-text); }
@@ -411,7 +411,7 @@ export const dateFieldStyles = css`
     background: var(--cm-bg-surface); border: var(--cm-border-1) solid var(--cm-border-input); border-radius: var(--cm-radius-sm);
   }
   /* Hover (1.6): the outline darkens; focus adds the 2px ring. */
-  :host(:not([disabled])) .box:hover { border-color: var(--cm-border-strong); }
+  @media (hover: hover) { :host(:not([disabled])) .box:hover { border-color: var(--cm-border-strong); } }
   .box:focus-within { border-color: var(--cm-border-strong); box-shadow: 0 0 0 1px var(--cm-border-strong); }
   input {
     flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: none; background: none;
@@ -424,12 +424,12 @@ export const dateFieldStyles = css`
   }
   :host([size='small']) .trigger { width: 24px; height: 24px; }
   @media (pointer: coarse) { .trigger, :host([size='small']) .trigger { width: 36px; height: 36px; } }
-  .trigger:hover { background: var(--cm-bg-hover); }
+  @media (hover: hover) { .trigger:hover { background: var(--cm-bg-hover); } }
   .trigger:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 0; }
   :host([error]:not([error=''])) .box, .box.invalid { border-color: var(--cm-border-critical); }
   :host([disabled]) .box { background: var(--cm-bg-input-filled); border-color: var(--cm-border-subtle); }
   :host([disabled]) input, :host([disabled]) .trigger { color: var(--cm-text-secondary); cursor: not-allowed; }
-  :host([disabled]) .trigger:hover { background: none; }
+  @media (hover: hover) { :host([disabled]) .trigger:hover { background: none; } }
   /* cm-date-picker with \`time\`: the date box and a time box side by side, wrapping onto two rows when narrow. */
   .wrap.timed { display: flex; flex-wrap: wrap; gap: var(--cm-space-8); }
   .wrap.timed .box { width: auto; min-inline-size: 0; flex: 2 1 10.5rem; }

@@ -103,7 +103,7 @@ export class CmStatusTabs extends CmLocalizedElement {
       button::after {
         content: ''; position: absolute; inset-inline: 0; bottom: 0; height: 2px; border-radius: var(--cm-radius-full); background: transparent;
       }
-      button:hover:not(:disabled) { color: var(--cm-text-default); }
+      @media (hover: hover) { button:hover:not(:disabled) { color: var(--cm-text-default); } }
       button[aria-selected='true'] { color: var(--cm-text-default); font-weight: 600; }
       button[aria-selected='true']::after { background: var(--cm-tab-indicator); }
       /* The chosen tab's bold label takes no extra room: each label reserves the width of its bold version. */
@@ -135,7 +135,7 @@ export class CmStatusTabs extends CmLocalizedElement {
         color: var(--cm-text-default); background: var(--cm-bg-surface); cursor: pointer;
         border: var(--cm-border-1) solid var(--cm-border-input); border-radius: var(--cm-radius-sm);
       }
-      .pick select:hover { border-color: var(--cm-border-strong); }
+      @media (hover: hover) { .pick select:hover { border-color: var(--cm-border-strong); } }
       .pick select:focus-visible { outline: none; border-color: var(--cm-border-strong); box-shadow: 0 0 0 1px var(--cm-border-strong); }
       .pick cm-icon { position: absolute; inset-inline-end: var(--cm-space-12); inset-block-start: 50%; translate: 0 -50%; pointer-events: none; color: var(--cm-icon-selected); }
       @media (pointer: coarse) { .pick select { height: var(--cm-control-height-touch); font-size: var(--cm-font-size-16); } }
