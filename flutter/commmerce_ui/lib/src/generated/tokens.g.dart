@@ -687,10 +687,10 @@ abstract final class CmIconSize {
 /// Motion: durations and the easing for every transition. Turn animations off when
 /// `MediaQuery.disableAnimationsOf(context)` is true (see `cmDuration` in theme.dart).
 abstract final class CmMotion {
-  /// Hover, press, toggles, chevrons. 120ms.
+  /// Hover, press, toggles, chevrons. 0ms when the device asks for reduced motion (since 1.27). 120ms.
   static const Duration fast = Duration(milliseconds: 120);
-  /// Opening and closing: popovers, panels, accordions. 200ms.
+  /// Opening and closing: popovers, panels, accordions. 0ms when the device asks for reduced motion (since 1.27). 200ms.
   static const Duration base = Duration(milliseconds: 200);
-  /// Every transition. Under prefers-reduced-motion components turn transitions off. cubic-bezier(0.2, 0, 0, 1).
+  /// Every transition. Under prefers-reduced-motion the duration tokens are 0ms, so nothing timed with them moves. cubic-bezier(0.2, 0, 0, 1).
   static const Cubic standard = Cubic(0.2, 0, 0, 1);
 }

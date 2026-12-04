@@ -104,7 +104,7 @@ export function trapFocus(container: HTMLElement, { initialFocus, returnFocus = 
 /**
  * The index to move to after typing `typed` in a list of `labels`, starting from `current` (-1 for none), or -1. A
  * repeated letter ("aaa") cycles through the items that start with it; a longer string matches from the current item.
- * Items whose `disabled[i]` is true are skipped. The same rule as cm-select.
+ * Items whose `disabled[i]` is true are skipped. The same rule as cm-select and cm-action-menu.
  */
 export function typeaheadMatch(labels: readonly string[], typed: string, current: number, disabled: readonly boolean[] = []): number {
   if (!typed || !labels.length) return -1;
