@@ -12,6 +12,52 @@ const STYLE_EXTS = ['.css', '.scss', '.sass', '.less', '.vue', '.svelte'];
 const SOURCE_EXTS = ['.js', '.jsx', '.ts', '.tsx', '.mjs', '.vue', '.svelte', '.html', '.htm', '.css', '.scss', '.php', '.ejs', '.hbs', '.njk', '.astro'];
 const MAX_FINDINGS = 50;
 
+// The look rules (docs Foundations > Colour, Shape and depth): flat fills, no glows. A gradient is allowed only as a
+// one-colour layer (linear-gradient(X, X)) or a fade between transparent and one colour (scroll edges, drawn patterns).
+const splitTop = (v, sep) => {
+  const out = []; let depth = 0; let cur = '';
+  for (const ch of v) {
+    if (ch === '(') depth++; else if (ch === ')') depth--;
+    if (depth === 0 && sep.test(ch)) { if (cur.trim()) out.push(cur.trim()); cur = ''; } else cur += ch;
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
+};
+/** True when a CSS value has a gradient that blends two or more colours. @param {string} value */
+export function blendsColours(value) {
+  for (const m of value.matchAll(/\b(?:repeating-)?(?:linear|radial|conic)-gradient\(/g)) {
+    let depth = 1; let i = m.index + m[0].length; const from = i;
+    for (; i < value.length && depth; i++) if (value[i] === '(') depth++; else if (value[i] === ')') depth--;
+    const args = splitTop(value.slice(from, i - 1), /,/);
+    if (/^(to\s|from\s|at\s|circle|ellipse|-?[\d.]+(deg|turn|rad)\b)/.test(args[0] ?? '')) args.shift();
+    const colours = new Set(args.map((a) => splitTop(a, /\s/)[0]));
+    if (!(colours.size === 1 || (colours.size === 2 && colours.has('transparent')))) return true;
+  }
+  return false;
+}
+/** True when a box-shadow has a blurred layer that isn't a --cm-shadow-* token (a glow). @param {string} value */
+export function glows(value) {
+  const noVar = value.replace(/var\((?:[^()]|\([^()]*\))*\)/g, '');
+  return splitTop(noVar, /,/).some((layer) => {
+    const lengths = splitTop(layer, /\s/).filter((t) => /^(-?[\d.]+[a-z%]*|calc\(.*\))$/i.test(t));
+    return lengths.length >= 3 && !/^-?0+(\.0+)?[a-z%]*$/i.test(lengths[2]);
+  });
+}
+const MARKUP_EXTS = ['.html', '.htm', '.jsx', '.tsx', '.vue', '.svelte', '.php', '.ejs', '.hbs', '.njk', '.astro'];
+/**
+ * Lines where a card opens inside another card (<cm-card> or the React <Card>). @param {string} text
+ * @returns {number[]}
+ */
+export function nestedCards(text) {
+  const out = []; let depth = 0;
+  for (const m of text.matchAll(/<(\/?)(cm-card|Card)\b[^>]*?(\/?)>/g)) {
+    if (m[1]) { depth = Math.max(0, depth - 1); continue; }
+    if (m[3]) continue;
+    if (++depth > 1) out.push(text.slice(0, m.index ?? 0).split('\n').length);
+  }
+  return out;
+}
+
 const pxs = (v) => [...v.matchAll(/(-?\d*\.?\d+)px/g)].map((m) => Math.abs(Number(m[1])));
 
 /**
@@ -35,6 +81,9 @@ export function styleProblems(text, ext) {
       if (prop.startsWith('--')) continue; // defining a custom property is fine
       const noVar = value.replace(/var\([^)]*\)/g, '');
       if (/#[0-9a-f]{3,8}\b/i.test(noVar) || /\b(rgba?|hsla?|oklch|lab|lch)\(/i.test(noVar)) say(`${prop}: a raw colour; use a --cm-* colour token`);
+      if (!/^(-webkit-)?mask/.test(prop) && blendsColours(value)) say(`${prop}: a gradient; fills are one flat token colour`);
+      if (prop === 'box-shadow' && glows(value)) say('box-shadow: a glow or a shadow of your own; use --cm-shadow-sm/md/lg on things that float');
+      if (prop === 'text-shadow' && !/^\s*none\s*$/.test(value)) say('text-shadow: no glows or text shadows');
       if (prop === 'font-size') {
         const bad = pxs(noVar).filter((n) => n !== 0 && !TYPE.has(n));
         if (bad.length) say(`font-size ${bad.join(', ')}px is off the type scale (12, 13, 14, 16, 18, 20, 24, 30)`);
@@ -132,6 +181,13 @@ export function runDoctor({ dir, cliVersion }) {
   add(total
     ? { id: 'styles', status: 'warn', title: `${total} style line${total === 1 ? '' : 's'} off the Commmerce UI scale or with raw colours`, findings: total > found.length ? [...found, `…and ${total - found.length} more`] : found, fix: 'Use --cm-* tokens (https://commmerce.com/commmerceui/#foundations--scale). A line can opt out with a comment: /* scale-exempt: reason */' }
     : { id: 'styles', status: 'pass', title: styleFiles.length ? `Your CSS is on the scale (${styleFiles.length} file${styleFiles.length === 1 ? '' : 's'})` : 'No CSS files of your own to check' });
+
+  // 6. No card inside a card (docs Foundations > Shape and depth).
+  const nested = [];
+  for (const t of texts.filter((x) => MARKUP_EXTS.includes(x.ext))) for (const n of nestedCards(t.text)) nested.push(`${rel(root, t.f)}:${n}`);
+  add(nested.length
+    ? { id: 'cards', status: 'warn', title: `${nested.length} card${nested.length === 1 ? '' : 's'} inside another card`, findings: nested.slice(0, MAX_FINDINGS), fix: 'Inside a card, group with a bg-inset panel, a divider or a subheading (https://commmerce.com/commmerceui/#foundations--shape).' }
+    : { id: 'cards', status: 'pass', title: 'No card inside another card' });
   if (sources.truncated) add({ id: 'limits', status: 'warn', title: `Only the first ${sources.files.length} files were read`, detail: 'Run doctor in a smaller folder with --dir.' });
 
   const counts = { pass: 0, warn: 0, fail: 0, skip: 0 };

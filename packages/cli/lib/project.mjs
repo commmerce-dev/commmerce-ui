@@ -1,7 +1,7 @@
 // Reading and writing a user's project safely, for init, doctor and upgrade: nothing outside the project folder, never
 // through a symbolic link, skipping dependencies and build output, with limits on file count and size.
 import { readFileSync, writeFileSync, readdirSync, lstatSync, existsSync, realpathSync } from 'node:fs';
-import { join, resolve, relative, isAbsolute, extname } from 'node:path';
+import { join, resolve, relative, isAbsolute, extname, sep } from 'node:path';
 import { CliError } from './errors.mjs';
 
 export const MAX_FILE_BYTES = 1024 * 1024;
@@ -69,13 +69,22 @@ export function walkFiles(root, exts) {
 export const rel = (root, file) => relative(root, file) || '.';
 
 /**
- * Checks that a file may be written: inside the project, not a symlink, a regular file (or new), under 1 MB.
+ * Checks that a file may be written: inside the project, not a symlink, a regular file (or new), under 1 MB. Every
+ * folder on the way must already exist and be a real folder, not a link, so a linked folder can't lead outside.
  * @param {string} root @param {string} file @returns {{ full: string, rel: string, exists: boolean }}
  */
 export function writableTarget(root, file) {
   const full = resolve(root, file);
   const r = relative(root, full);
   if (r === '' || r.startsWith('..') || isAbsolute(r)) throw new CliError('ERR_OUTSIDE_PROJECT', `${file}: the CLI only writes inside the project folder.`);
+  let dir = root;
+  for (const part of r.split(sep).slice(0, -1)) {
+    dir = join(dir, part);
+    let d;
+    try { d = lstatSync(dir); } catch { throw new CliError('ERR_NO_FOLDER', `${file}: the folder ${relative(root, dir)} doesn't exist. Create it first; the CLI never creates folders.`); }
+    if (d.isSymbolicLink()) throw new CliError('ERR_SYMLINK', `${file}: ${relative(root, dir)} is a symbolic link; the CLI doesn't follow links.`);
+    if (!d.isDirectory()) throw new CliError('ERR_NO_FOLDER', `${file}: ${relative(root, dir)} is not a folder.`);
+  }
   let st = null;
   try { st = lstatSync(full); } catch { /* new file */ }
   if (st?.isSymbolicLink()) throw new CliError('ERR_SYMLINK', `${file} is a symbolic link; the CLI doesn't follow links.`);

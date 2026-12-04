@@ -235,7 +235,7 @@ export class CmColorField extends CmLocalizedElement {
       button.pick { padding: 0; overflow: visible; }
       .checker-bg {
         background-color: var(--cm-bg-surface);
-        background-image: repeating-conic-gradient(var(--cm-border-subtle) 0 25%, transparent 0 50%); background-size: 8px 8px;
+        background-image: repeating-conic-gradient(var(--cm-border-subtle) 0 25%, transparent 0 50%); background-size: 8px 8px; /* scale-exempt: the checkerboard that shows a colour is see-through */
       }
       /* The fill sits inside the 1px border, so its corners are the box's radius less the border (inherit drew them
          too round, leaving slivers of the inset background in the corners). */

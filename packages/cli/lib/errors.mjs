@@ -26,6 +26,7 @@ export const ERROR_CODES = {
   ERR_DIRTY_TREE: 'upgrade --apply needs a clean git working tree (commit or stash first, or pass --force).',
   ERR_BAD_VERSION: 'The version is not a valid release number, or crosses a major version without --allow-major.',
   ERR_INTERNAL: 'An unexpected error in the CLI. Please report it (`commmerce feedback --kind bug`).',
+  ERR_NO_FOLDER: 'A folder in the file\'s path does not exist, or is not a folder (the CLI never creates folders).',
 };
 
 // Exit codes, the same for every command.

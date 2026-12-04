@@ -14,6 +14,14 @@
 //   font-family            --cm-font-* tokens or inherit only
 //   transition             never `all`, never a layout property (width, height, inset, margins, padding): transform and opacity
 //   :hover                 only inside @media (hover: hover), so a tap on a touch screen never leaves a stuck hover state
+// Look rules (owner, 4 Dec 2026; docs Foundations > Colour, Shape and depth, Icons):
+//   gradients              none: every fill is one flat token colour. Allowed: a one-colour layer
+//                          (linear-gradient(X, X), to tint over the surface), a fade from transparent to a
+//                          --cm-bg-* surface or currentColor (scroll edges, drawn dashes and chevrons), and masks
+//   glow                   no blurred box-shadow except --cm-shadow-* (rings and rules with 0 blur are fine), no
+//                          text-shadow, no filter: drop-shadow()
+//   emoji                  none in component source or docs: icons are cm-icon
+//   card inside a card     no <cm-card> inside another in the docs, examples and playground
 // Also checked: the data table's light-DOM styles (LIGHT_CSS) and docs/docs.css.
 // A line can opt out with a comment that says why: /* scale-exempt: typed signature preview */
 //   node scripts/check-scale.mjs            exits 1 on any problem
@@ -43,6 +51,37 @@ const withoutVars = (v) => {
   }
   return out;
 };
+// Gradients in a value that are real colour blends (see the header for what is allowed).
+const blends = (value) => {
+  const out = [];
+  for (const m of value.matchAll(/\b(?:repeating-)?(?:linear|radial|conic)-gradient\(/g)) {
+    let depth = 1; let i = m.index + m[0].length; const from = i;
+    for (; i < value.length && depth; i++) if (value[i] === '(') depth++; else if (value[i] === ')') depth--;
+    const args = splitTop(value.slice(from, i - 1), /,/);
+    if (/^(to\s|from\s|at\s|circle|ellipse|-?[\d.]+(deg|turn|rad)\b)/.test(args[0] ?? '')) args.shift();
+    const colours = new Set(args.map((a) => splitTop(a, /\s/)[0]));
+    const ok = colours.size === 1
+      || (colours.size === 2 && colours.has('transparent') && [...colours].every((c) => c === 'transparent' || c === 'currentColor' || /^var\(--cm-bg-[a-z-]+\)$/.test(c)));
+    if (!ok) out.push(m[0].slice(0, -1));
+  }
+  return out;
+};
+const EMOJI = /\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F/u;
+// Splits at top-level commas or spaces (not inside calc() and the like).
+const splitTop = (v, sep) => {
+  const out = []; let depth = 0; let cur = '';
+  for (const ch of v) {
+    if (ch === '(') depth++; else if (ch === ')') depth--;
+    if (depth === 0 && sep.test(ch)) { if (cur.trim()) out.push(cur.trim()); cur = ''; } else cur += ch;
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
+};
+// A box-shadow layer with a blur (its third length) that isn't a --cm-shadow-* token: a glow or an off-token shadow.
+const glows = (value) => splitTop(withoutVars(value), /,/).some((layer) => {
+  const lengths = splitTop(layer, /\s/).filter((t) => /^(-?[\d.]+[a-z%]*|calc\(.*\))$/i.test(t));
+  return lengths.length >= 3 && !/^-?0+(\.0+)?[a-z%]*$/i.test(lengths[2]);
+});
 const positiveHover = (sel) => /:hover\b/.test(sel.replace(/:not\((?:[^()]|\([^()]*\))*\)/g, ''));
 // Selectors with :hover that are not inside @media (hover: hover). Comments are blanked (newlines kept) first.
 function ungatedHover(css) {
@@ -96,6 +135,10 @@ for (const file of files) {
           if (/#[0-9a-f]{3,8}\b|\b(rgba?|hsla?|oklch|oklab|lab|lch)\(/i.test(v) && prop !== 'box-shadow') say(`${prop}: raw colour (use a --cm-* colour token)`);
           else if (NAMED.test(v.replace(/[a-z-]*-(white|black|red|green|blue|gray|grey|orange|yellow|purple|pink)\b/g, ''))) say(`${prop}: named colour (use a --cm-* colour token)`);
         }
+        if (!/^(-webkit-)?mask/.test(prop) && blends(value).length) say(`${prop}: ${blends(value)[0]} blends colours (fills are one flat token colour)`);
+        if (prop === 'box-shadow' && glows(value)) say('box-shadow: a blurred shadow that is not --cm-shadow-* (no glows; rings and rules have 0 blur)');
+        if (prop === 'text-shadow' && !/^\s*none\s*$/.test(value)) say('text-shadow (no glows or text shadows)');
+        if (prop.endsWith('filter') && /drop-shadow\(/.test(value)) say(`${prop}: drop-shadow() (no glows; overlays use --cm-shadow-*)`);
         if (prop === 'font-family' && !/^\s*(var\(--cm-[a-z0-9-]+[,)]|inherit\s*$|initial\s*$)/.test(value)) say(`font-family: ${value.trim()} (use a --cm-font-* token or inherit)`);
         if (/^transition(-property)?$/.test(prop) && LAYOUT_TRANSITION.test(withoutVars(value).replace(/(^|,)\s*/g, '$1 '))) say(`${prop}: ${value.trim()} (animate transform and opacity, never all or layout)`);
         if (prop === 'font-size') {
@@ -117,6 +160,25 @@ for (const file of files) {
         }
       }
     });
+  }
+}
+// Emoji anywhere in component source or the docs and examples (icons are cm-icon), and a card inside a card in markup.
+const { execFileSync } = await import('node:child_process');
+const tracked = execFileSync('git', ['ls-files', 'packages/ui/src', 'docs', 'examples', 'playground'], { cwd: root, encoding: 'utf8' })
+  .split('\n').filter((f) => /\.(ts|js|mjs|html|vue|svelte|tsx|jsx|php|css)$/.test(f) && !/(^|\/)(vendor|node_modules|dist)\//.test(f));
+for (const f of tracked) {
+  let text;
+  try { text = readFileSync(join(root, f), 'utf8'); } catch { continue; }
+  const lines = text.split('\n');
+  lines.forEach((line, i) => { if (EMOJI.test(line) && !/scale-exempt/.test(line)) problems.push(`${f}:${i + 1}: emoji ${line.match(EMOJI)[0]} (use cm-icon for icons)`); });
+  let depth = 0;
+  for (const m of text.matchAll(/<(\/?)(cm-card|Card)\b[^>]*?(\/?)>/g)) {
+    if (m[1]) { depth = Math.max(0, depth - 1); continue; }
+    if (m[3]) continue;
+    if (++depth > 1) {
+      const n = text.slice(0, m.index).split('\n').length;
+      if (!/scale-exempt/.test(lines[n - 1])) problems.push(`${f}:${n}: a card inside a card (inside a card, group with a divider, spacing or a subheading)`);
+    }
   }
 }
 for (const p of problems) console.error(p);

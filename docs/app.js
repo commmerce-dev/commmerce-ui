@@ -1007,6 +1007,7 @@ args = ["-y", "@commmerce/cli", "mcp"]` }])}
     ['<code>ERR_DIRTY_TREE</code>', '<code>upgrade --apply</code> needs a clean git working tree (commit or stash first, or pass <code>--force</code>).'],
     ['<code>ERR_BAD_VERSION</code>', 'The version is not a valid release number, or crosses a major version without <code>--allow-major</code>.'],
     ['<code>ERR_INTERNAL</code>', 'An unexpected error in the CLI. Please report it (<code>commmerce feedback --kind bug</code>).'],
+    ['<code>ERR_NO_FOLDER</code>', 'A folder in the file\'s path does not exist, or is not a folder (the CLI never creates folders).'],
   ].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`))}
   ${h2('Where agents read Commmerce UI', 'sources')}
   ${table(['Source', 'What it has'], [
@@ -2668,7 +2669,7 @@ pages['/foundations/colors'] = () => {
     <span class="info"><b>${t.name}</b><small>${shown(t.value.light, 'light')}${t.value.dark && t.value.dark !== t.value.light ? ' · ' + shown(t.value.dark, 'dark') : ''}</small></span></button>`;
   return { wide: true, title: 'Colour', html: `
   <h1>Colour</h1>
-  <p class="lead">Black and white first; colour only for meaning. Each swatch shows light on the left and dark on the right. Select one to copy its variable.</p>
+  <p class="lead">Black and white first; colour only for meaning. Every fill is one flat colour: no gradients. Each swatch shows light on the left and dark on the right. Select one to copy its variable.</p>
   ${note('Information is <strong>orange</strong> and attention is <strong>blue</strong> in this system, the reverse of many others. Always pick tokens by name.')}
   ${colorGroups.map(([title, test]) => {
     const list = sortGreys(colorTokens.filter((t) => !used.has(t.name) && test(t.name)));
@@ -2796,7 +2797,10 @@ pages['/foundations/shape'] = () => ({ title: 'Shape and depth', html: `
   <div class="cols">${tokens.filter((t) => t.family === 'radius').map((t) => `<div style="display:flex;gap:16px;align-items:center"><span class="radius-demo" style="border-radius:${t.value}"></span><span><button class="copyable" data-copy="var(${t.cssVar})" aria-label="Copy var(${t.cssVar})"><code>${t.name}</code></button><br><small class="muted">${t.value} · ${esc(t.usage)}</small></span></div>`).join('')}</div>
   ${h2('Borders')}
   <p>Always 1px (<code>--cm-border-1</code>), in two levels: <code>border-subtle</code> for structure (cards, panels, dividers, table rules, popover edges) and <code>border-input</code> around controls (fields, secondary buttons, selected segments; 3:1 or more on every surface). <code>border-strong</code> marks focus and selection, <code>border-critical</code> errors. <code>border-default</code> and <code>border-card</code> are deprecated (same value as <code>border-subtle</code>).</p>
+  ${h2('Cards')}
+  <p>A card never goes inside another card. Inside a card, group with a <code>bg-inset</code> panel, a divider or a subheading.</p>
   ${h2('Shadow')}
+  <p>Only these three, and only on things that float over the page. No glows: no coloured or blurred shadows of your own, no text shadows. Thin rings and rules drawn with <code>box-shadow</code> (no blur, a colour token) are fine.</p>
   <div class="cols">${tokens.filter((t) => t.family === 'shadow').map((t) => `<div style="padding:28px;border-radius:var(--cm-radius-md);background:var(--cm-bg-surface);box-shadow:${t.value};border:1px solid var(--cm-border-subtle)"><button class="copyable" data-copy="var(${t.cssVar})" aria-label="Copy var(${t.cssVar})"><code>${t.name}</code></button><p class="muted" style="font-size:13px;margin:6px 0 0">${esc(t.usage)}</p></div>`).join('')}</div>` });
 
 const TOKEN_HEAD = ['Token', 'Light', 'Dark', 'Usage'];
@@ -2857,6 +2861,7 @@ pages['/foundations/logo'] = () => ({ title: 'Logo', html: `
 pages['/icons'] = (params) => ({ wide: true, title: 'Icons', html: `
   <h1>Icons</h1>
   <p class="lead">${FACTS.icons} line icons on a 24px grid with a 1.6px round stroke. They take the colour of the text around them. Use them through <a href="#/components/icon"><code>cm-icon</code></a>.</p>
+  <p>Never use emoji as icons: they look different on every system, can't take the text colour, and screen readers read out their names. Emoji the merchant types (in a product name or a message) are shown as they are.</p>
   <p>Brand logos (WhatsApp, Google and the like) are not part of the set: use the brand owner's official artwork, as their brand guidelines allow.</p>
   <div class="toolbar"><div class="search" style="position:relative"><cm-icon name="search" size="16"></cm-icon><input id="iq" type="search" placeholder="Search icons" aria-label="Search icons" value="${esc(params.get('q') ?? '')}"></div><span class="muted" id="icount" role="status"></span></div>
   <div class="icon-grid" id="igrid"></div>
