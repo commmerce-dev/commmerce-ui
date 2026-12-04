@@ -128,6 +128,17 @@ const wireSteps = (root) => {
   root.querySelectorAll('cm-setup-guide[data-demo-locked]').forEach((g) => g.addEventListener('cm-step-toggle', (e) => e.preventDefault()));
   root.querySelectorAll('cm-stepper[data-demo-back]').forEach((s) => s.addEventListener('cm-step-select', (e) => { s.current = e.detail.index; }));
 };
+// Message examples: in a data-demo-chat box, the composer's cm-send adds the text (and file names) to the thread.
+const wireChat = (root) => root.querySelectorAll('[data-demo-chat]').forEach((box) => {
+  const thread = box.querySelector('cm-message-thread');
+  box.querySelector('cm-message-composer')?.addEventListener('cm-send', (e) => {
+    const m = document.createElement('cm-message');
+    m.variant = 'outgoing';
+    m.textContent = e.detail.value;
+    m.attachments = e.detail.files.map((f) => ({ name: f.name, size: f.size, type: f.type }));
+    thread?.append(m);
+  });
+});
 const wirePalettes = (root) => root.querySelectorAll('cm-command-palette[data-demo-crm]').forEach((pal) => {
   let timer;
   pal.addEventListener('cm-search', (e) => {
@@ -205,7 +216,7 @@ const SECTIONS = [
     { path: '/apps/key', title: 'Get a review key' },
   ] },
   { id: 'components', title: 'Components', pages: [{ path: '/components', title: 'All components' },
-    ...orderedComponents.map((c) => ({ path: `/components/${c.slug}`, title: c.name, group: c.group })),
+    ...orderedComponents.map((c) => ({ path: `/components/${c.slug}`, title: c.name, group: c.group, ...(c.status ? { status: c.status } : {}) })),
     ...planned.map((p) => ({ path: `/components/${p.slug}`, title: p.name, group: 'Not available yet', status: p.status }))] },
   { id: 'patterns', title: 'Patterns', pages: [{ path: '/patterns', title: 'All patterns' },
     ...patterns.map((p) => ({ path: `/patterns/${p.slug}`, title: p.name }))] },
@@ -334,7 +345,8 @@ const note = (html, cls = '') => `<div class="note ${cls}">${html}</div>`;
 const doDont = (dos, donts) => `<div class="dd"><div class="do"><h3><cm-icon name="check" size="18"></cm-icon>Do</h3><ul>${dos.map((x) => `<li>${md(x)}</li>`).join('')}</ul></div>
   <div class="dont"><h3><cm-icon name="close" size="18"></cm-icon>Don't</h3><ul>${donts.map((x) => `<li>${md(x)}</li>`).join('')}</ul></div></div>`;
 const mail = (subject = '') => `<a href="mailto:${SUPPORT_EMAIL}${subject ? `?subject=${encodeURIComponent(subject)}` : ''}">${SUPPORT_EMAIL}</a>`;
-const statusKey = () => `<dl class="status-key">${Object.entries(STATUS).map(([k, s]) => `<div><dt>${badge(k)}</dt><dd>${s.text}</dd></div>`).join('')}</dl>`;
+// The key explains the statuses of the component list's filter; Experimental is explained on its own component pages.
+const statusKey = () => `<dl class="status-key">${Object.entries(STATUS).filter(([k]) => k !== 'experimental').map(([k, s]) => `<div><dt>${badge(k)}</dt><dd>${s.text}</dd></div>`).join('')}</dl>`;
 
 // Code blocks remember the reader's framework (HTML or React) across the whole site.
 let langPref = 'HTML';
@@ -2168,7 +2180,7 @@ async function runDemoApp(main, apiKey, doc, ownUrl = false) {
 /* ---- Components ---- */
 pages['/components'] = (params) => {
   const all = [
-    ...orderedComponents.map((c) => ({ ...c, status: 'ready' })),
+    ...orderedComponents.map((c) => ({ ...c, status: c.status ?? 'ready' })),
     ...planned.map((p) => ({ ...p, summary: STATUS[p.status].text })),
   ];
   const groups = groupsOrder.filter((g) => all.some((c) => c.group === g));
@@ -2187,14 +2199,14 @@ pages['/components'] = (params) => {
   after(main) {
     let st = want ?? '';
     const q = $('#cq', main), grp = $('#cgroup', main), out = $('#catalog', main);
-    const card = (c) => c.status === 'ready'
+    const card = (c) => c.status === 'ready' || c.status === 'experimental'
       // The name is the link and stretches over the card, so previews may contain links of their own
-      // (nested <a> elements would split the card apart).
-      ? `<div class="ccard"><div class="thumb" inert>${inlineLayout(c.examples[0].html)}</div><div class="meta"><a class="ccard-link" href="#/components/${c.slug}"><strong>${c.name}</strong></a><span>${c.adminOnly ? 'Admin only. ' : ''}${esc(c.summary)}</span></div></div>`
+      // (nested <a> elements would split the card apart). Experimental components show their badge after the name.
+      ? `<div class="ccard"><div class="thumb" inert>${inlineLayout(c.examples[0].html)}</div><div class="meta"><a class="ccard-link" href="#/components/${c.slug}"><strong>${c.name}</strong></a>${c.status === 'experimental' ? `<span>${badge('experimental')}</span>` : ''}<span>${c.adminOnly ? 'Admin only. ' : ''}${esc(c.summary)}</span></div></div>`
       : `<div class="ccard soon"><div class="thumb">${badge(c.status)}</div><div class="meta"><a class="ccard-link" href="#/components/${c.slug}"><strong>${c.name}</strong></a><span>Not usable yet${c.adminOnly ? ' · admin only' : ''}</span></div></div>`;
     const draw = () => {
       const s = q.value.trim().toLowerCase();
-      const list = all.filter((c) => (!st || c.status === st) && (!grp.value || c.group === grp.value)
+      const list = all.filter((c) => (!st || c.status === st || (st === 'ready' && c.status === 'experimental')) && (!grp.value || c.group === grp.value)
         && (!s || `${c.name} ${c.summary ?? ''} ${c.tag ?? ''} ${c.group}`.toLowerCase().includes(s)));
       const g = byGroup(list);
       out.innerHTML = groups.filter((x) => g[x]).map((x) => `<section class="cgroup"><h2>${x}</h2><div class="cgrid">${g[x].map(card).join('')}</div></section>`).join('')
@@ -2292,7 +2304,7 @@ function componentPage(c) {
   const stateEx = ex.map((e, i) => ({ e, i })).filter(({ e }) => /\b(loading|disabled|error|errors|empty|read-only|invalid|required|no results|busy|indeterminate)\b/i.test(e.title));
   return { title: c.name, html: `
   <h1>${c.name}</h1>
-  <p class="status-line">${badge('ready')} <span class="muted">${STABLE ? 'Stable API: follows the compatibility policy.' : 'Preview API: may change before 1.0.'} <a href="#/releases/stability">Stability</a></span></p>
+  <p class="status-line">${badge(c.status ?? 'ready')} <span class="muted">${c.status === 'experimental' ? STATUS.experimental.text : STABLE ? 'Stable API: follows the compatibility policy.' : 'Preview API: may change before 1.0.'} <a href="#/releases/stability">Stability</a></span></p>
   <p class="lead">${md(longLead ? c.summary : c.lead)}</p>
   ${c.adminOnly ? note('<strong>For Commmerce products only, not for apps.</strong> This is part of the admin itself. Apps run inside the admin, which already shows this navigation; an app never draws its own.') : ''}
   <div class="example" id="viewer">
@@ -2355,6 +2367,7 @@ function componentPage(c) {
       wireUploads(frame);
       wirePalettes(frame);
       wireSteps(frame);
+      wireChat(frame);
       desc.innerHTML = md(e.description ?? '');
       desc.hidden = !e.description;
       codeEl.innerHTML = codeBlock([{ label: 'HTML', lang: 'html', code: e.html }, { label: 'React', lang: 'jsx', code: toReact(e.html) }], { flush: true });
@@ -2373,6 +2386,7 @@ function componentPage(c) {
       wireUploads(st);
       wirePalettes(st);
       wireSteps(st);
+      wireChat(st);
     });
     // Links in a preview (nav items, breadcrumbs, cards) point at made-up addresses such as #orders: following one
     // would leave this page for "Page not found". Keep them inert; components still fire their own events.

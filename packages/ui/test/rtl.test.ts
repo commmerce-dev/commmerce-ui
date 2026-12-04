@@ -487,3 +487,23 @@ describe('right-to-left: 1.6 other components (#33)', () => {
     expect(markers[1]).toBeGreaterThan(markers[2]);
   });
 });
+
+describe('right-to-left: message thread and composer', () => {
+  type El = HTMLElement & { updateComplete: Promise<unknown> };
+  it('incoming messages start at the right with the avatar outside; outgoing at the left; Send at the left end', async () => {
+    const thread = await mountRtl<El & { messages: El[] }>(`<div style="width:600px"><cm-message-thread>
+      <cm-message author="أحمد">مرحبا</cm-message><cm-message variant="outgoing">أهلا</cm-message></cm-message-thread></div>`, 'cm-message-thread');
+    const [inc, out] = thread.messages;
+    await inc.updateComplete; await out.updateComplete; await nextFrame();
+    const av = shadow(inc, '.avatar').getBoundingClientRect(), bubble = shadow(inc, '.bubble').getBoundingClientRect();
+    expect(av.left).toBeGreaterThan(bubble.left); // the avatar is at the right, the bubble to its left
+    expect(Math.round(shadow(out, '.bubble').getBoundingClientRect().left)).toBe(Math.round(out.getBoundingClientRect().left));
+    const composer = await mountRtl<El>(`<div style="width:600px"><cm-message-composer attachable></cm-message-composer></div>`, 'cm-message-composer');
+    await nextFrame();
+    const attach = shadow(composer, '[part="attach"]').getBoundingClientRect(), send = shadow(composer, '[part="send"]').getBoundingClientRect();
+    expect(attach.left).toBeGreaterThan(send.left);
+    const icon = shadow(composer, '[part="send"] cm-icon') as El;
+    await icon.updateComplete;
+    expect(scaleX(icon.shadowRoot!.querySelector('svg')!)).toBe(-1); // the send arrow points the reading way
+  });
+});

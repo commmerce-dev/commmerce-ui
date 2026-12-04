@@ -1826,6 +1826,74 @@ export const components = [
     related: ['setup-guide', 'progress-bar', 'link-tabs'],
   },
   {
+    slug: 'message-thread', tag: 'cm-message-thread', react: 'MessageThread', name: 'Message thread', group: 'Lists', status: 'experimental',
+    parts: [{ tag: 'cm-message', react: 'ThreadMessage' }],
+    responsive: ['Fills the height you give it and scrolls on its own. Bubbles are at most 560px wide, or 85% of a narrow thread, so a phone keeps a margin on the other side. File chips wrap onto more lines.', 'On touch screens Retry, the file links and "New messages" are 44px tall.'],
+    summary: 'A conversation with customers, staff or an assistant: messages in bubbles, oldest at the top, with authors, times, files and delivery status.',
+    lead: 'Experimental. A scrolling log of `cm-message` elements, oldest first. Messages from others sit at the start with an avatar and the author\'s name; the merchant\'s own (`variant="outgoing"`) sit at the end in a tinted bubble; `system` messages are a centred line. Give the thread a height: it opens at the newest message and follows new ones while the merchant is at the end. When they have scrolled up to read, it stays put and shows a "New messages" button. `typing` shows three dots while a reply is on its way. Put a [[Message composer|/components/message-composer]] under it.',
+    examples: [
+      { title: 'Conversation with a customer', description: 'Send a message in this preview: the composer\'s `cm-send` adds it to the thread. A follow-on message from the same author sets `continued`.', html: `<div data-demo-chat style="display:flex;flex-direction:column;max-width:640px;height:440px;border:1px solid var(--cm-border-subtle);border-radius:var(--cm-radius-md);background:var(--cm-bg-surface)">
+  <cm-message-thread label="Conversation with Asha Rao" style="flex:1">
+    <cm-message variant="system">Asha Rao started a chat from the store</cm-message>
+    <cm-message author="Asha Rao" time="10:42">Hi, is order #1042 on its way? It was due today.</cm-message>
+    <cm-message author="Asha Rao" continued>I need it for a family function on Saturday.</cm-message>
+    <cm-message variant="outgoing" time="10:44">It left the warehouse this morning and should reach you by 6 pm. Here is the tracking slip.</cm-message>
+    <cm-message variant="outgoing" continued attachments='[{"name":"tracking-1042.pdf","href":"#tracking","size":182000}]'></cm-message>
+    <cm-message author="Asha Rao" time="10:45">Thank you!</cm-message>
+  </cm-message-thread>
+  <cm-message-composer label="Reply to Asha Rao" style="padding:var(--cm-space-12)"></cm-message-composer>
+</div>` },
+      { title: 'Assistant', description: 'An assistant\'s answers are incoming messages with its name and an `actions` slot for buttons such as Copy. Set `typing` on the thread and `busy` on the composer while it answers: Send becomes Stop (`cm-stop`).', html: `<div style="display:flex;flex-direction:column;max-width:640px;height:440px;border:1px solid var(--cm-border-subtle);border-radius:var(--cm-radius-md);background:var(--cm-bg-surface)">
+  <cm-message-thread label="Conversation with the assistant" typing typing-name="Assistant" style="flex:1">
+    <cm-message variant="outgoing">Which products sold best last week?</cm-message>
+    <cm-message author="Assistant">
+      <p>Your three best sellers last week were:</p>
+      <ol><li>Cotton kurta, blue: 48 sold</li><li>Silk dupatta: 31 sold</li><li>Block-print cushion cover: 22 sold</li></ol>
+      <cm-button slot="actions" variant="tertiary" size="slim">Copy</cm-button>
+      <cm-button slot="actions" variant="tertiary" size="slim">Open report</cm-button>
+    </cm-message>
+    <cm-message variant="outgoing">Draft a restock order for the kurta.</cm-message>
+  </cm-message-thread>
+  <cm-message-composer label="Ask the assistant" placeholder="Ask about your store" busy style="padding:var(--cm-space-12)"></cm-message-composer>
+</div>` },
+    ],
+    states: [
+      { title: 'Sending and not sent', description: '`status="sending"` while the message is on its way; `status="failed"` shows "Not sent" and Retry, which fires `cm-retry`.', html: `<cm-message-thread label="Conversation with Ravi Kumar" style="max-width:640px">
+  <cm-message author="Ravi Kumar" time="16:02" attachments='[{"name":"shop-front.jpg","type":"image/jpeg","size":2400000,"href":"#photo"}]'>Here is the photo of the shop front you asked for.</cm-message>
+  <cm-message variant="outgoing" time="16:05">Thanks, that works.</cm-message>
+  <cm-message variant="outgoing" status="sending" continued>I'll update the listing today.</cm-message>
+  <cm-message variant="outgoing" status="failed" continued>Can you also send the GST certificate?</cm-message>
+</cm-message-thread>` },
+      { title: 'No messages yet', html: `<cm-message-thread label="Conversation with the assistant" style="max-width:640px;height:200px">
+  <p slot="empty">Ask about orders, products or customers.</p>
+</cm-message-thread>` },
+    ],
+    do: ['Give the thread a height (or put it in a flex column) so it scrolls and the composer stays in view.', 'Set `author` on every incoming message and `continued` on follow-ons from the same author, so a group reads as one.', 'Show delivery with `status`, and send again on `cm-retry`.', 'Link attachments with `href` so the merchant can open them.'],
+    dont: ['Don\'t use it for notes on a record (an order, a customer): use [[Comment|/components/comment]].', 'Don\'t put forms or long tables in a bubble: link to the page that has them.', 'Don\'t scroll the thread to the end yourself while the merchant reads earlier messages: the thread already offers "New messages".'],
+    content: ['Write the merchant\'s own replies as you would speak to the customer: short, polite, specific.', 'System lines say what happened, in the past tense: "Asha Rao joined the conversation".', 'An assistant\'s name is what it is: "Assistant", not a person\'s name.'],
+    a11y: ['The messages are a `log` named by `label` ("Conversation" by default): new messages are read as they arrive. The log is a Tab stop, so it scrolls with the arrow keys.', 'Each message is read as author, time and text. Where the name is not shown (follow-on and outgoing messages) the author, or "You", is read before the text.', 'The typing line is a status region ("Assistant is typing"); its dots are hidden from screen readers and stop moving with reduced motion.', 'Files are a list named "Attachments"; each file is a link with its name and size. Retry is a button. "New messages" is a button that moves focus to the log.', 'Built-in words are strings (`messageThread.*`, `message.*`).'],
+    related: ['message-composer', 'comment', 'avatar', 'timeline'],
+  },
+  {
+    slug: 'message-composer', tag: 'cm-message-composer', react: 'MessageComposer', name: 'Message composer', group: 'Forms', status: 'experimental',
+    responsive: ['Fills its container. The text box grows with the text up to six lines, then scrolls. On touch screens the attach, send and remove buttons are 44px.'],
+    summary: 'Writes a message in a conversation or to an assistant: a text box that grows, Send, and files to attach.',
+    lead: 'Experimental. A bordered box with a text box, a toolbar and a Send button. Enter sends and Shift+Enter starts a new line; `cm-send` gives the trimmed text and the files, and the box clears unless you prevent it. With `attachable`, a plus button chooses files, and files can also be pasted or dropped in; they show as chips with a remove button, and `accept`, `max-size` and `max-files` refuse others with a message (`cm-reject`). While a reply is on its way (`busy`), Send becomes Stop (`cm-stop`).',
+    examples: [
+      { title: 'Default', html: `<cm-message-composer label="Reply to Asha Rao" style="max-width:640px"></cm-message-composer>` },
+      { title: 'With files', description: 'Choose, paste or drop files. In this preview only PDFs and images up to 5 MB, at most three.', html: `<cm-message-composer label="Reply to Ravi Kumar" attachable accept=".pdf,image/*" max-size="5242880" max-files="3" style="max-width:640px"></cm-message-composer>` },
+      { title: 'Assistant answering', description: '`busy`: Send becomes Stop. The merchant can keep typing their next question.', html: `<cm-message-composer label="Ask the assistant" placeholder="Ask about your store" busy style="max-width:640px"></cm-message-composer>` },
+    ],
+    states: [
+      { title: 'Disabled', description: 'For a conversation that is closed, or while the merchant has no permission to reply. Say why next to it.', html: `<cm-message-composer label="Reply to Asha Rao" value="Thanks for waiting" attachable disabled style="max-width:640px"></cm-message-composer>` },
+    ],
+    do: ['Name the box for who it goes to with `label`: "Reply to Asha Rao".', 'Upload files in `cm-send` and show them on the sent message (`attachments`).', 'State the allowed file types next to the composer when you set `accept`.'],
+    dont: ['Don\'t use it for notes on a record: use [[Comment|/components/comment]].', 'Don\'t send on every keystroke or on blur: only Enter and Send send.', 'Don\'t disable it while a reply is coming: set `busy`, so the merchant can keep typing.'],
+    content: ['The placeholder says what to write, in a few words: "Ask about your store".'],
+    a11y: ['A text box named by `label` ("Message" by default) and described by "Enter to send, Shift+Enter for a new line". Enter while composing with an input method (Hindi, Japanese) doesn\'t send.', 'Send, Stop, Attach files and each file\'s remove button ("Remove invoice.pdf") are buttons with names; after a file is removed, focus returns to the text box. Send is disabled while there is nothing to send.', 'Refused files are announced (`role="alert"`) and linked to the text box.', 'Delegates focus: `composer.focus()` focuses the text box. It is not a form field and never submits a form around it.', 'Built-in words are strings (`messageComposer.*`).'],
+    related: ['message-thread', 'file-upload', 'text-field'],
+  },
+  {
     slug: 'pagination', tag: 'cm-pagination', react: 'Pagination', name: 'Pagination', group: 'Lists',
     responsive: ["When the window is 640px wide or less, rows per page and the \"Showing…\" summary are hidden: only the page field and the previous and next arrows remain, the arrows at either end, 36px tall instead of 32px.", "On touch screens (any width) the fields and arrows are 44px."],
     summary: 'Moves through a long list or table one page at a time.',

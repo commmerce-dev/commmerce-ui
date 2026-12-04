@@ -5,6 +5,7 @@ import { undoable } from './vendor/cdn.js';
 
 export const STATUS = {
   ready: { label: 'Ready', tone: 'success', text: 'Documented and usable, in the hosted build and the npm packages.' },
+  experimental: { label: 'Experimental', tone: 'attention', text: 'Usable; the API may still change in a minor release.' },
   'in-progress': { label: 'In progress', tone: 'attention', text: 'Next in the build queue. Not usable yet.' },
   planned: { label: 'Planned', tone: 'neutral', text: 'Scheduled, not started. Not usable yet.' },
 };
