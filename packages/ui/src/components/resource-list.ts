@@ -308,6 +308,14 @@ export class CmResourceList extends CmLocalizedElement {
         display: block; position: relative; background: var(--cm-bg-surface); border-radius: var(--cm-radius-md); overflow: clip;
         --_pad: var(--cm-space-12); --_cm-row-inset: var(--_pad);
       }
+      /* Directly inside a flush cm-card (1.26.1): the rows' checkboxes and content line up with the card's heading
+         (--cm-card-padding, which drops to 16px on narrow cards), and the list's corners are square except where it meets
+         the card's own rounded edge (data-cm-card-edge, measured). --_cm-list-pad tells a slotted cm-table-header. */
+      :host([data-cm-in-card]) { --_pad: calc(var(--cm-card-padding, var(--cm-space-24)) - var(--cm-space-8)); border-radius: 0; }
+      :host([data-cm-in-card][narrow]) { --_pad: var(--cm-card-padding, var(--cm-space-16)); }
+      :host { --_cm-list-pad: var(--_pad); }
+      :host([data-cm-card-edge~='top']) { border-start-start-radius: calc(var(--cm-radius-md) - var(--cm-border-1)); border-start-end-radius: calc(var(--cm-radius-md) - var(--cm-border-1)); }
+      :host([data-cm-card-edge~='bottom']) { border-end-start-radius: calc(var(--cm-radius-md) - var(--cm-border-1)); border-end-end-radius: calc(var(--cm-radius-md) - var(--cm-border-1)); }
       /* Density (since 1.6): the rows are this element's children, so they inherit these. See density.ts. */
       :host([density='compact']) { --cm-resource-row-height: 40px; --cm-resource-row-padding: 4px; --cm-resource-media-size: 32px; }
       :host([density='comfortable']) { --cm-resource-row-height: 56px; --cm-resource-row-padding: 8px; --cm-resource-media-size: 40px; }
@@ -369,6 +377,8 @@ export class CmResourceList extends CmLocalizedElement {
   connectedCallback() {
     super.connectedCallback();
     adoptDensity(this);
+    const parent = this.parentElement;
+    this.toggleAttribute('data-cm-in-card', parent?.localName === 'cm-card' && parent.hasAttribute('flush'));
     this.#ro?.observe(this);
   }
 
@@ -387,6 +397,7 @@ export class CmResourceList extends CmLocalizedElement {
 
   /** Reads the list's width now (also before the first observation, so the first paint is already right). */
   #measure() {
+    this.#measureEdges();
     const w = this.getBoundingClientRect().width, narrow = w > 0 && w <= 640;
     if (narrow === this.#narrow) return;
     this.#narrow = narrow;
@@ -394,6 +405,14 @@ export class CmResourceList extends CmLocalizedElement {
   }
 
   firstUpdated() { this.#measure(); }
+
+  /** In a flush card: which of the card's rounded edges the list touches (none under a heading, say). */
+  #measureEdges() {
+    if (!this.hasAttribute('data-cm-in-card')) { this.removeAttribute('data-cm-card-edge'); return; }
+    const card = this.parentElement!.getBoundingClientRect(), me = this.getBoundingClientRect();
+    const edges = [me.top - card.top <= 2 && 'top', card.bottom - me.bottom <= 2 && 'bottom'].filter(Boolean).join(' ');
+    if (edges) this.setAttribute('data-cm-card-edge', edges); else this.removeAttribute('data-cm-card-edge');
+  }
 
   #applyNarrow() {
     this.toggleAttribute('narrow', this.#narrow);
