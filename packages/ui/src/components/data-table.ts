@@ -286,6 +286,7 @@ export class CmDataTable extends CmLocalizedElement {
     rowActions: { attribute: 'row-actions', reflect: true },
     resizable: { type: Boolean, reflect: true },
     columnPicker: { type: Boolean, attribute: 'column-picker', reflect: true },
+    columnPickerDataOnly: { type: Boolean, attribute: 'column-picker-data-only', reflect: true },
     _light: { state: true },
     _announce: { state: true },
     _widths: { state: true },
@@ -339,6 +340,11 @@ export class CmDataTable extends CmLocalizedElement {
   resizable = false;
   /** Adds a "Columns" button above the table that shows and hides columns. */
   columnPicker = false;
+  /**
+   * With `column-picker` (since 1.27): the picker lists only data columns. `actions` columns are left out of it and
+   * always shown, so the merchant can't hide the buttons they act with (even if a stored `visible: false` says so).
+   */
+  columnPickerDataOnly = false;
 
   _light = false;
   _announce = '';
@@ -661,9 +667,14 @@ export class CmDataTable extends CmLocalizedElement {
     }).map(([r]) => r);
   }
 
-  /** The columns shown: every column whose `visible` isn't `false`. */
+  /** The columns shown: every column whose `visible` isn't `false` (and, with `column-picker-data-only`, every `actions` column). */
   get visibleColumns(): DataTableColumn[] {
-    return (this.columns ?? []).filter((c) => c.visible !== false);
+    return (this.columns ?? []).filter((c) => c.visible !== false || this.#alwaysShown(c));
+  }
+
+  /** An `actions` column under `column-picker-data-only`: always shown, never offered in the picker. */
+  #alwaysShown(c: DataTableColumn) {
+    return this.columnPickerDataOnly && c.type === 'actions';
   }
 
   #onSort(c: DataTableColumn) {
@@ -924,7 +935,7 @@ export class CmDataTable extends CmLocalizedElement {
   }
 
   #renderPicker() {
-    const all = this.columns ?? [];
+    const all = (this.columns ?? []).filter((c) => !this.#alwaysShown(c));
     const primary = this.#primary(this.visibleColumns);
     return html`<div class="tools" part="tools" @keydown=${this.#onPickerKey}>
       <button type="button" class="pick" part="column-picker" aria-expanded=${this._picker ? 'true' : 'false'} aria-controls="${this.#id}-cols"
