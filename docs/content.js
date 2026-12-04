@@ -1253,6 +1253,11 @@ export const components = [
 </div>` },
       { title: 'Meaningful icon', description: 'When the icon is the only thing that carries the meaning, give it a `label`.',
         html: `<span style="display:inline-flex;align-items:center;gap:8px">Stock <cm-icon name="alert" label="Low stock" style="color:var(--cm-icon-critical)"></cm-icon></span>` },
+      { title: 'AI assistant', description: '`sparkle` means the AI assistant: on the button that opens it and next to content it wrote. For ratings and favourites use `star`.',
+        html: `<div class="row">
+  <cm-button><cm-icon slot="icon" name="sparkle" size="16"></cm-icon>Ask the assistant</cm-button>
+  <span style="display:inline-flex;align-items:center;gap:8px"><cm-icon name="sparkle" size="16" label="Written by the AI assistant" style="color:var(--cm-icon-default)"></cm-icon>Summary of last week's orders</span>
+</div>` },
     ],
     do: ['Pair icons with text in navigation and buttons.', 'Use the same icon for the same thing everywhere.'],
     dont: ['Don\'t use icons from other sets next to these: stroke weights won\'t match.', 'Don\'t resize below 16px.'],
