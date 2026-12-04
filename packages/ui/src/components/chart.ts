@@ -170,7 +170,7 @@ export class CmChart extends CmLocalizedElement {
         border-radius: var(--cm-radius-xs); min-height: 24px;
       }
       span.item { cursor: default; }
-      .item:hover { color: var(--cm-text-default); }
+      @media (hover: hover) { .item:hover { color: var(--cm-text-default); } }
       .item[aria-pressed='false'] { color: var(--cm-text-secondary); }
       .item[aria-pressed='false'] .key { opacity: 0.3; }
       .item:focus-visible, .view:focus-visible { ${focusRing} }
@@ -179,7 +179,7 @@ export class CmChart extends CmLocalizedElement {
         font-size: var(--cm-font-size-12); line-height: 16px; color: var(--cm-text-tertiary); cursor: pointer;
         text-decoration: underline; text-underline-offset: 2px; border-radius: var(--cm-radius-xs);
       }
-      .view:hover { color: var(--cm-text-default); }
+      @media (hover: hover) { .view:hover { color: var(--cm-text-default); } }
       table { width: 100%; border-collapse: collapse; font-size: var(--cm-font-size-13); line-height: 18px; }
       caption { text-align: start; font-weight: 600; padding-block-end: var(--cm-space-8); }
       th, td { padding: var(--cm-space-8) var(--cm-space-12); border-block-end: 1px solid var(--cm-border-subtle); text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }

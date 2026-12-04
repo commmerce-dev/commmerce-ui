@@ -65,10 +65,10 @@ export class CmBarList extends CmLocalizedElement {
       li { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; column-gap: var(--cm-space-16); align-items: center; font-size: var(--cm-font-size-13); line-height: 18px; }
       .track { position: relative; min-height: 32px; display: flex; align-items: center; padding-inline: var(--cm-space-8); border-radius: var(--cm-radius-sm); }
       .fill { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: var(--cm-radius-sm); opacity: 0.14; transition: opacity var(--cm-duration-fast) var(--cm-easing-standard); }
-      li:hover .fill { opacity: 0.24; }
+      @media (hover: hover) { li:hover .fill { opacity: 0.24; } }
       .name { position: relative; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--cm-text-default); }
       a.name { text-decoration: none; border-radius: var(--cm-radius-xs); }
-      a.name:hover { text-decoration: underline; text-underline-offset: 2px; }
+      @media (hover: hover) { a.name:hover { text-decoration: underline; text-underline-offset: 2px; } }
       a.name:focus-visible { ${focusRing} }
       .value { font-variant-numeric: tabular-nums; font-weight: 500; text-align: end; }
       .empty { color: var(--cm-text-tertiary); font-size: var(--cm-font-size-13); line-height: 18px; padding-block: var(--cm-space-8); }
