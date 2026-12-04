@@ -1258,6 +1258,12 @@ export const components = [
   <cm-button icon="sparkle">Ask the assistant</cm-button>
   <span style="display:inline-flex;align-items:center;gap:4px"><cm-icon name="sparkle" size="16"></cm-icon>Description written with AI</span>
 </div>` },
+      { title: 'Channel', description: '`instagram` and `facebook` are monochrome channel marks that say where an item came from, such as a message or a comment. They take the text colour like every other icon. Name the channel in text next to the mark, or give the mark a `label` when it stands alone.',
+        html: `<div class="row">
+  <span style="display:inline-flex;align-items:center;gap:4px"><cm-icon name="instagram" size="16"></cm-icon>Instagram</span>
+  <span style="display:inline-flex;align-items:center;gap:4px"><cm-icon name="facebook" size="16"></cm-icon>Facebook</span>
+  <span style="display:inline-flex;align-items:center;gap:8px">New comment <cm-icon name="instagram" size="16" label="From Instagram" style="color:var(--cm-icon-default)"></cm-icon></span>
+</div>` },
     ],
     do: ['Pair icons with text in navigation and buttons.', 'Use the same icon for the same thing everywhere.'],
     dont: ['Don\'t use icons from other sets next to these: stroke weights won\'t match.', 'Don\'t resize below 16px.'],
