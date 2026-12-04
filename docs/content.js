@@ -381,6 +381,27 @@ export const components = [
     <option value="deal.amount">Amount</option>
   </optgroup>
 </cm-select></div>` },
+      { title: 'In a list column, without a visible label', description: 'Since 1.27. When a column header is the visible label, give each select its own name with `accessible-label` ("Status for order #1001"): nothing is drawn, the box keeps its size, and screen readers say which row it belongs to. A visible `label` wins over it.',
+        html: `<table style="width:100%;max-width:420px;border-collapse:collapse;table-layout:fixed;font-size:var(--cm-font-size-14);color:var(--cm-text-default)">
+  <thead>
+    <tr><th scope="col" style="text-align:start;font-weight:600;padding-block:var(--cm-space-8)">Order</th>
+      <th scope="col" style="text-align:start;font-weight:600;padding-block:var(--cm-space-8);width:160px">Status</th></tr>
+  </thead>
+  <tbody>
+    <tr><td style="padding-block:var(--cm-space-4)">#1001</td>
+      <td style="padding-block:var(--cm-space-4)"><cm-select size="small" name="status-1001" accessible-label="Status for order #1001">
+        <option value="open" selected>Open</option>
+        <option value="packed">Packed</option>
+        <option value="shipped">Shipped</option>
+      </cm-select></td></tr>
+    <tr><td style="padding-block:var(--cm-space-4)">#1002</td>
+      <td style="padding-block:var(--cm-space-4)"><cm-select size="small" name="status-1002" accessible-label="Status for order #1002">
+        <option value="open">Open</option>
+        <option value="packed" selected>Packed</option>
+        <option value="shipped">Shipped</option>
+      </cm-select></td></tr>
+  </tbody>
+</table>` },
     ],
     stateTable: [
       ['Default', 'White 40px box, `border-input` outline, chevron at the end; placeholder in `text-tertiary`.'],
