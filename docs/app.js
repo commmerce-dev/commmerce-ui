@@ -1378,7 +1378,7 @@ app.on('path.change', ({ path }) => {      // Back or Forward in the admin
     <li><strong>Colour</strong>: never the only way to show meaning. Your own colours, images with text and charts reach 4.5:1 for text and 3:1 for graphics.</li>
     <li><strong>Reflow and zoom</strong>: at 320px wide and at 200% zoom, nothing is cut off and nothing scrolls sideways.</li>
     <li><strong>Targets</strong>: controls of your own are at least 24 × 24px.</li>
-    <li><strong>Motion</strong>: your own animations stop with <code>prefers-reduced-motion</code>.</li>
+    <li><strong>Motion</strong>: your own animations stop with <code>prefers-reduced-motion</code>. Timed with <code>--cm-duration-*</code>, they stop on their own (since 1.27).</li>
   </ul>
   <p>Test with an automated checker (axe-core with the WCAG 2.2 A and AA rules) on every screen in both themes, then by hand with only a keyboard. Automated tools find only part of the problems people meet.</p>
 
@@ -2817,7 +2817,7 @@ pages['/foundations/scale'] = () => {
   <p>Only overlays have shadows: <code>shadow-sm</code> for tooltips and menus, <code>shadow-md</code> for dropdowns and popovers, <code>shadow-lg</code> for modals, side panels, sheets, toasts and save bars. Cards and panels are flat with a <code>border-subtle</code> line.</p>
   ${table(HEAD, rows(fam('shadow')))}
   ${h2('Motion')}
-  <p>Hover and press take <code>duration-fast</code>; opening and closing take <code>duration-base</code>; both ease with <code>easing-standard</code>. With <code>prefers-reduced-motion: reduce</code> components don't animate.</p>
+  <p>Hover and press take <code>duration-fast</code>; opening and closing take <code>duration-base</code>; both ease with <code>easing-standard</code>. When the device asks for reduced motion (<code>prefers-reduced-motion: reduce</code>), both duration tokens are <code>0ms</code> (since 1.27): the components, and your own CSS timed with the tokens, change at once instead of moving or fading. Time every transition and animation with the tokens and you get this for free; a raw duration (<code>300ms</code>) still needs its own reduced-motion rule. Spinners and other loops keep turning, slower.</p>
   ${table(HEAD, rows(fam('motion')))}
   ${h2('Numbers and case')}
   <p>Counts, prices, metrics and table cells use tabular figures; numeric table columns are right-aligned. Text is in sentence case everywhere: no upper-cased labels or badges.</p>
@@ -2826,7 +2826,7 @@ pages['/foundations/scale'] = () => {
 .toolbar .count { font-size: var(--cm-font-size-12); font-variant-numeric: tabular-nums; }
 .panel { border: var(--cm-border-1) solid var(--cm-border-subtle); border-radius: var(--cm-radius-md); }
 .chip { height: var(--cm-control-height-sm); transition: background-color var(--cm-duration-fast) var(--cm-easing-standard); }
-@media (prefers-reduced-motion: reduce) { .chip { transition: none; } }` }])}` };
+/* No reduced-motion rule needed: --cm-duration-fast is 0ms when the device asks for reduced motion. */` }])}` };
 };
 
 pages['/foundations/spacing'] = () => ({ title: 'Spacing', html: `

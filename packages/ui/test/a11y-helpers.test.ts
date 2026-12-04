@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import '../src/index.js';
 import { announce, trapFocus, rovingFocus, firstFocusable, typeaheadMatch, TypeaheadBuffer } from '../src/index.js';
-import type { CmSelect } from '../src/index.js';
+import type { CmSelect, CmActionMenu } from '../src/index.js';
 
 const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 const press = (el: Element, key: string, init: KeyboardEventInit = {}) => {
@@ -45,6 +45,32 @@ describe('typeaheadMatch and TypeaheadBuffer', () => {
     const box = el.shadowRoot!.querySelector('[role=combobox]')!;
     const id = box.getAttribute('aria-activedescendant');
     expect(id && el.shadowRoot!.getElementById(id)?.textContent?.trim()).toBe('Robinson Mid Rao');
+  });
+});
+
+describe('cm-action-menu uses the same type-to-jump rule', () => {
+  it('a repeated letter cycles through the matches and skips disabled items', async () => {
+    document.body.innerHTML = `<cm-action-menu label="Order actions">
+      <cm-menu-item value="cancel">Cancel shipment</cm-menu-item>
+      <cm-menu-item disabled>Copy label</cm-menu-item>
+      <cm-menu-item value="track">Change tracking info</cm-menu-item>
+      <cm-menu-item value="delete">Delete order</cm-menu-item>
+    </cm-action-menu>`;
+    const el = document.querySelector('cm-action-menu') as CmActionMenu;
+    await el.updateComplete;
+    el.show();
+    await el.updateComplete; await el.updateComplete;
+    const focused = () => el.shadowRoot!.activeElement?.textContent?.trim();
+    const menu = el.shadowRoot!.querySelector('[role=menu]')!;
+    const type = async (k: string) => { press(el.shadowRoot!.activeElement ?? menu, k); await el.updateComplete; await el.updateComplete; };
+    expect(focused()).toBe('Cancel shipment');
+    await type('c');
+    expect(focused()).toBe('Change tracking info');
+    await type('c');
+    expect(focused(), 'cc cycles (it used to look for a label starting with "cc")').toBe('Cancel shipment');
+    await tick(600);
+    await type('d');
+    expect(focused()).toBe('Delete order');
   });
 });
 

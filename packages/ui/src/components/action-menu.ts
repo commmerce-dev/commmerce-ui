@@ -1,4 +1,5 @@
 import { html, css, nothing, type PropertyValues } from 'lit';
+import { typeaheadMatch, TypeaheadBuffer } from '../a11y.js';
 import { base, define, nextId, ignoreAlignHint } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import { type MenuItem, readMenuItems, watchMenuItems } from './menu-item.js';
@@ -86,8 +87,7 @@ export class CmActionMenu extends CmLocalizedElement {
   _custom = false;
   #observer?: MutationObserver;
   #id = nextId('cm-menu');
-  #typed = '';
-  #typedAt = 0;
+  #typed = new TypeaheadBuffer();
 
   static styles = [
     base,
@@ -285,14 +285,11 @@ export class CmActionMenu extends CmLocalizedElement {
       case 'Tab': this.hide(); break;
       default:
         if (e.key.length === 1 && /\S/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
-          const now = Date.now();
-          this.#typed = (now - this.#typedAt < 600 ? this.#typed : '') + e.key.toLowerCase();
-          this.#typedAt = now;
+          // The same type-to-jump rule as cm-select (a11y.ts): a repeated letter cycles through the matches.
           const items = this.menuItems;
-          const start = this.#typed.length > 1 ? pos : pos + 1;
-          const order = [...en.slice(Math.max(start, 0)), ...en.slice(0, Math.max(start, 0))];
-          const hit = order.find((i) => (items[i].label ?? '').toLowerCase().startsWith(this.#typed));
-          if (hit !== undefined) this.#move(hit);
+          const ok = new Set(en);
+          const hit = typeaheadMatch(items.map((it) => it.label ?? ''), this.#typed.add(e.key), this._active, items.map((_, i) => !ok.has(i)));
+          if (hit >= 0) this.#move(hit);
         }
     }
   };

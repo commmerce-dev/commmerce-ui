@@ -148,7 +148,7 @@ class CmColors {
   final Color iconRating;
   /// Primary text on bg-surface and bg-page (19:1 light, 15.7:1 dark).
   final Color textDefault;
-  /// Disabled text ONLY (WCAG exempts disabled controls). Never for placeholders or copy: use text-tertiary.
+  /// Disabled text only (WCAG exempts disabled controls). Never for placeholders or copy: use text-tertiary.
   final Color textSecondary;
   /// Help text, hints, breadcrumbs, placeholders (4.8:1 on bg-page, 4.5:1 or more on tinted banners; 6.4:1 dark).
   final Color textTertiary;
@@ -234,9 +234,9 @@ class CmColors {
   final Color thumbBg;
   /// Scrim behind side popups and popups.
   final Color overlay;
-  /// Information status pill fill ("ORDER PLACED"). Text: text-information.
+  /// Information status pill fill ("Order placed"). Text: text-information.
   final Color bgInformationSoft;
-  /// Success status pill fill ("ACCEPTED"). Text: text-success.
+  /// Success status pill fill ("Accepted"). Text: text-success.
   final Color bgSuccessSoft;
   /// Attention icon tile in notifications.
   final Color bgAttentionSoft;
@@ -563,7 +563,7 @@ abstract final class CmSpace {
   static const double s20 = 20;
   /// Page padding (cm-page, cm-page-header); card padding (cm-card standard); gap between page sections (cm-layout).
   static const double s24 = 24;
-  /// Gap between page sections.
+  /// Roomy spacing inside empty states and other large, sparse blocks. Page sections are space-24 apart.
   static const double s32 = 32;
   /// Large section spacing.
   static const double s40 = 40;
@@ -687,10 +687,10 @@ abstract final class CmIconSize {
 /// Motion: durations and the easing for every transition. Turn animations off when
 /// `MediaQuery.disableAnimationsOf(context)` is true (see `cmDuration` in theme.dart).
 abstract final class CmMotion {
-  /// Hover, press, toggles, chevrons. 120ms.
+  /// Hover, press, toggles, chevrons. 0ms when the device asks for reduced motion (since 1.27). 120ms.
   static const Duration fast = Duration(milliseconds: 120);
-  /// Opening and closing: popovers, panels, accordions. 200ms.
+  /// Opening and closing: popovers, panels, accordions. 0ms when the device asks for reduced motion (since 1.27). 200ms.
   static const Duration base = Duration(milliseconds: 200);
-  /// Every transition. Under prefers-reduced-motion components turn transitions off. cubic-bezier(0.2, 0, 0, 1).
+  /// Every transition. Under prefers-reduced-motion the duration tokens are 0ms, so nothing timed with them moves. cubic-bezier(0.2, 0, 0, 1).
   static const Cubic standard = Cubic(0.2, 0, 0, 1);
 }
