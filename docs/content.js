@@ -3104,6 +3104,12 @@ ${outreachEvents}
   <hr>
   <cm-menu-item value="none">Unassigned</cm-menu-item>
 </cm-action-menu></div>` },
+      { title: 'Highlight only for the keyboard', description: '`highlight-on-open="keyboard"`: a menu opened with a mouse, pen or touch shows no highlighted first choice, only the row under the pointer; a keyboard opening (Enter, Space, ↓ or ↑ on the trigger) still highlights and focuses the first or last choice. After a pointer opening, focus is on the menu, so ↓ starts at the first choice, ↑ at the last, and Esc closes. The default, `always`, highlights the first choice on every opening.',
+        html: `<div style="min-height:200px"><cm-action-menu trigger-label="Export" highlight-on-open="keyboard">
+  <cm-menu-item icon="download" value="csv">Export as CSV</cm-menu-item>
+  <cm-menu-item icon="download" value="xlsx">Export as Excel</cm-menu-item>
+  <cm-menu-item icon="download" value="pdf">Export as PDF</cm-menu-item>
+</cm-action-menu></div>` },
     ],
     states: [
       { title: 'Loading', description: 'Since 1.6. While you fetch the choices, `loading` shows a spinner row instead (the menu is `aria-busy`); clear it and focus moves to the first choice.',
@@ -3128,7 +3134,7 @@ ${outreachEvents}
     do: ['Use it for actions, not for choosing a value in a form: that is Select.', 'Keep it to about eight choices, grouped with `<hr>`.', 'Give icon-only menus a `label` that names the thing acted on: "Order #1042 actions".'],
     dont: ['Don\'t hide the one main action of a page in a menu: show it as a Button.', 'Don\'t put a menu inside a menu.'],
     content: ['Start each choice with a verb: "Cancel shipment", "Add product".', 'Use sentence case.'],
-    a11y: ['The WAI-ARIA menu button pattern: the trigger has `aria-haspopup="menu"` and `aria-expanded`; the list is `role="menu"` with `menuitem`s and `separator`s.', '↓/↑ on the trigger open the menu on the first/last choice. In the menu: ↓/↑ (wrapping), Home/End and typing the first letters move; Enter/Space choose; Esc closes and returns focus to the trigger; Tab closes. Disabled choices and section headings are skipped.', 'A section heading (`heading`) names a `role="group"` of the choices after it (`aria-labelledby`); it is not a menu item. A `shortcut` is shown visually (hidden from screen readers) and exposed as `aria-keyshortcuts` on the item.', 'A custom trigger gets the ARIA attributes set on it, so make it a native `<button>`.', 'The highlight follows the keyboard and the pointer; the list has 4px inner padding and 8px corners, and rows 6px corners.'],
+    a11y: ['The WAI-ARIA menu button pattern: the trigger has `aria-haspopup="menu"` and `aria-expanded`; the list is `role="menu"` with `menuitem`s and `separator`s.', '↓/↑ on the trigger open the menu on the first/last choice. In the menu: ↓/↑ (wrapping), Home/End and typing the first letters move; Enter/Space choose; Esc closes and returns focus to the trigger; Tab closes. Disabled choices and section headings are skipped.', 'A section heading (`heading`) names a `role="group"` of the choices after it (`aria-labelledby`); it is not a menu item. A `shortcut` is shown visually (hidden from screen readers) and exposed as `aria-keyshortcuts` on the item.', 'A custom trigger gets the ARIA attributes set on it, so make it a native `<button>`.', 'The highlight follows the keyboard and the pointer; the list has 4px inner padding and 8px corners, and rows 6px corners.', 'With `highlight-on-open="keyboard"`, a pointer opening moves focus to the `role="menu"` list itself (no choice is active), so screen readers hear the menu\'s name and the arrow keys start from its first or last choice.'],
     related: ['button', 'bottom-sheet', 'select'],
   },
   {
