@@ -52,7 +52,7 @@ cp docs/vendor/llms-full.txt "$REL/llms-full.txt"   # the docs as one text file 
 # so browsers never mix a new page with cached scripts from an older release.
 V="_v/$(basename "$REL")"
 sed -i -e "s#src=\"app.js\"#src=\"$V/app.js\"#" -e "s#href=\"docs.css\"#href=\"$V/docs.css\"#" \
-  -e "s#src=\"vendor/cdn.js\"#src=\"$V/vendor/cdn.js\"#" -e "s#href=\"vendor/tokens.css\"#href=\"$V/vendor/tokens.css\"#" \
+  -e "s#src=\"vendor/commmerce-ui.js\"#src=\"$V/vendor/commmerce-ui.js\"#" -e "s#href=\"vendor/tokens.css\"#href=\"$V/vendor/tokens.css\"#" \
   -e "s#href=\"vendor/fonts.css\"#href=\"$V/vendor/fonts.css\"#" "$REL/index.html"
 grep -q "$V/app.js" "$REL/index.html" || { echo "versioning failed, not publishing"; rm -rf "$REL"; exit 1; }
 echo "$NEW" > "$REL/.commit"
@@ -65,8 +65,9 @@ if [ -d "$VDIR" ]; then
   echo "[$(date -u +%FT%TZ)] v$VER already published; left unchanged (raise the version to publish changes)"
 else
   mkdir -p "$VDIR.tmp"
-  cp packages/tokens/dist/tokens.css packages/tokens/dist/fonts.css packages/tokens/dist/tokens.json packages/ui/dist/cdn.js packages/ui/dist/custom-elements.json \
+  cp packages/tokens/dist/tokens.css packages/tokens/dist/fonts.css packages/tokens/dist/tokens.json packages/ui/dist/cdn.js packages/ui/dist/commmerce-ui.js packages/ui/dist/custom-elements.json \
     packages/app-bridge/dist/app-bridge.js THIRD_PARTY_NOTICES.txt "$VDIR.tmp/"
+  cp -R packages/ui/dist/chunks "$VDIR.tmp/chunks"   # the loader's files (commmerce-ui.js imports them relative to itself)
   cp LICENSE.md "$VDIR.tmp/LICENSE.txt"   # licence travels with the hosted files; .txt so browsers show it
   cp -R packages/tokens/dist/fonts "$VDIR.tmp/fonts"   # self-hosted Poppins; fonts.css loads fonts/*.woff2 relative to itself
   echo "$NEW" > "$VDIR.tmp/.commit"

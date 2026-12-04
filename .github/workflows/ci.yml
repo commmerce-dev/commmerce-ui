@@ -37,6 +37,7 @@ jobs:
       - run: npm run lint
       - run: node scripts/check-scale.mjs
       - run: node scripts/sync-side-effects.mjs --check
+      - run: node scripts/gen-autoload.mjs --check
       # The Colour API reference server (examples/color-api): node:test, no dependencies, under a second.
       - run: node --test examples/color-api/test/*.test.mjs
       # @commmerce/icons: icon data checks and its build (node:test, no dependencies, under a second).
@@ -71,6 +72,10 @@ jobs:
       - if: steps.pw-cache.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium webkit
       - run: npm run build
+      # The hosted loader (commmerce-ui.js): its first load stays under budget, and it loads components on demand in
+      # real browsers.
+      - run: node scripts/check-size.mjs
+      - run: node scripts/check-loader.mjs chromium,webkit
       - run: node scripts/build-docs.mjs
       - run: node scripts/test-packages.mjs chromium,webkit
 

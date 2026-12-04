@@ -14,7 +14,8 @@ const components = readdirSync(join(root, 'packages/ui/src/components'))
   .filter((f) => f.endsWith('.ts') && !f.endsWith('.d.ts'))
   .map((f) => `./dist/components/${f.replace(/\.ts$/, '.js')}`)
   .sort();
-const want = ['./dist/index.js', './dist/cdn.js', ...components];
+// autoload.js and autoload-map.js register the core components; commmerce-ui.js is the hosted loader built from them.
+const want = ['./dist/index.js', './dist/cdn.js', './dist/commmerce-ui.js', './dist/autoload.js', './dist/autoload-map.js', ...components];
 
 const text = readFileSync(pkgFile, 'utf8');
 const pkg = JSON.parse(text);

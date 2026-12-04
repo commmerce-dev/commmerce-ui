@@ -30,6 +30,7 @@
       "default": "./dist/index.js"
     },
     "./cdn.js": "./dist/cdn.js",
+    "./commmerce-ui.js": "./dist/commmerce-ui.js",
     "./a11y": {
       "types": "./dist/a11y.d.ts",
       "default": "./dist/a11y.js"
@@ -48,6 +49,9 @@
   "sideEffects": [
     "./dist/index.js",
     "./dist/cdn.js",
+    "./dist/commmerce-ui.js",
+    "./dist/autoload.js",
+    "./dist/autoload-map.js",
     "./dist/components/accordion.js",
     "./dist/components/account-menu.js",
     "./dist/components/action-bar.js",
@@ -133,7 +137,7 @@
     "access": "public"
   },
   "scripts": {
-    "build": "node ../../scripts/sync-side-effects.mjs && tsc -p tsconfig.json && esbuild src/index.ts --bundle --minify --format=esm --target=es2021 --outfile=dist/cdn.js && cem analyze --litelement --globs \"src/components/*.ts\" \"src/localize.ts\" \"src/overlay.ts\" --outdir dist",
+    "build": "node ../../scripts/gen-autoload.mjs && node ../../scripts/sync-side-effects.mjs && tsc -p tsconfig.json && node -e \"require('fs').rmSync('dist/chunks',{recursive:true,force:true})\" && esbuild src/index.ts --bundle --minify --format=esm --target=es2021 --outfile=dist/cdn.js && esbuild src/autoload.ts --bundle --splitting --minify --format=esm --target=es2021 --outdir=dist --entry-names=commmerce-ui --chunk-names=chunks/[name]-[hash] && cem analyze --litelement --globs \"src/components/*.ts\" \"src/localize.ts\" \"src/overlay.ts\" --outdir dist",
     "test": "vitest run"
   },
   "dependencies": {
