@@ -63,6 +63,7 @@ This project uses Commmerce UI, the Commmerce design system${web ? ' (web compon
 ${STACK_LINES[stack] ?? STACK_LINES.html}
 - Look components up before writing UI: run \`npx @commmerce/cli mcp\` as an MCP server (tools \`search_components\`, \`get_component\`, \`get_docs\`), or \`npx @commmerce/cli docs <component>\` in a terminal, or read ${DOCS}/#components. Before a whole screen, read its pattern (\`npx @commmerce/cli docs patterns\` lists them: lists, record pages, confirm delete, unsaved changes, search and filter). Use a Commmerce UI component wherever one exists; don't rebuild buttons, fields, selects, menus, dialogs, tables or tabs with native elements or custom CSS.
 - Style only with tokens: no hex colours, no font sizes or spacing off the scale. Spacing is a 4px grid (4, 8, 12, 16, 20, 24, 32, 40, 48, 64); text is 12, 13, 14, 16, 18, 20, 24 or 30px, 14 for UI text, nothing under 12. Use the Commmerce palette only.
+- Flat and plain: no gradients, no glows or text shadows, no card inside a card (inside a card, group with a \`bg-inset\` panel, a divider or a subheading), and icons from Commmerce UI${web ? ' (`cm-icon`)' : ' (`CmIcon`)'}, never emoji.
 - Sentence case for every label, title and button. Write short, plain words.
 - The look (colour roles with light and dark values, type, spacing, shape, motion, voice) is in DESIGN.md, written by init next to this file. Read it before designing a screen.
 - Every screen must work at 320px wide with no sideways scroll, and by keyboard alone.

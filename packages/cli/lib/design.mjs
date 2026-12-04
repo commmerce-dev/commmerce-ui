@@ -87,6 +87,12 @@ or fonts. Components and usage: ${DOCS}/
   (${ref('accent')}) is a small highlight beside black, never a large fill or a text colour on white.
 - Cards are flat: white on a light grey page, a 1px ${ref('border-subtle')} line, no shadow. Shadows are only for things
   that float above the page (menus, popovers, modals, side panels, toasts).
+- Every fill is one flat colour: no gradients, no glows (no coloured or blurred shadows besides the elevation
+  tokens, no text shadows).
+- A card never goes inside another card. Inside a card, group with a ${ref('bg-inset')} panel, a divider or a
+  subheading.
+- Icons are Commmerce UI icons${web ? ' (`cm-icon`)' : ' (`CmIcon`)'}, never emoji: emoji look different on every system, can't take the
+  text colour, and screen readers read out their names.
 - Status colours (critical, success, information, attention) carry meaning only, always with a word or icon, never as
   decoration.
 - Light and dark themes are both first-class; every role below has a value for each.
@@ -96,7 +102,7 @@ or fonts. Components and usage: ${DOCS}/
 ${colours}
 ## Type
 
-One family: ${cell(get('font-sans').value)}${web ? ' (the opt-in refined look, `data-cm-look="refined"`, sets interface text in Inter and keeps page titles in Poppins)' : ''}. UI text is 14px; nothing is smaller than 12px. Headings are semibold (600);
+One family: ${cell(get('font-sans').value)}, in both looks${web ? ' (Commmerce products set `data-cm-look="refined"` on `<html>`: neutral greys and Commmerce blue counts; the same tokens)' : ''}. UI text is 14px; nothing is smaller than 12px. Headings are semibold (600);
 body text is regular. Sentence case everywhere: no all-caps labels, no letter-spaced capitals. Numbers in tables and
 counts use tabular figures. Headings balance their lines.
 
@@ -135,7 +141,10 @@ verb is kept through a flow. Errors say what to do ("Enter a price above 0", not
 ## Never
 
 - Colours, fonts or sizes that are not tokens.
-- Shadows on cards.
+- Shadows on cards; glows, coloured shadows or text shadows.
+- Gradients (a fill is one token colour).
+- A card inside a card.
+- Emoji as icons.
 - Scrollbars drawn on scroll areas (they scroll, but no bar is shown).
 - All-caps or letter-spaced labels; text under 12px.
 - Rebuilding a component that exists (buttons, fields, selects, menus, dialogs, tables, tabs).

@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync, execFileSync } from 'node:child_process';
 import { docsTopic } from '../lib/docs.mjs';
-import { runDoctor, styleProblems } from '../lib/doctor.mjs';
+import { runDoctor, styleProblems, blendsColours, glows, nestedCards } from '../lib/doctor.mjs';
 import { runUpgrade } from '../lib/upgrade.mjs';
 import { ERROR_CODES, EXIT_CODES } from '../lib/errors.mjs';
 import { COMMANDS, manifest, help } from '../lib/cli.mjs';
@@ -168,6 +168,24 @@ test('styleProblems: custom properties and var() fallbacks are fine; only <style
   assert.deepEqual(styleProblems('.a { --brand: #123456; margin: var(--cm-space-8, 7px); }', '.css'), []);
   assert.deepEqual(styleProblems('<p style="color: #fff">x</p>', '.vue'), []);
   assert.equal(styleProblems('a { background: rgb(1, 2, 3); }', '.css').length, 1);
+});
+
+test('doctor: gradients, glows and text shadows in your CSS; a card inside a card in your markup', () => {
+  assert.equal(blendsColours('linear-gradient(90deg, var(--cm-accent), var(--cm-chart-2))'), true);
+  assert.equal(blendsColours('radial-gradient(circle, red, blue)'), true);
+  assert.equal(blendsColours('linear-gradient(var(--cm-bg-critical), var(--cm-bg-critical)), var(--cm-bg-surface)'), false);
+  assert.equal(blendsColours('linear-gradient(to left, var(--cm-bg-surface), transparent)'), false);
+  assert.equal(glows('0 0 12px var(--cm-accent)'), true);
+  assert.equal(glows('0 0 0 1px var(--cm-border-strong), var(--cm-shadow-md)'), false);
+  assert.equal(glows('inset 0 calc(-1 * var(--cm-border-1)) 0 var(--cm-border-subtle)'), false);
+  const css = '.a { background: linear-gradient(#fff, #000); }\n.b { box-shadow: 0 0 8px var(--cm-accent); }\n.c { text-shadow: 0 1px 0 var(--cm-text-default); }\n.d { mask-image: linear-gradient(black, transparent); }\n';
+  assert.deepEqual(styleProblems(css, '.css').map((p) => p.line).filter((n, i, a) => a.indexOf(n) === i), [1, 2, 3]);
+  assert.deepEqual(nestedCards('<cm-card>\n  <cm-card heading="x"></cm-card>\n</cm-card>\n<cm-card></cm-card>'), [2]);
+  assert.deepEqual(nestedCards('<Card><p/></Card><Card><Card /></Card>'), []);
+  const dir = project({ 'package.json': pkg({ '@commmerce/tokens': VERSION }), 'src/App.jsx': 'export default () => <Card>\n<Card title="Inner" />\n<Card>\nx</Card></Card>;\n' });
+  const r = runDoctor({ dir, cliVersion: VERSION }).checks.find((c) => c.id === 'cards');
+  assert.equal(r.status, 'warn');
+  assert.deepEqual(r.findings, ['src/App.jsx:3']);
 });
 
 // ---------- upgrade ----------

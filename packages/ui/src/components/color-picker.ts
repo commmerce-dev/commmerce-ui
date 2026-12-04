@@ -150,7 +150,7 @@ export class CmColorPicker extends CmLocalizedElement {
       .panel { display: flex; flex-direction: column; gap: var(--cm-space-12); }
       .checker {
         background-color: var(--cm-bg-surface);
-        background-image: repeating-conic-gradient(var(--cm-border-subtle) 0 25%, transparent 0 50%);
+        background-image: repeating-conic-gradient(var(--cm-border-subtle) 0 25%, transparent 0 50%); /* scale-exempt: the checkerboard that shows a colour is see-through */
         background-size: 8px 8px;
       }
       /* Solid / Gradient: the look of a small cm-segmented-control (1.26): a grey track with a subtle border, 2px inside,

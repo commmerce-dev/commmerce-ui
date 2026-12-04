@@ -73,6 +73,11 @@ test('DESIGN.md: the look from the bundled tokens, light and dark values, the us
   assert.match(text, new RegExp(`\`--cm-bg-surface\` \\| ${surface.light} / ${surface.dark} \\|`));
   for (const h of ['## Look and feel', '## Colour roles', '## Type', '## Spacing and size', '## Shape and elevation', '## Motion', '## Voice', '## Never']) assert.ok(text.includes(h), h);
   assert.doesNotMatch(text, /Figma|deprecated|space-10\b/i);
+  // The look rules: flat fills, no glows, no card in a card, no emoji as icons. Refined look text is Poppins too.
+  for (const rule of [/no gradients, no glows/, /A card never goes inside another card/, /never emoji/, /- Gradients/, /- A card inside a card\./, /- Emoji as icons\./]) assert.match(text, rule);
+  assert.doesNotMatch(text, /Inter/);
+  assert.match(cheatSheet({ version: '1.0.0', stack: 'react' }), /no card inside a card.*`cm-icon`\), never emoji/);
+  assert.match(cheatSheet({ version: '1.0.0', stack: 'flutter' }), /`CmIcon`\), never emoji/);
   // Flutter projects get the role names without the CSS prefix.
   assert.match(designBlock({ version: '2.0.0', stack: 'flutter' }), /\| `bg-surface` \|/);
 });
@@ -133,6 +138,21 @@ test('refuses symbolic links, folders and very large files', () => {
   assert.equal(existsSync(join(dir2, 'AGENTS.md')), false);
   refuses(() => runInit({ dir, version: '1', files: ['folder.md'] }), 'ERR_NOT_A_FILE');
   refuses(() => runInit({ dir, version: '1', files: ['big.md'] }), 'ERR_TOO_LARGE');
+});
+
+test('refuses a missing folder, a file where a folder should be, and a linked folder in the path', () => {
+  const outside = project();
+  const dir = project({ 'notes.md': 'x\n' });
+  refuses(() => runInit({ dir, version: '1', files: ['docs/DESIGN.md'] }), 'ERR_NO_FOLDER');
+  refuses(() => runInit({ dir, version: '1', files: ['a/b/AGENTS.md'] }), 'ERR_NO_FOLDER');
+  refuses(() => runInit({ dir, version: '1', files: ['notes.md/AGENTS.md'] }), 'ERR_NO_FOLDER');
+  // A linked folder could lead out of the project: refused, and nothing is written on the other side.
+  symlinkSync(outside, join(dir, 'linked'));
+  refuses(() => runInit({ dir, version: '1', files: ['linked/AGENTS.md'] }), 'ERR_SYMLINK');
+  refuses(() => runInit({ dir, version: '1', files: ['AGENTS.md', 'linked/DESIGN.md'] }), 'ERR_SYMLINK');
+  assert.equal(existsSync(join(outside, 'AGENTS.md')), false);
+  assert.equal(existsSync(join(outside, 'DESIGN.md')), false);
+  assert.equal(existsSync(join(dir, 'AGENTS.md')), false, 'one refusal leaves every file untouched');
 });
 
 test('refuses broken markers, and a refusal on one file leaves every file untouched', () => {
