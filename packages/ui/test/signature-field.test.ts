@@ -186,6 +186,10 @@ describe('cm-signature-field: drawing', () => {
     expect(r.r).toBeLessThan(0.35); // the second stroke is gone from the screen
 
     await stroke(el, line(0.5, 0.3, 0.8, 0.6));
+    // A real click on a spare button first: it gives this test's frame window focus, so focus() takes even while other
+    // test files run in parallel in the same Firefox window (issue #2).
+    const spare = document.body.appendChild(Object.assign(document.createElement('button'), { textContent: 'Focus' }));
+    await userEvent.click(spare); spare.remove();
     clearBtn().focus();
     clearBtn().click();
     await el.updateComplete; await el.updateComplete; await nextFrame(); await nextFrame();
@@ -195,8 +199,8 @@ describe('cm-signature-field: drawing', () => {
     expect(ink(sh<HTMLCanvasElement>(el, 'canvas')).n).toBe(0);
     expect(sh(el, '[role="status"]').textContent).toBe('Signature cleared');
     expect(clearBtn().disabled).toBe(true);
-    // Focus doesn't fall to the page when the pressed button turns disabled; on a busy CI Firefox it can land a frame late.
-    await expect.poll(() => el.shadowRoot!.activeElement?.getAttribute('role'), { timeout: 2000 }).toBe('tab');
+    // Focus doesn't fall to the page when the pressed button turns disabled.
+    expect(el.shadowRoot!.activeElement?.getAttribute('role')).toBe('tab');
   });
 
   it('exports dark ink on transparent in the dark theme, while the screen ink is light', async () => {
