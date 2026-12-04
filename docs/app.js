@@ -2541,7 +2541,25 @@ pages['/foundations/accessibility'] = () => ({ title: 'Accessibility', html: `
     <li>Write errors that say how to fix the problem.</li>
     <li>Don't use colour alone to carry meaning: pair it with words, or an icon with a label.</li>
     <li>Try your flow with only a keyboard: Tab, Shift+Tab, Enter, Space and Esc.</li>
-  </ul>` });
+  </ul>
+  ${h2('Helpers for your own parts', 'helpers')}
+  <p>When you build a part Commmerce UI doesn't have, use the same helpers the components use (since 1.27: import them from <code>@commmerce/ui</code>, or from the hosted build's <code>cdn.js</code> in a <code>&lt;script type="module"&gt;</code>). Use a component instead whenever one fits: <code>cm-modal</code> and <code>cm-side-panel</code> already keep focus inside, and <code>cm-select</code>, <code>cm-action-menu</code> and <code>cm-option-group</code> already move with the keyboard.</p>
+  <table class="props"><thead><tr><th>Helper</th><th>What it does</th></tr></thead><tbody>
+    <tr><td><code>announce(text, { politeness })</code></td><td>Speaks a short message without moving focus: "Saved", "3 results". <code>polite</code> by default; <code>assertive</code> only for the answer to a key just pressed or an error that stops the task. The same words twice are spoken twice. While a modal dialog is open, it speaks from inside it. Text only, never HTML.</td></tr>
+    <tr><td><code>trapFocus(container, { initialFocus, returnFocus })</code></td><td>Keeps focus inside a panel you draw yourself: the rest of the page becomes <code>inert</code>, focus moves to the child with <code>autofocus</code>, else <code>initialFocus</code>, else the first control. <code>release()</code> restores the page and returns focus to where it was. Escape is yours to handle.</td></tr>
+    <tr><td><code>rovingFocus(container, { orientation, loop, typeahead, items, label, onMove })</code></td><td>One Tab stop for a group (toolbar, custom list, row of tabs): arrow keys, Home and End move between items and skip disabled ones (<code>disabled</code> or <code>aria-disabled="true"</code>); typed letters jump to an item. Left and Right swap in right-to-left. Returns <code>focus(i)</code>, <code>index</code>, <code>refresh()</code> (after items change) and <code>destroy()</code>. You still give the group its role (<code>toolbar</code>, <code>listbox</code>, <code>tablist</code>, <code>radiogroup</code>) and the items theirs.</td></tr>
+    <tr><td><code>firstFocusable(root)</code>, <code>typeaheadMatch(labels, typed, current)</code>, <code>TypeaheadBuffer</code></td><td>The pieces underneath: the first control Tab would reach (looking inside components), and the type-to-jump rule <code>cm-select</code> uses (a repeated letter cycles through matches).</td></tr>
+  </tbody></table>
+  ${codeBlock([{ label: 'JavaScript', lang: 'jsx', code: `import { announce, trapFocus, rovingFocus } from '@commmerce/ui';
+
+// A filter toolbar: one Tab stop, Left and Right move between the buttons.
+const bar = document.querySelector('[role="toolbar"]');
+const roving = rovingFocus(bar, { orientation: 'horizontal' });
+
+// A panel you draw yourself: focus stays inside until it closes.
+const trap = trapFocus(panel);
+panel.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+function close() { panel.hidden = true; trap.release(); announce('Filters closed'); }` }])}` });
 
 pages['/foundations/content'] = () => ({ title: 'Content', html: `
   <h1>Content</h1>

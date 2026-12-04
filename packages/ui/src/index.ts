@@ -58,6 +58,8 @@ export type { BoardMoveDetail, BoardMoveSource } from './components/board.js';
 export { CmCalendar, CmCalendarEvent } from './components/calendar.js';
 export type { CalendarView, CalendarEventTone, CalendarMoveSource, CalendarMoveDetail, CalendarTimes, CalendarRange, CalendarAddDetail } from './components/calendar.js';
 export { MoveModel, Announcer, listNavigation } from './move-model.js';
+export { announce, trapFocus, rovingFocus, firstFocusable, typeaheadMatch, TypeaheadBuffer } from './a11y.js';
+export type { RovingFocusOptions } from './a11y.js';
 export type { MovePlace, MoveModelOptions } from './move-model.js';
 export { CmReportTile, CmReportTiles } from './components/report-tile.js';
 export { CmMetric } from './components/metric.js';

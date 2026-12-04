@@ -1,4 +1,5 @@
 import { LitElement, html, css, nothing } from 'lit';
+import { typeaheadMatch, TypeaheadBuffer } from '../a11y.js';
 import { base, define, nextId } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import { FieldValidity } from '../validation.js';
@@ -104,8 +105,7 @@ export class CmSelect extends CmLocalizedElement {
   #v = new FieldValidity(this, this.#internals);
   #id = nextId('cm-sel');
   #defaultValue = '';
-  #typed = '';
-  #typedAt = 0;
+  #typed = new TypeaheadBuffer();
   #observer = new MutationObserver(() => this.#readChildren());
 
   static styles = [
@@ -249,21 +249,10 @@ export class CmSelect extends CmLocalizedElement {
     this._active = pos < 0 ? en[0] : en[Math.min(en.length - 1, Math.max(0, pos + step))];
   }
 
+  // A repeated letter cycles through matches; a longer string matches from the current option (shared with a11y.ts).
   #typeahead(ch: string) {
-    const now = Date.now();
-    this.#typed = now - this.#typedAt > 500 ? ch : this.#typed + ch;
-    this.#typedAt = now;
     const items = this.items;
-    const start = this._active < 0 ? 0 : this._active;
-    // A repeated letter cycles through matches; a longer string matches from the current option.
-    const same = this.#typed.split('').every((c) => c === this.#typed[0]);
-    const q = same ? this.#typed[0] : this.#typed;
-    const from = same || this.#typed.length === 1 ? start + 1 : start;
-    for (let k = 0; k < items.length; k++) {
-      const i = (from + k) % items.length;
-      if (!items[i].disabled && items[i].label.toLowerCase().startsWith(q.toLowerCase())) return i;
-    }
-    return -1;
+    return typeaheadMatch(items.map((o) => o.label), this.#typed.add(ch), this._active, items.map((o) => !!o.disabled));
   }
 
   #onKeyDown = (e: KeyboardEvent) => {
@@ -290,7 +279,7 @@ export class CmSelect extends CmLocalizedElement {
       case 'Tab': this.#commit(this._active); break;
       case ' ':
         e.preventDefault();
-        if (this.#typed && Date.now() - this.#typedAt < 500) { const i = this.#typeahead(' '); if (i >= 0) this._active = i; }
+        if (this.#typed.typing()) { const i = this.#typeahead(' '); if (i >= 0) this._active = i; }
         else this.#commit(this._active);
         break;
       default:
