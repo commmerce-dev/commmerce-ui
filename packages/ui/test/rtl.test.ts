@@ -36,6 +36,15 @@ describe('right-to-left', () => {
     ltr.open = false; await ltr.updateComplete;
   });
 
+  it('docked side panel sits at the left edge (the end edge) in RTL', async () => {
+    const el = await mountRtl<CmSidePanel>('<cm-side-panel docked heading="Order"><p>Details</p></cm-side-panel>', 'cm-side-panel');
+    el.open = true; await el.updateComplete; await nextFrame();
+    const r = shadow(el, 'dialog').getBoundingClientRect();
+    expect(Math.round(r.left)).toBe(0);
+    expect((shadow(el, 'dialog') as HTMLDialogElement).matches(':modal')).toBe(false);
+    el.open = false; await el.updateComplete;
+  });
+
   it('notification panel sits under the top-left corner in RTL', async () => {
     const el = await mountRtl<CmNotificationPanel>('<cm-notification-panel></cm-notification-panel>', 'cm-notification-panel');
     el.open = true; await el.updateComplete; await nextFrame();

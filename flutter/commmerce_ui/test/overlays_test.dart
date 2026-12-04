@@ -233,6 +233,82 @@ void main() {
     });
   });
 
+  group('side panel docked (non-modal)', () {
+    Widget dockedApp({required bool open, required VoidCallback onClose, TextDirection dir = TextDirection.ltr}) => MaterialApp(
+          theme: CmTheme.light(),
+          home: Directionality(
+            textDirection: dir,
+            child: Scaffold(
+              body: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Expanded(child: Center(child: CmButton(label: 'Keep working', onPressed: () {}))),
+                if (open)
+                  CmSidePanel(
+                    docked: true,
+                    title: 'Order notes',
+                    onClose: onClose,
+                    actions: [CmButton(label: 'Edit note', onPressed: () {})],
+                    child: const Text('Gift wrap both items'),
+                  ),
+              ]),
+            ),
+          ),
+        );
+
+    testWidgets('sits beside the page at the end edge, full height; the page stays usable and in the semantics tree', (t) async {
+      size(t, const Size(1280, 900));
+      var closed = 0;
+      await t.pumpWidget(dockedApp(open: true, onClose: () => closed++));
+      await t.pumpAndSettle();
+      final panel = find.ancestor(of: find.text('Order notes'), matching: find.byType(Material)).first;
+      expect(t.getSize(panel), const Size(450, 900));
+      expect(t.getTopRight(panel).dx, 1280);
+      expect(t.getTopRight(find.text('Keep working')).dx, lessThan(1280 - 450));
+      // Not modal: nothing hides the page from screen readers, and the page can still be pressed.
+      expect(treeLabels(t).any((l) => l.contains('Keep working')), isTrue);
+      expect(treeLabels(t).any((l) => l.contains('Order notes')), isTrue);
+      await t.tap(find.text('Keep working'));
+      await t.pump();
+      expect(find.text('Order notes'), findsWidgets);
+      // The close button calls onClose
+      await t.tap(find.bySemanticsLabel('Close'));
+      expect(closed, 1);
+    });
+
+    testWidgets('Esc closes it while focus is inside; Tab can leave it for the page', (t) async {
+      size(t, const Size(1280, 900));
+      var closed = 0;
+      await t.pumpWidget(dockedApp(open: true, onClose: () => closed++));
+      await t.pumpAndSettle();
+      await t.sendKeyEvent(LogicalKeyboardKey.escape);
+      await t.pump();
+      expect(closed, 1);
+      // Tab around: the page's button is reachable while the panel is open
+      var reached = false;
+      for (var i = 0; i < 6 && !reached; i++) {
+        await t.sendKeyEvent(LogicalKeyboardKey.tab);
+        await t.pump();
+        reached = buttonFocused(t, 'Keep working');
+      }
+      expect(reached, isTrue);
+    });
+
+    testWidgets('right-to-left: at the left edge; phones: a card inset 16px', (t) async {
+      size(t, const Size(1280, 900));
+      await t.pumpWidget(dockedApp(open: true, onClose: () {}, dir: TextDirection.rtl));
+      await t.pumpAndSettle();
+      final panel = find.ancestor(of: find.text('Order notes'), matching: find.byType(Material)).first;
+      expect(t.getTopLeft(panel).dx, 0);
+      size(t, const Size(390, 844));
+      await t.pumpWidget(MaterialApp(
+        theme: CmTheme.light(),
+        home: Scaffold(body: CmSidePanel(docked: true, title: 'Phone notes', onClose: () {}, child: const Text('Body'))),
+      ));
+      await t.pumpAndSettle();
+      final card = find.ancestor(of: find.text('Phone notes'), matching: find.byType(Material)).first;
+      expect(t.getTopLeft(card), const Offset(16, 16));
+    });
+  });
+
   group('filter panel', () {
     testWidgets('Search applies with the query and closes; Reset resets and redraws', (t) async {
       size(t, const Size(1280, 900));

@@ -2812,6 +2812,16 @@ ${outreachEvents}
   </cm-accordion>
   <cm-button slot="footer" variant="primary">Reply</cm-button>
 </cm-side-panel>` },
+      { title: 'Docked, beside the page', description: 'With `docked` the panel is non-modal: no backdrop, and the page and the frame\'s navigation stay usable and scrollable, so the merchant can keep working while it is open. Press the button to open it. Set `--cm-side-panel-docked-top` to keep a sticky header in view.',
+        html: `<cm-button data-opens="order-notes">Show order notes</cm-button>
+<cm-side-panel id="order-notes" heading="Order notes" docked size="small">
+  <cm-info-panel>
+    <cm-info-item label="Order">#1042</cm-info-item>
+    <cm-info-item label="Customer">Asha Verma</cm-info-item>
+    <cm-info-item label="Note">Gift wrap both items and leave the invoice out of the box.</cm-info-item>
+  </cm-info-panel>
+  <cm-button slot="footer">Edit note</cm-button>
+</cm-side-panel>` },
     ],
     states: [
       { title: 'Loading', description: 'Open the panel at once and fill it with skeletons while the details load. Press the button to open it.',
@@ -2823,7 +2833,7 @@ ${outreachEvents}
     do: ['Use it to look at or lightly edit one item from a list, keeping the list in place behind.', 'Keep the title to what the item is: "Enquiry", "Order #1042".'],
     dont: ['Don\'t use it for a task that needs the whole page: open the item\'s page instead.', 'Don\'t stack a Modal on top of it.'],
     content: ['Show the most useful facts first; group the rest in Accordions.'],
-    a11y: ['A native modal `<dialog>` named by its heading; the page behind is inert.', 'Opening focuses an `autofocus` child, otherwise the panel. Esc, the close button and the backdrop fire a cancelable `cm-close`; focus returns to the opener.', 'Square corners on desktop, with three widths; on phones a card inset 16px with 12px corners.'],
+    a11y: ['A native modal `<dialog>` named by its heading; the page behind is inert.', 'Opening focuses an `autofocus` child, otherwise the panel. Esc, the close button and the backdrop fire a cancelable `cm-close`; focus returns to the opener.', 'Square corners on desktop, with three widths; on phones a card inset 16px with 12px corners.', 'With `docked` it is a non-modal `<dialog>`: the page is not inert and keeps scrolling. Opening still moves focus into the panel; Esc closes it while focus is inside, and closing returns focus to the opener only when focus was in the panel, so it never pulls the merchant away from what they are doing.'],
     related: ['modal', 'filter-panel', 'info-panel', 'accordion'],
   },
   {

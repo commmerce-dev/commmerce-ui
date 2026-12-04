@@ -126,26 +126,60 @@ export class CmOverlay extends CmLocalizedElement {
   protected closeNow() {
     this.open = false;
     const d = this.dialog;
-    if (d?.open) { d.close(); this.#teardown(); }
+    if (d?.open) { const refocus = this.#shownModal || this.#focusInside(); d.close(); this.#teardown(refocus); }
   }
 
   protected get dialog() { return this.renderRoot?.querySelector('dialog') as HTMLDialogElement | null; }
 
+  /**
+   * True (default) for a modal overlay, opened with `showModal()`: the page behind is inert and stops scrolling.
+   * A subclass returns false for a non-modal overlay (Side panel `docked`), opened with `show()`: the page stays
+   * usable and scrollable, and closing only moves focus back to the opener when focus was inside the overlay.
+   */
+  protected get modal() { return true; }
+  #shownModal = true;
+
+  #show(d: HTMLDialogElement) {
+    this.#shownModal = this.modal;
+    if (this.#shownModal) {
+      d.showModal();
+      if (!this.#locked) { lockScroll(); this.#locked = true; }
+    } else {
+      d.show();
+      if (this.#locked) { unlockScroll(); this.#locked = false; }
+    }
+  }
+
+  /** True when focus is inside this overlay (its light or shadow DOM), or nowhere in particular (the body). */
+  #focusInside() {
+    const a = deepActiveElement();
+    return !a || a === document.body || this.contains(a) || this.renderRoot.contains(a);
+  }
+
   protected updated(changed: PropertyValues) {
     super.updated(changed);
-    if (!changed.has('open')) return;
     const d = this.dialog;
     if (!d) return;
+    if (!changed.has('open')) {
+      // Switched between modal and non-modal while open: reopen the dialog the other way, keeping focus where it was.
+      if (this.open && d.open && this.#shownModal !== this.modal) {
+        const a = deepActiveElement();
+        d.close();
+        this.#show(d);
+        if (a?.isConnected && a !== deepActiveElement()) a.focus();
+      }
+      return;
+    }
     if (this.open && !d.open) {
       this.#opener = deepActiveElement();
       if (!this.isConnected) return;
-      d.showModal();
-      if (!this.#locked) { lockScroll(); this.#locked = true; }
+      this.#show(d);
       this.focusFirst();
       this.dispatchEvent(new CustomEvent('cm-open', { bubbles: true, composed: true }));
     } else if (!this.open && d.open) {
+      const refocus = this.#shownModal || this.#focusInside();
       d.close();
-      this.#teardown();
+      this.#teardown(refocus);
     }
   }
 
@@ -156,11 +190,11 @@ export class CmOverlay extends CmLocalizedElement {
     this.renderRoot.querySelector<HTMLElement>('.panel')?.focus();
   }
 
-  #teardown() {
+  #teardown(refocus = true) {
     if (this.#locked) { unlockScroll(); this.#locked = false; }
     const o = this.#opener;
     this.#opener = null;
-    if (o?.isConnected) o.focus();
+    if (refocus && o?.isConnected) o.focus();
     this.dispatchEvent(new CustomEvent('cm-closed', { bubbles: true, composed: true }));
   }
 

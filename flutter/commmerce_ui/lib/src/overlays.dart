@@ -440,6 +440,10 @@ Future<T?> showCmModal<T>({
 /// without leaving the list: a black header with the title and a close button, the content, and optional
 /// [actions] in a footer. Full height on tablets and desktops (380, 450 or 720px wide); on phones a card
 /// inset 16px from the screen edges. Mirrors `<cm-side-panel>`. Open it with [showCmSidePanel].
+///
+/// With [docked] it is non-modal instead (web `<cm-side-panel docked>`): place it yourself beside the page, as the
+/// last child of a `Row` (`Row(children: [Expanded(child: page), if (open) CmSidePanel(docked: true, ...)])`), so
+/// the page and the frame's navigation stay usable while it is open.
 class CmSidePanel extends StatelessWidget {
   const CmSidePanel({
     super.key,
@@ -450,7 +454,14 @@ class CmSidePanel extends StatelessWidget {
     this.dismissible = true,
     this.closeLabel = 'Close',
     this.onClose,
+    this.docked = false,
   });
+
+  /// Non-modal, beside the page: no route, no dim, and Tab can leave it. Takes the full height of its parent
+  /// with a 1px `borderSubtle` line on the start edge (on phones, a card inset 16px). Focus moves into it when it
+  /// first appears and Esc calls [onClose] while focus is inside. Give it an [onClose] that hides it: without one
+  /// there is no close button. Off by default (web `docked`).
+  final bool docked;
 
   /// What the item is: "Order #1042". Also the dialog's accessible name.
   final String title;
@@ -467,8 +478,40 @@ class CmSidePanel extends StatelessWidget {
   /// Called by the close button and Esc. Defaults to closing the route.
   final VoidCallback? onClose;
 
+  Widget _buildDocked(BuildContext context) {
+    final c = CmTheme.colorsOf(context);
+    final close = dismissible ? onClose : null;
+    final phone = CmBreakpoints.of(context) == CmScreen.phone;
+    Widget panel = _Panel(
+      title: title,
+      radius: phone ? CmRadius.lg : 0,
+      expand: true,
+      closeLabel: closeLabel,
+      onClose: close,
+      body: child,
+      footer: actions.isEmpty ? null : _footerBar(context, actions),
+    );
+    if (phone) {
+      panel = Padding(padding: const EdgeInsets.all(16), child: panel);
+    } else {
+      panel = SizedBox(
+        width: math.min(_sideWidths[size]!, MediaQuery.sizeOf(context).width),
+        child: DecoratedBox(
+          position: DecorationPosition.foreground,
+          decoration: BoxDecoration(border: BorderDirectional(start: BorderSide(color: c.borderSubtle))),
+          child: panel,
+        ),
+      );
+    }
+    // Not a FocusScope: Tab moves on to the page, as with the web's non-modal dialog.
+    Widget w = Focus(autofocus: true, skipTraversal: true, child: FocusTraversalGroup(child: panel));
+    if (close != null) w = CallbackShortcuts(bindings: {const SingleActivator(LogicalKeyboardKey.escape): close}, child: w);
+    return Semantics(role: SemanticsRole.dialog, container: true, explicitChildNodes: true, label: title, child: w);
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (docked) return _buildDocked(context);
     final close = _popper(context, onClose);
     return _OverlayScope(
       label: title,

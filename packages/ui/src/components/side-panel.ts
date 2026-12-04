@@ -9,23 +9,37 @@ import { CmOverlay } from '../overlay.js';
  *
  * A native modal `<dialog>`: the page behind is inert, Esc and the backdrop ask to close through
  * `cm-close`, page scrolling is locked, and focus returns to the opener.
+ *
+ * With `docked` it is non-modal instead: it sits over the end edge of the page without a backdrop, and the page
+ * beside it stays usable and scrollable (the frame keeps its header and side navigation), so the merchant can keep
+ * working while it is open. Esc still asks to close while focus is inside the panel; closing returns focus to the
+ * opener only when focus was in the panel.
  * @element cm-side-panel
  * @slot - The content.
  * @slot footer - Actions at the bottom, right-aligned.
  * @fires cm-open - After the panel opens.
  * @fires cm-close - Before it closes from Esc, the backdrop or the close button. `detail: { reason }`. Cancelable.
  * @fires cm-closed - After it has closed and focus has gone back.
+ * @cssprop --cm-side-panel-docked-top - With `docked`: space above the panel, e.g. the height of a sticky header that should stay visible. Default `0px`.
  */
 export class CmSidePanel extends CmOverlay {
   static properties = {
     ...CmOverlay.properties,
     size: { reflect: true },
+    docked: { type: Boolean, reflect: true },
     _hasFooter: { state: true },
   };
 
   /** Width on larger screens: `small` (380px), `medium` (450px, default) or `large` (720px). */
   size: 'small' | 'medium' | 'large' = 'medium';
+  /**
+   * Non-modal: the panel sits over the end edge of the page with no backdrop, and the page beside it stays usable
+   * and scrollable, so the merchant can keep working while it is open. Off by default (a modal dialog).
+   */
+  docked = false;
   _hasFooter = false;
+
+  protected get modal() { return !this.docked; }
 
   connectedCallback() {
     super.connectedCallback();
@@ -51,6 +65,12 @@ export class CmSidePanel extends CmOverlay {
         dialog { inset: 16px; width: auto; height: auto; }
         .panel { border-radius: var(--cm-radius-lg); }
 
+      }
+      /* Docked (non-modal): not in the top layer, so it stacks above the page and the frame's sticky bars itself. */
+      :host([docked]) dialog { z-index: 50; }
+      @media (min-width: 600px) {
+        :host([docked]) dialog { inset-block-start: var(--cm-side-panel-docked-top, 0px); height: auto; }
+        :host([docked]) .panel { border-inline-start: var(--cm-border-1) solid var(--cm-border-subtle); }
       }
     `,
   ];
