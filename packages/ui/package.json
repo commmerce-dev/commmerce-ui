@@ -30,6 +30,10 @@
       "default": "./dist/index.js"
     },
     "./cdn.js": "./dist/cdn.js",
+    "./a11y": {
+      "types": "./dist/a11y.d.ts",
+      "default": "./dist/a11y.js"
+    },
     "./components/*": {
       "types": "./dist/components/*.d.ts",
       "default": "./dist/components/*.js"
