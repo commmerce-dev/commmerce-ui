@@ -510,6 +510,63 @@ Future<T?> showCmSidePanel<T>({
       builder: (ctx) => CmSidePanel(title: title, size: size, dismissible: dismissible, closeLabel: closeLabel, actions: actions?.call(ctx) ?? const [], child: builder(ctx)),
     );
 
+/// A side panel docked beside the page instead of over it: no route, no dim, the page and the frame's navigation
+/// stay usable while it is shown. Place it after the page in a [Row] (it takes the end edge, the left one in
+/// right-to-left layouts) and remove it to close it. Full height, 380, 450 or 720px wide (never wider than the
+/// space it gets), with a start border. Focus moves into it when it appears; Esc inside it and the close button
+/// call [onClose]. Mirrors `<cm-side-panel docked>`. On phones, open a [CmSidePanel] with [showCmSidePanel] instead.
+class CmDockedSidePanel extends StatelessWidget {
+  const CmDockedSidePanel({
+    super.key,
+    required this.title,
+    required this.child,
+    required this.onClose,
+    this.actions = const [],
+    this.size = CmOverlaySize.medium,
+    this.closeLabel = 'Close',
+  });
+
+  /// What the item is: "Order #1042". Also the panel's accessible name.
+  final String title;
+  final Widget child;
+
+  /// Called by the close button and Esc: remove the panel. Null hides the close button.
+  final VoidCallback? onClose;
+
+  /// Footer buttons, right-aligned. Empty hides the footer.
+  final List<Widget> actions;
+  final CmOverlaySize size;
+  final String closeLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = CmTheme.colorsOf(context);
+    Widget w = FocusScope(
+      autofocus: true,
+      child: _Panel(
+        title: title,
+        radius: 0,
+        expand: true,
+        closeLabel: closeLabel,
+        onClose: onClose,
+        body: child,
+        footer: actions.isEmpty ? null : _footerBar(context, actions),
+      ),
+    );
+    if (onClose != null) w = CallbackShortcuts(bindings: {const SingleActivator(LogicalKeyboardKey.escape): onClose!}, child: w);
+    return LayoutBuilder(
+      builder: (context, box) => SizedBox(
+        width: math.min(_sideWidths[size]!, box.maxWidth),
+        child: DecoratedBox(
+          position: DecorationPosition.foreground,
+          decoration: BoxDecoration(border: BorderDirectional(start: BorderSide(color: c.borderSubtle))),
+          child: Semantics(role: SemanticsRole.dialog, container: true, explicitChildNodes: true, label: title, child: w),
+        ),
+      ),
+    );
+  }
+}
+
 // ---------------------------------------------------------------------------------------------------------
 // Filter panel
 

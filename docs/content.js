@@ -2812,6 +2812,15 @@ ${outreachEvents}
   </cm-accordion>
   <cm-button slot="footer" variant="primary">Reply</cm-button>
 </cm-side-panel>` },
+      { title: 'Docked beside the page', description: 'With `docked` the panel opens without a backdrop as a non-modal dialog: the page and the frame\'s navigation stay usable and scrollable, so the merchant can keep working through the list while it is open. Esc inside the panel and the close button ask to close. Below a sticky header, set `--cm-side-panel-docked-top` to the header\'s height. On phones it opens as the usual modal card. Press the button to open it.',
+        html: `<cm-button data-opens="inq-docked">View order notes</cm-button>
+<cm-side-panel id="inq-docked" docked size="small" heading="Order #1042">
+  <cm-info-panel>
+    <cm-info-item label="Customer">Robinson Painatillo</cm-info-item>
+    <cm-info-item label="Note">Gift wrap, no invoice in the box.</cm-info-item>
+  </cm-info-panel>
+  <cm-button slot="footer" variant="primary">Save note</cm-button>
+</cm-side-panel>` },
     ],
     states: [
       { title: 'Loading', description: 'Open the panel at once and fill it with skeletons while the details load. Press the button to open it.',
@@ -2823,7 +2832,7 @@ ${outreachEvents}
     do: ['Use it to look at or lightly edit one item from a list, keeping the list in place behind.', 'Keep the title to what the item is: "Enquiry", "Order #1042".'],
     dont: ['Don\'t use it for a task that needs the whole page: open the item\'s page instead.', 'Don\'t stack a Modal on top of it.'],
     content: ['Show the most useful facts first; group the rest in Accordions.'],
-    a11y: ['A native modal `<dialog>` named by its heading; the page behind is inert.', 'Opening focuses an `autofocus` child, otherwise the panel. Esc, the close button and the backdrop fire a cancelable `cm-close`; focus returns to the opener.', 'Square corners on desktop, with three widths; on phones a card inset 16px with 12px corners.'],
+    a11y: ['A native modal `<dialog>` named by its heading; the page behind is inert.', 'Opening focuses an `autofocus` child, otherwise the panel. Esc, the close button and the backdrop fire a cancelable `cm-close`; focus returns to the opener.', 'Square corners on desktop, with three widths; on phones a card inset 16px with 12px corners.', 'With `docked` it is a non-modal `<dialog>` (no `aria-modal`): opening still moves focus into the panel, Tab can leave it for the page, and on closing focus goes back to the opener only if it was still inside the panel.'],
     related: ['modal', 'filter-panel', 'info-panel', 'accordion'],
   },
   {

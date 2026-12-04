@@ -64,6 +64,8 @@ export class CmOverlay extends CmLocalizedElement {
   #opener: HTMLElement | null = null;
   #locked = false;
   #downOnBackdrop = false;
+  #modal = true;
+  #focusInside = true;
 
   static overlayStyles = [
     base,
@@ -126,7 +128,7 @@ export class CmOverlay extends CmLocalizedElement {
   protected closeNow() {
     this.open = false;
     const d = this.dialog;
-    if (d?.open) { d.close(); this.#teardown(); }
+    if (d?.open) { this.#focusInside = this.matches(':focus-within'); d.close(); this.#teardown(); }
   }
 
   protected get dialog() { return this.renderRoot?.querySelector('dialog') as HTMLDialogElement | null; }
@@ -139,15 +141,25 @@ export class CmOverlay extends CmLocalizedElement {
     if (this.open && !d.open) {
       this.#opener = deepActiveElement();
       if (!this.isConnected) return;
-      d.showModal();
-      if (!this.#locked) { lockScroll(); this.#locked = true; }
+      this.#modal = this.modal;
+      if (this.#modal) {
+        d.showModal();
+        if (!this.#locked) { lockScroll(); this.#locked = true; }
+      } else d.show();
       this.focusFirst();
       this.dispatchEvent(new CustomEvent('cm-open', { bubbles: true, composed: true }));
     } else if (!this.open && d.open) {
+      this.#focusInside = this.matches(':focus-within');
       d.close();
       this.#teardown();
     }
   }
+
+  /**
+   * Whether the next opening is modal (`showModal()`: inert page, backdrop, scroll lock). An overlay that can also
+   * open beside the page (Side panel `docked`) returns false there: `show()`, and the page stays usable and scrollable.
+   */
+  protected get modal() { return true; }
 
   /** Focus on opening: a light-DOM child with `autofocus`, otherwise the panel itself (so its name is read). */
   protected focusFirst() {
@@ -160,7 +172,10 @@ export class CmOverlay extends CmLocalizedElement {
     if (this.#locked) { unlockScroll(); this.#locked = false; }
     const o = this.#opener;
     this.#opener = null;
-    if (o?.isConnected) o.focus();
+    // A non-modal overlay leaves focus where it is when the user has moved on to the page; otherwise focus goes back.
+    const back = this.#modal || this.#focusInside || document.activeElement === document.body || !document.activeElement;
+    this.#focusInside = true;
+    if (o?.isConnected && back) o.focus();
     this.dispatchEvent(new CustomEvent('cm-closed', { bubbles: true, composed: true }));
   }
 
