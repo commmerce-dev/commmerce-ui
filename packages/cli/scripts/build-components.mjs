@@ -26,5 +26,11 @@ writeFileSync(join(pkg, 'dist', 'components.json'), JSON.stringify({ version, co
 console.log(`cli: dist/components.json, ${index.length} components (Commmerce UI ${version})`);
 // The guide pages (patterns, foundations, get started, apps, releases) as text, for `docs <page>` and get_docs.
 const pages = await renderDocsPages(root);
+// The design tokens for the DESIGN.md block init writes (lib/design.mjs): name, family, light/dark value and usage note.
+const tokens = JSON.parse(readFileSync(join(root, 'packages', 'tokens', 'dist', 'tokens.json'), 'utf8')).tokens
+  .filter((t) => !t.deprecated && !(t.usage ?? '').startsWith('Deprecated'))
+  .map(({ name, family, value, usage }) => ({ name, family, value, usage }));
+writeFileSync(join(pkg, 'dist', 'design.json'), JSON.stringify({ version, tokens }));
+console.log(`cli: dist/design.json, ${tokens.length} tokens`);
 writeFileSync(join(pkg, 'dist', 'pages.json'), JSON.stringify({ version, pages }));
 console.log(`cli: dist/pages.json, ${pages.length} pages`);

@@ -56,7 +56,7 @@ export class CmRadio extends LitElement {
         border-radius: var(--cm-radius-full); background: var(--cm-bg-surface);
       }
       /* Hover (1.6): an unchosen dot tints. */
-      :host(:not([disabled]):not([group-disabled]):not([checked])) .radio:hover .dot { background: var(--cm-bg-hover); }
+      @media (hover: hover) { :host(:not([disabled]):not([group-disabled]):not([checked])) .radio:hover .dot { background: var(--cm-bg-hover); } }
       .radio:focus-visible .dot { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; }
       .text { display: flex; flex-direction: column; gap: 2px; }
       .label { font-size: var(--cm-type-body-md-size); line-height: var(--cm-type-body-md-line-height); }

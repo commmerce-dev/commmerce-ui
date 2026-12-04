@@ -81,7 +81,7 @@ export class CmSideNavigation extends CmLocalizedElement {
         font: inherit; color: inherit; text-align: start; text-decoration: none; background: none; border: 0; border-radius: var(--cm-radius-sm); cursor: pointer;
       }
       /* Owner standard (1.6): a 220px menu of 36px rows with 12px side padding. */
-      .item:hover { color: var(--cm-text-on-dark); background: var(--cm-nav-active); }
+      @media (hover: hover) { .item:hover { color: var(--cm-text-on-dark); background: var(--cm-nav-active); } }
       .item:active { background: color-mix(in srgb, var(--cm-nav-active), var(--cm-text-on-dark) 10%); }
       .item:focus-visible { outline: 2px solid var(--cm-text-on-dark); outline-offset: -2px; color: var(--cm-text-on-dark); }
       .item[aria-current='page'] { color: var(--cm-text-on-dark); font-weight: 600; }
@@ -108,7 +108,7 @@ export class CmSideNavigation extends CmLocalizedElement {
       :host([collapsed]) .item { position: relative; justify-content: center; min-height: var(--cm-control-height-lg); padding: 0; }
       /* In the rail the current item is a nav-active pill, so hover is a quieter half-tone of it: the current item stays
          recognisable while the pointer is on another one. */
-      :host([collapsed]) .item:hover { background: color-mix(in srgb, var(--cm-nav-active) 50%, var(--cm-bg-dashboard)); }
+      @media (hover: hover) { :host([collapsed]) .item:hover { background: color-mix(in srgb, var(--cm-nav-active) 50%, var(--cm-bg-dashboard)); } }
       :host([collapsed]) .item:active { background: var(--cm-nav-active); }
       :host([collapsed]) .item[aria-current='page'], :host([collapsed]) .parent.has-current { background: var(--cm-nav-active); }
       .initial { display: grid; place-items: center; width: var(--cm-icon-size-md); height: var(--cm-icon-size-md); font-size: var(--cm-font-size-14); font-weight: 600; }

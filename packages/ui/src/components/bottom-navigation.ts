@@ -69,7 +69,8 @@ export class CmBottomNavigation extends CmLocalizedElement {
         font: inherit; font-size: var(--cm-font-size-12); line-height: var(--cm-line-height-12); font-weight: 500;
         color: var(--cm-text-tertiary); text-decoration: none; background: none; border: 0; border-radius: var(--cm-radius-sm); cursor: pointer;
       }
-      .item:hover, .item.on { color: var(--cm-text-default); }
+      .item.on { color: var(--cm-text-default); }
+      @media (hover: hover) { .item:hover { color: var(--cm-text-default); } }
       /* The current tab (1.19, from the CRM): bold label and a tinted pill behind the icon, so it shows in every look. */
       .item.on { font-weight: 600; }
       .item.on:not(.primary) .icon { background: var(--cm-bg-selected); color: var(--cm-icon-selected); }

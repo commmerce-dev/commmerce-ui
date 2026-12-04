@@ -32,7 +32,7 @@ const _sideWidths = {CmOverlaySize.small: 380.0, CmOverlaySize.medium: 450.0, Cm
 /// One choice in a [CmActionMenu] or [CmBottomSheet]. [CmMenuItem.divider] draws a line between groups.
 @immutable
 class CmMenuItem {
-  const CmMenuItem({required this.label, this.value, this.icon, this.disabled = false, this.critical = false, this.onPressed, this.shortcut})
+  const CmMenuItem({required this.label, this.value, this.icon, this.disabled = false, this.critical = false, this.onPressed, this.shortcut, this.detail})
       : divider = false,
         heading = false;
 
@@ -45,6 +45,7 @@ class CmMenuItem {
         critical = false,
         onPressed = null,
         shortcut = null,
+        detail = null,
         divider = true,
         heading = false;
 
@@ -57,6 +58,7 @@ class CmMenuItem {
         critical = false,
         onPressed = null,
         shortcut = null,
+        detail = null,
         divider = false,
         heading = true;
 
@@ -88,6 +90,11 @@ class CmMenuItem {
   /// `mod+e` shows ⌘E on a Mac and Ctrl+E elsewhere). Screen readers hear it after the label. Only shown: your app
   /// listens for the shortcut itself. Since 1.7.
   final String? shortcut;
+
+  /// Short trailing text at the end of the row, apart from the label, in 12px grey: a count or a status ("3 open",
+  /// "Away"). Before the [shortcut] if both are set; screen readers hear it after the label. Shown by [CmActionMenu].
+  /// Web: `cm-menu-item detail`. Since 1.27.
+  final String? detail;
 
   /// [value], or the [label] when there is no value.
   String get id => value ?? label;
@@ -1314,10 +1321,12 @@ class CmActionMenuState extends State<CmActionMenu> {
       final bg = !active ? null : it.critical ? c.bgCritical : c.bgPanelHeader;
       final sc = it.shortcut;
       final keys = sc == null || sc.isEmpty ? null : (CmShortcut.activator(sc, apple: apple) != null ? CmShortcut.keys(sc, apple: apple).join(apple ? '' : '+') : sc);
+      final detail = it.detail == null || it.detail!.isEmpty ? null : it.detail;
+      final named = detail == null ? it.label : '${it.label}, $detail';
       children.add(Semantics(
         role: SemanticsRole.menuItem,
         child: _Pressable(
-          label: keys == null ? it.label : '${it.label}, ${CmShortcut.activator(sc!, apple: apple) != null ? CmShortcut.spoken(sc, apple: apple) : sc}',
+          label: keys == null ? named : '$named, ${CmShortcut.activator(sc!, apple: apple) != null ? CmShortcut.spoken(sc, apple: apple) : sc}',
           focusNode: _node(i),
           onTap: it.disabled ? null : () => _choose(it),
           onHover: (v) { if (v && !it.disabled) setState(() => _active = i); },
@@ -1332,9 +1341,14 @@ class CmActionMenuState extends State<CmActionMenu> {
             child: Row(children: [
               if (it.icon != null) ...[CmIcon(it.icon!, size: 16, color: fg), const SizedBox(width: CmSpace.s8)],
               Expanded(child: Text(it.label, style: CmType.bodyMd.copyWith(height: 20 / 14, color: fg))),
-              if (keys != null)
+              if (detail != null)
                 Padding(
                   padding: const EdgeInsetsDirectional.only(start: CmSpace.s16),
+                  child: Text(detail, key: const ValueKey('cm-menu-detail'), maxLines: 1, softWrap: false, style: CmType.bodyXs.copyWith(color: keyFg)),
+                ),
+              if (keys != null)
+                Padding(
+                  padding: EdgeInsetsDirectional.only(start: detail != null ? CmSpace.s8 : CmSpace.s16),
                   child: Text(keys, style: CmType.bodyXs.copyWith(color: keyFg)),
                 ),
             ]),

@@ -7,6 +7,8 @@ const executablePath = process.env.CHROMIUM_PATH;
 export default defineConfig({
   test: {
     include: ['test/**/*.test.ts'],
+    // Gives the test frame focus at the start of each file; see test/setup.ts.
+    setupFiles: ['./test/setup.ts'],
     browser: {
       enabled: true, headless: true,
       // Firefox: focusmanager.testmode keeps focus and focus events working as if the window always had focus. Under

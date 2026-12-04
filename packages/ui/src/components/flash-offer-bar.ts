@@ -47,13 +47,13 @@ export class CmFlashOfferBar extends CmLocalizedElement {
       .icon { display: inline-flex; color: var(--cm-text-speciality-on-dark); flex: none; }
       /* !important: page link colours (usually blue) would otherwise win over ::slotted and fail contrast on the dark bar. */
       ::slotted(a) { color: var(--cm-text-speciality-on-dark) !important; font-weight: 500; text-decoration: none; }
-      ::slotted(a:hover) { text-decoration: underline; }
+      @media (hover: hover) { ::slotted(a:hover) { text-decoration: underline; } }
       ::slotted(a:focus-visible) { outline: 2px solid var(--cm-text-on-dark); outline-offset: 2px; border-radius: var(--cm-radius-xs); }
       .close {
         position: absolute; inset-inline-end: 12px; top: 50%; transform: translateY(-50%); display: grid; place-items: center;
         width: 32px; height: 32px; padding: 0; color: var(--cm-text-on-dark); background: none; border: 0; border-radius: 50%; cursor: pointer;
       }
-      .close:hover { background: var(--cm-nav-active); }
+      @media (hover: hover) { .close:hover { background: var(--cm-nav-active); } }
       .close:focus-visible { outline: 2px solid var(--cm-text-on-dark); outline-offset: 0; }
       @container (max-width: 640px) {
         .bar { min-height: 44px; justify-content: flex-start; text-align: start; }

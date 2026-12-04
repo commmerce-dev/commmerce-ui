@@ -197,6 +197,7 @@ class CmDataTable extends StatefulWidget {
     this.resizable = false,
     this.onColumnResize,
     this.columnPicker = false,
+    this.columnPickerDataOnly = false,
     this.onColumnsChange,
   });
 
@@ -267,6 +268,11 @@ class CmDataTable extends StatefulWidget {
   /// Adds a "Columns" button above the table that lists every column with a checkbox, to show or hide it (the row's
   /// naming column can't be hidden). Since 1.7.
   final bool columnPicker;
+
+  /// With [columnPicker]: the picker lists only data columns. Actions columns ([CmDataColumnType.actions]) are left
+  /// out of it and always shown, even with [CmDataTableColumn.visible] false. Mirrors the web's
+  /// `column-picker-data-only`. Since 1.27.
+  final bool columnPickerDataOnly;
 
   /// Called after the merchant shows or hides a column, with every column (their [CmDataTableColumn.visible] updated),
   /// the column key and whether it is now visible. Store it to keep the choice. The table keeps the change itself
@@ -464,6 +470,12 @@ class _CmDataTableState extends State<CmDataTable> {
     return CmDataTable.sortRows(widget.rows, col, _dir);
   }
 
+  /// Whether a column is shown: its [CmDataTableColumn.visible], or an actions column under
+  /// [CmDataTable.columnPickerDataOnly] (always shown).
+  bool _shown(CmDataTableColumn col) => col.visible || _alwaysShown(col);
+
+  bool _alwaysShown(CmDataTableColumn col) => widget.columnPickerDataOnly && col._isActions;
+
   CmDataTableColumn? _primaryOf(List<CmDataTableColumn> cols) =>
       cols.where((c) => c.primary).firstOrNull ?? cols.where((c) => !c._isActions).firstOrNull ?? cols.firstOrNull;
 
@@ -559,7 +571,7 @@ class _CmDataTableState extends State<CmDataTable> {
 
     Widget table(BoxConstraints box) {
       final narrow = box.maxWidth <= 640;
-      final all = _columns.where((col) => col.visible).toList();
+      final all = _columns.where(_shown).toList();
       final primary = _primaryOf(all);
       final priority = widget.mobile == CmDataTableMobile.priority && narrow;
       final low = priority ? all.where((col) => col.priority == CmColumnPriority.low && col != primary).toList() : const <CmDataTableColumn>[];
@@ -881,7 +893,7 @@ class _CmDataTableState extends State<CmDataTable> {
   Widget _picker(BuildContext context) {
     final c = CmTheme.colorsOf(context);
     final s = CmStrings.of(context);
-    final primary = _primaryOf(_columns.where((col) => col.visible).toList());
+    final primary = _primaryOf(_columns.where(_shown).toList());
     final rtl = Directionality.of(context) == TextDirection.rtl;
     void close() {
       _pickerPortal.hide();
@@ -937,7 +949,7 @@ class _CmDataTableState extends State<CmDataTable> {
                               padding: const EdgeInsets.all(CmSpace.s8),
                               child: StatefulBuilder(
                                 builder: (context, setLocal) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                                  for (final col in _columns)
+                                  for (final col in _columns.where((col) => !_alwaysShown(col)))
                                     ConstrainedBox(
                                       constraints: BoxConstraints(minHeight: h),
                                       child: Align(
@@ -988,7 +1000,7 @@ extension on _CmDataTableState {
   Widget _cards(BuildContext context, List<Map<String, Object?>> rows, bool showTotals) {
     final c = CmTheme.colorsOf(context);
     final strings = CmStrings.of(context);
-    final cols = _columns.where((col) => col.visible).toList();
+    final cols = _columns.where(_shown).toList();
     final primary = _primaryOf(cols)!;
     final fields = cols.where((col) => col != primary && !col.hidden && !col._isActions).toList();
     final actionCols = cols.where((col) => col._isActions).toList();

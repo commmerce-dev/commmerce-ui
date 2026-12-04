@@ -99,15 +99,15 @@ export class CmButton extends CmLocalizedElement {
       .btn, :host([size='medium']) .btn { height: var(--cm-control-height-md, 36px); padding: 0 var(--cm-space-16); font-size: var(--cm-font-size-14); }
       :host([size='slim']) .btn { height: var(--cm-control-height-sm, 32px); padding: 0 var(--cm-space-12); font-size: var(--cm-font-size-13); }
       :host([variant='primary']) .btn { background: var(--cm-action-primary); color: var(--cm-action-primary-text); border-color: var(--cm-action-primary); }
-      :host([variant='primary']) .btn:hover { background: var(--cm-action-primary-hover); border-color: var(--cm-action-primary-hover); }
+      @media (hover: hover) { :host([variant='primary']) .btn:hover { background: var(--cm-action-primary-hover); border-color: var(--cm-action-primary-hover); } }
       /* Secondary (1.5): white with the same outline as fields (border-input), grey on hover. */
       .btn, :host([variant='secondary']) .btn {
         background: var(--cm-bg-surface); color: var(--cm-text-default); border-color: var(--cm-border-input);
       }
-      :host(:not([variant='primary']):not([disabled]):not([loading])) .btn:hover { background: var(--cm-bg-hover); }
+      @media (hover: hover) { :host(:not([variant='primary']):not([disabled]):not([loading])) .btn:hover { background: var(--cm-bg-hover); } }
       /* Tertiary (1.19): transparent until hovered; the label or icon carries it. */
       :host([variant='tertiary']:not([disabled]):not([loading])) .btn { background: transparent; border-color: transparent; }
-      :host([variant='tertiary']:not([disabled]):not([loading])) .btn:hover { background: var(--cm-bg-hover); }
+      @media (hover: hover) { :host([variant='tertiary']:not([disabled]):not([loading])) .btn:hover { background: var(--cm-bg-hover); } }
       :host([variant='tertiary'][disabled]) .btn { background: transparent; border-color: transparent; }
       :host([disabled]) .btn, :host([loading]) .btn {
         background: var(--cm-action-disabled); border-color: var(--cm-action-disabled); color: var(--cm-action-disabled-text); cursor: not-allowed;
@@ -119,22 +119,22 @@ export class CmButton extends CmLocalizedElement {
       :host([tone='critical']:not([variant='primary']):not([disabled]):not([loading])) .btn {
         background: var(--cm-bg-surface); color: var(--cm-text-critical); border-color: var(--cm-border-critical);
       }
-      :host([tone='critical']:not([variant='primary']):not([disabled]):not([loading])) .btn:hover { background: var(--cm-bg-critical); }
+      @media (hover: hover) { :host([tone='critical']:not([variant='primary']):not([disabled]):not([loading])) .btn:hover { background: var(--cm-bg-critical); } }
       :host([tone='success']:not([variant='primary']):not([disabled]):not([loading])) .btn {
         background: var(--cm-bg-surface); color: var(--cm-text-success); border-color: var(--cm-text-success);
       }
-      :host([tone='success']:not([variant='primary']):not([disabled]):not([loading])) .btn:hover {
+      @media (hover: hover) { :host([tone='success']:not([variant='primary']):not([disabled]):not([loading])) .btn:hover {
         background: linear-gradient(var(--cm-bg-success-soft), var(--cm-bg-success-soft)) var(--cm-bg-surface);
-      }
+      } }
       :host([tone='critical'][variant='primary']:not([disabled]):not([loading])) .btn { --_tone: var(--cm-text-critical); }
       :host([tone='success'][variant='primary']:not([disabled]):not([loading])) .btn { --_tone: var(--cm-text-success); }
       :host([tone='critical'][variant='primary']:not([disabled]):not([loading])) .btn, :host([tone='success'][variant='primary']:not([disabled]):not([loading])) .btn {
         background: var(--_tone); border-color: var(--_tone); color: var(--cm-action-primary-text);
       }
-      :host([tone='critical'][variant='primary']:not([disabled]):not([loading])) .btn:hover, :host([tone='success'][variant='primary']:not([disabled]):not([loading])) .btn:hover {
+      @media (hover: hover) { :host([tone='critical'][variant='primary']:not([disabled]):not([loading])) .btn:hover, :host([tone='success'][variant='primary']:not([disabled]):not([loading])) .btn:hover {
         background: color-mix(in srgb, var(--_tone) 80%, var(--cm-text-default));
         border-color: color-mix(in srgb, var(--_tone) 80%, var(--cm-text-default));
-      }
+      } }
       /* Pressed (1.6): a step darker than hover (lighter in dark), so a tap shows before the action lands. */
       :host(:not([variant='primary']):not([tone]):not([disabled]):not([loading])) .btn:active { background: color-mix(in srgb, var(--cm-bg-hover), var(--cm-text-default) 8%); }
       :host([variant='primary']:not([tone]):not([disabled]):not([loading])) .btn:active {

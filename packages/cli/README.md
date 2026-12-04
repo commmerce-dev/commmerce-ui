@@ -4,11 +4,13 @@ The Commmerce UI command line tool and MCP server, for coding agents and CI: set
 components up, check a page locally, and get a private design and code review from Commmerce.
 
 ```sh
-npx @commmerce/cli init      # writes the Commmerce UI rules for agents into AGENTS.md / CLAUDE.md
+npx @commmerce/cli init      # writes the rules for agents into AGENTS.md / CLAUDE.md, and the look into DESIGN.md
 ```
 
 `init` writes a short section between `<!-- commmerce-ui:start -->` and `<!-- commmerce-ui:end -->` into every
 `AGENTS.md` / `CLAUDE.md` in the project (or creates `AGENTS.md`), set for your stack (detected; `--stack` to choose).
+It also writes `DESIGN.md`: the system's look for design and coding agents (colour roles with light and dark values,
+type, spacing, shape, elevation, motion and voice), generated from the tokens of this version.
 Run it again after upgrading. It changes nothing outside its markers, writes only `.md` files inside the project (never
 through a symbolic link), asks no questions and sends nothing. `--file <path>`, `--dry-run`, `--json`.
 Working with AI: https://commmerce.com/commmerceui/#start--ai

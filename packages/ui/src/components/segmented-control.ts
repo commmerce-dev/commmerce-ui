@@ -63,7 +63,7 @@ export class CmSegmentedControl extends CmOptionGroup {
         border: var(--cm-border-1) solid transparent; border-radius: var(--cm-radius-xs);
       }
       :host([size='small']) button { padding: 0 var(--cm-space-8); font-size: var(--cm-font-size-13); }
-      button:hover:not(:disabled) { color: var(--cm-text-default); }
+      @media (hover: hover) { button:hover:not(:disabled) { color: var(--cm-text-default); } }
       /* Selected: a white segment with the control outline (border-input, 3:1 or more) and dark text, so the choice
          doesn't rest on colour alone. */
       button[aria-checked='true'] { color: var(--cm-text-default); background: var(--cm-bg-surface); border-color: var(--cm-border-input); }

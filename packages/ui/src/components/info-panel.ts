@@ -65,7 +65,7 @@ export class CmInfoPanel extends LitElement {
         font: inherit; font-size: var(--cm-font-size-14); line-height: var(--cm-line-height-14); font-weight: 500; text-decoration: underline; text-underline-offset: 3px;
         border-radius: var(--cm-radius-xs);
       }
-      .action:hover { text-decoration-thickness: 2px; }
+      @media (hover: hover) { .action:hover { text-decoration-thickness: 2px; } }
       .action:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; }
       .items { display: grid; grid-template-columns: 1fr 1fr; gap: var(--cm-space-12) var(--cm-space-20); }
       :host([variant='compact']) section { padding: var(--cm-space-16); }
@@ -144,7 +144,7 @@ export class CmInfoItem extends CmLocalizedElement {
         position: relative; flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; margin-block: -4px; padding: 0;
         background: none; border: 0; border-radius: var(--cm-radius-sm); color: var(--cm-icon-default); cursor: pointer;
       }
-      .edit:hover { background: var(--cm-bg-hover); color: var(--cm-icon-selected); }
+      @media (hover: hover) { .edit:hover { background: var(--cm-bg-hover); color: var(--cm-icon-selected); } }
       .edit:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; }
       @media (pointer: coarse) { .edit::after { content: ''; position: absolute; inset: -8px; } }
     `,

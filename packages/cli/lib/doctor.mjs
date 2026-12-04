@@ -116,7 +116,9 @@ export function runDoctor({ dir, cliVersion }) {
   if (!blocks.some((b) => b.m)) {
     add({ id: 'agents', status: 'warn', title: 'No Commmerce UI rules for coding agents', detail: agentFiles.length ? `${agentFiles.join(' and ')} have no Commmerce UI section.` : 'No AGENTS.md or CLAUDE.md.', fix: 'npx @commmerce/cli init' });
   } else {
-    const stale = blocks.filter((b) => b.m && b.m[1] !== version);
+    // DESIGN.md (the look, also from init) is checked for its version too, but doesn't count as agent rules.
+    const design = existsSync(join(root, 'DESIGN.md')) ? [{ f: 'DESIGN.md', m: read(join(root, 'DESIGN.md')).match(/<!-- commmerce-ui:start v(\S+?):/) }] : [];
+    const stale = [...blocks, ...design].filter((b) => b.m && b.m[1] !== version);
     add(stale.length
       ? { id: 'agents', status: 'warn', title: 'The Commmerce UI rules for agents are for another version', findings: stale.map((b) => `${b.f}: v${b.m?.[1]}, project ${version}`), fix: 'npx @commmerce/cli init' }
       : { id: 'agents', status: 'pass', title: 'Commmerce UI rules for coding agents are up to date', detail: blocks.filter((b) => b.m).map((b) => b.f).join(', ') });

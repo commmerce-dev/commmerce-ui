@@ -126,7 +126,7 @@ export class CmSelect extends CmLocalizedElement {
         border: var(--cm-border-1) solid var(--cm-border-input); border-radius: var(--cm-radius-sm); outline: none; user-select: none;
       }
       /* Hover (1.6): the outline darkens; focus adds the 2px ring. */
-      :host(:not([disabled])) .box:hover { border-color: var(--cm-border-strong); }
+      @media (hover: hover) { :host(:not([disabled])) .box:hover { border-color: var(--cm-border-strong); } }
       .box:focus-visible, :host([open]) .box { border-color: var(--cm-border-strong); box-shadow: 0 0 0 1px var(--cm-border-strong); }
       .text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .placeholder { color: var(--cm-text-tertiary); }

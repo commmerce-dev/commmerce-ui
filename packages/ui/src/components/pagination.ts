@@ -90,7 +90,7 @@ export class CmPagination extends CmLocalizedElement {
         color: var(--cm-icon-selected); background: var(--cm-bg-surface);
         border: var(--cm-border-1) solid var(--cm-border-input); border-radius: var(--cm-radius-sm);
       }
-      button:hover:not(:disabled) { background: var(--cm-bg-hover); }
+      @media (hover: hover) { button:hover:not(:disabled) { background: var(--cm-bg-hover); } }
       button:active:not(:disabled) { background: color-mix(in srgb, var(--cm-bg-hover), var(--cm-text-default) 8%); }
       button:disabled { color: var(--cm-text-secondary); border-color: var(--cm-border-subtle); cursor: not-allowed; }
       .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

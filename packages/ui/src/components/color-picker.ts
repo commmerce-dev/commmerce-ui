@@ -165,7 +165,7 @@ export class CmColorPicker extends CmLocalizedElement {
         border: var(--cm-border-1) solid transparent; border-radius: var(--cm-radius-xs);
         white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
       }
-      .tabs button:hover { color: var(--cm-text-default); }
+      @media (hover: hover) { .tabs button:hover { color: var(--cm-text-default); } }
       .tabs button[aria-checked='true'] { color: var(--cm-text-default); background: var(--cm-bg-surface); border-color: var(--cm-border-input); }
       .tabs button:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 1px; }
       button:focus-visible, select:focus-visible, .area:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; }
@@ -211,7 +211,7 @@ export class CmColorPicker extends CmLocalizedElement {
       .box { flex: 1; width: 100%; }
       .box.num { padding: 0 var(--cm-space-4); text-align: center; -moz-appearance: textfield; }
       .box::-webkit-inner-spin-button { -webkit-appearance: none; }
-      .box:hover:not(:focus), select:hover { border-color: var(--cm-border-strong); }
+      @media (hover: hover) { .box:hover:not(:focus), select:hover { border-color: var(--cm-border-strong); } }
       .box:focus { border-color: var(--cm-border-strong); box-shadow: 0 0 0 1px var(--cm-border-strong); }
       .box[aria-invalid='true'] { border-color: var(--cm-border-critical); }
       .boxes { flex: 1; display: flex; gap: var(--cm-space-4); }
@@ -219,7 +219,7 @@ export class CmColorPicker extends CmLocalizedElement {
         flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0;
         border: var(--cm-border-1) solid var(--cm-border-input); border-radius: var(--cm-radius-sm); background: var(--cm-bg-surface); color: var(--cm-text-default); cursor: pointer;
       }
-      .icon-btn:hover { background: var(--cm-bg-inset); }
+      @media (hover: hover) { .icon-btn:hover { background: var(--cm-bg-inset); } }
       .icon-btn:disabled { opacity: 0.4; cursor: not-allowed; }
       .bar { position: relative; height: 24px; margin: var(--cm-space-4) var(--cm-space-8) var(--cm-space-8); border-radius: var(--cm-radius-xs); cursor: copy; border: var(--cm-border-1) solid var(--cm-border-subtle); }
       .bar .fill { position: absolute; inset: 0; border-radius: calc(var(--cm-radius-xs) - var(--cm-border-1)); } /* inside the 1px border */

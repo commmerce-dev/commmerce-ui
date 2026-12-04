@@ -189,7 +189,7 @@ export class CmCommandPalette extends CmOverlay {
       }
       input::placeholder { color: var(--cm-text-tertiary); }
       .x { display: none; width: var(--cm-control-height-md); height: var(--cm-control-height-md); color: var(--cm-icon-selected); }
-      .x:hover { background: var(--cm-bg-hover); }
+      @media (hover: hover) { .x:hover { background: var(--cm-bg-hover); } }
       .x:focus-visible { outline: 2px solid var(--cm-border-strong); }
       .list { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-inline: var(--cm-space-8); padding-block-end: var(--cm-space-4); }
       [role='option'] { border-radius: var(--cm-radius-xs); }

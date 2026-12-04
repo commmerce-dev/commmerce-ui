@@ -108,7 +108,8 @@ export class CmTableHeader extends CmLocalizedElement {
       /* The label inside a sort button ellipsises like a plain cell (text in a flex button doesn't take .cell's). */
       button .lbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       button cm-icon { flex: none; color: var(--cm-icon-selected); opacity: 0; }
-      button:hover cm-icon, button.on cm-icon { opacity: 1; }
+      button.on cm-icon { opacity: 1; }
+      @media (hover: hover) { button:hover cm-icon { opacity: 1; } }
       button:focus-visible, input:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; }
       .check { display: inline-flex; position: relative; width: 20px; height: 20px; }
       input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
@@ -124,16 +125,15 @@ export class CmTableHeader extends CmLocalizedElement {
          and pad --_rl + --_rp inline (--_rl on phones), start with a 16px checkbox and a space-12 gap when selectable,
          and end with the gap before their (possibly empty) actions. On phones: a 20px checkbox, space-8 gaps.
          The bar runs to the list's edges with hairlines above and below, and lies under the list's select-all box.
-         --_rl and --_rp are cm-resource-list's --_pad and the row's own space-8: change both together. */
-      :host([resource-rows]) { --_rl: var(--cm-space-12); --_rp: var(--cm-space-8); }
+         --_rl is cm-resource-list's --_pad (inherited as --_cm-list-pad), --_rp and the row's own space-8: change both together. */
+      :host([resource-rows]) { --_rl: var(--_cm-list-pad, var(--cm-space-12)); --_rp: var(--cm-space-8); }
       :host([resource-rows]) .bar {
         margin-inline: calc(-1 * var(--_rl));
         padding-inline: calc(var(--_rl) + var(--_rp)) calc(var(--_rl) + var(--_rp) + var(--cm-space-12));
         border: 0; border-radius: 0;
         box-shadow: inset 0 var(--cm-border-1) 0 var(--cm-border-subtle), inset 0 calc(-1 * var(--cm-border-1)) 0 var(--cm-border-subtle);
       }
-      /* First in the list: round the top corners with the list's, instead of square corners poking out of it. */
-      :host([resource-rows]:first-child) .bar { border-radius: var(--cm-radius-md) var(--cm-radius-md) 0 0; }
+      /* First in the list: the list's own rounded corners (overflow: clip) shape the bar's top. */
       :host([resource-rows='selectable']) .bar:not(.sel) { padding-inline-start: calc(var(--_rl) + var(--_rp) + 16px + var(--cm-space-12)); }
       :host([resource-rows]) .bar.sel { grid-template-columns: calc(16px + var(--cm-space-12) - var(--cm-space-20)) var(--cm-table-columns, var(--_cols)); }
       :host([resource-rows]) .bar.sel > .cell:first-child { overflow: visible; }

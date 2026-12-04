@@ -48,7 +48,7 @@ export class CmTag extends CmLocalizedElement {
         flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px;
         padding: 0; border: 0; border-radius: var(--cm-radius-full); background: none; color: var(--cm-icon-selected); cursor: pointer;
       }
-      button:hover { background: var(--cm-bg-hover); color: var(--cm-text-default); }
+      @media (hover: hover) { button:hover { background: var(--cm-bg-hover); color: var(--cm-text-default); } }
       button:active { background: color-mix(in srgb, var(--cm-bg-hover), var(--cm-text-default) 8%); }
       button:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 0; }
       :host([disabled]) .tag { color: var(--cm-text-secondary); border-color: var(--cm-border-subtle); }

@@ -11,7 +11,7 @@ import { mask } from './shoot.mjs';
 import { SetupError } from './browser.mjs';
 import { createMcp, serveStdio } from './mcp-protocol.mjs';
 import { localTools, INSTRUCTIONS, ANON_INSTRUCTIONS, ANON_TOOLS } from './tools.mjs';
-import { runInit } from './init.mjs';
+import { runInit, isDesignFile } from './init.mjs';
 import { docsTopic } from './docs.mjs';
 import { runDoctor, formatDoctor } from './doctor.mjs';
 import { runUpgrade, formatUpgrade } from './upgrade.mjs';
@@ -32,7 +32,7 @@ const MCP_NAME = 'commmerce-review';
 const opt = (type, extra = {}) => ({ type, ...extra });
 const OUTPUT = { json: opt('boolean'), envelope: opt('boolean') };
 export const COMMANDS = [
-  { name: 'init', summary: 'Write the Commmerce UI rules for coding agents into AGENTS.md / CLAUDE.md.', args: [], options: { file: opt('string', { multiple: true }), stack: opt('string'), 'dry-run': opt('boolean'), dir: opt('string') }, local: true, mcp: [] },
+  { name: 'init', summary: 'Write the Commmerce UI rules for coding agents into AGENTS.md / CLAUDE.md, and the look into DESIGN.md.', args: [], options: { file: opt('string', { multiple: true }), stack: opt('string'), 'dry-run': opt('boolean'), dir: opt('string') }, local: true, mcp: [] },
   { name: 'docs', summary: 'Print the docs for a component, pattern, foundation or guide page, a list of them, or the agent rules.', args: ['topic'], options: { detail: opt('string'), stack: opt('string') }, local: true, mcp: ['get_component', 'get_docs'] },
   { name: 'search', summary: 'Find components for what you are building.', args: ['query'], options: { limit: opt('string') }, local: true, mcp: ['search_components'] },
   { name: 'doctor', summary: 'Check a project: one version, tokens and fonts loaded, agent rules current, CSS on the scale. Exits 1 on failures.', args: [], options: { dir: opt('string'), strict: opt('boolean') }, local: true, mcp: [] },
@@ -61,7 +61,8 @@ Usage: ${prog} <command> [options]
 
 Set up and look up (local, nothing is sent)
   init                        Write a short Commmerce UI cheat sheet for coding agents into AGENTS.md / CLAUDE.md
-                              (every one that exists; else a new AGENTS.md). Only its own marked block is changed;
+                              (every one that exists; else a new AGENTS.md), and the look (colour roles, type,
+                              spacing, motion) into DESIGN.md. Only its own marked block is changed;
                               run it again after upgrading. No prompts.
       --file <path>           write to this file instead (repeat; .md, inside the project)
       --stack <name>          html, react, next, vue, angular, svelte or flutter (default: detected)
@@ -201,8 +202,8 @@ export async function main(argv, opts = {}) {
         const say = r.dryRun
           ? { created: 'Would create', added: 'Would add the cheat sheet to', updated: 'Would update', unchanged: 'Already up to date:' }
           : { created: 'Created', added: 'Added the cheat sheet to', updated: 'Updated', unchanged: 'Already up to date:' };
-        const lines = r.files.map((f) => `${say[f.action]} ${f.file} (Commmerce UI ${r.version}, ${r.stack})`);
-        if (r.dryRun) lines.push('', r.block);
+        const lines = r.files.map((f) => `${f.action === 'added' && isDesignFile(f.file) ? say.added.replace('the cheat sheet', 'the design block') : say[f.action]} ${f.file} (Commmerce UI ${r.version}, ${r.stack})`);
+        if (r.dryRun) lines.push('', r.block, ...(r.design ? ['', r.design] : []));
         if (r.hint) lines.push(r.hint);
         return show(v, 'init', r, lines.join('\n'));
       }

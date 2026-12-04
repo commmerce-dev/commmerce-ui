@@ -179,7 +179,7 @@ export class CmCombobox extends CmLocalizedElement {
         background: var(--cm-bg-surface); border: var(--cm-border-1) solid var(--cm-border-input); border-radius: var(--cm-radius-sm); cursor: text;
       }
       /* Hover (1.6): the outline darkens; focus adds the 2px ring. */
-      :host(:not([disabled])) .box:hover { border-color: var(--cm-border-strong); }
+      @media (hover: hover) { :host(:not([disabled])) .box:hover { border-color: var(--cm-border-strong); } }
       .box:focus-within { border-color: var(--cm-border-strong); box-shadow: 0 0 0 1px var(--cm-border-strong); }
       /* Tags and the text box wrap in rows; the chevron stays at the end, centred. */
       .chips { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--cm-space-4); }

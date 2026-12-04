@@ -1921,6 +1921,10 @@ export const components = [
     <tfoot><tr><td>Total</td><td data-type="numeric">3</td><td data-type="money">Rs. 2,048</td></tr></tfoot>
   </table>
 </cm-data-table>` },
+      { title: 'Column picker: data columns only', description: '`column-picker-data-only` (since 1.27) lists only data columns in the Columns picker. `actions` columns are left out of it and always shown, so the merchant can hide Owner or Stage but never the buttons they act with, even if a stored `columns` says `visible: false`.',
+        html: `<cm-data-table caption="Accounts" column-picker column-picker-data-only row-actions="always"
+  columns='[{"key":"name","label":"Account"},{"key":"owner","label":"Owner"},{"key":"stage","label":"Stage"},{"key":"value","label":"Value","type":"money"},{"key":"actions","label":"Actions","type":"actions","actions":[{"label":"Open","value":"open"},{"label":"Snooze","value":"snooze"}]}]'
+  rows='[{"name":"Ravi Stores","owner":"Asha Rao","stage":"Renewal call booked","value":"Rs. 48,000"},{"name":"Blue Pottery House","owner":"Meera Iyer","stage":"Waiting for the owner","value":"Rs. 1,20,000"},{"name":"Delhi Spice Co.","owner":"Rahul Kumar","stage":"Asked for a discount","value":"Rs. 9,500"}]'></cm-data-table>` },
     ],
     states: [
       { title: 'Loading', description: '`loading` shows placeholder rows and marks the table busy; the headings stay.',
@@ -3008,6 +3012,15 @@ ${outreachEvents}
   <cm-menu-item value="sign-out">Sign out</cm-menu-item>
 </cm-action-menu>
 </div>` },
+      { title: 'Trailing detail', description: 'Since 1.27. `detail` on a `cm-menu-item` shows short meta at the end of the row, apart from the label, in 12px grey: a count or a status ("3 open", "Away"). Unlike `shortcut`, it is read out with the choice. Keep it to a word or two; it never wraps.',
+        html: `<div style="min-height:200px"><cm-action-menu trigger-label="Assign to">
+  <cm-menu-item heading>Team</cm-menu-item>
+  <cm-menu-item value="asha" detail="3 open">Asha Rao</cm-menu-item>
+  <cm-menu-item value="ben" detail="8 open">Ben Ortiz</cm-menu-item>
+  <cm-menu-item value="chen" detail="Away" disabled>Chen Li</cm-menu-item>
+  <hr>
+  <cm-menu-item value="none">Unassigned</cm-menu-item>
+</cm-action-menu></div>` },
     ],
     states: [
       { title: 'Loading', description: 'Since 1.6. While you fetch the choices, `loading` shows a spinner row instead (the menu is `aria-busy`); clear it and focus moves to the first choice.',

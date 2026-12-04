@@ -58,7 +58,7 @@ export class CmToggle extends LitElement {
       /* On is the end side: the left in right-to-left text. */
       :host(:dir(rtl)) input:checked + .track .thumb { transform: translateX(-16px); }
       /* Hover (1.6): the outline darkens. */
-      label:hover input:not(:disabled) + .track { border-color: var(--cm-border-strong); }
+      @media (hover: hover) { label:hover input:not(:disabled) + .track { border-color: var(--cm-border-strong); } }
       input:focus-visible + .track { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; }
       .text { display: flex; flex-direction: column; gap: 2px; }
       .label { font-size: var(--cm-type-body-md-size); line-height: var(--cm-type-body-md-line-height); }

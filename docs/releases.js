@@ -1,6 +1,10 @@
 // Release notes, newest first. Cloud build sessions add an entry here when a batch ships
 // (an <h2 id="vX-Y-Z"> heading and a list). Plain HTML; internal links use href="#/path".
 export const releaseNotes = `
+  <h2 id="v1-26-1">v1.26.1</h2>
+  <ul>
+    <li><a href="#/components/resource-list">Resource list</a> directly in a <code>flush</code> <a href="#/components/card">card</a>: the checkboxes and the select-all box line up with the card's heading (<code>--cm-card-padding</code>), and under a heading the list's top corners are square, so the grey header bar no longer has rounded corners in the middle of the card. A slotted table header moves with the rows.</li>
+  </ul>
   <h2 id="v1-26-0">v1.26.0</h2>
   <ul>
     <li><strong>A full visual review.</strong> Every example of every component (light and dark, desktop and phone width), every overlay they open and every page of these docs were measured and checked by eye, and everything found is fixed in this release. A new check runs on every change so these problems can't come back.</li>

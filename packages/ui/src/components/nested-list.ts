@@ -402,7 +402,7 @@ export class CmNestedList extends CmLocalizedElement {
         width: var(--cm-control-height-lg, 40px); height: var(--cm-control-height-lg, 40px);
         color: var(--cm-icon-selected); background: transparent; border: 0; border-radius: var(--cm-radius-sm); cursor: pointer;
       }
-      .toggle:hover { background: var(--cm-bg-hover); }
+      @media (hover: hover) { .toggle:hover { background: var(--cm-bg-hover); } }
       .toggle:active { background: color-mix(in srgb, var(--cm-bg-hover), var(--cm-text-default) 8%); }
       @media (pointer: coarse) { .toggle { width: var(--cm-control-height-touch, 44px); height: var(--cm-control-height-touch, 44px); } }
       .toggle:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; }

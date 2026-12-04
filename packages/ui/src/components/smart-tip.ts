@@ -52,8 +52,10 @@ export class CmSmartTip extends CmLocalizedElement {
         flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px;
         margin-top: -4px; border-radius: var(--cm-radius-full); background: var(--cm-bg-icon); color: var(--cm-icon-selected);
       }
-      a:hover .go, a:focus-visible .go { background: var(--cm-action-primary); color: var(--cm-action-primary-text); }
-      a:hover .title { text-decoration: underline; }
+      a:focus-visible .go { background: var(--cm-action-primary); color: var(--cm-action-primary-text); }
+      @media (hover: hover) { a:hover .go { background: var(--cm-action-primary); color: var(--cm-action-primary-text); }
+        a:hover .title { text-decoration: underline; }
+      }
     `,
   ];
 

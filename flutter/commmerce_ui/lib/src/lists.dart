@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 
+import 'check_box.dart' show cmCheckFill, cmCheckSide;
 import 'generated/icons.g.dart';
 import 'generated/tokens.g.dart';
 import 'icon.dart';
@@ -827,9 +828,10 @@ class CmTableHeader extends StatelessWidget {
               semanticLabel: CmStrings.of(context).selectAll,
               materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
               visualDensity: VisualDensity.compact,
-              side: BorderSide(color: c.borderStrong),
-              fillColor: WidgetStateProperty.all(c.bgSurface),
-              checkColor: c.iconSelected,
+              // Filled when ticked or mixed, like every other checkbox and the web.
+              side: cmCheckSide(c),
+              fillColor: cmCheckFill(c),
+              checkColor: c.actionPrimaryText,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CmRadius.xs)),
             ),
           ),
