@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'check_box.dart' show cmCheckFill, cmCheckSide;
 import 'display.dart' show CmTone;
 import 'generated/icons.g.dart';
 import 'generated/tokens.g.dart';
@@ -153,12 +154,8 @@ class CmCheckbox extends StatelessWidget {
                   onChanged: onChanged,
                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   visualDensity: VisualDensity.compact,
-                  side: BorderSide(color: enabled ? c.borderStrong : c.textSecondary),
-                  // Checked and mixed boxes are filled (owner decision, Dec 2026), like the web: the primary action colour with
-                  // its text colour for the mark; disabled: the outline and a ticked fill in text-secondary, as on CmRadio.
-                  fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected)
-                      ? (s.contains(WidgetState.disabled) ? c.textSecondary : c.actionPrimary)
-                      : s.contains(WidgetState.disabled) ? c.bgInputFilled : c.bgSurface),
+                  side: cmCheckSide(c, enabled: enabled),
+                  fillColor: cmCheckFill(c),
                   checkColor: c.actionPrimaryText,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CmRadius.xs)),
                 ),
