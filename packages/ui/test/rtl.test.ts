@@ -412,6 +412,19 @@ describe('right-to-left: 1.4 additions', () => {
     const cells = [...el.shadowRoot.querySelectorAll('tbody tr > *')] as HTMLElement[];
     expect(cells[4].getBoundingClientRect().left).toBeLessThan(cells[3].getBoundingClientRect().left);
   });
+  it('data table column-panel-fit: the column panel lines up with the button\'s left (end) edge, just under it', async () => {
+    const el = await mountRtl<any>('<div style="width:600px;margin-inline-start:200px"><cm-data-table caption="Accounts" column-picker column-panel-fit></cm-data-table></div>', 'cm-data-table');
+    el.columns = [{ key: 'name', label: 'Account' }, { key: 'owner', label: 'Owner' }, { key: 'city', label: 'City' }];
+    el.rows = [{ name: 'Ravi Stores', owner: 'Asha Rao', city: 'Bengaluru' }];
+    await el.updateComplete;
+    const button = shadow(el, '.pick');
+    button.click();
+    await el.updateComplete; await nextFrame(); await nextFrame();
+    const p = shadow(el, '.panel').getBoundingClientRect(), b = button.getBoundingClientRect();
+    expect(Math.abs(p.left - b.left)).toBeLessThanOrEqual(1);
+    expect(p.top - b.bottom).toBeGreaterThanOrEqual(0);
+    expect(p.top - b.bottom).toBeLessThanOrEqual(8);
+  });
 });
 
 describe('right-to-left: 1.6 other components (#33)', () => {
