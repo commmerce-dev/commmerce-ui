@@ -457,5 +457,20 @@ describe('right-to-left: 1.6 other components (#33)', () => {
     expect(more.getBoundingClientRect().right).toBeLessThanOrEqual(document.getElementById('a')!.getBoundingClientRect().left + 0.5); // sub-pixel rounding (Firefox)
     expect(Math.round(document.getElementById('a')!.getBoundingClientRect().right)).toBe(Math.round(g.getBoundingClientRect().right));
   });
+  it('setup guide and stepper: steps run from the right; the stepper starts at the right end', async () => {
+    const guide = await mountRtl<HTMLElement & { updateComplete: Promise<unknown> }>(`<div style="width:600px"><cm-setup-guide heading="إعداد المتجر" dismissible>
+      <cm-setup-step heading="أضف منتجًا">نص</cm-setup-step></cm-setup-guide></div>`, 'cm-setup-guide');
+    await nextFrame(); await guide.updateComplete;
+    const step = guide.querySelector('cm-setup-step') as HTMLElement & { updateComplete: Promise<unknown> };
+    await step.updateComplete;
+    const mark = shadow(step, '.mark').getBoundingClientRect(), title = shadow(step, '.title').getBoundingClientRect();
+    expect(mark.left).toBeGreaterThan(title.left); // the circle is at the right, the title to its left
+    const head = shadow(guide, '.head').getBoundingClientRect(), tools = shadow(guide, '.tools').getBoundingClientRect();
+    expect(tools.right).toBeLessThanOrEqual(head.left + 0.5); // buttons at the left end
+    const stepper = await mountRtl<HTMLElement & { updateComplete: Promise<unknown> }>(`<div style="width:600px"><cm-stepper current="1"
+      steps='[{"label":"واحد"},{"label":"اثنان"},{"label":"ثلاثة"}]'></cm-stepper></div>`, 'cm-stepper');
+    const markers = [...stepper.shadowRoot!.querySelectorAll('.marker')].map((m) => m.getBoundingClientRect().left);
+    expect(markers[0]).toBeGreaterThan(markers[1]);
+    expect(markers[1]).toBeGreaterThan(markers[2]);
+  });
 });
-
