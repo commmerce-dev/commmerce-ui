@@ -2358,7 +2358,7 @@ ${outreachEvents}
     related: ['card', 'smart-tip', 'nested-list'],
   },
   {
-    slug: 'sparkline', tag: 'cm-sparkline', react: 'Sparkline', name: 'Sparkline', group: 'Lists',
+    slug: 'sparkline', tag: 'cm-sparkline', react: 'Sparkline', name: 'Sparkline', group: 'Charts',
     responsive: ['32px tall by default (`--cm-sparkline-height`); as wide as its container, at most `--cm-sparkline-width`.'],
     summary: 'A word-sized chart of one series over time, beside the figure it explains: visits in the last 30 days, orders this week.',
     lead: 'Since 1.10.0. Bars (the default) for counts per day or week, a line (`type="line"`) for a level that moves. No axes or numbers of its own: put the figure next to it. Neutral bars are grey with the latest one in the text colour; `tone="information"` or `"success"` colours them. Time runs left to right in every language. Screen readers hear one sentence: the total, the peak (and when, with `labels`) and the latest value.',
@@ -2383,6 +2383,90 @@ ${outreachEvents}
     content: ['The label names the series and the period: "Visits, last 14 days".'],
     a11y: ['One `role="img"` with a sentence: "Visits, last 14 days: 14 in all, peak 3 on 11 Nov, latest 3". The words are built-in strings (`sparkline.*`), numbers follow the locale.', 'The hover text per bar is for mouse users only; everything in it is also in the sentence or the figure beside the chart.'],
     related: ['metric', 'info-panel', 'report-tile'],
+  },
+  {
+    slug: 'chart', tag: 'cm-chart', react: 'Chart', name: 'Chart', group: 'Charts',
+    responsive: ['As wide as its container; the plot is 240px tall (`--cm-chart-height`, axes included). Bars are at most 24px thick and keep the rest of their slot as air.', 'X labels thin out to fit, counting back from the newest so the latest period is always named. The legend wraps under the plot.', 'On touch, tapping or dragging across the plot moves the tooltip; the page still scrolls vertically.'],
+    summary: 'A line, area or bar chart of one or more series: sales by day, orders by channel, this month against last month.',
+    lead: 'Since 1.25.0. `type="line"` (the default) for a level that moves, `area` for a total over time, `bar` for counts per period or per category, and `stacked` bars for parts of a total. Round axis ticks start at zero (compact from 10,000: "₹40K"), grid lines stay quiet, and the data is the only loud thing. Series take the chart colours `--cm-chart-1…8` in order; hiding one in the legend never repaints the others, and `"color": n` pins a series to a slot so "Online store" is the same blue on every report. A ninth series folds into "Other". `compare` adds the previous period as a dashed grey line. Every chart has a **Show as table** button, and the plot is one tab stop whose arrow keys read each point aloud. Time runs left to right in every language. Pair it with [[Metric|/components/metric]] for the headline figure and [[Date range picker|/components/date-range-picker]] above the page for the period.',
+    examples: [
+      { title: 'Sales over time, against last month', description: 'A line with the previous period dashed. Point at the plot, or tab to it and use the arrow keys.',
+        html: `<cm-card heading="Sales" description="1 to 14 Nov, compared with October">
+  <cm-chart label="Sales, 1 to 14 Nov" format="currency" currency="INR"
+    labels='["1 Nov","2 Nov","3 Nov","4 Nov","5 Nov","6 Nov","7 Nov","8 Nov","9 Nov","10 Nov","11 Nov","12 Nov","13 Nov","14 Nov"]'
+    series='[{"name":"This month","values":[18200,22400,19800,26100,31500,29800,24300,27600,33800,36200,30100,34900,38400,41200]}]'
+    compare='{"name":"Last month","values":[16800,19100,21000,20400,23900,25100,22800,24600,26300,25800,27400,28900,27100,30200]}'></cm-chart>
+</cm-card>` },
+      { title: 'Orders by channel, stacked', description: 'Parts of a daily total. The tooltip and the table add the total.',
+        html: `<cm-card heading="Orders by channel">
+  <cm-chart type="bar" stacked label="Orders by channel, last 7 days"
+    labels="Mon,Tue,Wed,Thu,Fri,Sat,Sun"
+    series='[{"name":"Online store","values":[42,51,38,60,72,88,64]},{"name":"Point of sale","values":[18,22,19,25,31,44,40]},{"name":"Marketplace","values":[9,12,8,14,11,17,15]}]'></cm-chart>
+</cm-card>` },
+      { title: 'Categories side by side', description: 'Grouped bars for a few series across categories. Set `x-label` so the table names the first column.',
+        html: `<cm-card heading="Returns by reason">
+  <cm-chart type="bar" label="Returns by reason, this quarter and last" x-label="Reason"
+    labels="Wrong size,Damaged,Not as described,Changed mind"
+    series='[{"name":"This quarter","values":[124,38,52,71]},{"name":"Last quarter","values":[141,45,39,66],"color":2}]'></cm-chart>
+</cm-card>` },
+      { title: 'Area, empty and loading', description: 'An area for one running total. With no values the plot says so; `loading` fades the last chart (or shows a placeholder) without moving the page.',
+        html: `<cm-grid min-column-width="240px">
+  <cm-chart type="area" label="Visitors, last 10 days" labels="5,6,7,8,9,10,11,12,13,14" series='[{"name":"Visitors","values":[820,940,1010,980,1220,1380,1290,1460,1610,1580]}]' style="--cm-chart-height:160px"></cm-chart>
+  <cm-chart label="Refunds, last 10 days" style="--cm-chart-height:160px"></cm-chart>
+  <cm-chart loading label="Abandoned carts" style="--cm-chart-height:160px"></cm-chart>
+</cm-grid>` },
+    ],
+    do: ['Use one chart per question, titled with the question\'s words in the card heading ("Sales", "Orders by channel"), and give the same words with the period to `label`.', 'Use a line for levels and trends, bars for counts per period or category, stacked bars only when the total matters too.', 'Pin `color` for things that appear on several charts (channels, stores), so each keeps its colour everywhere.', 'Put the period picker once, above every chart it scopes; keep the charts on a page in step.'],
+    dont: ['Don\'t draw two measures with different units on one chart (sales and orders): use two charts side by side.', 'Don\'t use more than about 5 series on a line chart, or stacked bars with more than 4 parts: fold the rest into "Other" or use a [[Bar list|/components/bar-list]].', 'Don\'t use a chart for one number: use [[Metric|/components/metric]]. For parts of one whole, use [[Donut chart|/components/donut-chart]].', 'Don\'t colour text with the series colours or reuse the status colours for a series.'],
+    content: ['`label` names what is measured and the period: "Sales, 1 to 14 Nov".', 'Series names are short nouns ("Online store", "This month"), in sentence case.', 'X labels are short: "14 Nov", "Mon", "Wrong size".'],
+    a11y: ['The plot is one tab stop (a group) named "Sales, 1 to 14 Nov, 1 Nov to 14 Nov. Use the arrow keys to read each point." ←/→ (not mirrored: time runs left to right), Home and End move between points and a live region reads every series there; Escape hides the tooltip.', 'A table of every value is always in the page for screen readers, and **Show as table** shows it to everyone (some series colours are under 3:1 on white, so the table and the legend carry identity, never colour alone).', 'Legend entries are toggle buttons (`aria-pressed`) named "Show Online store"; the last visible series can\'t be hidden.', 'Every built-in word is a string (`chart.*`); numbers, currency and compact ticks follow the locale. Series names and labels are drawn as text, never as markup.'],
+    related: ['donut-chart', 'bar-list', 'metric', 'sparkline', 'date-range-picker'],
+  },
+  {
+    slug: 'donut-chart', tag: 'cm-donut-chart', react: 'DonutChart', name: 'Donut chart', group: 'Charts',
+    responsive: ['A 160px ring (`--cm-donut-size`) with the list beside it; the list moves under the ring when the space is narrower than about 400px.'],
+    summary: 'Parts of one whole as a ring, with the total in the middle and every part listed with its value and share: sales by channel, orders by payment method.',
+    lead: 'Since 1.25.0. Up to 6 parts (`max-segments`, at most 8), the rest summed into "Other" in grey; parts of 0 are left out. Pass the parts largest first. Pointing at a part or its row, or reaching it with the arrow keys, shows its value in the middle and fades the others. The list beside the ring always shows every value and share, so nothing depends on colour or hover.',
+    examples: [
+      { title: 'Sales by channel', html: `<cm-card heading="Sales by channel" description="This month">
+  <cm-donut-chart label="Sales by channel, this month" center-label="Total sales" format="currency" currency="INR"
+    segments='[{"name":"Online store","value":412000},{"name":"Point of sale","value":186500},{"name":"Marketplace","value":74200},{"name":"Social","value":21800}]'></cm-donut-chart>
+</cm-card>` },
+      { title: 'Many parts fold into Other', html: `<cm-card heading="Orders by payment method">
+  <cm-donut-chart label="Orders by payment method" center-label="Orders" max-segments="4"
+    segments='[{"name":"UPI","value":612},{"name":"Card","value":248},{"name":"Cash on delivery","value":131},{"name":"Net banking","value":42},{"name":"Wallet","value":27},{"name":"Gift card","value":9}]'></cm-donut-chart>
+</cm-card>` },
+    ],
+    do: ['Use it for 2 to 6 parts of one total that people compare roughly.', 'Pin `color` per part when the same parts appear in a [[Chart|/components/chart]] on the page.'],
+    dont: ['Don\'t use it for change over time: use [[Chart|/components/chart]].', 'Don\'t use it for many parts or close values: a [[Bar list|/components/bar-list]] compares lengths more precisely.', 'Don\'t put two donuts side by side to compare periods: use grouped bars.'],
+    content: ['`center-label` is one or two words under the total: "Total sales", "Orders".'],
+    a11y: ['The ring is one tab stop named "Sales by channel, this month: ₹694,500 in all. Use the arrow keys to read each part." The arrows move through the parts and a live region reads "Online store: ₹412,000, 59.3%".', 'The list is a real list, named by `label`, with every value and share as text.', 'Built-in words are strings (`donutChart.*`); numbers and percentages follow the locale.'],
+    related: ['chart', 'bar-list', 'metric'],
+  },
+  {
+    slug: 'bar-list', tag: 'cm-bar-list', react: 'BarList', name: 'Bar list', group: 'Charts',
+    responsive: ['Fills its container. Names that don\'t fit end with an ellipsis; the value column keeps its width, so every bar is measured against the same track.'],
+    summary: 'A ranked list with a bar behind each name, scaled to the largest value: top products, top pages, sales by city.',
+    lead: 'Since 1.25.0. Easier to read than a chart when names are long or there are more than about 6 rows. Pass rows largest first. A row with `href` links its name to the record. `limit` shows the first rows with a "Show all" button. Bars use chart colour 1 (Commmerce blue) as a light tint; set `color` to match a series on the same page.',
+    examples: [
+      { title: 'Top products', html: `<cm-card heading="Top products" description="By sales, this month">
+  <cm-bar-list label="Top products by sales, this month" format="currency" currency="INR" limit="5"
+    items='[{"label":"Organic cotton tee","value":182400,"href":"#/components/bar-list"},{"label":"Linen shirt, relaxed fit","value":126900,"href":"#/components/bar-list"},{"label":"Canvas tote bag","value":84300},{"label":"Merino wool socks, 3 pack","value":61200},{"label":"Recycled denim jacket","value":48800},{"label":"Bamboo face towel","value":22100},{"label":"Gift card","value":15000}]'></cm-bar-list>
+</cm-card>` },
+      { title: 'Next to a chart', description: 'A colour matched to the series it breaks down.', html: `<cm-grid min-column-width="280px">
+  <cm-card heading="Visitors by source">
+    <cm-bar-list label="Visitors by source" color="3" items='[{"label":"Google","value":4820},{"label":"Instagram","value":2310},{"label":"Direct","value":1940},{"label":"WhatsApp","value":860}]'></cm-bar-list>
+  </cm-card>
+  <cm-card heading="Sales by city">
+    <cm-bar-list label="Sales by city" format="currency" currency="INR" items='[{"label":"Bengaluru","value":214000},{"label":"Mumbai","value":168500},{"label":"Delhi","value":121300},{"label":"Pune","value":64900}]'></cm-bar-list>
+  </cm-card>
+</cm-grid>` },
+    ],
+    do: ['Sort the rows largest first and say what they are ranked by in the card description.', 'Link each name to its record when people will want to act on it.'],
+    dont: ['Don\'t mix units in one list.', 'Don\'t use it for change over time: use [[Chart|/components/chart]].'],
+    content: ['Names are the records\' own names; values use `format` and `currency`, not text in the name.'],
+    a11y: ['A real list named by `label`; each row reads its name, then its value. The bars are decorative.', 'Only http(s), relative and `#` links are followed; any other `href` (such as `javascript:`) shows the name as plain text.', '"Show all" is a button with `aria-expanded`. Built-in words are strings (`barList.*`).'],
+    related: ['chart', 'donut-chart', 'data-table'],
   },
   {
     slug: 'metric', tag: 'cm-metric', react: 'Metric', name: 'Metric', group: 'Lists',
@@ -3028,4 +3112,4 @@ ${outreachEvents}
 export const planned = [
 ];
 
-export const groupsOrder = ['Actions', 'Forms', 'Layout', 'Lists', 'Feedback', 'Overlays', 'Navigation', 'Marketplace', 'Images and icons'];
+export const groupsOrder = ['Actions', 'Forms', 'Layout', 'Lists', 'Charts', 'Feedback', 'Overlays', 'Navigation', 'Marketplace', 'Images and icons'];

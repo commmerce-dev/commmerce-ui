@@ -262,6 +262,27 @@ describe('right-to-left', () => {
     expect(Math.round((Math.atan2(m.b, m.a) * 180) / Math.PI)).toBe(-90); // mirrored, then turned a quarter anticlockwise
   });
 
+  it('charts: time still runs left to right and the arrows are not mirrored; legend, tooltip text and bar names follow the page', async () => {
+    const el = await mountRtl<HTMLElement & { updateComplete: Promise<unknown> }>(`<div style="width:600px"><cm-chart label="Orders" labels="Mon,Tue,Wed"
+      series='[{"name":"Online","values":[1,2,3]},{"name":"Shop","values":[3,2,1]}]'></cm-chart></div>`, 'cm-chart');
+    await nextFrame(); await nextFrame(); await el.updateComplete;
+    const xs = [...el.shadowRoot!.querySelectorAll('text[text-anchor="middle"]')];
+    const at = (t: string) => xs.find((x) => x.textContent === t)!.getBoundingClientRect().left;
+    expect(at('Mon')).toBeLessThan(at('Wed'));
+    const items = [...el.shadowRoot!.querySelectorAll('button.item')].map((b) => b.getBoundingClientRect());
+    expect(items[0].left).toBeGreaterThan(items[1].left); // the legend starts at the right
+    const plot = shadow(el, '.plot');
+    plot.focus();
+    await userEvent.keyboard('{Home}'); await el.updateComplete;
+    await userEvent.keyboard('{ArrowRight}'); await el.updateComplete;
+    expect(shadow(el, '.tip-head').textContent).toBe('Tue');
+    expect(getComputedStyle(shadow(el, '.tip')).direction).toBe('rtl');
+    const list = await mountRtl<HTMLElement & { updateComplete: Promise<unknown> }>(`<div style="width:400px"><cm-bar-list label="Top" items='[{"label":"A","value":2},{"label":"B","value":1}]'></cm-bar-list></div>`, 'cm-bar-list');
+    const track = shadow(list, '.track').getBoundingClientRect(), fill = shadow(list, '.fill').getBoundingClientRect();
+    expect(Math.round(fill.right)).toBe(Math.round(track.right)); // bars grow from the right
+    expect(shadow(list, '.value').getBoundingClientRect().right).toBeLessThanOrEqual(track.left); // values at the left end (this file loads no tokens, so no gap)
+  });
+
   it('board: columns run right to left, the count sits at the left end, and Left moves a picked-up card to the next column', async () => {
     const b = await mountRtl<CmBoard>(`<cm-board style="width:900px;height:360px">
       <cm-board-column value="a" heading="New"><cm-board-card value="m1" heading="Ravi Stores"></cm-board-card></cm-board-column>

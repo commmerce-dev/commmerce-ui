@@ -566,4 +566,21 @@ describe('built-in text: 1.3 additions', () => {
     el.moreLabel = 'Autres résultats'; await settle(el); await menu.updateComplete;
     expect(menu.shadowRoot.querySelector('[part="trigger"]').textContent.trim()).toBe('Autres résultats');
   });
+  it('charts: built-in text in chart, donutChart and barList; numbers follow the locale', async () => {
+    const d = getDefaultStrings();
+    expect(d.chart.showTable).toBe('Show as table');
+    expect(d.donutChart.other).toBe('Other');
+    expect(d.barList.less).toBe('Show fewer');
+    setStrings({ chart: { showTable: 'Afficher le tableau', period: 'Période' }, barList: { more: 'Tout afficher ({count})' }, donutChart: { summary: '{label} : {total} au total.' } });
+    configure({ locale: 'fr-FR' });
+    const chart = await mount<any>(`<div style="width:500px"><cm-chart label="Ventes" labels="A,B" series='[{"name":"Ventes","values":[1200.5,3400]}]'></cm-chart></div>`, 'cm-chart');
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); await settle(chart);
+    expect(shadow(chart, 'button.view').textContent!.trim()).toBe('Afficher le tableau');
+    expect(shadow(chart, 'thead th').textContent).toBe('Période');
+    expect(shadow(chart, 'tbody td').textContent!.replace(/\s/g, ' ')).toBe('1 200,5');
+    const donut = await mount<any>(`<cm-donut-chart label="Canaux" segments='[{"name":"A","value":1500}]'></cm-donut-chart>`, 'cm-donut-chart');
+    expect(shadow(donut, '.ring').getAttribute('aria-label')!.replace(/\s/g, ' ')).toBe('Canaux : 1 500 au total.');
+    const list = await mount<any>(`<cm-bar-list label="Top" limit="1" items='[{"label":"A","value":2},{"label":"B","value":1}]'></cm-bar-list>`, 'cm-bar-list');
+    expect(shadow(list, 'button').textContent!.trim()).toBe('Tout afficher (2)');
+  });
 });

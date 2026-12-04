@@ -669,6 +669,78 @@
      "dark": "{border-strong}"
     },
     "usage": "Ring around the account avatar button in the header (since 1.19). The refined look uses the light border."
+   },
+   {
+    "name": "chart-1",
+    "value": {
+     "light": "#446beb",
+     "dark": "#5a7ff0"
+    },
+    "usage": "Chart series 1 (Commmerce blue): marks only (bars, lines, areas, swatches), never text. Series take slots in this fixed order and keep their slot when others are hidden; past 8 fold into Other (since 1.25). Validated with the dataviz checks against bg-surface in both themes (adjacent-pair colour-blind and normal-vision separation pass); slots 3-5 are under 3:1 on light, so every chart ships a legend and a table view."
+   },
+   {
+    "name": "chart-2",
+    "value": {
+     "light": "#eb6834",
+     "dark": "#d95926"
+    },
+    "usage": "Chart series 2 (orange): marks only (bars, lines, areas, swatches), never text. Series take slots in this fixed order and keep their slot when others are hidden; past 8 fold into Other (since 1.25)."
+   },
+   {
+    "name": "chart-3",
+    "value": {
+     "light": "#1baf7a",
+     "dark": "#199e70"
+    },
+    "usage": "Chart series 3 (aqua): marks only (bars, lines, areas, swatches), never text. Series take slots in this fixed order and keep their slot when others are hidden; past 8 fold into Other (since 1.25)."
+   },
+   {
+    "name": "chart-4",
+    "value": {
+     "light": "#eda100",
+     "dark": "#c98500"
+    },
+    "usage": "Chart series 4 (yellow): marks only (bars, lines, areas, swatches), never text. Series take slots in this fixed order and keep their slot when others are hidden; past 8 fold into Other (since 1.25)."
+   },
+   {
+    "name": "chart-5",
+    "value": {
+     "light": "#e87ba4",
+     "dark": "#d55181"
+    },
+    "usage": "Chart series 5 (magenta): marks only (bars, lines, areas, swatches), never text. Series take slots in this fixed order and keep their slot when others are hidden; past 8 fold into Other (since 1.25)."
+   },
+   {
+    "name": "chart-6",
+    "value": {
+     "light": "#008300",
+     "dark": "#0ca30c"
+    },
+    "usage": "Chart series 6 (green): marks only (bars, lines, areas, swatches), never text. Series take slots in this fixed order and keep their slot when others are hidden; past 8 fold into Other (since 1.25)."
+   },
+   {
+    "name": "chart-7",
+    "value": {
+     "light": "#6250d6",
+     "dark": "#9085e9"
+    },
+    "usage": "Chart series 7 (violet): marks only (bars, lines, areas, swatches), never text. Series take slots in this fixed order and keep their slot when others are hidden; past 8 fold into Other (since 1.25)."
+   },
+   {
+    "name": "chart-8",
+    "value": {
+     "light": "#e34948",
+     "dark": "#e66767"
+    },
+    "usage": "Chart series 8 (red): marks only (bars, lines, areas, swatches), never text. Series take slots in this fixed order and keep their slot when others are hidden; past 8 fold into Other (since 1.25)."
+   },
+   {
+    "name": "chart-other",
+    "value": {
+     "light": "{icon-default}",
+     "dark": "{icon-default}"
+    },
+    "usage": "Chart: the folded \"Other\" slice or row and the previous-period comparison line (since 1.25)."
    }
   ]
  },
