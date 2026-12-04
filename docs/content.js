@@ -2420,10 +2420,22 @@ ${outreachEvents}
 </cm-nested-list>
 <cm-nested-list heading="Hidden fields" group="layout" sortable heading-level="3"></cm-nested-list>
 </div>` },
+      { title: 'Rows with a description', description: 'Set `description` for a short supporting line under the label, such as the conditions of a rule or where a link goes. It is 13px in the secondary text colour, wraps instead of truncating, and the drag handle reads it after the row name. Rows without one keep their single-line look.',
+        html: `<cm-nested-list heading="Shipping rules" sortable heading-level="3">
+  <cm-nested-item label="Free shipping" description="Orders over ₹999, delivered in India">
+    <cm-button slot="actions" size="slim">Edit</cm-button>
+  </cm-nested-item>
+  <cm-nested-item label="Express delivery" description="Metro cities only, ₹149 per order">
+    <cm-button slot="actions" size="slim">Edit</cm-button>
+  </cm-nested-item>
+  <cm-nested-item label="Standard delivery">
+    <cm-button slot="actions" size="slim">Edit</cm-button>
+  </cm-nested-item>
+</cm-nested-list>` },
     ],
     do: ['Listen for `cm-reorder` to save the new order; call `preventDefault()` to refuse a move.', 'Between lists with a `group`, listen for `cm-move` (on `document` or a container of all the lists) to save which list each row is in; `preventDefault()` refuses the move, and the row stays where it was.', 'Give icon-only controls in a row a name that includes the row: "Edit Home", "Delete Home".', 'Keep nesting to three levels or fewer.'],
     dont: ['Don\'t use it for long lists of products or orders: use a resource list.', 'Don\'t rely on drag and drop alone to explain reordering: the handles also move with ↑/↓.'],
-    content: ['Row labels are the names merchants gave the links or categories.', 'Heading is the menu or parent category name.'],
+    content: ['Row labels are the names merchants gave the links or categories.', 'A `description` is one short phrase that adds what the label can\'t: the conditions ("Orders over ₹999") or the destination ("/collections/sale"). Leave it out when it would repeat the label.','Heading is the menu or parent category name.'],
     a11y: ['The rows are nested lists (`list`/`listitem`), so screen readers announce the level and position.', 'Drag handles are buttons named "Reorder {label}": ↑/↓ move the row among its siblings, Home/End to the ends. The new position is announced.', 'In lists with a `group` (since 1.3), ↓ on the last row moves it to the top of the next list in the group and ↑ on the first row to the end of the previous one (lists that are collapsed, not sortable or in another group are skipped). Focus stays on the handle, and the target list announces "Phone moved to Contact details, position 1 of 3."; the handle\'s hint says the arrows cross lists.', 'Touch: the handle drags with pointer events (and doesn\'t scroll the page); the row moves when the finger lifts. Mouse drags use HTML drag and drop.', 'Only top-level rows move between lists; nested rows move among their siblings. To change a row\'s parent item, edit it.', 'The collapse button has `aria-expanded` and is named "Hide {heading}" / "Show {heading}".', 'The heading is 20px semibold (16px on phones); drag handles use the `drag` icon; row actions come from your own components (toggle, buttons, badge).'],
     related: ['accordion', 'toggle', 'resource-list'],
   },

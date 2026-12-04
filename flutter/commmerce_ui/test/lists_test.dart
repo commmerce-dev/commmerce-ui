@@ -119,6 +119,21 @@ void main() {
     expect(t.getSize(row).height, 50);
   });
 
+  testWidgets('nested item description shows a supporting line under the label', (t) async {
+    await t.pumpWidget(app(CmNestedList(heading: 'Shipping rules', sortable: true, items: const [
+      CmNestedItem(id: 'free', label: 'Free shipping', description: 'Orders over 999, India only'),
+      CmNestedItem(id: 'std', label: 'Standard delivery'),
+    ])));
+    expect(find.text('Orders over 999, India only'), findsOneWidget);
+    final label = t.getRect(find.text('Free shipping')), desc = t.getRect(find.text('Orders over 999, India only'));
+    expect(desc.top, greaterThanOrEqualTo(label.bottom));
+    expect(desc.left, label.left);
+    final plain = find.ancestor(of: find.text('Standard delivery'), matching: find.byType(Container)).first;
+    final described = find.ancestor(of: find.text('Free shipping'), matching: find.byType(Container)).first;
+    expect(t.getSize(plain).height, 60);
+    expect(t.getSize(described).height, greaterThanOrEqualTo(60));
+  });
+
   testWidgets('report tiles: tap, pinned name, three per row on phones', (t) async {
     final handle = t.ensureSemantics();
     phone(t);
