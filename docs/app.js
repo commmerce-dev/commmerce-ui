@@ -152,11 +152,15 @@ const wirePalettes = (root) => root.querySelectorAll('cm-command-palette[data-de
     showToast(item ? (item.href ? `Open ${item.title}` : `Run “${item.title}”`) : `See all ${group.label.toLowerCase()}`);
   });
 });
-const [manifest, tokenData] = await Promise.all([
-  fetch(asset('vendor/custom-elements.json')).then((r) => r.json()),
-  fetch(asset('vendor/tokens.json')).then((r) => r.json()),
-]);
-const decl = (tag) => manifest.modules.flatMap((m) => m.declarations ?? []).find((d) => d.tagName === tag);
+// The component manifest (custom-elements.json, about 1.5 MB) feeds only the API tables on component pages, so pages
+// don't wait for it: it loads alongside, and the tables fill in when it arrives (fillApi). tokens.json is small and
+// Home, search and the token pages use it as they render, so it is still awaited.
+let manifest = null, manifestFailed = false;
+const manifestReady = fetch(asset('vendor/custom-elements.json'))
+  .then((r) => { if (!r.ok) throw new Error(`custom-elements.json: ${r.status}`); return r.json(); })
+  .then((m) => { manifest = m; }, (e) => { manifestFailed = true; console.warn(e); });
+const tokenData = await fetch(asset('vendor/tokens.json')).then((r) => r.json());
+const decl = (tag) => manifest?.modules.flatMap((m) => m.declarations ?? []).find((d) => d.tagName === tag);
 const tokens = tokenData.tokens;
 const colorTokens = tokens.filter((t) => t.family === 'color');
 
@@ -2244,19 +2248,34 @@ function builtInText(tag, sfx = '') {
 }
 
 const patternsUsing = (slug) => patterns.filter((p) => p.uses.includes(slug));
-function componentPage(c) {
-  const api = (tag, many) => {
-    const d = decl(tag);
-    if (!d) return '';
-    const props = d.members.filter((m) => m.kind === 'field' && m.privacy !== 'private' && m.attribute && !m.static && !m.name.startsWith('_'));
-    const sfx = many ? ` of ${tag}` : '';
-    return `<h3 id="props-${tag}">Properties${sfx}</h3>
+// A component's API tables. Until the manifest has loaded, a placeholder that fillApi() swaps for the tables.
+function apiRef(tag, many) {
+  if (!manifest) {
+    return `<p class="muted" data-api-tag="${tag}"${many ? ' data-api-many' : ''}>${manifestFailed
+      ? `The API reference for <code>${tag}</code> didn't load. Reload the page to try again.`
+      : `Loading the API reference for <code>${tag}</code>…`}</p>`;
+  }
+  const d = decl(tag);
+  if (!d) return '';
+  const props = d.members.filter((m) => m.kind === 'field' && m.privacy !== 'private' && m.attribute && !m.static && !m.name.startsWith('_'));
+  const sfx = many ? ` of ${tag}` : '';
+  return `<h3 id="props-${tag}">Properties${sfx}</h3>
   ${table(['Attribute', 'Type', 'Default', 'Description'], props.map((p) => `<tr><td><code>${p.attribute}</code>${p.attribute !== p.name ? `<br><small class="muted">${p.name}</small>` : ''}</td><td class="type"><code>${esc(p.type?.text ?? '')}</code></td><td>${builtInDefault(p) ? `<code>${esc(builtInDefault(p))}</code>` : '—'}</td><td>${md(p.description ?? '')}</td></tr>`), 'api')}
   ${d.events?.filter((e) => e.name !== 'name').length ? `<h3>Events${sfx}</h3>` + table(['Event', 'React prop', 'Description'], d.events.filter((e) => e.name !== 'name').map((e) => `<tr><td><code>${e.name}</code></td><td><code>${reactEvent(e.name)}</code></td><td>${md(e.description ?? '')}</td></tr>`), 'api') : ''}
   ${d.slots?.length ? `<h3>Slots${sfx}</h3>` + table(['Name', 'Description'], d.slots.map((s) => `<tr><td><code>${s.name || '(default)'}</code></td><td>${md(s.description ?? '')}</td></tr>`), 'api') : ''}
   ${builtInText(tag, sfx)}
   ${d.cssProperties?.length ? `<h3>CSS custom properties${sfx}</h3>` + table(['Property', 'Description'], d.cssProperties.map((p) => `<tr><td><code>${esc(p.name)}</code></td><td>${md(p.description ?? '')}</td></tr>`), 'api') : ''}`;
-  };
+}
+// When the manifest arrives (or fails), swap the placeholders on the page for the tables (or the reload message).
+function fillApi() {
+  const spots = main.querySelectorAll('[data-api-tag]');
+  if (!spots.length) return;
+  spots.forEach((el) => { el.outerHTML = apiRef(el.dataset.apiTag, el.hasAttribute('data-api-many')); });
+  markWideTables();
+  // A link straight to a table (?s=props-cm-…) that wasn't on the page yet: go there now.
+  if (wantedSection && /^(props|strings)-/.test(wantedSection)) jumpTo(wantedSection, false);
+}
+function componentPage(c) {
   // A long lead (more than three sentences, or one that opens with a version) would push the example below the first
   // screen on phones: the page shows the one-line summary as the lead, and the full description moves into Specs
   // ("How it looks"; sentences that start "Since x.y" go to "History"). The data keeps the full lead (CLI, search).
@@ -2299,7 +2318,7 @@ function componentPage(c) {
   ], 'kv')}
   ${h2('API')}
   <p class="muted">Set attributes in HTML (kebab-case, <code>help-text</code>) or properties in JavaScript and React (camelCase, <code>helpText</code>). Generated from the component source.</p>
-  ${tags.map((t) => api(t, tags.length > 1)).join('')}
+  ${tags.map((t) => apiRef(t, tags.length > 1)).join('')}
   ${c.states || stateEx.length || c.stateTable ? `${h2('States')}
   ${c.stateTable ? `<p class="muted">How each state looks (since 1.6, every interactive component defines them all).</p>
   ${table(['State', 'How it looks and behaves'], c.stateTable.map(([st, how]) => `<tr><th scope="row">${esc(st)}</th><td>${md(how)}</td></tr>`))}` : ''}
@@ -3081,7 +3100,7 @@ document.addEventListener('click', (e) => {
   if (href === '#' || href.startsWith('#/')) { e.preventDefault(); go(href === '#' ? '/' : href.slice(1)); }
 });
 
-let first = true, currentPath = null;
+let first = true, currentPath = null, wantedSection = null;
 function route() {
   // A link from outside may carry parameters in the hash (#apps--review?id=…&t=…: the private review status link).
   const [hashPath, hashQuery] = location.hash.slice(1).split('?');
@@ -3121,6 +3140,7 @@ function route() {
   document.title = path === '/' ? 'Commmerce UI' : `${page.title} · Commmerce UI`;
   frame.menuOpen = false;
   const s = params.get('s');
+  wantedSection = s;
   if (s) jumpTo(s, false);
   else window.scrollTo(0, 0);
   onScroll();
@@ -3285,3 +3305,4 @@ q.addEventListener('cm-select', (e) => {
 });
 
 route();
+manifestReady.then(fillApi);

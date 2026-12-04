@@ -116,6 +116,8 @@ async function sweep(slug, where) {
 for (const slug of slugs) {
   await page.goto(`${base}#components--${slug}`);
   await page.waitForSelector('#exsel');
+  // The API tables fill in once custom-elements.json has loaded (docs/app.js fillApi): audit the full page.
+  await page.waitForFunction(() => !document.querySelector('[data-api-tag]'));
   const examples = await page.$$eval('#exsel option', (os) => os.map((o) => o.textContent));
   await page.addScriptTag({ content: axeSource });
   for (const theme of ['light', 'dark']) {

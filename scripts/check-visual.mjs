@@ -159,6 +159,8 @@ async function measureOpen(slug, example, theme, width, what, i) {
 for (const slug of slugs) {
   await page.goto(`${base}#components--${slug}`);
   await page.waitForSelector('#exsel');
+  // The API tables fill in once custom-elements.json has loaded (docs/app.js fillApi): audit the full page.
+  await page.waitForFunction(() => !document.querySelector('[data-api-tag]'));
   const examples = await page.$$eval('#exsel option', (os) => os.map((o) => o.textContent));
   for (const [theme, width] of [['light', 'wide'], ['light', 'narrow'], ['dark', 'wide']]) {
     await page.click(`#viewer [data-theme="${theme}"]`);
@@ -217,7 +219,7 @@ if (!arg('--only') || arg('--pages')) {
     await page.evaluate((t) => { try { localStorage.setItem('cm-docs-theme', t); } catch {} document.documentElement.dataset.cmTheme = t; }, theme);
     for (const path of routes) {
       await page.evaluate((h) => { location.hash = h; }, toHash(path) || '#');
-      await page.waitForFunction((h) => location.hash.slice(1) === h && document.querySelector('#main .page'), toHash(path)).catch(() => {});
+      await page.waitForFunction((h) => location.hash.slice(1) === h && document.querySelector('#main .page') && !document.querySelector('[data-api-tag]'), toHash(path)).catch(() => {});
       await page.evaluate(() => document.fonts.ready.then(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))));
       await page.waitForTimeout(250);
       views++;

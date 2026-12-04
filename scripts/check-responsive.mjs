@@ -114,7 +114,7 @@ for (const name of BROWSERS) {
     for (const path of routes) {
       errors = [];
       await page.evaluate((h) => { if (location.hash.slice(1) !== h) location.hash = h; }, toHash(path));
-      await page.waitForFunction((h) => (location.hash.slice(1) === h) && document.querySelector('#main .page'), toHash(path));
+      await page.waitForFunction((h) => (location.hash.slice(1) === h) && document.querySelector('#main .page') && !document.querySelector('[data-api-tag]'), toHash(path));
       // Let custom elements upgrade and lay out, and late errors arrive.
       await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 120)))));
       const problems = [...errors, ...await page.evaluate(inspect)];
