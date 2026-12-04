@@ -122,6 +122,12 @@ const CRM = [
   ['Leads', 'user', [['Ravi Stores', 'Lead · Mumbai'], ['Ravi Traders', 'Lead · Pune'], ['Sharma Textiles', 'Lead · Surat'], ['Goa Gifts', 'Lead · Panaji']]],
   ['Contacts', 'id-card', [['Ravi Kumar', 'Contact · Ravi Stores'], ['Anika Sharma', 'Contact · Sharma Textiles'], ['Priya Raman', 'Contact · Goa Gifts']]],
 ];
+// Setup guide and stepper examples: a guide with data-demo-locked keeps its circles from ticking (in an app, steps are
+// marked done from real data), and a stepper with data-demo-back goes back to the finished step that was pressed.
+const wireSteps = (root) => {
+  root.querySelectorAll('cm-setup-guide[data-demo-locked]').forEach((g) => g.addEventListener('cm-step-toggle', (e) => e.preventDefault()));
+  root.querySelectorAll('cm-stepper[data-demo-back]').forEach((s) => s.addEventListener('cm-step-select', (e) => { s.current = e.detail.index; }));
+};
 const wirePalettes = (root) => root.querySelectorAll('cm-command-palette[data-demo-crm]').forEach((pal) => {
   let timer;
   pal.addEventListener('cm-search', (e) => {
@@ -2329,6 +2335,7 @@ function componentPage(c) {
       wireCalendars(frame);
       wireUploads(frame);
       wirePalettes(frame);
+      wireSteps(frame);
       desc.innerHTML = md(e.description ?? '');
       desc.hidden = !e.description;
       codeEl.innerHTML = codeBlock([{ label: 'HTML', lang: 'html', code: e.html }, { label: 'React', lang: 'jsx', code: toReact(e.html) }], { flush: true });
@@ -2346,6 +2353,7 @@ function componentPage(c) {
       wireCalendars(st);
       wireUploads(st);
       wirePalettes(st);
+      wireSteps(st);
     });
     // Links in a preview (nav items, breadcrumbs, cards) point at made-up addresses such as #orders: following one
     // would leave this page for "Page not found". Keep them inert; components still fire their own events.

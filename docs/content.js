@@ -1748,6 +1748,84 @@ export const components = [
     related: ['card', 'banner'],
   },
   {
+    slug: 'setup-guide', tag: 'cm-setup-guide', react: 'SetupGuide', name: 'Setup guide', group: 'Feedback',
+    parts: [{ tag: 'cm-setup-step', react: 'SetupStep' }],
+    responsive: ['Fills its container. Under 560px wide the card padding drops to 16 and step pictures (`media` slot) are hidden; the text and actions stay.'],
+    summary: 'A checklist card that walks a merchant through setting something up, with a progress ring, the next step open and finished steps ticked: "Set up your store".',
+    lead: 'Since 1.27.0. A card with a title, an optional description, a ring and "2 of 5 done", then the steps. The first step still to do starts open, and only one is open at a time. Ticking the open step\'s circle opens the next one to do. The chevron hides the steps and keeps the progress in view; with `dismissible`, a close button hides the guide (`cm-dismiss`, cancelable). Save both choices yourself, so the guide comes back the way the merchant left it.',
+    examples: [
+      { title: 'Set up your store', html: `<cm-setup-guide heading="Set up your store" description="Finish these steps to start selling online." dismissible style="max-width:720px">
+  <cm-setup-step heading="Add your first product" complete>
+    Add a product with a photo, a price and how many you have in stock.
+    <cm-button slot="actions" variant="primary">Add product</cm-button>
+  </cm-setup-step>
+  <cm-setup-step heading="Customise your online store">
+    Pick a theme, add your store logo and choose your colours. You can change them any time.
+    <cm-button slot="actions" variant="primary">Customise theme</cm-button>
+    <cm-button slot="actions" variant="tertiary">Learn more</cm-button>
+  </cm-setup-step>
+  <cm-setup-step heading="Set up payments">
+    Turn on UPI, cards and cash on delivery, so customers can pay at checkout.
+    <cm-button slot="actions" variant="primary">Set up payments</cm-button>
+  </cm-setup-step>
+  <cm-setup-step heading="Set your shipping rates">
+    Choose where you deliver and what you charge.
+    <cm-button slot="actions" variant="primary">Add rates</cm-button>
+  </cm-setup-step>
+  <cm-setup-step heading="Connect a domain">
+    Use your own address, such as yourstore.in, instead of the free one.
+    <cm-button slot="actions" variant="primary">Connect domain</cm-button>
+  </cm-setup-step>
+</cm-setup-guide>` },
+      { title: 'Steps your app marks done', description: 'Prevent `cm-step-toggle` when completion comes from real data, so the merchant can\'t tick a step they haven\'t done. Set `complete` when the data says so.', html: `<cm-setup-guide heading="Set up WhatsApp ordering" heading-level="3" data-demo-locked style="max-width:560px">
+  <cm-setup-step heading="Connect your WhatsApp Business number" complete>Messages from customers arrive in Commmerce.</cm-setup-step>
+  <cm-setup-step heading="Choose which products to share">
+    Pick the collections customers can order from in chat.
+    <cm-button slot="actions" variant="primary">Choose products</cm-button>
+  </cm-setup-step>
+</cm-setup-guide>` },
+    ],
+    states: [
+      { title: 'Steps hidden', html: `<cm-setup-guide heading="Set up your store" collapsed style="max-width:720px">
+  <cm-setup-step heading="Add your first product" complete></cm-setup-step>
+  <cm-setup-step heading="Set up payments"></cm-setup-step>
+  <cm-setup-step heading="Connect a domain"></cm-setup-step>
+</cm-setup-guide>` },
+      { title: 'Every step done', description: '`cm-complete` fires when the last step is ticked. Thank the merchant, then let the guide go: hide it, or replace it with what to do next.', html: `<cm-setup-guide heading="Your store is set up" dismissible style="max-width:720px">
+  <cm-setup-step heading="Add your first product" complete></cm-setup-step>
+  <cm-setup-step heading="Set up payments" complete></cm-setup-step>
+</cm-setup-guide>` },
+    ],
+    do: ['Put it at the top of the home or overview page, and only while steps are left.', 'Keep it to 3 to 7 steps, in the order they unlock each other.', 'Give each step one primary action that takes the merchant straight to where they do it.'],
+    dont: ['Don\'t use it for a flow on one page: use a [[Stepper|/components/stepper]] above the form.', 'Don\'t let merchants tick steps your app can check for itself: prevent `cm-step-toggle` and set `complete` from your data.', 'Don\'t show more than one guide on a page.'],
+    content: ['Title as the goal: "Set up your store". Description: one sentence on what finishing gets the merchant.', 'Step titles as a verb and a noun: "Add your first product". Step text: one or two sentences, what and why.', 'Action labels match the step: "Add product", not "Go" or "Start".'],
+    a11y: ['A section named by its title; the steps are a list. Each step title is a heading (one level below the guide\'s) and a button with `aria-expanded` that controls a region named by the title.', 'Each circle is a toggle button with `aria-pressed`, named Mark "Add your first product" as done.', 'Ticking or unticking a step is announced: "2 of 5 done". Nothing is read when the page loads.', 'The chevron is a button with `aria-expanded` named "Hide steps" or "Show steps". Built-in words are strings (`setupGuide.*`, `setupStep.*`).'],
+    related: ['stepper', 'smart-tip', 'progress-bar', 'card'],
+  },
+  {
+    slug: 'stepper', tag: 'cm-stepper', react: 'Stepper', name: 'Stepper', group: 'Navigation',
+    responsive: ['Horizontal steppers narrower than 520px show only the numbered markers and lines, with one line under them: "Step 2 of 4: Shipping". The names stay in the list for screen readers. Vertical steppers keep every name and wrap long ones.'],
+    summary: 'Shows where the merchant is in a flow of a few steps: finished steps ticked, the current one outlined, the rest numbered.',
+    lead: 'Since 1.27.0. Pass `steps` (2 to 7, each with a `label`) and `current`, the index of the step in progress, from 0. It shows progress only: put the step\'s form under it and change `current` when the merchant moves on. With `clickable`, finished steps become buttons (`cm-step-select`), so the merchant can go back to change something. A step with `error` gets a red marker and says "Needs attention".',
+    examples: [
+      { title: 'Above a form', html: `<cm-stepper label="Open your store" current="1" style="max-width:720px"
+  steps='[{"label":"Store details"},{"label":"Shipping"},{"label":"Payments"},{"label":"Launch"}]'></cm-stepper>` },
+      { title: 'Going back to a finished step', description: 'Set `current` to `detail.index` on `cm-step-select`. Leave `clickable` off when going back would lose what the merchant entered.', html: `<cm-stepper label="Import products" current="2" clickable data-demo-back style="max-width:720px"
+  steps='[{"label":"Upload file"},{"label":"Match columns"},{"label":"Review"},{"label":"Import"}]'></cm-stepper>` },
+      { title: 'Vertical, beside a form', html: `<cm-stepper label="Set up payments" orientation="vertical" current="1" style="max-width:280px"
+  steps='[{"label":"Business details","description":"Name, PAN and address"},{"label":"Bank account","description":"Where your payouts go","error":true},{"label":"Payment methods","description":"UPI, cards and cash on delivery"}]'></cm-stepper>` },
+    ],
+    states: [
+      { title: 'Narrow', description: 'Under 520px wide.', html: `<cm-stepper label="Open your store" current="2" style="max-width:340px"
+  steps='[{"label":"Store details"},{"label":"Shipping"},{"label":"Payments"},{"label":"Launch"}]'></cm-stepper>` },
+    ],
+    do: ['Keep it to 2 to 7 steps with one to three words each.', 'Show it above (or beside) the step\'s form, and keep it in the same place on every step.', 'Mark a step `error` when the merchant has to fix something there before finishing.'],
+    dont: ['Don\'t use it as tabs: the merchant can\'t jump ahead.', 'Don\'t use it for a checklist that spans pages and days: use a [[Setup guide|/components/setup-guide]].'],
+    content: ['Step names are nouns for what the step covers: "Shipping", "Payments". Descriptions (vertical only) are a few words on what the step asks for.'],
+    a11y: ['An ordered list named by `label` ("Progress" by default). The current step has `aria-current="step"`; finished steps add "Done" and error steps "Needs attention" for screen readers.', 'With `clickable`, finished steps are buttons in the tab order; the current and later steps are text.', 'Markers are decorative; status never depends on colour alone (tick, outline, alert icon). Numbers follow the locale.', 'Built-in words are strings (`stepper.*`).'],
+    related: ['setup-guide', 'progress-bar', 'link-tabs'],
+  },
+  {
     slug: 'pagination', tag: 'cm-pagination', react: 'Pagination', name: 'Pagination', group: 'Lists',
     responsive: ["When the window is 640px wide or less, rows per page and the \"Showing…\" summary are hidden: only the page field and the previous and next arrows remain, the arrows at either end, 36px tall instead of 32px.", "On touch screens (any width) the fields and arrows are 44px."],
     summary: 'Moves through a long list or table one page at a time.',

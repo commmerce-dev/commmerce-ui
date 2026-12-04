@@ -583,4 +583,23 @@ describe('built-in text: 1.3 additions', () => {
     const list = await mount<any>(`<cm-bar-list label="Top" limit="1" items='[{"label":"A","value":2},{"label":"B","value":1}]'></cm-bar-list>`, 'cm-bar-list');
     expect(shadow(list, 'button').textContent!.trim()).toBe('Tout afficher (2)');
   });
+  it('setup guide and stepper: built-in text, numbers in the locale', async () => {
+    const d = getDefaultStrings();
+    expect(d.setupGuide.progress).toBe('{done} of {total} done');
+    expect(d.setupStep.markDone).toBe('Mark "{heading}" as done');
+    expect(d.stepper.position).toBe('Step {current} of {total}');
+    setStrings({ setupGuide: { heading: 'Guide de configuration', progress: '{done} sur {total} terminées', collapse: 'Masquer les étapes' },
+      setupStep: { markDone: 'Marquer « {heading} » comme terminée' }, stepper: { label: 'Progression', complete: 'Terminée' } });
+    const guide = await mount<any>(`<cm-setup-guide><cm-setup-step heading="Ajouter un produit" complete></cm-setup-step><cm-setup-step heading="Paiements"></cm-setup-step></cm-setup-guide>`, 'cm-setup-guide');
+    await settle(guide); await settle(guide);
+    expect(shadow(guide, '[role="heading"]').textContent).toBe('Guide de configuration');
+    expect(shadow(guide, '.progress span').textContent).toBe('1 sur 2 terminées');
+    expect(shadow(guide, 'button[part="toggle"]').getAttribute('aria-label')).toBe('Masquer les étapes');
+    expect(shadow(guide.querySelector('cm-setup-step'), '.mark').getAttribute('aria-label')).toBe('Marquer « Ajouter un produit » comme terminée');
+    configure({ locale: 'ar-EG' });
+    const stepper = await mount<any>(`<cm-stepper current="1" steps='[{"label":"أ"},{"label":"ب"}]'></cm-stepper>`, 'cm-stepper');
+    expect(shadow(stepper, 'ol').getAttribute('aria-label')).toBe('Progression');
+    expect(stepper.shadowRoot.querySelectorAll('.marker')[1].textContent.trim()).toBe('٢');
+    expect(stepper.shadowRoot.querySelector('.sr').textContent).toBe(', Terminée');
+  });
 });

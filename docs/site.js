@@ -280,13 +280,18 @@ export const dashboardHtml = `<cm-app-frame panel menu-item="more">
           </div>
         </div>
       </section>
-      <ul aria-label="Set up your store" style="width:100%;max-width:860px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:var(--cm-space-16);margin:0;padding:0;list-style:none">
-        <li><cm-card variant="interactive compact" heading="Add category" href="#categories">Group products for your store menu.</cm-card></li>
-        <li><cm-card variant="interactive compact" heading="Add product" href="#products">Name, price, photos and stock.</cm-card></li>
-        <li><cm-card variant="interactive compact" heading="Add domain" href="#domain">Use your own web address.</cm-card></li>
-        <li><cm-card variant="interactive compact" heading="Add payment gateway" href="#payments">Take online payments.</cm-card></li>
-        <li><cm-card variant="interactive compact" heading="Add store address and GST" href="#store-details">Optional: for invoices.</cm-card></li>
-      </ul>
+      <cm-setup-guide heading="Set up your store" description="A few more steps and your store is ready to sell." style="width:100%;max-width:860px">
+        <cm-setup-step heading="Add a category" complete>Group products for your store menu.
+          <cm-button slot="actions" variant="primary" href="#categories">Add category</cm-button></cm-setup-step>
+        <cm-setup-step heading="Add your first product">Name, price, photos and stock.
+          <cm-button slot="actions" variant="primary" href="#products">Add product</cm-button></cm-setup-step>
+        <cm-setup-step heading="Connect a domain">Use your own web address instead of the free one.
+          <cm-button slot="actions" variant="primary" href="#domain">Connect domain</cm-button></cm-setup-step>
+        <cm-setup-step heading="Add a payment gateway">Take UPI and card payments online.
+          <cm-button slot="actions" variant="primary" href="#payments">Add payment gateway</cm-button></cm-setup-step>
+        <cm-setup-step heading="Add your store address and GST">Optional: shown on invoices.
+          <cm-button slot="actions" href="#store-details">Add address</cm-button></cm-setup-step>
+      </cm-setup-guide>
     </div>
   </cm-page>
 
@@ -987,19 +992,19 @@ export const patterns = [
   {
     slug: 'admin-dashboard', name: 'Admin dashboard and onboarding', kind: 'example',
     task: 'Land in the admin, see where everything is, and finish setting up the store.',
-    uses: ['app-frame', 'header-bar', 'side-navigation', 'bottom-navigation', 'mobile-menu', 'page', 'card', 'button'],
+    uses: ['app-frame', 'header-bar', 'side-navigation', 'bottom-navigation', 'mobile-menu', 'page', 'card', 'setup-guide', 'button'],
     frames: { html: dashboardHtml, label: 'admin dashboard' },
     layout: [
       'The admin frame (`cm-app-frame panel`): header bar across the top with the logo, store switcher, "Hire an expert" and "My subscription", wallet balance and the user; side navigation on the left; the page in the frame\'s white panel.',
       'A welcome heading, then one dark card for the most important setup step: the store address, "Edit website" and "Go to website", and ways to share the store.',
-      'Set-up tiles under it for the remaining steps (category, product, domain, payment gateway, store address and GST): each tile is an interactive card, one link.',
+      'A setup guide under it for the remaining steps (category, product, domain, payment gateway, store address and GST): the next step open with its action, finished steps ticked, and "1 of 5 done" with a ring.',
       'On phones the frame swaps the side navigation for Bottom navigation, whose "More" opens the Mobile menu.',
     ],
     notes: [
       'For Commmerce products only: apps never draw the header bar or side navigation.',
       'Both previews are real windows running the code below: the desktop one is 1440px wide, scaled to fit this page. [[Admin frame|/patterns/admin-frame]] shows the frame on its own.',
       'The share buttons are text, not brand logos: Facebook, X and LinkedIn marks are not part of the Commmerce icon set. Copy link uses the `link` icon.',
-      'Hide a tile once its step is done, and the whole row once setup is complete.',
+      'Mark a step `complete` from the store\'s real data (a product exists, a domain is connected), and prevent `cm-step-toggle` so merchants can\'t tick steps by hand. Hide the guide once every step is done (`cm-complete`).',
     ],
   },
   {
