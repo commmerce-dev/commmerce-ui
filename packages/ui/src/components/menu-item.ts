@@ -25,6 +25,11 @@ export interface MenuItem {
   heading?: boolean;
   /** Keyboard shortcut shown at the end of the row in 12px grey ("Ctrl+E"), and set as `aria-keyshortcuts`. Since 1.6. */
   shortcut?: string;
+  /**
+   * Short trailing text at the end of the row, apart from the label, in 12px grey: a count or a status
+   * ("3 open", "Away"). Unlike `shortcut` it is read out as part of the choice. Shown by `cm-action-menu`. Since 1.27.
+   */
+  detail?: string;
 }
 
 /**
@@ -41,6 +46,7 @@ export class CmMenuItem extends LitElement {
     critical: { type: Boolean, reflect: true },
     heading: { type: Boolean, reflect: true },
     shortcut: { reflect: true },
+    detail: { reflect: true },
   };
   /** Identifies the choice in `cm-select`. Defaults to the text. */
   value = '';
@@ -56,6 +62,11 @@ export class CmMenuItem extends LitElement {
   heading = false;
   /** Keyboard shortcut shown at the end of the row ("Ctrl+E"). Since 1.6. */
   shortcut = '';
+  /**
+   * Short trailing text at the end of the row, apart from the label, in 12px grey ("3 open", "Away"): a count or
+   * status, read out with the choice. Comes before the `shortcut` if both are set. Since 1.27.
+   */
+  detail = '';
   static styles = css`:host { display: none; }`;
   render() { return null; }
 
@@ -66,6 +77,7 @@ export class CmMenuItem extends LitElement {
       label, value: this.value || label, icon: this.icon || undefined, href: this.href || undefined,
       disabled: this.disabled || undefined, critical: this.critical || undefined,
       heading: this.heading || undefined, shortcut: this.shortcut || undefined,
+      ...(this.detail ? { detail: this.detail } : {}),
     };
   }
 }
@@ -83,6 +95,7 @@ export function readMenuItems(host: Element): MenuItem[] {
         label, value: a('value') ?? label, icon: a('icon'), href: a('href'),
         disabled: c.hasAttribute('disabled') || undefined, critical: c.hasAttribute('critical') || undefined,
         heading: c.hasAttribute('heading') || undefined, shortcut: a('shortcut'),
+        ...(a('detail') ? { detail: a('detail') } : {}),
       });
     }
     else if (c.localName === 'hr') out.push({ divider: true });

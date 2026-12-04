@@ -410,6 +410,13 @@ describe('right-to-left: 1.6 other components (#33)', () => {
     m.show(); await m.updateComplete;
     expect(shadow(m, '.shortcut').getBoundingClientRect().left).toBeLessThan(shadow(m, '.label').getBoundingClientRect().left);
   });
+  it('menu item detail (1.27): the trailing detail sits left of the label, and the shortcut left of the detail', async () => {
+    const m = await mountRtl<any>('<cm-action-menu label="Assign to"><cm-menu-item detail="3 open" shortcut="A">Asha Rao</cm-menu-item></cm-action-menu>', 'cm-action-menu');
+    m.show(); await m.updateComplete;
+    const label = shadow(m, '.label').getBoundingClientRect(), d = shadow(m, '.detail').getBoundingClientRect(), sc = shadow(m, '.shortcut').getBoundingClientRect();
+    expect(d.right).toBeLessThanOrEqual(label.left + 1);
+    expect(sc.right).toBeLessThanOrEqual(d.left + 1);
+  });
   it('command palette: search icon at the right of the box, black highlighted row without a bar, keycaps at the left end', async () => {
     const el = await mountRtl<any>('<cm-command-palette style="--cm-border-strong:#000"></cm-command-palette>', 'cm-command-palette');
     el.actions = [{ label: 'Actions', items: [{ title: 'New lead', icon: 'plus', shortcut: 'mod+shift+l' }] }];

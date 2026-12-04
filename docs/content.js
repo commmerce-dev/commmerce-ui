@@ -2928,6 +2928,15 @@ ${outreachEvents}
   <cm-menu-item value="sign-out">Sign out</cm-menu-item>
 </cm-action-menu>
 </div>` },
+      { title: 'Trailing detail', description: 'Since 1.27. `detail` on a `cm-menu-item` shows short meta at the end of the row, apart from the label, in 12px grey: a count or a status ("3 open", "Away"). Unlike `shortcut`, it is read out with the choice. Keep it to a word or two; it never wraps.',
+        html: `<div style="min-height:200px"><cm-action-menu trigger-label="Assign to">
+  <cm-menu-item heading>Team</cm-menu-item>
+  <cm-menu-item value="asha" detail="3 open">Asha Rao</cm-menu-item>
+  <cm-menu-item value="ben" detail="8 open">Ben Ortiz</cm-menu-item>
+  <cm-menu-item value="chen" detail="Away" disabled>Chen Li</cm-menu-item>
+  <hr>
+  <cm-menu-item value="none">Unassigned</cm-menu-item>
+</cm-action-menu></div>` },
     ],
     states: [
       { title: 'Loading', description: 'Since 1.6. While you fetch the choices, `loading` shows a spinner row instead (the menu is `aria-busy`); clear it and focus moves to the first choice.',

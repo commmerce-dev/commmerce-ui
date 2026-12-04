@@ -32,6 +32,7 @@ declare module '../localize.js' { interface CmStrings { actionMenu: typeof strin
  * @csspart menu - The floating panel.
  * @csspart item - Each choice.
  * @csspart shortcut - A choice's shortcut hint.
+ * @csspart detail - A choice's trailing detail text (`detail` on the item), e.g. a count. Since 1.27.
  * @csspart section - A section heading.
  * @fires cm-select - When a choice is made. `detail: { value, item }`. Cancelable: for link items, `preventDefault()` stops the navigation.
  * @fires cm-toggle - When the menu opens or closes. `detail: { open }`.
@@ -135,16 +136,19 @@ export class CmActionMenu extends CmLocalizedElement {
       .item cm-icon { flex: none; }
       .label { flex: 1; min-width: 0; }
       .shortcut { flex: none; padding-inline-start: var(--cm-space-16); font-size: var(--cm-font-size-12); line-height: var(--cm-line-height-12); color: var(--cm-text-tertiary); }
+      .detail { flex: none; padding-inline-start: var(--cm-space-16); font-size: var(--cm-font-size-12); line-height: var(--cm-line-height-12); color: var(--cm-text-tertiary); white-space: nowrap; }
+      .detail + .shortcut { padding-inline-start: 0; }
       .item.critical { color: var(--cm-text-critical); }
       .item[aria-disabled='true'] { color: var(--cm-text-secondary); cursor: not-allowed; }
-      .item[aria-disabled='true'] .shortcut { color: var(--cm-text-secondary); }
+      .item[aria-disabled='true'] .shortcut, .item[aria-disabled='true'] .detail { color: var(--cm-text-secondary); }
       .item.active:not([aria-disabled='true']), .item:not([aria-disabled='true']):hover {
         background: var(--cm-bg-panel-header); color: var(--cm-text-on-dark);
       }
-      .item.active:not([aria-disabled='true']) .shortcut, .item:not([aria-disabled='true']):hover .shortcut { color: var(--cm-text-on-dark-secondary); }
+      .item.active:not([aria-disabled='true']) .shortcut, .item:not([aria-disabled='true']):hover .shortcut,
+      .item.active:not([aria-disabled='true']) .detail, .item:not([aria-disabled='true']):hover .detail { color: var(--cm-text-on-dark-secondary); }
       .item:not([aria-disabled='true']):active { background: color-mix(in srgb, var(--cm-bg-panel-header), var(--cm-text-on-dark) 16%); }
       .item.critical.active:not([aria-disabled='true']), .item.critical:not([aria-disabled='true']):hover { background: var(--cm-bg-critical); color: var(--cm-text-critical); }
-      .item.critical.active .shortcut, .item.critical:hover .shortcut { color: var(--cm-text-critical); }
+      .item.critical.active .shortcut, .item.critical:hover .shortcut, .item.critical.active .detail, .item.critical:hover .detail { color: var(--cm-text-critical); }
       .item.critical:not([aria-disabled='true']):active { background: color-mix(in srgb, var(--cm-bg-critical), var(--cm-text-critical) 12%); }
       .item.active:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 1px; }
       [role='group'] { display: flex; flex-direction: column; }
@@ -300,7 +304,8 @@ export class CmActionMenu extends CmLocalizedElement {
   #item(it: MenuItem, i: number) {
     if (it.divider) return html`<div role="separator"></div>`;
     const cls = `item${it.critical ? ' critical' : ''}${i === this._active ? ' active' : ''}`;
-    const inner = html`${it.icon ? html`<cm-icon name=${it.icon} size="16"></cm-icon>` : nothing}<span class="label">${it.label}</span>${it.shortcut
+    const inner = html`${it.icon ? html`<cm-icon name=${it.icon} size="16"></cm-icon>` : nothing}<span class="label">${it.label}</span>${it.detail
+      ? html`<span class="detail" part="detail">${it.detail}</span>` : nothing}${it.shortcut
       ? html`<span class="shortcut" part="shortcut" aria-hidden="true">${it.shortcut}</span>` : nothing}`;
     const common = {
       over: () => { if (!it.disabled) this._active = i; },
