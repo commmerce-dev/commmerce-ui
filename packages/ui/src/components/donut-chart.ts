@@ -24,7 +24,7 @@ const toSegments = (v: unknown): DonutSegment[] => (Array.isArray(v) ? v : [])
 
 /**
  * Parts of one whole, as a ring with the total in the middle and a list of every part with its value and share
- * (since 1.25.0): sales by channel, orders by payment method. Up to 6 parts by default (`max-segments`); the rest
+ * (since 1.27.0): sales by channel, orders by payment method. Up to 6 parts by default (`max-segments`); the rest
  * fold into "Other". Pass the parts largest first. Pointing at a part, or reaching it with the arrow keys, shows its
  * value in the middle. For change over time use `cm-chart`; for a long ranked list use `cm-bar-list`.
  * @element cm-donut-chart

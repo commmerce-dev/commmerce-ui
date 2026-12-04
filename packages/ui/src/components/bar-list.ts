@@ -24,7 +24,7 @@ const toItems = (v: unknown): BarListItem[] => (Array.isArray(v) ? v : [])
 const safeHref = (h?: string) => (!h || (/^\s*[a-z][a-z0-9+.-]*:/i.test(h) && !/^\s*https?:/i.test(h)) ? undefined : h);
 
 /**
- * A ranked list with a bar behind each name, scaled to the largest value (since 1.25.0): top products, top pages,
+ * A ranked list with a bar behind each name, scaled to the largest value (since 1.27.0): top products, top pages,
  * sales by city. Easier to read than a chart when names are long or there are more than about 6 rows. Pass rows
  * largest first. Each name can link to its record. `limit` shows the first rows with a "Show all" button.
  * @element cm-bar-list

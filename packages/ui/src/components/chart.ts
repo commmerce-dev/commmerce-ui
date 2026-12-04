@@ -56,7 +56,7 @@ function barPath(x: number, y0: number, y1: number, w: number, rounded: boolean)
 }
 
 /**
- * A chart of one or more series across time or categories (since 1.25.0): sales by day, orders by channel. `line`
+ * A chart of one or more series across time or categories (since 1.27.0): sales by day, orders by channel. `line`
  * (the default) for a level that moves, `area` for a total over time, `bar` for counts per period or per category,
  * `stacked` bars for parts of a total. Draws round axis ticks, recessive grid lines, a legend for two or more series,
  * a crosshair and tooltip that lists every series at the pointer, and a dashed `compare` line for the previous period.
