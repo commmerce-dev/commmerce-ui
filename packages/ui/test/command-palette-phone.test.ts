@@ -1,7 +1,7 @@
 // cm-command-palette on a 390px phone: full screen, a close button, no Esc keycap. The whole file runs at 390px
 // (each file keeps one viewport, see standard-1-6.test.ts).
 import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import '@commmerce/tokens/tokens.css';
 import '../src/index.js';
 import type { CmCommandPalette } from '../src/index.js';
@@ -27,9 +27,12 @@ describe('cm-command-palette on phones', () => {
     el.actions = [{ label: 'Actions', items: [
       { title: 'Switch to a very long dark theme name that has to be cut short on a phone', icon: 'moon', shortcut: 'mod+shift+d' },
     ] }];
-    // Vitest runs test files in parallel tabs of one Firefox, and a tab can briefly lack focus: make sure the opener
-    // really has focus before opening, or the palette would (correctly) remember the page body instead.
     const opener = document.getElementById('opener')!;
+    // A real click first: it gives this test's frame window focus, so focus() takes even while other test files run
+    // in parallel in the same Firefox window (issue #2). Without it, focus could never come back to the opener.
+    await userEvent.click(opener);
+    // The click isn't always enough in CI: wait until the opener really has focus, or the palette would (correctly)
+    // remember the page body instead.
     await expect.poll(() => { if (document.activeElement !== opener) opener.focus(); return document.activeElement === opener; }).toBe(true);
     const focusSpy = vi.spyOn(opener, 'focus');
     el.show(); await settle(el);
