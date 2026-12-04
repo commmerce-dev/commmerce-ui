@@ -27,7 +27,7 @@ jobs:
         run: node scripts/ci-plan.mjs
 
   # oxlint with warnings as errors (config in .oxlintrc.json), the scale check and the dependency-free Colour API
-  # tests. Needs no install or build.
+  # and icons tests. Needs no install or build.
   lint:
     runs-on: ubuntu-24.04
     steps:
@@ -39,6 +39,9 @@ jobs:
       - run: node scripts/sync-side-effects.mjs --check
       # The Colour API reference server (examples/color-api): node:test, no dependencies, under a second.
       - run: node --test examples/color-api/test/*.test.mjs
+      # @commmerce/icons: icon data checks and its build (node:test, no dependencies, under a second).
+      - run: npm test
+        working-directory: packages/icons
 
   typecheck:
     runs-on: ubuntu-24.04
