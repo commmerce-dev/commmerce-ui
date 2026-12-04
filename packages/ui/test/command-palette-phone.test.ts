@@ -1,7 +1,7 @@
 // cm-command-palette on a 390px phone: full screen, a close button, no Esc keycap. The whole file runs at 390px
 // (each file keeps one viewport, see standard-1-6.test.ts).
 import { describe, it, expect, beforeAll, beforeEach, afterAll } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import '@commmerce/tokens/tokens.css';
 import '../src/index.js';
 import type { CmCommandPalette } from '../src/index.js';
@@ -27,7 +27,12 @@ describe('cm-command-palette on phones', () => {
     el.actions = [{ label: 'Actions', items: [
       { title: 'Switch to a very long dark theme name that has to be cut short on a phone', icon: 'moon', shortcut: 'mod+shift+d' },
     ] }];
-    document.getElementById('opener')!.focus();
+    const opener = document.getElementById('opener')!;
+    // A real click first: it gives this test's frame window focus, so focus() takes even while other test files run
+    // in parallel in the same Firefox window (issue #2). Without it, focus could never come back to the opener.
+    await userEvent.click(opener);
+    opener.focus();
+    expect(document.activeElement).toBe(opener);
     el.show(); await settle(el);
     const d = shadow(el, 'dialog').getBoundingClientRect();
     expect(Math.round(d.left)).toBe(0);
@@ -46,7 +51,6 @@ describe('cm-command-palette on phones', () => {
     expect(row.right).toBeLessThanOrEqual(390);
     x.click(); await settle(el);
     expect(el.open).toBe(false);
-    // Focus goes back to the opener; on a slow CI Firefox that can land a frame later than settle() waits.
-    await expect.poll(() => document.activeElement?.id, { timeout: 2000 }).toBe('opener');
+    expect(document.activeElement).toBe(opener);
   });
 });
