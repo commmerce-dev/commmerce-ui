@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
 // Sections served as pages. Components come from components.json (richer), icons are a gallery, so both are left out.
-const SECTIONS = ['start', 'apps', 'patterns', 'foundations', 'releases'];
+const SECTIONS = ['start', 'apps', 'templates', 'patterns', 'foundations', 'releases'];
 
 /** A value that accepts any property read, call, `new` or assignment, for browser APIs the page scripts touch. */
 function anything() {
@@ -90,7 +90,7 @@ export async function renderDocsPages(root) {
   const saved = {};
   const set = (k, v) => { saved[k] = Object.getOwnPropertyDescriptor(globalThis, k); Object.defineProperty(globalThis, k, { value: v, configurable: true, writable: true }); };
   try {
-    for (const f of ['app.js', 'content.js', 'site.js', 'releases.js', 'starters.js']) cpSync(join(root, 'docs', f), join(tmp, f));
+    for (const f of ['app.js', 'content.js', 'site.js', 'releases.js', 'starters.js', 'templates.js']) cpSync(join(root, 'docs', f), join(tmp, f));
     writeFileSync(join(tmp, 'package.json'), '{"type":"module"}');
     mkdirSync(join(tmp, 'vendor', 'icons'), { recursive: true });
     // Not the component bundle (it needs a real DOM): the built-in strings for real, the rest as no-ops (only used on clicks).

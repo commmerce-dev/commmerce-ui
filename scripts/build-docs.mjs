@@ -99,6 +99,8 @@ const { componentText, pageText } = await import('../packages/cli/lib/docs.mjs')
 const { components: cliComponents } = await import('../packages/cli/lib/components.mjs');
 const { pages: cliPages } = await import('../packages/cli/lib/pages.mjs');
 copy('packages/cli/dist/pages.json', 'pages.json');
+// The page templates, served for the remote MCP server's get_template.
+copy('packages/cli/dist/templates.json', 'templates.json');
 writeFileSync(`${v}/llms-full.txt`, [
   `# Commmerce UI ${VERSION}: full docs as text\n\n> Every component (API, examples, rules) and every guide page (get started, apps, patterns, foundations, releases) of ${SITE}. Map: ${SITE}llms.txt. The same text is in the CLI (npx @commmerce/cli docs <topic>) and the MCP tools get_component and get_docs.`,
   ...cliPages().filter((p) => p.path !== '/releases').map((p) => pageText(p, 'full')),
