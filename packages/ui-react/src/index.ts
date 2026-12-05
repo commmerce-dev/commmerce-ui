@@ -1,8 +1,8 @@
 import * as React from 'react';
 import { createComponent, type EventName } from '@lit/react';
-import { CmButton, CmButtonGroup, CmTextField, CmCheckbox, CmRadio, CmRadioGroup, CmToggle, CmSelect, CmSearch, CmCombobox, CmGlobalSearch, CmCommandPalette, CmDatePicker, CmDateRangePicker, CmTimePicker, CmFileUpload, CmColorField, CmColorPicker, CmSignatureField, CmOptionGroup, CmSegmentedControl, CmTag, CmBadge, CmCard, CmBanner, CmIcon, CmPageHeader, CmActionBar, CmSaveBar, CmInfoPanel, CmInfoItem, CmAccordion, CmEmptyState, CmSkeleton, CmSkeletonDisplay, CmComment, CmCommentBox, CmTimeline, CmTimelineItem, CmSmartTip, CmSmartTips, CmSetupGuide, CmSetupStep, CmStepper, CmMessageThread, CmMessage, CmMessageComposer,CmPagination, CmStatusTabs, CmTableHeader, CmDataTable, CmResourceList, CmResourceItem, CmNestedList, CmNestedItem, CmReportTile, CmReportTiles, CmNavItem, CmSideNavigation, CmHeaderBar, CmBottomNavigation, CmMobileMenu, CmFlashOfferBar, CmLinkTabs, CmAppCard, CmModal, CmSidePanel, CmFilterPanel, CmMenuItem, CmActionMenu, CmAccountMenu, CmSparkline, CmChart, CmDonutChart, CmBarList, CmBottomSheet, CmNotificationPanel, CmNotificationItem, CmAvatar, CmThumbnail, CmTooltip, CmToast, CmToastRegion, CmSpinner, CmProgressBar, CmStack, CmGrid, CmLayout, CmLayoutSection, CmPage, CmAppFrame, CmMetric, CmBoard, CmBoardColumn, CmBoardCard, CmCalendar, CmCalendarEvent } from '@commmerce/ui';
-import type { CloseReason, FilterValues, MenuItem, NotificationItem, ToastDismissReason, GlobalSearchGroup, GlobalSearchItem, CommandPaletteGroup, CommandPaletteItem, BoardMoveDetail, CalendarMoveDetail, CalendarRange, CalendarAddDetail } from '@commmerce/ui';
-export type { GlobalSearchGroup, GlobalSearchItem, CommandPaletteGroup, CommandPaletteItem, NotificationItem } from '@commmerce/ui';
+import { CmButton, CmButtonGroup, CmTextField, CmCheckbox, CmRadio, CmRadioGroup, CmToggle, CmSelect, CmSearch, CmCombobox, CmGlobalSearch, CmCommandPalette, CmDatePicker, CmDateRangePicker, CmTimePicker, CmFileUpload, CmSlider, CmCodeField, CmMediaGallery, CmColorField, CmColorPicker, CmSignatureField, CmOptionGroup, CmSegmentedControl, CmTag, CmBadge, CmCard, CmBanner, CmIcon, CmPageHeader, CmActionBar, CmSaveBar, CmInfoPanel, CmInfoItem, CmAccordion, CmEmptyState, CmSkeleton, CmSkeletonDisplay, CmComment, CmCommentBox, CmTimeline, CmTimelineItem, CmSmartTip, CmSmartTips, CmSetupGuide, CmSetupStep, CmStepper, CmMessageThread, CmMessage, CmMessageComposer,CmPagination, CmStatusTabs, CmTableHeader, CmDataTable, CmResourceList, CmResourceItem, CmNestedList, CmNestedItem, CmReportTile, CmReportTiles, CmNavItem, CmSideNavigation, CmHeaderBar, CmBottomNavigation, CmMobileMenu, CmFlashOfferBar, CmLinkTabs, CmAppCard, CmModal, CmSidePanel, CmFilterPanel, CmMenuItem, CmActionMenu, CmAccountMenu, CmSparkline, CmChart, CmDonutChart, CmBarList, CmBottomSheet, CmNotificationPanel, CmNotificationItem, CmAvatar, CmThumbnail, CmTooltip, CmToast, CmToastRegion, CmSpinner, CmProgressBar, CmStack, CmGrid, CmLayout, CmLayoutSection, CmPage, CmAppFrame, CmMetric, CmBoard, CmBoardColumn, CmBoardCard, CmCalendar, CmCalendarEvent } from '@commmerce/ui';
+import type { CloseReason, FilterValues, MenuItem, NotificationItem, ToastDismissReason, GlobalSearchGroup, GlobalSearchItem, CommandPaletteGroup, CommandPaletteItem, BoardMoveDetail, CalendarMoveDetail, CalendarRange, CalendarAddDetail, MediaGalleryItem, MediaReorderDetail } from '@commmerce/ui';
+export type { GlobalSearchGroup, GlobalSearchItem, CommandPaletteGroup, CommandPaletteItem, NotificationItem, MediaGalleryItem, MediaReorderDetail } from '@commmerce/ui';
 export { showToast, configure, setStrings, resetStrings, getDefaultStrings, formatNumber, formatDate, undoable } from '@commmerce/ui';
 export type { CmStrings, CmStringsInput, Message, MessageVars, PluralMessage } from '@commmerce/ui';
 export type { ShowToastOptions, UndoableOptions, ToastCloseReason, DateRangePreset, DateRangePresetKey, MetricTrend, MetricSentiment, ColorSwatch, ColorSource, ColorFormat, HttpColorSourceOptions, BoardMoveDetail, BoardMoveSource, CalendarView, CalendarEventTone, CalendarMoveSource, CalendarMoveDetail, CalendarTimes, CalendarRange, CalendarAddDetail } from '@commmerce/ui';
@@ -150,6 +150,37 @@ export const FileUpload = createComponent({
     onReject: 'cm-reject' as EventName<CustomEvent<{ files: File[] }>>,
     /** Since 1.6: the merchant cancelled a file's upload (`setProgress`). */
     onCancel: 'cm-cancel' as EventName<CustomEvent<{ file: File }>>,
+  },
+});
+
+/** A number or a range picked on a track, such as a price filter (since 1.28.0). */
+export const Slider = createComponent({
+  tagName: 'cm-slider', elementClass: CmSlider, react: React,
+  events: {
+    onInput: 'input' as EventName<Event>,
+    onChange: 'change' as EventName<Event>,
+  },
+});
+
+/** A one-time code in separate boxes, with SMS autofill on phones (since 1.28.0). */
+export const CodeField = createComponent({
+  tagName: 'cm-code-field', elementClass: CmCodeField, react: React,
+  events: {
+    onInput: 'input' as EventName<Event>,
+    onComplete: 'cm-complete' as EventName<CustomEvent<{ value: string }>>,
+  },
+});
+
+/** The images block of a product editor: reorder, set the main image, add and remove (since 1.28.0). */
+export const MediaGallery = createComponent({
+  tagName: 'cm-media-gallery', elementClass: CmMediaGallery, react: React,
+  events: {
+    onAdd: 'cm-add' as EventName<CustomEvent<{ files: File[] }>>,
+    onReject: 'cm-reject' as EventName<CustomEvent<{ files: File[]; reasons: string[] }>>,
+    onReorder: 'cm-reorder' as EventName<CustomEvent<MediaReorderDetail>>,
+    onRemove: 'cm-remove' as EventName<CustomEvent<{ id: string; item: MediaGalleryItem; index: number }>>,
+    onAltEdit: 'cm-alt-edit' as EventName<CustomEvent<{ id: string; item: MediaGalleryItem; index: number }>>,
+    onRetry: 'cm-retry' as EventName<CustomEvent<{ id: string; item: MediaGalleryItem; index: number }>>,
   },
 });
 

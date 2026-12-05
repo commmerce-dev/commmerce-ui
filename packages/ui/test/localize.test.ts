@@ -635,3 +635,39 @@ describe('built-in text: message thread and composer', () => {
     expect(shadow(composer, '.fsize').textContent).toBe('2 Ko');
   });
 });
+
+describe('built-in text: slider, code field and media gallery', () => {
+  it('French strings and Arabic-Indic digits', async () => {
+    const d = getDefaultStrings();
+    expect(d.slider.range).toBe('{start} – {end}');
+    expect(d.codeField.digit).toBe('Digit {position} of {length}');
+    expect(d.mediaGallery.mainName).toBe('Main image: {name}');
+    setStrings({
+      slider: { start: 'Prix minimum', end: 'Prix maximum', range: 'De {start} à {end}' },
+      codeField: { label: 'Code de vérification', digit: 'Chiffre {position} sur {length}', incomplete: 'Saisissez les {length} chiffres.' },
+      mediaGallery: { main: 'Principale', mainName: 'Image principale : {name}', untitled: 'Image {position}', add: 'Ajouter des images', actions: 'Actions pour {name}' },
+    });
+    const slider = await mount<any>('<div><cm-slider label="Prix" range min="0" max="5000" start="500" end="2000" show-value></cm-slider><cm-code-field length="4"></cm-code-field><cm-media-gallery></cm-media-gallery></div>', 'cm-slider');
+    const thumbs = slider.shadowRoot.querySelectorAll('[role="slider"]');
+    expect(thumbs[0].getAttribute('aria-label')).toBe('Prix minimum');
+    expect(thumbs[1].getAttribute('aria-label')).toBe('Prix maximum');
+    expect(shadow(slider, '.shown').textContent!.replace(/[\u2068\u2069]/g, '')).toBe('De 500 à 2,000');
+    const code = document.querySelector('cm-code-field') as any;
+    await settle(code);
+    expect(shadow(code, '.label').textContent).toBe('Code de vérification');
+    expect(shadow(code, '.box').getAttribute('aria-label')).toBe('Chiffre 1 sur 4');
+    code.value = '12'; await settle(code);
+    expect(code.validationMessage).toBe('Saisissez les 4 chiffres.');
+    const gallery = document.querySelector('cm-media-gallery') as any;
+    gallery.items = [{ id: 'a', src: '' }, { id: 'b', src: '' }, { id: 'c', src: '' }]; await settle(gallery);
+    expect(shadow(gallery, '.badge').textContent).toBe('Principale');
+    expect(shadow(gallery, '.frame').getAttribute('aria-label')).toBe('Image principale : Image 1');
+    expect(shadow(gallery, '.add input').getAttribute('aria-label')).toBe('Ajouter des images');
+    configure({ locale: 'ar-EG' });
+    await settle(slider); await settle(code); await settle(gallery);
+    expect(thumbs[0].getAttribute('aria-valuetext')).toBe('٥٠٠');
+    expect(shadow(slider, '.shown').textContent!.replace(/[\u2068\u2069]/g, '')).toBe('De ٥٠٠ à ٢٬٠٠٠');
+    expect(shadow(code, '.box').getAttribute('aria-label')).toBe('Chiffre ١ sur ٤');
+    expect(gallery.shadowRoot.querySelectorAll('.frame')[2].getAttribute('aria-label')).toBe('Image ٣');
+  });
+});

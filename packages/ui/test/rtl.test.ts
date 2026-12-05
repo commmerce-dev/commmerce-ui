@@ -516,3 +516,30 @@ describe('right-to-left: message thread and composer', () => {
     expect(scaleX(icon.shadowRoot!.querySelector('svg')!)).toBe(-1); // the send arrow points the reading way
   });
 });
+
+describe('right-to-left: slider, code field and media gallery', () => {
+  type El = HTMLElement & { updateComplete: Promise<unknown> };
+  it('the slider runs from the right and ArrowLeft raises the value; code boxes keep their left-to-right order at the right edge; the main image is at the right', async () => {
+    const slider = await mountRtl<El & { start: number; end: number }>(`<div style="width:400px"><cm-slider label="السعر" range min="0" max="100" start="20" end="80"></cm-slider></div>`, 'cm-slider');
+    await nextFrame();
+    const [a, b] = [...slider.shadowRoot!.querySelectorAll('[role="slider"]')] as HTMLElement[];
+    expect(a.getBoundingClientRect().left).toBeGreaterThan(b.getBoundingClientRect().left); // the low thumb is at the right
+    a.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }));
+    await slider.updateComplete;
+    expect(slider.start).toBe(21);
+    const code = await mountRtl<El>(`<div style="width:400px"><cm-code-field label="رمز التحقق" length="4"></cm-code-field></div>`, 'cm-code-field');
+    await nextFrame();
+    const boxes = [...code.shadowRoot!.querySelectorAll('.box')].map((x) => x.getBoundingClientRect());
+    expect(boxes[0].left).toBeLessThan(boxes[1].left); // digits read left to right in every language
+    expect(Math.round(boxes[3].right)).toBe(Math.round(code.getBoundingClientRect().right)); // the row sits at the start (right) edge
+    const label = shadow(code, '.label').getBoundingClientRect();
+    expect(Math.round(label.right)).toBe(Math.round(code.getBoundingClientRect().right));
+    const gallery = await mountRtl<El & { items: unknown[] }>(`<div style="width:600px"><cm-media-gallery label="الصور"></cm-media-gallery></div>`, 'cm-media-gallery');
+    gallery.items = [{ id: 'a' }, { id: 'b' }];
+    await gallery.updateComplete; await nextFrame();
+    const [f1, f2] = [...gallery.shadowRoot!.querySelectorAll('.frame')].map((x) => x.getBoundingClientRect());
+    expect(f1.left).toBeGreaterThan(f2.left);
+    const badge = shadow(gallery, '.badge').getBoundingClientRect(), menu = shadow(gallery, 'cm-action-menu').getBoundingClientRect();
+    expect(badge.left).toBeGreaterThan(menu.left); // badge at the start (right) corner, menu at the end (left)
+  });
+});
