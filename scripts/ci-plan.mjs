@@ -25,8 +25,8 @@ const FORCE_FULL = [
 ];
 
 // What the @commmerce/cli and @commmerce/review tests depend on: the packages, the docs content and router (the docs pages
-// are opened in a browser), the docs pages the cli bundles as text (app.js, site.js, releases.js, starters.js) and the ui API.
-const REVIEW_INPUTS = [/^packages\/(cli|review)\//, /^docs\/(content|app|site|releases|starters)\.js$/, /^packages\/ui\//];
+// are opened in a browser), the docs pages the cli bundles as text (app.js, site.js, releases.js, starters.js, templates.js) and the ui API.
+const REVIEW_INPUTS = [/^packages\/(cli|review)\//, /^docs\/(content|app|site|releases|starters|templates)\.js$/, /^packages\/ui\//];
 // What scripts/a11y-audit.mjs checks: every docs example of every component, styled by the tokens, with the icons.
 const A11Y_INPUTS = [/^packages\/(ui|tokens|icons)\//, /^docs\//];
 

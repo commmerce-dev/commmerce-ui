@@ -27,6 +27,8 @@ export const ERROR_CODES = {
   ERR_BAD_VERSION: 'The version is not a valid release number, or crosses a major version without --allow-major.',
   ERR_INTERNAL: 'An unexpected error in the CLI. Please report it (`commmerce feedback --kind bug`).',
   ERR_NO_FOLDER: 'A folder in the file\'s path does not exist, or is not a folder (the CLI never creates folders).',
+  ERR_UNKNOWN_TEMPLATE: 'No page template with that name. Run `commmerce add` to list them.',
+  ERR_EXISTS: 'The file already exists; `add` replaces it only with --force.',
 };
 
 // Exit codes, the same for every command.

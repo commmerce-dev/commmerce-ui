@@ -16,6 +16,17 @@ through a symbolic link), asks no questions and sends nothing. `--file <path>`, 
 Working with AI: https://commmerce.com/commmerceui/#start--ai
 
 ```sh
+npx @commmerce/cli add                      # list the page templates
+npx @commmerce/cli add list                 # orders.html, or OrdersPage.jsx in a React project
+```
+
+`add` starts a new page from a template (list, detail, form, settings, dashboard, wizard; shell is the admin frame for
+Commmerce products): a complete page with the standard layout, in your stack (detected; `--stack` to choose). Keep the
+layout and change the content. It writes one file inside the project, never replaces one without `--force`, and never
+writes through a symbolic link or creates folders. `--out <file>`, `--dry-run`, `--json`. Agents get the same code from
+the MCP tool `get_template`. Templates: https://commmerce.com/commmerceui/#templates
+
+```sh
 npx @commmerce/cli docs data-table          # a component's reference as text (--detail full for everything)
 npx @commmerce/cli docs patterns            # the patterns; also: pages, foundations, components, rules
 npx @commmerce/cli docs confirm-delete      # a pattern, foundation (scale, tokens) or guide page as text

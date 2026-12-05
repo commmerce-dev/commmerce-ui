@@ -92,7 +92,7 @@ test('stdio MCP server: tools work through the protocol', async () => {
     assert.match(init.result.instructions, /BEFORE building/); assert.match(init.result.instructions, /PRIVATE/);
     child.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n');
     const tools = (await rpc('tools/list')).result.tools;
-    assert.deepEqual(tools.map((t) => t.name), ['search_components', 'get_component', 'get_docs', 'request_key', 'check_page', 'submit_review', 'get_review', 'request_component', 'send_feedback']);
+    assert.deepEqual(tools.map((t) => t.name), ['search_components', 'get_component', 'get_docs', 'get_template', 'request_key', 'check_page', 'submit_review', 'get_review', 'request_component', 'send_feedback']);
     assert.match(tools.find((t) => t.name === 'search_components').description, /look components up before building/);
     assert.match(tools.find((t) => t.name === 'submit_review').description, /PRIVATE/);
     assert.equal(JSON.parse((await call('search_components', { query: 'save bar' })).content[0].text).components[0].tag, 'cm-save-bar');
@@ -141,7 +141,7 @@ test('stdio MCP without a key: lookup, check_page and request_key (the key form 
   try {
     const init = await rpc('initialize', { protocolVersion: '2025-06-18' });
     assert.match(init.result.instructions, /without a key/); assert.match(init.result.instructions, /request_key/);
-    assert.deepEqual((await rpc('tools/list')).result.tools.map((t) => t.name), ['search_components', 'get_component', 'get_docs', 'request_key', 'check_page']);
+    assert.deepEqual((await rpc('tools/list')).result.tools.map((t) => t.name), ['search_components', 'get_component', 'get_docs', 'get_template', 'request_key', 'check_page']);
     const r = await rpc('tools/call', { name: 'request_key', arguments: { email: 'a@commmerce.com', name: 'A', team: 'Connect' } });
     assert.equal(JSON.parse(r.result.content[0].text).form_url, 'https://commmerce.com/commmerceui/#apps--key?email=a%40commmerce.com&name=A&team=Connect');
     const none = await rpc('tools/call', { name: 'request_key', arguments: {} });

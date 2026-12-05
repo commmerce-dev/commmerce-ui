@@ -33,4 +33,11 @@ const tokens = JSON.parse(readFileSync(join(root, 'packages', 'tokens', 'dist', 
 writeFileSync(join(pkg, 'dist', 'design.json'), JSON.stringify({ version, tokens }));
 console.log(`cli: dist/design.json, ${tokens.length} tokens`);
 writeFileSync(join(pkg, 'dist', 'pages.json'), JSON.stringify({ version, pages }));
+// Page templates (docs/templates.js) for `add` and get_template.
+const tmpT = join(pkg, 'dist', '.templates.mjs');
+copyFileSync(join(root, 'docs', 'templates.js'), tmpT);
+const { templates } = await import(pathToFileURL(tmpT).href);
+rmSync(tmpT);
+writeFileSync(join(pkg, 'dist', 'templates.json'), JSON.stringify({ version, templates }));
+console.log(`cli: dist/templates.json, ${templates.length} templates`);
 console.log(`cli: dist/pages.json, ${pages.length} pages`);

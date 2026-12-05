@@ -18,6 +18,7 @@ import { runUpgrade, formatUpgrade } from './upgrade.mjs';
 import { CliError, ERROR_CODES, EXIT_CODES, codeForStatus } from './errors.mjs';
 import { UI_VERSION, components } from './components.mjs';
 import { search } from './components-index.mjs';
+import { runAdd, listTemplates } from './templates.mjs';
 
 const VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 export const API_VERSION = 1;
@@ -33,6 +34,7 @@ const opt = (type, extra = {}) => ({ type, ...extra });
 const OUTPUT = { json: opt('boolean'), envelope: opt('boolean') };
 export const COMMANDS = [
   { name: 'init', summary: 'Write the Commmerce UI rules for coding agents into AGENTS.md / CLAUDE.md, and the look into DESIGN.md.', args: [], options: { file: opt('string', { multiple: true }), stack: opt('string'), 'dry-run': opt('boolean'), dir: opt('string') }, local: true, mcp: [] },
+  { name: 'add', summary: 'Write a page template (list, detail, form, settings, dashboard, wizard, shell) into the project, in its stack. Lists them with no name.', args: ['template'], options: { stack: opt('string'), out: opt('string'), force: opt('boolean'), 'dry-run': opt('boolean'), dir: opt('string') }, local: true, mcp: ['get_template'] },
   { name: 'docs', summary: 'Print the docs for a component, pattern, foundation or guide page, a list of them, or the agent rules.', args: ['topic'], options: { detail: opt('string'), stack: opt('string') }, local: true, mcp: ['get_component', 'get_docs'] },
   { name: 'search', summary: 'Find components for what you are building.', args: ['query'], options: { limit: opt('string') }, local: true, mcp: ['search_components'] },
   { name: 'doctor', summary: 'Check a project: one version, tokens and fonts loaded, agent rules current, CSS on the scale. Exits 1 on failures.', args: [], options: { dir: opt('string'), strict: opt('boolean') }, local: true, mcp: [] },
@@ -67,6 +69,13 @@ Set up and look up (local, nothing is sent)
       --file <path>           write to this file instead (repeat; .md, inside the project)
       --stack <name>          html, react, next, vue, angular, svelte or flutter (default: detected)
       --dry-run               show what would change, write nothing
+  add [template]              Start a new page from a template: writes a complete page with the standard layout in your
+                              stack (list, detail, form, settings, dashboard, wizard; shell is the admin frame for
+                              Commmerce products). Keep the layout, change the content. No name: list the templates.
+      --stack <name>          html, react, next, vue, angular or svelte (default: detected)
+      --out <file>            file to write (default: e.g. orders.html or OrdersPage.jsx, in the current folder)
+      --force                 replace the file if it exists
+      --dry-run               print the code, write nothing
   docs <topic>                The docs as text, the same as the docs site for this version: a component (tag, slug
                               or name, e.g. data-table), a pattern (confirm-delete, record-page), a foundation (scale,
                               tokens, content, accessibility) or a guide page (install, app-bridge); a list: pages,
@@ -120,7 +129,7 @@ Output (every command)
   --envelope                  one JSON object for agents and CI, errors included:
                               { apiVersion, type, ok, data, error: { code, message } | null, meta }
                               Error codes never change meaning: \`${prog} manifest\` lists them.
-  --dir <path>                (init, doctor, upgrade) the project folder (default: the current folder)
+  --dir <path>                (init, add, doctor, upgrade) the project folder (default: the current folder)
 
 Environment
   COMMMERCE_REVIEW_KEY        your key (submit, status, wait, request-component, feedback). Get one with
@@ -206,6 +215,18 @@ export async function main(argv, opts = {}) {
         if (r.dryRun) lines.push('', r.block, ...(r.design ? ['', r.design] : []));
         if (r.hint) lines.push(r.hint);
         return show(v, 'init', r, lines.join('\n'));
+      }
+      case 'add': {
+        const { values: v, positionals } = parse('add');
+        if (!positionals.length) {
+          const list = listTemplates();
+          return show(v, 'add', { templates: list }, ['Page templates (commmerce add <name>):', ...list.map((t) => `  ${t.slug.padEnd(10)} ${t.name}: ${t.use}${t.products_only ? ' Commmerce products only.' : ''}`)].join('\n'));
+        }
+        if (positionals.length > 1) fail('ERR_USAGE', `usage: ${PROG} add <template> [--stack name] [--out file] [--force] [--dry-run]`);
+        const r = runAdd({ slug: positionals[0], dir: v.dir, stack: v.stack, out: v.out, force: !!v.force, dryRun: !!v['dry-run'], version: VERSION });
+        const text = r.action === 'dry-run' ? r.code
+          : [`${r.action === 'created' ? 'Created' : 'Replaced'} ${r.file}: ${r.name} (${r.stack}). Keep the layout, change the content:`, ...r.anatomy.map((a) => `- ${a.replace(/\x60/g, '')}`), `Docs: ${r.docs}`].join('\n');
+        return show(v, 'add', r, text);
       }
       case 'docs': {
         const { values: v, positionals } = parse('docs');
