@@ -1,7 +1,13 @@
-import { LitElement, html, css, nothing } from 'lit';
+import { LitElement, html, svg, css, nothing } from 'lit';
 import { base, define } from '../base.js';
-import type { IconName } from '@commmerce/icons';
+import { illustrationNames, type IconName, type IllustrationName } from '@commmerce/icons';
 import './icon.js';
+
+type Layers = [string, string][];
+/** The drawings load once, on first use, so pages without an illustration don't download them. */
+let drawings: Record<string, Layers> | null = null;
+let loading: Promise<Record<string, Layers>> | null = null;
+const loadDrawings = () => (loading ??= import('@commmerce/icons/illustrations').then((m) => (drawings = m.illustrations as Record<string, Layers>)));
 
 /**
  * Shown in place of a list or page when there is nothing to show yet, with the next step to take.
@@ -9,16 +15,23 @@ import './icon.js';
  * and a 36px action, 8-12px apart. `size="large"` keeps the big 160px illustration circle of earlier versions.
  * `size="inline"` is the compact form for an empty list inside a card or table: one or two left-aligned lines,
  * an optional small icon and an optional text action, with no circle.
+ * `illustration` (since 1.28.0) shows one of the built-in line illustrations (`no-orders`, `nothing-found`, `offline`…)
+ * at 120px (160px with `size="large"`), drawn in the theme's colours.
  * @element cm-empty-state
  * @slot - Optional supporting text under the heading (inline: after it, on the same line).
  * @slot image - Your own illustration or icon, drawn inside the tile (or the circle with `size="large"`/`"small"`). Decorative: give it `alt=""`. Inline: 20px.
  * @slot actions - The primary action (usually one primary `cm-button`), plus an optional link.
+ * @cssprop --cm-illustration-line - Main lines of the `illustration`. Default `var(--cm-icon-selected)`.
+ * @cssprop --cm-illustration-detail - Lighter detail lines. Default `var(--cm-icon-default)`.
+ * @cssprop --cm-illustration-fill - The soft shape behind the drawing. Default `var(--cm-bg-tag)`.
+ * @cssprop --cm-illustration-accent - The one accent mark. Default `var(--cm-nav-badge)` (Commmerce blue).
  * @fires cm-action - The text action (`action`) was pressed. Not fired when it has `action-href` (it is then a link).
  */
 export class CmEmptyState extends LitElement {
   static properties = {
     heading: {},
     image: {},
+    illustration: { reflect: true },
     icon: {},
     headingLevel: { type: Number, attribute: 'heading-level' },
     size: { reflect: true },
@@ -30,7 +43,16 @@ export class CmEmptyState extends LitElement {
   heading = '';
   /** URL of an illustration shown in the circle. Decorative, so it has no alt text. */
   image = '';
-  /** System icon shown in the circle when there is no `image` or `image` slot. */
+  /**
+   * Built-in illustration: `no-orders`, `no-products`, `no-customers`, `nothing-found` (a search with no results),
+   * `no-results` (filters that match nothing), `inbox-zero`, `no-messages`, `no-data` (an empty report), `offline`,
+   * `error`, `no-access`, `getting-started`, `upload` or `all-done`. Shown at 120px, or 160px with `size="large"`
+   * (120px when the state is 640px wide or less), in place of the icon tile; decorative, so hidden from assistive
+   * technology. An `image` or the `image` slot wins over it; an unknown name shows the `icon` tile instead; `size="inline"`
+   * ignores it. The drawings load the first time one is shown. Since 1.28.0.
+   */
+  illustration: IllustrationName | '' = '';
+  /** System icon shown in the circle when there is no `image`, `image` slot or `illustration`. */
   icon: IconName | '' = 'box';
   /** Heading level, so the page outline stays correct. Default 2. */
   headingLevel: 2 | 3 | 4 | 5 | 6 = 2;
@@ -95,8 +117,18 @@ export class CmEmptyState extends LitElement {
       @media (hover: hover) { .text-action:hover { text-decoration-thickness: 2px; } }
       .text-action:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; }
       .inline .text-action { display: inline; min-height: 0; vertical-align: baseline; margin: 0; margin-inline-start: var(--cm-space-8); padding-block: 2px; }
+      /* Illustration (1.28): the drawing replaces the tile; 120px, 160px when large. */
+      .circle.art, :host([size='large']) .circle.art, :host([size='small']) .circle.art {
+        width: 120px; height: 120px; border-radius: 0; background: none; color: var(--cm-icon-selected);
+      }
+      :host([size='large']) .circle.art { width: 160px; height: 160px; }
+      .art svg { display: block; width: 100%; height: 100%; }
+      .art .fill { fill: var(--cm-illustration-fill, var(--cm-bg-tag)); stroke: none; }
+      .art .line { stroke: var(--cm-illustration-line, currentColor); stroke-width: 2; }
+      .art .detail { stroke: var(--cm-illustration-detail, var(--cm-icon-default)); stroke-width: 1.5; }
+      .art .accent { stroke: var(--cm-illustration-accent, var(--cm-nav-badge)); stroke-width: 2; }
       @container (max-width: 640px) {
-        :host([size='large']) .circle { width: 120px; height: 120px; }
+        :host([size='large']) .circle, :host([size='large']) .circle.art { width: 120px; height: 120px; }
         :host([size='large']) .title { margin-top: var(--cm-space-16); }
       }
     `,
@@ -139,14 +171,31 @@ export class CmEmptyState extends LitElement {
     </div>`;
   }
 
+  /** True when a known illustration is shown (no image given, not inline). */
+  #showsArt() {
+    return this.size !== 'inline' && !this.hasImage && !this.image && (illustrationNames as string[]).includes(this.illustration);
+  }
+
+  willUpdate() {
+    if (!drawings && this.#showsArt()) loadDrawings().then(() => this.requestUpdate(), () => {});
+  }
+
+  #art() {
+    const layers = drawings?.[this.illustration];
+    return svg`<svg viewBox="0 0 120 120" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"
+      part="illustration" data-illustration=${this.illustration}>${(layers ?? []).map(([role, d]) => svg`<path class=${role} d=${d}></path>`)}</svg>`;
+  }
+
   render() {
     const level = Math.min(6, Math.max(2, this.headingLevel || 2));
     if (this.size === 'inline') return this.#renderInline(level);
+    const art = this.#showsArt();
     const fallback = this.image
       ? html`<img src=${this.image} alt="" part="image">`
+      : art ? this.#art()
       : this.icon ? html`<cm-icon name=${this.icon} size=${this.size === 'large' || this.size === 'small' ? '48' : '24'}></cm-icon>` : nothing;
     return html`<div class="wrap" part="empty-state">
-      <div class="circle" part="circle" aria-hidden=${this.hasImage ? nothing : 'true'}>
+      <div class="circle ${art ? 'art' : ''}" part="circle" aria-hidden=${this.hasImage ? nothing : 'true'}>
         <slot name="image" @slotchange=${(e: Event) => this.#slot(e, 'hasImage')}>${fallback}</slot>
       </div>
       <div class="title" role="heading" aria-level=${level} part="heading">${this.heading}</div>

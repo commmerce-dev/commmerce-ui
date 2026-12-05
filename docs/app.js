@@ -5,7 +5,7 @@ import { LOADER_KB, CDN_KB } from './vendor/version.js';
 const framesOf = (p) => (p.frames === true ? { html: appFrameHtml, script: appFrameScript, react: appFrameReact, label: 'admin frame' } : p.frames);
 import { releaseNotes } from './releases.js';
 import { FRAMEWORK_STARTERS } from './starters.js';
-import { iconNames } from './vendor/icons/index.js';
+import { iconNames, illustrationNames } from './vendor/icons/index.js';
 import { getDefaultStrings } from './vendor/commmerce-ui.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -2696,7 +2696,7 @@ configure({
   ${h2('Right to left')}
   <p>Set <code>dir="rtl"</code> on <code>&lt;html&gt;</code> (or any container) and the components lay themselves out right to left: padding, alignment and positions are written with logical CSS properties, so start and end swap.</p>
   <ul>
-    <li><strong>Icons that point</strong> (chevron-left and chevron-right, arrow-left, arrow-up-right, send, log-out) are mirrored: the previous-page arrow points right. Other icons are never mirrored. Set <code>mirror="never"</code> on a <code>cm-icon</code> to keep one as drawn, or <code>mirror="always"</code> to mirror any icon.</li>
+    <li><strong>Icons that point</strong> (chevron-left and chevron-right, arrow-left and arrow-right, arrow-up-right, send, log-out, undo, refund, list and truck) are mirrored: the previous-page arrow points right. Other icons are never mirrored. Set <code>mirror="never"</code> on a <code>cm-icon</code> to keep one as drawn, or <code>mirror="always"</code> to mirror any icon.</li>
     <li><strong>Panels</strong>: the side panel and filter panel slide in from the left; the notification panel sits under the top-left corner; action menus aligned to the end line up with the trigger's left edge.</li>
     <li><strong>Arrow keys</strong> follow the reading direction in status tabs, option groups, radio groups and side navigation: in right-to-left text, left moves forward.</li>
     <li><strong>Switches</strong> turn on towards the left.</li>
@@ -2940,7 +2940,10 @@ pages['/icons'] = (params) => ({ wide: true, title: 'Icons', html: `
   <p>Brand logos (WhatsApp, Google and the like) are not part of the set: use the brand owner's official artwork, as their brand guidelines allow.</p>
   <div class="toolbar"><div class="search" style="position:relative"><cm-icon name="search" size="16"></cm-icon><input id="iq" type="search" placeholder="Search icons" aria-label="Search icons" value="${esc(params.get('q') ?? '')}"></div><span class="muted" id="icount" role="status"></span></div>
   <div class="icon-grid" id="igrid"></div>
-  <div class="icon-detail" id="idetail" hidden></div>`,
+  <div class="icon-detail" id="idetail" hidden></div>
+  <h2 id="illustrations">Empty-state illustrations</h2>
+  <p>${illustrationNames.length} line illustrations for empty pages, drawn on a 120px grid in the same style: one main line, lighter details, a soft shape behind and one blue accent, all from theme tokens, so they work in light and dark and in both looks. Show one with <code>&lt;cm-empty-state illustration="no-orders"&gt;</code> (see <a href="#/components/empty-state">Empty state</a>). Other stacks use the same drawings: <code>import { illustrationSvg } from '@commmerce/icons/illustrations'</code>, the files <code>@commmerce/icons/illustrations/&lt;name&gt;.svg</code>, or <code>cmIllustrations</code> in the Flutter package.</p>
+  <div class="illus-grid">${illustrationNames.map((n) => `<div class="illus-cell"><cm-empty-state illustration="${n}" heading="${n}" heading-level="3" size="small"></cm-empty-state></div>`).join('')}</div>`,
   after(main) {
     const q = $('#iq', main), grid = $('#igrid', main), det = $('#idetail', main);
     let current = null;

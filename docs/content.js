@@ -1562,15 +1562,36 @@ export const components = [
     slug: 'empty-state', tag: 'cm-empty-state', react: 'EmptyState', name: 'Empty state', group: 'Feedback',
     responsive: ["The default tile is the same at every width. With `size=\"large\"`, when the empty state itself is 640px wide or less (a phone, a narrow column or panel), the circle is 120px, as in the small size."],
     summary: 'Fills a list or page that has nothing in it yet, and offers the next step.',
-    lead: 'Since 1.6, a 48px icon tile with a 24px icon, a 16px semibold line saying what is missing, 13px supporting text and one 36px action, 8 to 12px apart, so an empty card stays compact. `size="large"` keeps the 160px illustration circle (120px on phones) for a first-run page with a real illustration; it was the default before 1.6. `size="small"` is a 120px circle and `size="inline"` one line of text.',
+    lead: 'Since 1.6, a 48px icon tile with a 24px icon, a 16px semibold line saying what is missing, 13px supporting text and one 36px action, 8 to 12px apart, so an empty card stays compact. `size="large"` keeps the 160px illustration circle (120px on phones) for a first-run page with a real illustration; it was the default before 1.6. `size="small"` is a 120px circle and `size="inline"` one line of text. Since 1.28, `illustration` shows one of 14 built-in line drawings (no orders, nothing found, offline…) instead of the tile, in the theme\'s colours.',
     examples: [
       { title: 'Default', description: 'A 48px icon tile, 16px heading, 13px text and a 36px action. Since 1.6.', html: `<cm-empty-state heading="No visits planned" icon="calendar">
   Plan a visit to see it here.
   <cm-button slot="actions" variant="primary">Plan a visit</cm-button>
 </cm-empty-state>` },
-      { title: 'Large illustration', description: '`size="large"`: the 160px circle (120px on phones), for a first-run page.', html: `<cm-empty-state size="large" heading="No products found">
+      { title: 'Built-in illustration', description: '`illustration="no-orders"` draws a 120px line illustration in place of the icon tile. It follows light and dark and both looks, and is hidden from screen readers. The drawings load the first time one is shown. Since 1.28.', html: `<cm-empty-state illustration="no-orders" heading="No orders yet">
+  Share your store link on WhatsApp or Instagram to get your first order.
+  <cm-button slot="actions" variant="primary">Share store link</cm-button>
+</cm-empty-state>` },
+      { title: 'Large illustration', description: '`size="large"` with an `illustration`: 160px (120px when the state is 640px wide or less), for a first-run page.', html: `<cm-empty-state size="large" illustration="getting-started" heading="Set up your store">
+  Add your first product, choose delivery areas and turn on UPI payments.
   <cm-button slot="actions" variant="primary" size="large">Add product</cm-button>
 </cm-empty-state>` },
+      { title: 'Every built-in illustration', description: 'Pick the one that matches the reason the list is empty. `nothing-found` is for a search, `no-results` for filters that match nothing; `offline`, `error` and `no-access` are for a whole page that can\'t be shown (a short problem inside a page is a banner). An unknown name shows the `icon` tile instead.', html: `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:var(--cm-space-8)">
+  <cm-empty-state illustration="no-orders" heading="No orders yet" heading-level="3"></cm-empty-state>
+  <cm-empty-state illustration="no-products" heading="No products yet" heading-level="3"></cm-empty-state>
+  <cm-empty-state illustration="no-customers" heading="No customers yet" heading-level="3"></cm-empty-state>
+  <cm-empty-state illustration="nothing-found" heading="No match for “kurti”" heading-level="3"></cm-empty-state>
+  <cm-empty-state illustration="no-results" heading="No orders match these filters" heading-level="3"></cm-empty-state>
+  <cm-empty-state illustration="inbox-zero" heading="You’re all caught up" heading-level="3"></cm-empty-state>
+  <cm-empty-state illustration="no-messages" heading="No chats yet" heading-level="3"></cm-empty-state>
+  <cm-empty-state illustration="no-data" heading="No sales this week" heading-level="3"></cm-empty-state>
+  <cm-empty-state illustration="offline" heading="You’re offline" heading-level="3"></cm-empty-state>
+  <cm-empty-state illustration="error" heading="This page couldn’t load" heading-level="3"></cm-empty-state>
+  <cm-empty-state illustration="no-access" heading="Ask the store owner for access" heading-level="3"></cm-empty-state>
+  <cm-empty-state illustration="getting-started" heading="Set up your store" heading-level="3"></cm-empty-state>
+  <cm-empty-state illustration="upload" heading="Import products from a CSV" heading-level="3"></cm-empty-state>
+  <cm-empty-state illustration="all-done" heading="All 12 orders packed" heading-level="3"></cm-empty-state>
+</div>` },
       { title: 'Inside a card, with supporting text', html: `<cm-card heading="Orders" style="max-width:420px">
   <cm-empty-state size="small" icon="cart" heading="No orders yet">
     Orders appear here when customers check out.
@@ -1587,10 +1608,10 @@ export const components = [
   </cm-card>
 </div>` },
     ],
-    do: ['Say what is missing and what to do next.', 'Inside a card, panel, table or list that sits next to full ones, use `size="inline"`: one line, at most one text action.', 'Offer one primary action; add a link only if there is a real second path.', 'Use your own illustration in the `image` slot or `image` attribute when you have one.'],
-    dont: ['Don\'t use it for errors: use a critical banner.', 'Don\'t use it for search with no results without saying how to widen the search.', 'Don\'t show it while data is loading: use a skeleton.'],
+    do: ['Say what is missing and what to do next.', 'Inside a card, panel, table or list that sits next to full ones, use `size="inline"`: one line, at most one text action.', 'Offer one primary action; add a link only if there is a real second path.', 'Use a built-in `illustration` for a whole page or a large card, or your own artwork in the `image` slot or `image` attribute.', 'Outside the web components (Flutter, a server-rendered email, a native app), use the same drawings from `@commmerce/icons/illustrations` (`illustrationSvg(name)`, or the files under `@commmerce/icons/illustrations/<name>.svg`).'],
+    dont: ['Don\'t use it for errors inside a page: use a critical banner. Use `illustration="error"` only when the whole page can\'t be shown.', 'Don\'t use an illustration in a small card next to full ones or in an inline empty state: use the icon tile or `size="inline"`.', 'Don\'t use it for search with no results without saying how to widen the search.', 'Don\'t show it while data is loading: use a skeleton.'],
     content: ['Heading in sentence case, no exclamation mark: "No products found".', 'Supporting text is one sentence about what will appear and when.'],
-    a11y: ['The heading is a real heading (`heading-level`, default 2) so screen-reader users find it in the outline.', 'The illustration is decorative and hidden from assistive technology.', 'The circle shows a system icon (`icon`, default `box`); pass your own artwork in the `image` slot.'],
+    a11y: ['The heading is a real heading (`heading-level`, default 2) so screen-reader users find it in the outline.', 'The illustration is decorative and hidden from assistive technology.', 'The circle shows a system icon (`icon`, default `box`); pass your own artwork in the `image` slot.', 'Built-in illustrations are decorative (`aria-hidden`) and drawn with theme tokens, so they keep their contrast in dark mode; the heading says what is missing.'],
     related: ['skeleton', 'banner', 'button'],
   },
   {
@@ -2546,7 +2567,7 @@ ${outreachEvents}
   <cm-report-tile label="Daily sales" icon="calendar" href="#/components/report-tile"></cm-report-tile>
   <cm-report-tile label="Monthly sales" icon="chart" href="#/components/report-tile" pinned></cm-report-tile>
   <cm-report-tile label="Sales by product" icon="box" href="#/components/report-tile"></cm-report-tile>
-  <cm-report-tile label="Sales by payment" icon="cart" href="#/components/report-tile"></cm-report-tile>
+  <cm-report-tile label="Sales by payment" icon="credit-card" href="#/components/report-tile"></cm-report-tile>
   <cm-report-tile label="Customers" icon="users" href="#/components/report-tile"></cm-report-tile>
 </cm-report-tiles>` },
     ],

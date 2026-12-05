@@ -82,6 +82,14 @@ describe('right-to-left', () => {
     expect(icons.map((i) => scaleX(i.shadowRoot!.querySelector('svg')!))).toEqual([-1, 1, 1, 1]);
   });
 
+  it('1.28 icons: arrow-right, undo, refund, list and truck mirror in RTL; trending-up, receipt and sort are drawn as is', async () => {
+    const names = ['arrow-right', 'undo', 'refund', 'list', 'truck', 'trending-up', 'receipt', 'sort'];
+    document.body.innerHTML = `<div dir="rtl">${names.map((n) => `<cm-icon name="${n}"></cm-icon>`).join('')}</div>`;
+    const icons = [...document.querySelectorAll('cm-icon')] as CmIcon[];
+    await Promise.all(icons.map((i) => i.updateComplete));
+    expect(icons.map((i) => scaleX(i.shadowRoot!.querySelector('svg')!))).toEqual([-1, -1, -1, -1, -1, 1, 1, 1]);
+  });
+
   it('toggle: on moves the thumb to the end, inside the track, in both directions', async () => {
     document.body.innerHTML = '<cm-toggle checked label="Show"></cm-toggle><div dir="rtl"><cm-toggle checked label="Show"></cm-toggle></div>';
     const [ltr, rtl] = [...document.querySelectorAll('cm-toggle')] as any[];

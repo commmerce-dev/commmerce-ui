@@ -83,6 +83,29 @@ const Map<String, String> cmIconPaths = {
   'sparkle': 'M10 5Q11 12 17 13Q11 14 10 21Q9 14 3 13Q9 12 10 5zM18 3Q18.5 5.5 21 6Q18.5 6.5 18 9Q17.5 6.5 15 6Q17.5 5.5 18 3z',
   'instagram': 'M8 3h8a5 5 0 0 1 5 5v8a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM17 7h.01',
   'facebook': 'M17 3h-2.5A4.5 4.5 0 0 0 10 7.5V10H7v3.5h3V21h3.5v-7.5H16l.5-3.5h-3V8a1 1 0 0 1 1-1H17z',
+  'truck': 'M14 17V6H3v11h2.5M9.5 17h6M14 10h4l3 3.5V17h-1.5M7.5 19.5a2 2 0 1 1 0-4 2 2 0 0 1 0 4zM17.5 19.5a2 2 0 1 1 0-4 2 2 0 0 1 0 4z',
+  'receipt': 'M6 3h12v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 21zM9 8h6M9 12h6M9 16h3',
+  'credit-card': 'M3 6h18v12H3zM3 10h18M7 14.5h3',
+  'rupee': 'M7 4h10M7 8.5h10M7 4h3a4.5 4.5 0 0 1 0 9H7l7.5 7',
+  'refund': 'M21 11V6H3v12h8M3 10h18M18.5 14 16 16.5l2.5 2.5M16 16.5h5',
+  'barcode': 'M4 5v14M7 5v14M9.5 5v14M13 5v14M15.5 5v14M20 5v14',
+  'qr-code': 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h3v3h-3zM20 14v.01M20 20h-3M14 20v.01',
+  'printer': 'M7 9V4h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v6H7z',
+  'heart': 'M12 20s-8-4.7-8-10.5a4.3 4.3 0 0 1 8-2.2 4.3 4.3 0 0 1 8 2.2C20 15.3 12 20 12 20z',
+  'archive': 'M3 4h18v4H3zM5 8v12h14V8M10 12h4',
+  'attach': 'M20 11.5l-7.8 7.8a5 5 0 0 1-7.1-7.1l8-8a3.3 3.3 0 0 1 4.7 4.7l-8 8a1.7 1.7 0 0 1-2.4-2.4l7.3-7.3',
+  'board': 'M4 4h4v16H4zM10 4h4v10h-4zM16 4h4v13h-4z',
+  'list': 'M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1',
+  'sort': 'M7 4v16M3.5 16.5 7 20l3.5-3.5M17 20V4M13.5 7.5 17 4l3.5 3.5',
+  'minus': 'M5 12h14',
+  'arrow-right': 'M5 12h14M13 6l6 6-6 6',
+  'info': 'M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zM12 11v5M12 8h.01',
+  'shield': 'M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z',
+  'key': 'M7 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zM11 12h10M17 12v3M20 12v3',
+  'undo': 'M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11',
+  'trending-up': 'M3 17l6-6 4 4 8-8M15 7h6v6',
+  'trending-down': 'M3 7l6 6 4-4 8 8M15 17h6v-6',
+  'folder': 'M3 6a1 1 0 0 1 1-1h5l2 2.5h9a1 1 0 0 1 1 1V19H3z',
 };
 
 /// Icons drawn as dots, which use a heavier stroke so the dots read.
@@ -170,4 +193,135 @@ abstract final class CmIcons {
   static const String sparkle = 'sparkle';
   static const String instagram = 'instagram';
   static const String facebook = 'facebook';
+  static const String truck = 'truck';
+  static const String receipt = 'receipt';
+  static const String creditCard = 'credit-card';
+  static const String rupee = 'rupee';
+  static const String refund = 'refund';
+  static const String barcode = 'barcode';
+  static const String qrCode = 'qr-code';
+  static const String printer = 'printer';
+  static const String heart = 'heart';
+  static const String archive = 'archive';
+  static const String attach = 'attach';
+  static const String board = 'board';
+  static const String list = 'list';
+  static const String sort = 'sort';
+  static const String minus = 'minus';
+  static const String arrowRight = 'arrow-right';
+  static const String info = 'info';
+  static const String shield = 'shield';
+  static const String key = 'key';
+  static const String undo = 'undo';
+  static const String trendingUp = 'trending-up';
+  static const String trendingDown = 'trending-down';
+  static const String folder = 'folder';
+}
+
+/// Empty-state illustrations on a 120×120 grid: each is a list of layers, `[role, SVG path data]`. Roles and how to
+/// draw them: `fill` (filled, CmColors.bgTag), `line` (2px stroke, iconSelected), `detail` (1.5px stroke,
+/// iconDefault), `accent` (2px stroke, navBadge); strokes scale with the size and use round caps and joins.
+const Map<String, List<List<String>>> cmIllustrations = {
+  'no-orders': [
+    ['fill', 'M60 104a42 42 0 1 0 0-84 42 42 0 0 0 0 84z'],
+    ['line', 'M37 48h46l3 42a4 4 0 0 1-4 4H38a4 4 0 0 1-4-4zM49 48v-6a11 11 0 0 1 22 0v6'],
+    ['detail', 'M36 58h48M22 100h8M36 100h48M90 100h8'],
+    ['accent', 'M92 26v12M86 32h12'],
+  ],
+  'no-products': [
+    ['fill', 'M60 104a42 42 0 1 0 0-84 42 42 0 0 0 0 84z'],
+    ['line', 'M28 48l32-14 32 14v34L60 96 28 82zM28 48l32 14 32-14M60 62v34'],
+    ['detail', 'M44 41l32 14v10M36 76l8 3.5M22 100h8M36 100h48M90 100h8'],
+    ['accent', 'M98 20v12M92 26h12'],
+  ],
+  'no-customers': [
+    ['fill', 'M60 104a42 42 0 1 0 0-84 42 42 0 0 0 0 84z'],
+    ['line', 'M28 38h64a4 4 0 0 1 4 4v40a4 4 0 0 1-4 4H28a4 4 0 0 1-4-4V42a4 4 0 0 1 4-4zM44 64a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM32 78a12 12 0 0 1 24 0'],
+    ['detail', 'M64 52h20M64 60h20M64 68h12M22 100h8M36 100h48M90 100h8'],
+    ['accent', 'M96 22v12M90 28h12'],
+  ],
+  'nothing-found': [
+    ['fill', 'M60 104a42 42 0 1 0 0-84 42 42 0 0 0 0 84z'],
+    ['line', 'M54 78a22 22 0 1 0 0-44 22 22 0 0 0 0 44zM70 72l18 18'],
+    ['detail', 'M42 52a13 13 0 0 1 9-9M22 100h8M36 100h48M90 100h8'],
+    ['accent', 'M85 26a5.5 5.5 0 1 1 7.5 5.1c-1.5.6-2 1.6-2 3.2M90.5 41v.01'],
+  ],
+  'no-results': [
+    ['fill', 'M60 104a42 42 0 1 0 0-84 42 42 0 0 0 0 84z'],
+    ['line', 'M28 36h64L68 62v24l-16 8V62z'],
+    ['detail', 'M38 44h44M22 100h8M36 100h48M90 100h8'],
+    ['accent', 'M82 74l12 12M94 74L82 86'],
+  ],
+  'inbox-zero': [
+    ['fill', 'M60 104a42 42 0 1 0 0-84 42 42 0 0 0 0 84z'],
+    ['line', 'M26 66l10-26h48l10 26v22a4 4 0 0 1-4 4H30a4 4 0 0 1-4-4zM26 66h20l4 8h20l4-8h20'],
+    ['detail', 'M22 100h8M36 100h48M90 100h8'],
+    ['accent', 'M50 26l7 7 14-14'],
+  ],
+  'offline': [
+    ['fill', 'M60 104a42 42 0 1 0 0-84 42 42 0 0 0 0 84z'],
+    ['line', 'M40 84h44a14 14 0 0 0 1-28 22 22 0 0 0-42-4 16 16 0 0 0-3 32z'],
+    ['detail', 'M22 100h8M36 100h48M90 100h8'],
+    ['accent', 'M30 32l60 60'],
+  ],
+  'error': [
+    ['fill', 'M60 104a42 42 0 1 0 0-84 42 42 0 0 0 0 84z'],
+    ['line', 'M24 30h72a4 4 0 0 1 4 4v50a4 4 0 0 1-4 4H24a4 4 0 0 1-4-4V34a4 4 0 0 1 4-4zM20 42h80M28 36h.01M34 36h.01M40 36h.01'],
+    ['detail', 'M22 100h8M36 100h48M90 100h8'],
+    ['accent', 'M60 52l14 25H46zM60 61v7M60 72.5v.01'],
+  ],
+  'no-access': [
+    ['fill', 'M60 104a42 42 0 1 0 0-84 42 42 0 0 0 0 84z'],
+    ['line', 'M38 56h44a4 4 0 0 1 4 4v30a4 4 0 0 1-4 4H38a4 4 0 0 1-4-4V60a4 4 0 0 1 4-4zM46 56V44a14 14 0 0 1 28 0v12'],
+    ['detail', 'M22 100h8M36 100h48M90 100h8'],
+    ['accent', 'M60 80V72M60 72a4 4 0 1 0 0-8 4 4 0 0 0 0 8z'],
+  ],
+  'getting-started': [
+    ['fill', 'M60 104a42 42 0 1 0 0-84 42 42 0 0 0 0 84z'],
+    ['line', 'M60 20c10 8 14 20 14 34v22H46V54c0-14 4-26 14-34zM46 60l-10 10v12l10-6M74 60l10 10v12l-10-6'],
+    ['detail', 'M54 82v6M60 82v12M66 82v6'],
+    ['accent', 'M60 52a6 6 0 1 0 0-12 6 6 0 0 0 0 12z'],
+  ],
+  'upload': [
+    ['fill', 'M60 104a42 42 0 1 0 0-84 42 42 0 0 0 0 84z'],
+    ['line', 'M40 24h28l14 14v50a4 4 0 0 1-4 4H40a4 4 0 0 1-4-4V28a4 4 0 0 1 4-4zM68 24v14h14'],
+    ['detail', 'M22 100h8M36 100h48M90 100h8'],
+    ['accent', 'M59 80V56M50 65l9-9 9 9'],
+  ],
+  'all-done': [
+    ['fill', 'M60 104a42 42 0 1 0 0-84 42 42 0 0 0 0 84z'],
+    ['line', 'M60 90a28 28 0 1 0 0-56 28 28 0 0 0 0 56z'],
+    ['detail', 'M26 33v10M21 38h10M94 79v10M89 84h10M22 100h8M36 100h48M90 100h8'],
+    ['accent', 'M48 62l8 8 16-16'],
+  ],
+  'no-messages': [
+    ['fill', 'M60 104a42 42 0 1 0 0-84 42 42 0 0 0 0 84z'],
+    ['line', 'M28 30h40a6 6 0 0 1 6 6v20a6 6 0 0 1-6 6H44l-12 10V62h-4a6 6 0 0 1-6-6V36a6 6 0 0 1 6-6z'],
+    ['detail', 'M32 42h28M32 50h18M80 48h10a6 6 0 0 1 6 6v18a6 6 0 0 1-6 6h-2v10l-12-10H64a6 6 0 0 1-6-6v-2M22 100h8M36 100h48M90 100h8'],
+    ['accent', 'M70 68h.01M77 68h.01M84 68h.01'],
+  ],
+  'no-data': [
+    ['fill', 'M60 104a42 42 0 1 0 0-84 42 42 0 0 0 0 84z'],
+    ['line', 'M28 28v60h66'],
+    ['detail', 'M40 80V66h8v14M56 80V56h8v24M72 80V62h8v18M22 100h8M36 100h48M90 100h8'],
+    ['accent', 'M92 25v10M87 30h10'],
+  ],
+};
+
+/// Names of every illustration, for autocomplete: `cmIllustrations[CmIllustrations.noOrders]`.
+abstract final class CmIllustrations {
+  static const String noOrders = 'no-orders';
+  static const String noProducts = 'no-products';
+  static const String noCustomers = 'no-customers';
+  static const String nothingFound = 'nothing-found';
+  static const String noResults = 'no-results';
+  static const String inboxZero = 'inbox-zero';
+  static const String offline = 'offline';
+  static const String error = 'error';
+  static const String noAccess = 'no-access';
+  static const String gettingStarted = 'getting-started';
+  static const String upload = 'upload';
+  static const String allDone = 'all-done';
+  static const String noMessages = 'no-messages';
+  static const String noData = 'no-data';
 }
