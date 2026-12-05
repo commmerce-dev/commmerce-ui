@@ -211,6 +211,23 @@ class CmStrings {
     this.notifications = 'Notifications',
     this.unread = _unread,
     this.noImage = _noImage,
+    // Message thread and composer (web `messageThread.*`, `message.*`, `messageComposer.*`; experimental, 1.27).
+    this.messageThreadLabel = 'Conversation',
+    this.messageTyping = 'Typing',
+    this.messageTypingName = _messageTypingName,
+    this.messageNewMessages = 'New messages',
+    this.messageYou = 'You',
+    this.messageSending = 'Sending',
+    this.messageFailed = 'Not sent',
+    this.messageRetry = 'Retry',
+    this.messageAttachments = 'Attachments',
+    this.composerLabel = 'Message',
+    this.composerPlaceholder = 'Write a message',
+    this.composerKeyboardHint = 'Enter to send, Shift+Enter for a new line',
+    this.composerSend = 'Send',
+    this.composerStop = 'Stop',
+    this.composerAttach = 'Attach files',
+    this.composerAttachments = 'Files to send',
     this.notSet = 'Not set',
     this.chooseDate = 'Choose a date',
     this.chooseDates = 'Choose dates',
@@ -860,6 +877,54 @@ class CmStrings {
   /// Thumbnail with no image: "Blue shirt (no image)".
   final String Function(String alt) noImage;
 
+  /// Message thread: its name for screen readers when no label is given.
+  final String messageThreadLabel;
+
+  /// Message thread: the typing line without a name.
+  final String messageTyping;
+
+  /// Message thread: the typing line with a name: "Asha Rao is typing".
+  final String Function(String name) messageTypingName;
+
+  /// Message thread: the button that appears when new messages arrive while reading earlier ones.
+  final String messageNewMessages;
+
+  /// Message: who an outgoing message is from, for screen readers.
+  final String messageYou;
+
+  /// Message: status of an outgoing message on its way.
+  final String messageSending;
+
+  /// Message: status of an outgoing message that failed.
+  final String messageFailed;
+
+  /// Message: the button under a failed message.
+  final String messageRetry;
+
+  /// Message: name of the list of attached files.
+  final String messageAttachments;
+
+  /// Message composer: name of the text box when no label is given.
+  final String composerLabel;
+
+  /// Message composer: placeholder when none is given.
+  final String composerPlaceholder;
+
+  /// Message composer: how to send, read with the text box.
+  final String composerKeyboardHint;
+
+  /// Message composer: the send button.
+  final String composerSend;
+
+  /// Message composer: the stop button shown while busy.
+  final String composerStop;
+
+  /// Message composer: the attach button.
+  final String composerAttach;
+
+  /// Message composer: name of the list of files to send.
+  final String composerAttachments;
+
   // Date pickers and combobox
 
   /// Date picker value for screen readers when no date is chosen.
@@ -1153,6 +1218,7 @@ class CmStrings {
   static String _loggedInToStore(String store) => 'Logged in to store $store';
   static String _unread(String label) => 'Unread: $label';
   static String _noImage(String alt) => '$alt (no image)';
+  static String _messageTypingName(String name) => '$name is typing';
 
   /// Writes [n] with a comma every three digits ("1,204"), as the English defaults do.
   static String groupDigits(int n) => n.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',');

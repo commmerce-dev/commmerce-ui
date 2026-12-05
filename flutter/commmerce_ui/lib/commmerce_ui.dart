@@ -22,6 +22,7 @@ export 'src/layout.dart';
 export 'src/lists.dart';
 export 'src/marketplace.dart';
 export 'src/media.dart';
+export 'src/message.dart';
 export 'src/metric.dart';
 export 'src/navigation.dart';
 export 'src/navigation_extra.dart';

@@ -92,6 +92,8 @@
     "./dist/components/layout.js",
     "./dist/components/link-tabs.js",
     "./dist/components/menu-item.js",
+    "./dist/components/message-composer.js",
+    "./dist/components/message-thread.js",
     "./dist/components/metric.js",
     "./dist/components/mobile-menu.js",
     "./dist/components/modal.js",

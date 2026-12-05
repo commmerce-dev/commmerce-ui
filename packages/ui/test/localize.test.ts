@@ -603,3 +603,35 @@ describe('built-in text: 1.3 additions', () => {
     expect(stepper.shadowRoot.querySelector('.sr').textContent).toBe(', Terminée');
   });
 });
+
+describe('built-in text: message thread and composer', () => {
+  it('thread, message and composer read their strings; file sizes follow the locale', async () => {
+    const d = getDefaultStrings();
+    expect(d.messageThread.typingName).toBe('{name} is typing');
+    expect(d.message.failed).toBe('Not sent');
+    expect(d.messageComposer.send).toBe('Send');
+    setStrings({ messageThread: { label: 'Conversation (fr)', typingName: '{name} écrit' },
+      message: { you: 'Vous', failed: 'Non envoyé', retry: 'Réessayer', attachments: 'Pièces jointes', megabytes: '{size} Mo' },
+      messageComposer: { label: 'Votre message', placeholder: 'Écrire un message', send: 'Envoyer', attach: 'Joindre des fichiers', remove: 'Retirer {name}', kilobytes: '{size} Ko' } });
+    const thread = await mount<any>(`<cm-message-thread typing typing-name="Asha"></cm-message-thread>`, 'cm-message-thread');
+    expect(shadow(thread, '[role="log"]').getAttribute('aria-label')).toBe('Conversation (fr)');
+    expect(shadow(thread, '[role="status"]').textContent!.trim()).toBe('Asha écrit');
+    configure({ locale: 'fr' });
+    const msg = await mount<any>(`<cm-message variant="outgoing" status="failed" attachments='[{"name":"devis.pdf","size":1572864}]'>Bonjour</cm-message>`, 'cm-message');
+    await settle(msg);
+    expect(shadow(msg, '.sr').textContent).toBe('Vous: ');
+    expect(shadow(msg, '.status').textContent).toContain('Non envoyé');
+    expect(shadow(msg, '.retry').textContent).toBe('Réessayer');
+    expect(shadow(msg, 'ul').getAttribute('aria-label')).toBe('Pièces jointes');
+    expect(shadow(msg, '.fsize').textContent).toBe('1,5 Mo');
+    const composer = await mount<any>(`<cm-message-composer attachable></cm-message-composer>`, 'cm-message-composer');
+    expect(shadow(composer, 'textarea').getAttribute('aria-label')).toBe('Votre message');
+    expect(shadow(composer, 'textarea').getAttribute('placeholder')).toBe('Écrire un message');
+    expect(shadow(composer, '[part="send"]').getAttribute('aria-label')).toBe('Envoyer');
+    expect(shadow(composer, '[part="attach"]').getAttribute('aria-label')).toBe('Joindre des fichiers');
+    composer.addFiles([new File([new Uint8Array(2048)], 'a.pdf')]);
+    await settle(composer);
+    expect(shadow(composer, '.remove').getAttribute('aria-label')).toBe('Retirer a.pdf');
+    expect(shadow(composer, '.fsize').textContent).toBe('2 Ko');
+  });
+});
