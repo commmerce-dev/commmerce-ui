@@ -4,8 +4,9 @@ import { LOADER_KB, CDN_KB } from './vendor/version.js';
 // A pattern's `frames`: `true` for the admin frame example, or { html, script, react, label } for its own page.
 const framesOf = (p) => (p.frames === true ? { html: appFrameHtml, script: appFrameScript, react: appFrameReact, label: 'admin frame' } : p.frames);
 import { releaseNotes } from './releases.js';
+import { templates } from './templates.js';
 import { FRAMEWORK_STARTERS } from './starters.js';
-import { iconNames } from './vendor/icons/index.js';
+import { iconNames, illustrationNames } from './vendor/icons/index.js';
 import { getDefaultStrings } from './vendor/commmerce-ui.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -257,6 +258,8 @@ const SECTIONS = [
     { path: '/apps/feedback', title: 'Send feedback' },
     { path: '/apps/key', title: 'Get a review key' },
   ] },
+  { id: 'templates', title: 'Page templates', pages: [{ path: '/templates', title: 'All templates' },
+    ...templates.map((t) => ({ path: `/templates/${t.slug}`, title: t.name }))] },
   { id: 'components', title: 'Components', pages: [{ path: '/components', title: 'All components' },
     ...orderedComponents.map((c) => ({ path: `/components/${c.slug}`, title: c.name, group: c.group, ...(c.status ? { status: c.status } : {}) })),
     ...planned.map((p) => ({ path: `/components/${p.slug}`, title: p.name, group: 'Not available yet', status: p.status }))] },
@@ -1006,7 +1009,7 @@ pages['/start/themes'] = () => ({ title: 'Themes and tokens', html: `
   <p>Use semantic tokens (<code>--cm-bg-surface</code>, <code>--cm-text-default</code>, <code>--cm-border-input</code>) so your styles follow the theme and future changes. The <code>gray-*</code> scale is raw palette and does not change between themes. Browse every token in <a href="#/foundations/tokens">Tokens</a>.</p>` });
 
 /* ---- Working with AI: coding agents (Claude Code, Codex, Cursor, ChatGPT) building with Commmerce UI ---- */
-const AI_PROMPT = `Set this project up for Commmerce UI: run "npx @commmerce/cli init" and follow the cheat sheet it writes. Before building a screen, look components up with the Commmerce MCP server (search_components, get_component) and read the pattern for that kind of screen (get_docs, or "npx @commmerce/cli docs patterns"). After building it, run "npx @commmerce/cli check <the page's local URL>" and fix every blocker.`;
+const AI_PROMPT = `Set this project up for Commmerce UI: run "npx @commmerce/cli init" and follow the cheat sheet it writes. Start every new page from a page template ("npx @commmerce/cli add <list|detail|form|settings|dashboard|wizard>", or the MCP tool get_template) and keep its layout. Before building a screen, look components up with the Commmerce MCP server (search_components, get_component) and read the pattern for that kind of screen (get_docs, or "npx @commmerce/cli docs patterns"). After building it, run "npx @commmerce/cli check <the page's local URL>" and fix every blocker.`;
 pages['/start/ai'] = () => ({ title: 'Working with AI', html: `
   <h1>Working with AI</h1>
   <p class="lead">Commmerce UI is built to be used by coding agents such as Claude Code, Codex, Cursor and ChatGPT. Two steps set an agent up: a short cheat sheet in your project, and the Commmerce MCP server for looking components up and checking pages.</p>
@@ -1029,6 +1032,10 @@ pages['/start/ai'] = () => ({ title: 'Working with AI', html: `
     ['<code>--dry-run</code>', 'Show what would change and the section itself, without writing.'],
     ['<code>--json</code>', 'Print the result as JSON.'],
   ].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`))}
+  ${h2('Start pages from templates', 'templates')}
+  <p>Every new page should start from a <a href="#/templates">page template</a>: a complete page with the standard layout, in your stack. Keep the layout; change the content. Agents get the same code from the MCP tool <code>get_template</code>.</p>
+  ${codeBlock([{ label: 'Terminal', lang: 'sh', code: 'npx @commmerce/cli add               # list the templates\nnpx @commmerce/cli add list          # orders.html, or OrdersPage.jsx in a React project\nnpx @commmerce/cli add form --stack react --out src/pages/AddProduct.jsx' }])}
+  <p>It writes one file inside the project and never replaces an existing file without <code>--force</code>. <code>--dry-run</code> prints the code instead.</p>
   ${h2('2. Connect the MCP server', 'mcp')}
   <p>The server lets your agent find the right component for what a screen needs and read its full reference: attributes, slots, events, examples, and do and don't. For Claude Code, nothing to install:</p>
   ${codeBlock([{ label: 'Terminal', lang: 'sh', code: `claude mcp add --transport http commmerce-review ${REVIEW_MCP_URL}` }])}
@@ -1087,6 +1094,8 @@ args = ["-y", "@commmerce/cli", "mcp"]` }])}
     ['<code>ERR_BAD_VERSION</code>', 'The version is not a valid release number, or crosses a major version without <code>--allow-major</code>.'],
     ['<code>ERR_INTERNAL</code>', 'An unexpected error in the CLI. Please report it (<code>commmerce feedback --kind bug</code>).'],
     ['<code>ERR_NO_FOLDER</code>', 'A folder in the file\'s path does not exist, or is not a folder (the CLI never creates folders).'],
+    ['<code>ERR_UNKNOWN_TEMPLATE</code>', 'No page template with that name. Run <code>commmerce add</code> to list them.'],
+    ['<code>ERR_EXISTS</code>', 'The file already exists; <code>add</code> replaces it only with <code>--force</code>.'],
   ].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`))}
   ${h2('Where agents read Commmerce UI', 'sources')}
   ${table(['Source', 'What it has'], [
@@ -1273,7 +1282,7 @@ pages['/apps/page-structure'] = () => ({ title: 'Page structure', html: `
     <li>The admin is designed at 1440–1600px wide and at 390px for phones (the width the review tools test). Let your layout fill the page area; don't fix a width.</li>
     <li>Gaps: <code>space-20</code> to <code>space-30</code> on desktop, <code>space-10</code> to <code>space-22</code> on phones. See <a href="#/foundations/spacing">Spacing</a>.</li>
   </ul>
-  <p>See the full layout working in the <a href="#/patterns/product-editor">product editor</a> and <a href="#/patterns/order-list">order list</a> patterns.</p>` });
+  <p>Start each page from a <a href="#/templates">page template</a> (<code>npx @commmerce/cli add list</code>): the layout comes ready, and you change the content. See the full layout working in the <a href="#/patterns/product-editor">product editor</a> and <a href="#/patterns/order-list">order list</a> patterns.</p>` });
 
 // Marks something the owner has not decided yet (a process detail, a requirement, a number). Kept visible so
 // developers know it is open, and listed in BUILD-LOG.md so it gets decided.
@@ -2592,6 +2601,57 @@ patterns.forEach((p) => (pages[`/patterns/${p.slug}`] = () => ({ wide: true, tit
     }
   } })));
 
+/* ---- Page templates ---- */
+// Previews run the template in real windows. Links inside them stay in the preview, and the admin frame's logo is the
+// placeholder. Not part of the copied code.
+const TEMPLATE_PREVIEW_GUARD = `<script type="module">
+  document.addEventListener('click', (e) => { const a = e.composedPath().find((n) => n.localName === 'a' && n.getAttribute('href')); if (a && !a.getAttribute('href').startsWith('#')) e.preventDefault(); }, true);
+  document.addEventListener('cm-navigate', (e) => { if (e.detail?.value !== 'more') e.preventDefault(); });
+</script>`;
+const templateFrames = (t) => ({
+  html: t.html.replace('src="logo.svg"', 'src="assets/logo-placeholder.svg"'),
+  script: `${t.script ?? ''}\n${TEMPLATE_PREVIEW_GUARD}`, label: `${t.name.toLowerCase()} template`,
+});
+const templateTags = (t) => [...new Set([...t.html.matchAll(/<(cm-[a-z-]+)/g)].map((m) => m[1]))];
+const addCommand = (t) => `npx @commmerce/cli add ${t.slug}`;
+pages['/templates'] = () => ({ wide: true, title: 'Page templates', html: `
+  <h1>Page templates</h1>
+  <p class="lead">Complete pages to start from, with the standard Commmerce layout already right: the page width, header, columns, spacing, states and save behaviour. Start every new page from one, keep its layout, and change the content.</p>
+  <div class="pgrid">${templates.map((t) => `<a class="pcard" href="#/templates/${t.slug}">${t.productsOnly ? '<cm-badge>Commmerce products only</cm-badge>' : ''}<strong>${esc(t.name)}</strong><span>${esc(t.use)}</span><small class="muted">${esc(t.examples)}</small></a>`).join('')}</div>
+  ${h2('Start a page from a template')}
+  <ol>
+    <li>In your project, run <code>npx @commmerce/cli add list</code> (or <code>detail</code>, <code>form</code>, <code>settings</code>, <code>dashboard</code>, <code>wizard</code>). It writes the page in your stack: an HTML page that loads the hosted build, or a React component. <code>--stack</code> picks another, <code>--out</code> names the file, and it never replaces a file without <code>--force</code>.</li>
+    <li>Coding agents: the MCP tool <code>get_template</code> returns the same code (run <code>npx @commmerce/cli mcp</code>), and <code>npx @commmerce/cli init</code> tells them to start every page from a template.</li>
+    <li>Or copy the code from the template's page here.</li>
+    <li>Replace the demo data with your API (the places are marked in the code), rename the records, and keep the structure: the page width, the order of the parts and the components.</li>
+    <li>Before you ship, run <code>npx @commmerce/cli check</code> on the page and fix every blocker.</li>
+  </ol>
+  ${note('Commmerce products (CRM, HRMS, analytics) wrap every page in the [[admin frame|/templates/shell]]. Apps inside the Commmerce admin don\'t: the admin draws the header and menu around them.'.replace(/\[\[([^|\]]+)\|(\/[^\]]*)\]\]/g, '<a href="#$2">$1</a>'))}` });
+
+templates.forEach((t) => (pages[`/templates/${t.slug}`] = () => {
+  const f = templateFrames(t);
+  const related = t.pattern && patterns.find((p) => p.slug === t.pattern);
+  const used = templateTags(t).map((tag) => components.find((c) => c.tag === tag)).filter(Boolean);
+  return { wide: true, title: t.name, html: `
+  <h1>${esc(t.name)}</h1>
+  ${t.productsOnly ? note('For Commmerce products only. Apps inside the Commmerce admin never draw this frame: the admin draws it around them.') : ''}
+  <div class="task"><span>Use it for</span><p>${esc(t.use)} ${esc(t.examples)}</p></div>
+  ${codeBlock([{ label: 'Terminal', lang: 'bash', code: `${addCommand(t)}              # HTML page (or React, detected from package.json)\n${addCommand(t)} --stack react` }], { flush: true })}
+  <div class="example">
+    <div class="ex-stage frame-pair">
+      <figure class="frame-shot"><figcaption>Desktop: 1440px window, scaled to fit</figcaption><div class="frame-fit" data-w="1440" data-h="900"><iframe title="Template: ${esc(t.name)} in a 1440px window" loading="lazy"></iframe></div></figure>
+      <figure class="frame-shot frame-shot--phone"><figcaption>Phone: 390px window</figcaption><div class="frame-fit" data-w="390" data-h="780"><iframe title="Template: ${esc(t.name)} in a 390px phone window" loading="lazy"></iframe></div></figure>
+    </div>
+    ${codeBlock([{ label: 'HTML', lang: 'html', code: frameDoc(t.html + (t.script ? '\n' + t.script : ''), { font: PREVIEW.font, css: PREVIEW.css, js: PREVIEW.js }) }, { label: 'React', lang: 'jsx', code: t.react }], { flush: true })}
+  </div>
+  ${h2('Keep this layout')}
+  <ul>${t.anatomy.map((x) => `<li>${md(x)}</li>`).join('')}</ul>
+  ${related ? note(`The reasoning behind this layout, with more examples: <a href="#/patterns/${related.slug}">${esc(related.name)}</a>.`) : ''}
+  ${h2('Components used')}
+  <div class="related">${used.map((c) => `<a href="#/components/${c.slug}">${c.name}</a>`).join('')}</div>`,
+  after(main) { runFrames(main, f); } };
+}));
+
 /* ---- Foundations ---- */
 pages['/foundations/accessibility'] = () => ({ title: 'Accessibility', html: `
   <h1>Accessibility</h1>
@@ -2739,7 +2799,7 @@ configure({
   ${h2('Right to left')}
   <p>Set <code>dir="rtl"</code> on <code>&lt;html&gt;</code> (or any container) and the components lay themselves out right to left: padding, alignment and positions are written with logical CSS properties, so start and end swap.</p>
   <ul>
-    <li><strong>Icons that point</strong> (chevron-left and chevron-right, arrow-left, arrow-up-right, send, log-out) are mirrored: the previous-page arrow points right. Other icons are never mirrored. Set <code>mirror="never"</code> on a <code>cm-icon</code> to keep one as drawn, or <code>mirror="always"</code> to mirror any icon.</li>
+    <li><strong>Icons that point</strong> (chevron-left and chevron-right, arrow-left and arrow-right, arrow-up-right, send, log-out, undo, refund, list and truck) are mirrored: the previous-page arrow points right. Other icons are never mirrored. Set <code>mirror="never"</code> on a <code>cm-icon</code> to keep one as drawn, or <code>mirror="always"</code> to mirror any icon.</li>
     <li><strong>Panels</strong>: the side panel and filter panel slide in from the left; the notification panel sits under the top-left corner; action menus aligned to the end line up with the trigger's left edge.</li>
     <li><strong>Arrow keys</strong> follow the reading direction in status tabs, option groups, radio groups and side navigation: in right-to-left text, left moves forward.</li>
     <li><strong>Switches</strong> turn on towards the left.</li>
@@ -2983,7 +3043,10 @@ pages['/icons'] = (params) => ({ wide: true, title: 'Icons', html: `
   <p>Brand logos (WhatsApp, Google and the like) are not part of the set: use the brand owner's official artwork, as their brand guidelines allow.</p>
   <div class="toolbar"><div class="search" style="position:relative"><cm-icon name="search" size="16"></cm-icon><input id="iq" type="search" placeholder="Search icons" aria-label="Search icons" value="${esc(params.get('q') ?? '')}"></div><span class="muted" id="icount" role="status"></span></div>
   <div class="icon-grid" id="igrid"></div>
-  <div class="icon-detail" id="idetail" hidden></div>`,
+  <div class="icon-detail" id="idetail" hidden></div>
+  <h2 id="illustrations">Empty-state illustrations</h2>
+  <p>${illustrationNames.length} line illustrations for empty pages, drawn on a 120px grid in the same style: one main line, lighter details, a soft shape behind and one blue accent, all from theme tokens, so they work in light and dark and in both looks. Show one with <code>&lt;cm-empty-state illustration="no-orders"&gt;</code> (see <a href="#/components/empty-state">Empty state</a>). Other stacks use the same drawings: <code>import { illustrationSvg } from '@commmerce/icons/illustrations'</code>, the files <code>@commmerce/icons/illustrations/&lt;name&gt;.svg</code>, or <code>cmIllustrations</code> in the Flutter package.</p>
+  <div class="illus-grid">${illustrationNames.map((n) => `<div class="illus-cell"><cm-empty-state illustration="${n}" heading="${n}" heading-level="3" size="small"></cm-empty-state></div>`).join('')}</div>`,
   after(main) {
     const q = $('#iq', main), grid = $('#igrid', main), det = $('#idetail', main);
     let current = null;
@@ -3087,7 +3150,7 @@ pages['/contributing'] = () => ({ title: 'Contributing', html: `
 // Since 1.19 the site runs in cm-app-frame like every Commmerce product: cm-side-navigation (one item per section,
 // its pages as sub-items) on wide screens; cm-bottom-navigation and cm-mobile-menu (More) below 1024px.
 const frame = $('#docs-frame'), sideNav = $('#sidenav'), bottomNav = $('#bottomnav'), mobileMenu = $('#mobilemenu'), main = $('#main');
-const SECTION_ICONS = { start: 'rocket', apps: 'apps', components: 'box', patterns: 'book', foundations: 'eyedropper', icons: 'image', releases: 'tag' };
+const SECTION_ICONS = { start: 'rocket', apps: 'apps', templates: 'copy', components: 'box', patterns: 'book', foundations: 'eyedropper', icons: 'image', releases: 'tag' };
 const NAV_PREF = 'cm-docs-nav-collapsed';
 try { sideNav.collapsed = localStorage.getItem(NAV_PREF) === '1'; } catch {}
 // Menu labels: the side navigation is 220px wide, so a page whose title is longer than about 18 characters gets a

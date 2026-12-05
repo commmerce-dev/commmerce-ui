@@ -317,6 +317,7 @@ export const Accordion = createComponent({
   events: { onToggle: 'cm-toggle' as EventName<CustomEvent<{ open: boolean }>> },
 });
 
+/** Fills an empty list or page and offers the next step; `illustration="no-orders"` and the other built-in drawings since 1.28.0. */
 export const EmptyState = createComponent({
   tagName: 'cm-empty-state',
   elementClass: CmEmptyState,

@@ -1,7 +1,7 @@
 {
   "name": "@commmerce/icons",
   "version": "1.27.0",
-  "description": "Commmerce UI line icons (24px grid, 1.6px stroke) as SVG files and path data.",
+  "description": "Commmerce UI line icons (24px grid, 1.6px stroke) and empty-state illustrations as SVG files and path data.",
   "keywords": [
     "icons",
     "svg",
@@ -27,7 +27,12 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
-    "./svg/*": "./dist/svg/*"
+    "./svg/*": "./dist/svg/*",
+    "./illustrations": {
+      "types": "./dist/illustrations.d.ts",
+      "default": "./dist/illustrations.js"
+    },
+    "./illustrations/*": "./dist/illustrations/*"
   },
   "files": [
     "dist",
