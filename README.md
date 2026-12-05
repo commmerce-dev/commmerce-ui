@@ -23,7 +23,7 @@ there, never edit generated output.
 ```html
 <link rel="stylesheet" href="https://cdn.commmerce.com/commmerceui/v/VERSION/fonts.css">
 <link rel="stylesheet" href="https://cdn.commmerce.com/commmerceui/v/VERSION/tokens.css">
-<script type="module" src="https://cdn.commmerce.com/commmerceui/v/VERSION/cdn.js"></script>
+<script type="module" src="https://cdn.commmerce.com/commmerceui/v/VERSION/commmerce-ui.js"></script>
 
 <form>
   <cm-text-field name="title" label="Title" required></cm-text-field>
