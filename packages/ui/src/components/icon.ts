@@ -3,12 +3,13 @@ import { icons, dotted, type IconName } from '@commmerce/icons';
 import { define } from '../base.js';
 
 /** Icons that point along the reading direction (back, forward, go). In right-to-left text they are mirrored. */
-export const directionalIcons: readonly string[] = ['chevron-left', 'chevron-right', 'arrow-left', 'arrow-up-right', 'send', 'log-out'];
+export const directionalIcons: readonly string[] = ['chevron-left', 'chevron-right', 'arrow-left', 'arrow-right', 'arrow-up-right', 'send', 'log-out',
+  'undo', 'refund', 'list', 'truck'];
 
 /**
  * Line icon from @commmerce/icons. Decorative unless `label` is set.
- * Icons that point forward or back (chevron-left/right, arrow-left, arrow-up-right, send, log-out) are mirrored in
- * right-to-left text (`dir="rtl"`); all others never are.
+ * Icons that point forward or back (chevron-left/right, arrow-left/right, arrow-up-right, send, log-out, undo, refund,
+ * list, truck) are mirrored in right-to-left text (`dir="rtl"`); all others never are.
  * @element cm-icon
  */
 export class CmIcon extends LitElement {

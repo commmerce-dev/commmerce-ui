@@ -177,7 +177,7 @@ export function wireProductEditor(root) {
 
 export const statesHtml = {
   empty: `<cm-card heading="Orders" flush>
-  <cm-empty-state size="small" icon="cart" heading="No orders yet">
+  <cm-empty-state illustration="no-orders" heading="No orders yet">
     Orders appear here when customers check out.
     <cm-button slot="actions" variant="primary">Share your store</cm-button>
   </cm-empty-state>
