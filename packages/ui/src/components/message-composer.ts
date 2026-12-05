@@ -224,8 +224,14 @@ export class CmMessageComposer extends CmLocalizedElement {
   }
 
   #onPaste(e: ClipboardEvent) {
-    const files = e.clipboardData?.files;
-    if (!this.attachable || !files?.length) return;
+    if (!this.attachable) return;
+    const data = e.clipboardData;
+    // Some browsers list pasted files only under `items` (kind "file"), not `files`.
+    let files: File[] = [...(data?.files ?? [])];
+    if (!files.length && data?.items) {
+      files = [...data.items].filter((i) => i.kind === 'file').map((i) => i.getAsFile()).filter((f): f is File => !!f);
+    }
+    if (!files.length) return;
     e.preventDefault();
     this.addFiles(files);
   }

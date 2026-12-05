@@ -260,7 +260,12 @@ describe('cm-message-composer', () => {
     const el = await mount<CmMessageComposer>(`<cm-message-composer attachable></cm-message-composer>`, 'cm-message-composer');
     const dt = new DataTransfer();
     dt.items.add(fileOf('shot.png', 100, 'image/png'));
-    $(el, 'textarea').dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+    // Firefox's ClipboardEvent constructor drops files from `clipboardData`, so the clipboard is attached to the
+    // event directly; a real paste carries its files in every browser.
+    const paste = new Event('paste', { bubbles: true, cancelable: true });
+    Object.defineProperty(paste, 'clipboardData', { value: dt });
+    $(el, 'textarea').dispatchEvent(paste);
+    expect(paste.defaultPrevented).toBe(true);
     await settle(el);
     expect(el.files.map((f) => f.name)).toEqual(['shot.png']);
   });
