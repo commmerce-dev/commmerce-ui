@@ -18,6 +18,8 @@ export { CmDateRangePicker, resolvePreset } from './components/date-range-picker
 export { CmTimePicker } from './components/time-picker.js';
 export type { DateRangePreset, DateRangePresetKey } from './components/date-range-picker.js';
 export { CmFileUpload } from './components/file-upload.js';
+export { CmSlider } from './components/slider.js';
+export { CmCodeField } from './components/code-field.js';
 export { CmColorField } from './components/color-field.js';
 export { CmColorPicker, DEFAULT_PALETTE } from './components/color-picker.js';
 export { normalizeHex, parseColor, formatColor, parseGradient, formatGradient, isColorValue, sameColor, rgbToHsv, hsvToRgb, rgbToHsl, hslToRgb } from './color.js';
@@ -113,6 +115,8 @@ export { CmIcon, directionalIcons } from './components/icon.js';
 export { CmTooltip } from './components/tooltip.js';
 export { CmAvatar, initials } from './components/avatar.js';
 export { CmThumbnail } from './components/thumbnail.js';
+export { CmMediaGallery } from './components/media-gallery.js';
+export type { MediaGalleryItem, MediaReorderDetail, MediaMoveSource } from './components/media-gallery.js';
 export type { IconName } from '@commmerce/icons';
 export type { Tone } from './base.js';
 export {

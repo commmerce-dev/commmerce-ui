@@ -141,6 +141,47 @@ const wireChat = (root) => root.querySelectorAll('[data-demo-chat]').forEach((bo
     thread?.append(m);
   });
 });
+// Media gallery examples: [data-demo-gallery="4"] fills the gallery with that many made-up product images, and
+// "2,uploading:45,failed" adds images in those states. Added files pretend to upload over about two seconds, and Try
+// again pretends to upload again. In an app, upload the files from `cm-add` yourself and report with setProgress(id,
+// percent) and setItemError(id, message); open your own alt text dialog on `cm-alt-edit`.
+const KURTA = [['%23327EC2', 'Blue cotton kurta, front'], ['%231F5F99', 'Blue cotton kurta, back'], ['%238DB8E0', 'Blue cotton kurta, sleeve detail'],
+  ['%23C98B2B', 'Mustard silk dupatta'], ['%23A23B3B', 'Maroon embroidered kurta'], ['%23467A4B', 'Green block-print kurta']];
+const kurtaSrc = (fill) => `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' fill='%23F3F3F3'/%3E%3Cpath d='M44 22h32l18 12-8 16-8-4v52H42V46l-8 4-8-16z' fill='${fill}'/%3E%3C/svg%3E`;
+const wireMedia = (root) => root.querySelectorAll('cm-media-gallery[data-demo-gallery]').forEach((g) => {
+  const spec = g.dataset.demoGallery;
+  const states = /^\d+$/.test(spec) ? Array.from({ length: Number(spec) }, () => '') : spec.split(',').flatMap((p) => (/^\d+$/.test(p) ? Array.from({ length: Number(p) }, () => '') : [p]));
+  g.items = states.map((st, i) => {
+    const [fill, alt] = KURTA[i % KURTA.length];
+    const [state, pct] = st.split(':');
+    const item = { id: `demo-${i}`, src: kurtaSrc(fill), alt };
+    if (state === 'uploading') Object.assign(item, { status: 'uploading', progress: Number(pct) || 0 });
+    if (state === 'failed') Object.assign(item, { status: 'failed', error: 'Upload failed. Check your connection and try again.' });
+    return item;
+  });
+  const upload = (id) => {
+    let p = 0;
+    const tick = setInterval(() => {
+      if (!g.items.some((it) => it.id === id)) return clearInterval(tick);
+      p += 20;
+      g.setProgress(id, p < 100 ? p : null);
+      if (p >= 100) clearInterval(tick);
+    }, 400);
+  };
+  let n = 0;
+  g.addEventListener('cm-add', (e) => {
+    for (const f of e.detail.files) {
+      const id = `added-${++n}`;
+      g.items = [...g.items, { id, src: URL.createObjectURL(f), alt: '', status: 'uploading', progress: 0 }];
+      upload(id);
+    }
+  });
+  g.addEventListener('cm-retry', (e) => { g.setProgress(e.detail.id, 0); upload(e.detail.id); });
+  g.addEventListener('cm-alt-edit', async (e) => {
+    const { showToast } = await import(asset('vendor/commmerce-ui.js'));
+    showToast(`Your app opens its alt text dialog for "${e.detail.item.alt || `Image ${e.detail.index + 1}`}"`);
+  });
+});
 const wirePalettes = (root) => root.querySelectorAll('cm-command-palette[data-demo-crm]').forEach((pal) => {
   let timer;
   pal.addEventListener('cm-search', (e) => {
@@ -2392,6 +2433,7 @@ function componentPage(c) {
       wireUploads(frame);
       wirePalettes(frame);
       wireSteps(frame);
+      wireMedia(frame);
       wireChat(frame);
       desc.innerHTML = md(e.description ?? '');
       desc.hidden = !e.description;
@@ -2411,6 +2453,7 @@ function componentPage(c) {
       wireUploads(st);
       wirePalettes(st);
       wireSteps(st);
+      wireMedia(st);
       wireChat(st);
     });
     // Links in a preview (nav items, breadcrumbs, cards) point at made-up addresses such as #orders: following one

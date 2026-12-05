@@ -2,6 +2,7 @@ import { LitElement, html, css, nothing } from 'lit';
 import { base, define, nextId } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import { FieldValidity } from '../validation.js';
+import { acceptsFile as accepts } from '../files.js';
 import './icon.js';
 
 const strings = defineStrings('fileUpload', {
@@ -43,14 +44,6 @@ const strings = defineStrings('fileUpload', {
   photo: 'photo',
 });
 declare module '../localize.js' { interface CmStrings { fileUpload: typeof strings } }
-
-/** Does `file` match an `accept` list such as `image/*,.pdf`? */
-function accepts(file: File, accept: string) {
-  if (!accept.trim()) return true;
-  const name = file.name.toLowerCase(), type = file.type.toLowerCase();
-  return accept.split(',').map((a) => a.trim().toLowerCase()).filter(Boolean).some((a) =>
-    a.startsWith('.') ? name.endsWith(a) : a.endsWith('/*') ? type.startsWith(a.slice(0, -1)) : type === a);
-}
 
 /**
  * Drop zone for choosing files, with thumbnails of chosen images and a remove button on each.
