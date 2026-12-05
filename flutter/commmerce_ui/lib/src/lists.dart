@@ -14,13 +14,17 @@ import 'theme.dart';
 /// A row in a [CmNestedList]. Put more items in [children] to nest them; each level is indented.
 @immutable
 class CmNestedItem {
-  const CmNestedItem({required this.id, required this.label, this.actions = const [], this.children = const []});
+  const CmNestedItem({required this.id, required this.label, this.description, this.actions = const [], this.children = const []});
 
   /// Stable id, used for reordering and focus.
   final String id;
 
   /// Row text, e.g. a menu link or category name.
   final String label;
+
+  /// A short supporting line under the label, such as a summary of conditions or a destination.
+  /// Null (the default) shows the label alone. Mirrors `description` on `<cm-nested-item>`.
+  final String? description;
 
   /// Controls at the end of the row: a badge, a toggle, edit and delete buttons.
   final List<Widget> actions;
@@ -369,7 +373,17 @@ class _CmNestedListState extends State<CmNestedList> {
           // to one letter per line.
           child: LayoutBuilder(builder: (context, box) {
             final narrow = item.actions.isNotEmpty && box.maxWidth < 360;
-            final label = Text(item.label, style: TextStyle(fontFamily: cmFontFamily, package: cmFontPackage, fontSize: phone ? 14 : 16, fontWeight: FontWeight.w500, color: c.textDefault));
+            final title = Text(item.label, style: TextStyle(fontFamily: cmFontFamily, package: cmFontPackage, fontSize: phone ? 14 : 16, fontWeight: FontWeight.w500, color: c.textDefault));
+            final desc = item.description;
+            final Widget label = desc == null || desc.isEmpty
+                ? title
+                : Padding(
+                    padding: const EdgeInsets.symmetric(vertical: CmSpace.s8),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                      title,
+                      Text(desc, style: TextStyle(fontFamily: cmFontFamily, package: cmFontPackage, fontSize: 13, height: 18 / 13, fontWeight: FontWeight.w400, color: c.textTertiary)),
+                    ]),
+                  );
             final head = Row(children: [
             if (widget.sortable) ...[
               _Handle(

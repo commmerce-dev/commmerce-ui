@@ -1279,6 +1279,29 @@ describe('cm-nested-list', () => {
     expect((shadow(el, '.rows') as HTMLElement).hidden).toBe(true);
     expect(shadow(item(el, 'x') ?? el.querySelector('cm-nested-item')!, '.handle')).toBeNull();
   });
+  it('description adds a supporting line under the label, read with the handle; none by default', async () => {
+    const el = await mount<CmNestedList>(`<cm-nested-list heading="Rules" sortable>
+      <cm-nested-item label="Free shipping" value="free" description="Orders over 500, India only"></cm-nested-item>
+      <cm-nested-item label="Express" value="express"></cm-nested-item>
+    </cm-nested-list>`);
+    const a = item(el, 'free'), b = item(el, 'express');
+    await a.updateComplete; await b.updateComplete;
+    const desc = shadow(a, '[part="description"]');
+    expect(desc.textContent).toBe('Orders over 500, India only');
+    expect(shadow(a, '.label').contains(desc)).toBe(true);
+    expect(shadow(a, '.handle').getAttribute('aria-describedby')).toBe('desc hint');
+    expect(shadow(a, '.handle').getAttribute('aria-label')).toBe('Reorder Free shipping');
+    expect(shadow(a, '.row').classList.contains('described')).toBe(true);
+    expect(getComputedStyle(desc).fontWeight).toBe('400');
+    expect(shadow(b, '[part="description"]')).toBeNull();
+    expect(shadow(b, '.handle').getAttribute('aria-describedby')).toBe('hint');
+    expect(shadow(b, '.row').classList.contains('described')).toBe(false);
+    expect(shadow(b, '.row').getBoundingClientRect().height).toBe(48);
+    a.description = '';
+    await a.updateComplete;
+    expect(shadow(a, '[part="description"]')).toBeNull();
+    expect(shadow(a, '.row').getBoundingClientRect().height).toBe(48);
+  });
 });
 
 describe('cm-report-tiles', () => {

@@ -94,12 +94,12 @@ export async function renderDocsPages(root) {
     writeFileSync(join(tmp, 'package.json'), '{"type":"module"}');
     mkdirSync(join(tmp, 'vendor', 'icons'), { recursive: true });
     // Not the component bundle (it needs a real DOM): the built-in strings for real, the rest as no-ops (only used on clicks).
-    writeFileSync(join(tmp, 'vendor/cdn.js'), `export { getDefaultStrings } from ${JSON.stringify(pathToFileURL(join(root, 'packages/ui/dist/localize.js')).href)};\nexport const undoable = () => {}, showToast = () => {};\n`);
+    writeFileSync(join(tmp, 'vendor/commmerce-ui.js'), `export { getDefaultStrings } from ${JSON.stringify(pathToFileURL(join(root, 'packages/ui/dist/localize.js')).href)};\nexport const undoable = () => {}, showToast = () => {};\n`);
     cpSync(join(root, 'packages/ui/dist/custom-elements.json'), join(tmp, 'vendor/custom-elements.json'));
     cpSync(join(root, 'packages/tokens/dist/tokens.json'), join(tmp, 'vendor/tokens.json'));
     cpSync(join(root, 'packages/icons/dist/index.js'), join(tmp, 'vendor/icons/index.js'));
     const { version } = JSON.parse(readFileSync(join(root, 'packages/cli/package.json'), 'utf8'));
-    writeFileSync(join(tmp, 'vendor/version.js'), `export const VERSION = '${version}';\n`);
+    writeFileSync(join(tmp, 'vendor/version.js'), `export const VERSION = '${version}';\nexport const LOADER_KB = 0, CDN_KB = 0;\n`);
     // Expose the page table; the browser build never sees this line.
     writeFileSync(join(tmp, 'app.js'), `${readFileSync(join(tmp, 'app.js'), 'utf8')}\nexport { pages as __pages, SECTIONS as __SECTIONS };\n`);
 

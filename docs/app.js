@@ -1,11 +1,12 @@
 import { components, planned, groupsOrder } from './content.js';
 import { STATUS, PREVIEW, STABLE, SUPPORT_EMAIL, packages, patterns, statesHtml, orderListHtml, appFrameHtml, appFrameScript, appFrameReact } from './site.js';
+import { LOADER_KB, CDN_KB } from './vendor/version.js';
 // A pattern's `frames`: `true` for the admin frame example, or { html, script, react, label } for its own page.
 const framesOf = (p) => (p.frames === true ? { html: appFrameHtml, script: appFrameScript, react: appFrameReact, label: 'admin frame' } : p.frames);
 import { releaseNotes } from './releases.js';
 import { FRAMEWORK_STARTERS } from './starters.js';
 import { iconNames } from './vendor/icons/index.js';
-import { getDefaultStrings } from './vendor/cdn.js';
+import { getDefaultStrings } from './vendor/commmerce-ui.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -17,7 +18,7 @@ const slugify = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-
 const asset = (p) => new URL(p, import.meta.url).href;
 // Toast examples: a button with data-toast="<message>" calls showToast() (data-toast-tone, data-toast-action optional).
 const wireToasts = (root) => root.querySelectorAll('[data-toast]').forEach((b) => b.addEventListener('click', async () => {
-  const { showToast } = await import(asset('vendor/cdn.js'));
+  const { showToast } = await import(asset('vendor/commmerce-ui.js'));
   const d = b.dataset;
   showToast(d.toast, { tone: d.toastTone || undefined,
     action: d.toastAction ? { label: d.toastAction, onAction: () => showToast('Change undone') } : undefined });
@@ -107,7 +108,7 @@ const wireCalendars = (root) => {
     });
     cal.addEventListener('cm-open', async (e) => {
       e.preventDefault();
-      const { showToast } = await import(asset('vendor/cdn.js'));
+      const { showToast } = await import(asset('vendor/commmerce-ui.js'));
       showToast(`Open ${e.detail.event.heading}`);
     });
     if (cal.hasAttribute('data-calendar-load')) {
@@ -159,7 +160,7 @@ const wirePalettes = (root) => root.querySelectorAll('cm-command-palette[data-de
     const { item, group } = e.detail;
     if (item?.value === 'theme-dark') { const st = pal.closest('[data-cm-theme]'); if (st) st.dataset.cmTheme = 'dark'; return; }
     if (item?.description) pal.recent = [item, ...pal.recent.filter((r) => r.title !== item.title)].slice(0, 5);
-    const { showToast } = await import(asset('vendor/cdn.js'));
+    const { showToast } = await import(asset('vendor/commmerce-ui.js'));
     showToast(item ? (item.href ? `Open ${item.title}` : `Run “${item.title}”`) : `See all ${group.label.toLowerCase()}`);
   });
 });
@@ -559,11 +560,26 @@ pages['/start/install'] = () => ({ title: 'Install and frameworks', html: `
   ${h2('Plain HTML and server-rendered pages')}
   <p>Add the three lines to your page's <code>&lt;head&gt;</code>, then use any <code>&lt;cm-*&gt;</code> element in your markup.</p>
   ${codeBlock(setupCode('<cm-button variant="primary">Save</cm-button>'))}
+  ${h2('What loads when', 'loading')}
+  <p><code>commmerce-ui.js</code> (since 1.27) registers the everyday components with the page: page, page header, layout, stack, card, status tabs, search, button, button group, action menu, text field, checkbox, radio, toggle, select, badge, banner, icon, spinner, skeleton, empty state, tooltip, modal, toast, side panel and resource list. Every other component (calendar, data table, the pickers, charts, board, file upload and the rest) loads the first time your page uses its tag, so a screen downloads only what it shows. About ${LOADER_KB} KB compressed loads with the page, against about ${CDN_KB} KB for everything.</p>
+  <ul>
+    <li>Components in your HTML, or added later by your framework, <code>innerHTML</code> or <code>appendChild</code>, load by themselves. Properties you set before a component has loaded are kept.</li>
+    <li>Before calling a method on an on-demand component, wait until it is ready: <code>await customElements.whenDefined('cm-calendar')</code>.</li>
+    <li>Components inside your own shadow roots aren't seen from the page: call <code>discover(shadowRoot)</code> after rendering them, or <code>load('cm-calendar')</code> up front. Both are exported by <code>commmerce-ui.js</code>.</li>
+  </ul>
+  ${codeBlock([{ label: 'JavaScript', lang: 'js', code: `import { load, discover } from '${PREVIEW.js}';
+
+// Load the calendar now, so it is ready before the merchant opens the schedule.
+await load('cm-calendar');
+
+// In your own web component, after it renders into its shadow root:
+discover(this.shadowRoot);` }])}
+  <p>To register every component at once instead, load <code>cdn.js</code> from the same address (<code>${PREVIEW.jsAll}</code>). The npm package (<code>import '@commmerce/ui'</code>) registers every component too, and your bundler splits the code.</p>
   ${h2('Choosing a version')}
   ${table(['Address', 'Changes when', 'Use it for'], [
     `<tr><td><code>${PREVIEW.js}</code><br><code>${PREVIEW.css}</code></td><td>Never. Each release gets a new number.</td><td>Apps merchants use. Upgrade by changing the number after reading the <a href="#/releases">release notes</a>.</td></tr>`,
     `<tr><td><code>${PREVIEW.jsdelivrJs}</code><br><code>${PREVIEW.jsdelivrCss}</code></td><td>Never.</td><td>The same release from the npm packages on jsDelivr, if you prefer a public CDN.</td></tr>`,
-    `<tr><td><code>…/commmerceui/vendor/cdn.js</code><br><code>…/commmerceui/vendor/tokens.css</code></td><td>Every release.</td><td>Prototypes, and checking an upcoming release.</td></tr>`,
+    `<tr><td><code>…/commmerceui/vendor/commmerce-ui.js</code><br><code>…/commmerceui/vendor/tokens.css</code></td><td>Every release.</td><td>Prototypes, and checking an upcoming release.</td></tr>`,
   ], 'urls')}
   ${h2('React')}
   <p>The React wrappers (<code>@commmerce/ui-react</code>) give you typed props and <code>on…</code> event props. Install them from npm (below), or load the hosted build as above and use the elements in JSX:</p>
@@ -1258,7 +1274,7 @@ const PERF = [
   ['Largest contentful paint (the first screen is readable)', '2.5 s or less', 'Google\'s "good" threshold for Core Web Vitals, at the 75th percentile of page loads. Inside the admin, the merchant has already waited for the admin itself.'],
   ['Interaction to next paint (a tap or key gets a response)', '200 ms or less', 'Core Web Vitals "good" threshold. Merchants work through lists quickly; a slow tick or tab switch feels broken.'],
   ['Cumulative layout shift', '0.1 or less', 'Core Web Vitals "good" threshold. With `autoResize()`, every jump in your page also resizes the admin\'s frame, so it is felt twice. Skeletons the size of the real content keep it still.'],
-  ['Your own JavaScript for the first screen', '150 KB or less, compressed', 'For comparison, the whole Commmerce UI component library (`cdn.js`) is about 165 KB with gzip, and App Bridge about 7 KB (measured on 1.25.1). JavaScript costs the most to load on phones, because it is parsed and run as well as downloaded. Load the rest when a screen needs it.'],
+  ['Your own JavaScript for the first screen', '150 KB or less, compressed', `Commmerce UI's \`commmerce-ui.js\` adds about ${LOADER_KB} KB with gzip (the everyday components; the rest load when a screen uses them), \`cdn.js\` with every component about ${CDN_KB} KB, and App Bridge about 7 KB. JavaScript costs the most to load on phones, because it is parsed and run as well as downloaded. Load the rest when a screen needs it.`],
   ['Feedback for slow work', 'Within 1 second', 'Show the admin\'s loading bar (`app.loading.start()`) or skeletons for anything that takes longer, as App Bridge recommends.'],
 ];
 
@@ -1390,7 +1406,7 @@ app.on('path.change', ({ path }) => {      // Back or Forward in the admin
     <li><strong>Colour</strong>: never the only way to show meaning. Your own colours, images with text and charts reach 4.5:1 for text and 3:1 for graphics.</li>
     <li><strong>Reflow and zoom</strong>: at 320px wide and at 200% zoom, nothing is cut off and nothing scrolls sideways.</li>
     <li><strong>Targets</strong>: controls of your own are at least 24 × 24px.</li>
-    <li><strong>Motion</strong>: your own animations stop with <code>prefers-reduced-motion</code>.</li>
+    <li><strong>Motion</strong>: your own animations stop with <code>prefers-reduced-motion</code>. Timed with <code>--cm-duration-*</code>, they stop on their own (since 1.27).</li>
   </ul>
   <p>Test with an automated checker (axe-core with the WCAG 2.2 A and AA rules) on every screen in both themes, then by hand with only a keyboard. Automated tools find only part of the problems people meet.</p>
 
@@ -2169,7 +2185,7 @@ async function runDemoApp(main, apiKey, doc, ownUrl = false) {
     demoHost = host; demoTheme = effectiveTheme();
     const stop = () => setTimeout(() => { if (!f.isConnected) { host.destroy(); if (demoHost === host) demoHost = null; window.removeEventListener('hashchange', stop); } });
     window.addEventListener('hashchange', stop);
-    const html = doc({ bridge: asset('vendor/app-bridge.js'), font: asset('vendor/fonts.css'), css: asset('vendor/tokens.css'), ui: asset('vendor/cdn.js'), hostOrigin: location.origin });
+    const html = doc({ bridge: asset('vendor/app-bridge.js'), font: asset('vendor/fonts.css'), css: asset('vendor/tokens.css'), ui: asset('vendor/commmerce-ui.js'), hostOrigin: location.origin });
     // An app with its own routes needs its own document address (a srcdoc frame shares this page's), so it gets a blob: URL.
     if (ownUrl) { const url = URL.createObjectURL(new Blob([html], { type: 'text/html' })); f.src = url; window.addEventListener('hashchange', () => { if (!f.isConnected) URL.revokeObjectURL(url); }, { once: true }); } else f.srcdoc = html;
   } catch (e) {
@@ -2436,7 +2452,7 @@ ${body}
 </html>`;
 // Runs the admin frame example in real windows (iframes) of a given size, scaled down to fit the column.
 function runFrames(main, f = framesOf({ frames: true })) {
-  const doc = frameDoc(f.html + '\n' + (f.script ?? ''), { font: asset('vendor/fonts.css'), css: asset('vendor/tokens.css'), js: asset('vendor/cdn.js') }, effectiveTheme());
+  const doc = frameDoc(f.html + '\n' + (f.script ?? ''), { font: asset('vendor/fonts.css'), css: asset('vendor/tokens.css'), js: asset('vendor/commmerce-ui.js') }, effectiveTheme());
   // A srcdoc page resolves relative addresses against this page, so the logo path works as written.
   main.querySelectorAll('.frame-fit').forEach((fit) => {
     const w = +fit.dataset.w, h = +fit.dataset.h, iframe = fit.querySelector('iframe');
@@ -2485,7 +2501,7 @@ const HOME_FRAME = (siteJs) => `<cm-app-frame panel menu-item="more">
 function runHomeFrame(main) {
   const iframe = main.querySelector('.home-frame iframe');
   if (!iframe) return;
-  iframe.srcdoc = frameDoc(HOME_FRAME(asset('site.js')), { font: asset('vendor/fonts.css'), css: asset('vendor/tokens.css'), js: asset('vendor/cdn.js') }, effectiveTheme());
+  iframe.srcdoc = frameDoc(HOME_FRAME(asset('site.js')), { font: asset('vendor/fonts.css'), css: asset('vendor/tokens.css'), js: asset('vendor/commmerce-ui.js') }, effectiveTheme());
 }
 const KIND = { example: ['Working implementation', 'success'], guidance: ['Guidance', 'neutral'] };
 // One sentence per pattern saying what it is. "Only Ready components" is checked against the component list.
@@ -2557,7 +2573,7 @@ pages['/foundations/accessibility'] = () => ({ title: 'Accessibility', html: `
   ${table(['Token', 'Figma', 'Now', 'Contrast'], [
     ['text-information', '#F18402', '#A45100', '2.3 → 5.0:1'], ['text-success', '#61AD14', '#387300', '2.5 → 5.1:1'],
     ['text-speciality', '#1EC81A', '#008800', '2.3 → 4.6:1'], ['text-critical', '#E50000', '#DE0000', '4.4 → 4.6:1'],
-    ['text-attention', '#3274B6', '#2D6CAB', '4.3 → 4.8:1'], ['text-counter', '#3E6CFF', '#3B68F9', '4.4 → 4.6:1'],
+    ['text-attention', '#3274B6', '#2D6CAB', '4.3 → 4.8:1'], ['text-counter', '#3E6CFF', '#3160F9', '4.1 → 4.7:1'],
     ['icon-default', '#9E9E9E', '#8B8B8B', '2.5 → 3.4:1'], ['border-input', '#D6D6D6', '#8B8B8B', '1.5 → 3.4:1'],
   ].map(([t, a, b, c]) => `<tr><td><code>${t}</code></td><td><span class="swatch" style="background:${a}"></span>${a}</td><td><span class="swatch" style="background:${b}"></span>${b}</td><td>${c}</td></tr>`))}
   ${h2('What the components do for you')}
@@ -2831,7 +2847,7 @@ pages['/foundations/scale'] = () => {
   <p>Only overlays have shadows: <code>shadow-sm</code> for tooltips and menus, <code>shadow-md</code> for dropdowns and popovers, <code>shadow-lg</code> for modals, side panels, sheets, toasts and save bars. Cards and panels are flat with a <code>border-subtle</code> line.</p>
   ${table(HEAD, rows(fam('shadow')))}
   ${h2('Motion')}
-  <p>Hover and press take <code>duration-fast</code>; opening and closing take <code>duration-base</code>; both ease with <code>easing-standard</code>. With <code>prefers-reduced-motion: reduce</code> components don't animate.</p>
+  <p>Hover and press take <code>duration-fast</code>; opening and closing take <code>duration-base</code>; both ease with <code>easing-standard</code>. When the device asks for reduced motion (<code>prefers-reduced-motion: reduce</code>), both duration tokens are <code>0ms</code> (since 1.27): the components, and your own CSS timed with the tokens, change at once instead of moving or fading. Time every transition and animation with the tokens and you get this for free; a raw duration (<code>300ms</code>) still needs its own reduced-motion rule. Spinners and other loops keep turning, slower.</p>
   ${table(HEAD, rows(fam('motion')))}
   ${h2('Numbers and case')}
   <p>Counts, prices, metrics and table cells use tabular figures; numeric table columns are right-aligned. Text is in sentence case everywhere: no upper-cased labels or badges.</p>
@@ -2840,7 +2856,7 @@ pages['/foundations/scale'] = () => {
 .toolbar .count { font-size: var(--cm-font-size-12); font-variant-numeric: tabular-nums; }
 .panel { border: var(--cm-border-1) solid var(--cm-border-subtle); border-radius: var(--cm-radius-md); }
 .chip { height: var(--cm-control-height-sm); transition: background-color var(--cm-duration-fast) var(--cm-easing-standard); }
-@media (prefers-reduced-motion: reduce) { .chip { transition: none; } }` }])}` };
+/* No reduced-motion rule needed: --cm-duration-fast is 0ms when the device asks for reduced motion. */` }])}` };
 };
 
 pages['/foundations/spacing'] = () => ({ title: 'Spacing', html: `

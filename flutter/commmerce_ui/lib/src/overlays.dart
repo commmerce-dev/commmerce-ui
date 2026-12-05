@@ -26,6 +26,10 @@ enum CmOverlaySize { small, medium, large }
 /// Which edge of its trigger a [CmActionMenu] lines up with.
 enum CmMenuAlign { start, end }
 
+/// Which openings of a [CmActionMenu] highlight the first choice (web `highlight-on-open`).
+/// [always]: every opening. [keyboard]: only a keyboard opening; a tap or click shows no highlighted choice.
+enum CmMenuHighlight { always, keyboard }
+
 const _modalWidths = {CmOverlaySize.small: 400.0, CmOverlaySize.medium: 620.0, CmOverlaySize.large: 900.0};
 const _sideWidths = {CmOverlaySize.small: 380.0, CmOverlaySize.medium: 450.0, CmOverlaySize.large: 720.0};
 
@@ -140,8 +144,11 @@ class CmNotification {
 
 /// A focusable, pressable box: Enter and Space press it, and [builder] gets hover and keyboard-focus state.
 class _Pressable extends StatefulWidget {
-  const _Pressable({required this.onTap, required this.builder, this.label, this.focusNode, this.onHover});
+  const _Pressable({required this.onTap, required this.builder, this.label, this.focusNode, this.onHover, this.onPointerTap});
   final VoidCallback? onTap;
+
+  /// Called instead of [onTap] for a tap or click (not for keyboard activation), when set.
+  final VoidCallback? onPointerTap;
   final Widget Function(BuildContext context, bool hover, bool focus) builder;
 
   /// Accessible name. When set, the children's own semantics are replaced by it.
@@ -175,7 +182,7 @@ class _PressableState extends State<_Pressable> {
         },
         onShowFocusHighlight: (v) => setState(() => _focus = v),
         actions: {ActivateIntent: CallbackAction<ActivateIntent>(onInvoke: (_) { widget.onTap?.call(); return null; })},
-        child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: widget.onTap, child: widget.builder(context, _hover && enabled, _focus)),
+        child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: enabled ? (widget.onPointerTap ?? widget.onTap) : null, child: widget.builder(context, _hover && enabled, _focus)),
       ),
     );
   }
@@ -1130,10 +1137,17 @@ class CmActionMenu extends StatefulWidget {
     this.subheading,
     this.triggerBuilder,
     this.density = CmDensity.comfortable,
+    this.highlightOnOpen = CmMenuHighlight.always,
   });
 
   /// Row height (owner standard, 1.6): comfortable 36 (the default) or compact 32; 44 on touch screens. Since 1.7.
   final CmDensity density;
+
+  /// Which openings highlight the first choice. [CmMenuHighlight.always] (the default): every opening.
+  /// [CmMenuHighlight.keyboard]: only a keyboard opening of the built-in trigger (Enter, Space, ↓, ↑); a tap or
+  /// click opens with no highlighted choice and focus on the menu, so ↓ starts at the first choice and ↑ at the
+  /// last. A [triggerBuilder] trigger calls `toggle`, which can't tell the two apart, and always highlights.
+  final CmMenuHighlight highlightOnOpen;
 
   /// Choices, with [CmMenuItem.divider] between groups and [CmMenuItem.heading] over sections. About eight at most.
   final List<CmMenuItem> items;
@@ -1170,6 +1184,7 @@ class CmActionMenu extends StatefulWidget {
 class CmActionMenuState extends State<CmActionMenu> {
   final _portal = OverlayPortalController();
   final _trigger = FocusNode(debugLabel: 'CmActionMenu trigger');
+  final _menuNode = FocusNode(debugLabel: 'CmActionMenu menu', skipTraversal: true);
   final List<FocusNode> _nodes = [];
   final _group = Object();
   FocusNode? _opener;
@@ -1192,6 +1207,7 @@ class CmActionMenuState extends State<CmActionMenu> {
   @override
   void dispose() {
     _trigger.dispose();
+    _menuNode.dispose();
     for (final n in _nodes) {
       n.dispose();
     }
@@ -1216,6 +1232,17 @@ class CmActionMenuState extends State<CmActionMenu> {
   }
 
   void _toggle() => isOpen ? hide(returnFocus: true) : show();
+
+  /// A tap or click on the built-in trigger: with [CmMenuHighlight.keyboard], opens with nothing highlighted.
+  void _pointerToggle() {
+    if (isOpen || widget.highlightOnOpen != CmMenuHighlight.keyboard) return _toggle();
+    _opener = _trigger;
+    setState(() => _active = -1);
+    _portal.show();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && isOpen && _active < 0) _menuNode.requestFocus();
+    });
+  }
 
   void _focusActive() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1262,7 +1289,7 @@ class CmActionMenuState extends State<CmActionMenu> {
     if (k == LogicalKeyboardKey.arrowDown) {
       _move(en[(pos + 1) % en.length]);
     } else if (k == LogicalKeyboardKey.arrowUp) {
-      _move(en[(pos - 1 + en.length) % en.length]);
+      _move(pos < 0 && widget.highlightOnOpen == CmMenuHighlight.keyboard ? en.last : en[(pos - 1 + en.length) % en.length]);
     } else if (k == LogicalKeyboardKey.home) {
       _move(en.first);
     } else if (k == LogicalKeyboardKey.end) {
@@ -1384,7 +1411,8 @@ class CmActionMenuState extends State<CmActionMenu> {
                   ]),
                 ),
               Focus(
-                canRequestFocus: false,
+                focusNode: widget.highlightOnOpen == CmMenuHighlight.keyboard ? _menuNode : null,
+                canRequestFocus: widget.highlightOnOpen == CmMenuHighlight.keyboard,
                 skipTraversal: true,
                 onKeyEvent: _menuKey,
                 child: Semantics(
@@ -1414,6 +1442,12 @@ class CmActionMenuState extends State<CmActionMenu> {
           _trigger.requestFocus();
           _toggle();
         },
+        onPointerTap: widget.highlightOnOpen == CmMenuHighlight.keyboard
+            ? () {
+                _trigger.requestFocus();
+                _pointerToggle();
+              }
+            : null,
         builder: (context, hover, focus) => Container(
           height: 36,
           width: widget.iconOnly ? 36 : null,

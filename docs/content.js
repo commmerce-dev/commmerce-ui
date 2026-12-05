@@ -381,6 +381,27 @@ export const components = [
     <option value="deal.amount">Amount</option>
   </optgroup>
 </cm-select></div>` },
+      { title: 'In a list column, without a visible label', description: 'Since 1.27. When a column header is the visible label, give each select its own name with `accessible-label` ("Status for order #1001"): nothing is drawn, the box keeps its size, and screen readers say which row it belongs to. A visible `label` wins over it.',
+        html: `<table style="width:100%;max-width:420px;border-collapse:collapse;table-layout:fixed;font-size:var(--cm-font-size-14);color:var(--cm-text-default)">
+  <thead>
+    <tr><th scope="col" style="text-align:start;font-weight:600;padding-block:var(--cm-space-8)">Order</th>
+      <th scope="col" style="text-align:start;font-weight:600;padding-block:var(--cm-space-8);width:160px">Status</th></tr>
+  </thead>
+  <tbody>
+    <tr><td style="padding-block:var(--cm-space-4)">#1001</td>
+      <td style="padding-block:var(--cm-space-4)"><cm-select size="small" name="status-1001" accessible-label="Status for order #1001">
+        <option value="open" selected>Open</option>
+        <option value="packed">Packed</option>
+        <option value="shipped">Shipped</option>
+      </cm-select></td></tr>
+    <tr><td style="padding-block:var(--cm-space-4)">#1002</td>
+      <td style="padding-block:var(--cm-space-4)"><cm-select size="small" name="status-1002" accessible-label="Status for order #1002">
+        <option value="open">Open</option>
+        <option value="packed" selected>Packed</option>
+        <option value="shipped">Shipped</option>
+      </cm-select></td></tr>
+  </tbody>
+</table>` },
     ],
     stateTable: [
       ['Default', 'White 40px box, `border-input` outline, chevron at the end; placeholder in `text-tertiary`.'],
@@ -1253,6 +1274,17 @@ export const components = [
 </div>` },
       { title: 'Meaningful icon', description: 'When the icon is the only thing that carries the meaning, give it a `label`.',
         html: `<span style="display:inline-flex;align-items:center;gap:8px">Stock <cm-icon name="alert" label="Low stock" style="color:var(--cm-icon-critical)"></cm-icon></span>` },
+      { title: 'AI assistant', description: '`sparkle` stands for an AI assistant: the button that opens it, and a note on text it wrote. Keep `star` for ratings and favourites.',
+        html: `<div class="row">
+  <cm-button icon="sparkle">Ask the assistant</cm-button>
+  <span style="display:inline-flex;align-items:center;gap:4px"><cm-icon name="sparkle" size="16"></cm-icon>Description written with AI</span>
+</div>` },
+      { title: 'Channel', description: '`instagram` and `facebook` are monochrome channel marks that say where an item came from, such as a message or a comment. They take the text colour like every other icon. Name the channel in text next to the mark, or give the mark a `label` when it stands alone.',
+        html: `<div class="row">
+  <span style="display:inline-flex;align-items:center;gap:4px"><cm-icon name="instagram" size="16"></cm-icon>Instagram</span>
+  <span style="display:inline-flex;align-items:center;gap:4px"><cm-icon name="facebook" size="16"></cm-icon>Facebook</span>
+  <span style="display:inline-flex;align-items:center;gap:8px">New comment <cm-icon name="instagram" size="16" label="From Instagram" style="color:var(--cm-icon-default)"></cm-icon></span>
+</div>` },
     ],
     do: ['Pair icons with text in navigation and buttons.', 'Use the same icon for the same thing everywhere.'],
     dont: ['Don\'t use icons from other sets next to these: stroke weights won\'t match.', 'Don\'t resize below 16px.'],
@@ -2483,10 +2515,22 @@ ${outreachEvents}
 </cm-nested-list>
 <cm-nested-list heading="Hidden fields" group="layout" sortable heading-level="3"></cm-nested-list>
 </div>` },
+      { title: 'Rows with a description', description: 'Set `description` for a short supporting line under the label, such as the conditions of a rule or where a link goes. It is 13px in the secondary text colour, wraps instead of truncating, and the drag handle reads it after the row name. Rows without one keep their single-line look.',
+        html: `<cm-nested-list heading="Shipping rules" sortable heading-level="3">
+  <cm-nested-item label="Free shipping" description="Orders over ₹999, delivered in India">
+    <cm-button slot="actions" size="slim">Edit</cm-button>
+  </cm-nested-item>
+  <cm-nested-item label="Express delivery" description="Metro cities only, ₹149 per order">
+    <cm-button slot="actions" size="slim">Edit</cm-button>
+  </cm-nested-item>
+  <cm-nested-item label="Standard delivery">
+    <cm-button slot="actions" size="slim">Edit</cm-button>
+  </cm-nested-item>
+</cm-nested-list>` },
     ],
     do: ['Listen for `cm-reorder` to save the new order; call `preventDefault()` to refuse a move.', 'Between lists with a `group`, listen for `cm-move` (on `document` or a container of all the lists) to save which list each row is in; `preventDefault()` refuses the move, and the row stays where it was.', 'Give icon-only controls in a row a name that includes the row: "Edit Home", "Delete Home".', 'Keep nesting to three levels or fewer.'],
     dont: ['Don\'t use it for long lists of products or orders: use a resource list.', 'Don\'t rely on drag and drop alone to explain reordering: the handles also move with ↑/↓.'],
-    content: ['Row labels are the names merchants gave the links or categories.', 'Heading is the menu or parent category name.'],
+    content: ['Row labels are the names merchants gave the links or categories.', 'A `description` is one short phrase that adds what the label can\'t: the conditions ("Orders over ₹999") or the destination ("/collections/sale"). Leave it out when it would repeat the label.','Heading is the menu or parent category name.'],
     a11y: ['The rows are nested lists (`list`/`listitem`), so screen readers announce the level and position.', 'Drag handles are buttons named "Reorder {label}": ↑/↓ move the row among its siblings, Home/End to the ends. The new position is announced.', 'In lists with a `group` (since 1.3), ↓ on the last row moves it to the top of the next list in the group and ↑ on the first row to the end of the previous one (lists that are collapsed, not sortable or in another group are skipped). Focus stays on the handle, and the target list announces "Phone moved to Contact details, position 1 of 3."; the handle\'s hint says the arrows cross lists.', 'Touch: the handle drags with pointer events (and doesn\'t scroll the page); the row moves when the finger lifts. Mouse drags use HTML drag and drop.', 'Only top-level rows move between lists; nested rows move among their siblings. To change a row\'s parent item, edit it.', 'The collapse button has `aria-expanded` and is named "Hide {heading}" / "Show {heading}".', 'The heading is 20px semibold (16px on phones); drag handles use the `drag` icon; row actions come from your own components (toggle, buttons, badge).'],
     related: ['accordion', 'toggle', 'resource-list'],
   },
@@ -3172,6 +3216,12 @@ ${outreachEvents}
   <hr>
   <cm-menu-item value="none">Unassigned</cm-menu-item>
 </cm-action-menu></div>` },
+      { title: 'Highlight only for the keyboard', description: '`highlight-on-open="keyboard"`: a menu opened with a mouse, pen or touch shows no highlighted first choice, only the row under the pointer; a keyboard opening (Enter, Space, ↓ or ↑ on the trigger) still highlights and focuses the first or last choice. After a pointer opening, focus is on the menu, so ↓ starts at the first choice, ↑ at the last, and Esc closes. The default, `always`, highlights the first choice on every opening.',
+        html: `<div style="min-height:200px"><cm-action-menu trigger-label="Export" highlight-on-open="keyboard">
+  <cm-menu-item icon="download" value="csv">Export as CSV</cm-menu-item>
+  <cm-menu-item icon="download" value="xlsx">Export as Excel</cm-menu-item>
+  <cm-menu-item icon="download" value="pdf">Export as PDF</cm-menu-item>
+</cm-action-menu></div>` },
     ],
     states: [
       { title: 'Loading', description: 'Since 1.6. While you fetch the choices, `loading` shows a spinner row instead (the menu is `aria-busy`); clear it and focus moves to the first choice.',
@@ -3196,7 +3246,7 @@ ${outreachEvents}
     do: ['Use it for actions, not for choosing a value in a form: that is Select.', 'Keep it to about eight choices, grouped with `<hr>`.', 'Give icon-only menus a `label` that names the thing acted on: "Order #1042 actions".'],
     dont: ['Don\'t hide the one main action of a page in a menu: show it as a Button.', 'Don\'t put a menu inside a menu.'],
     content: ['Start each choice with a verb: "Cancel shipment", "Add product".', 'Use sentence case.'],
-    a11y: ['The WAI-ARIA menu button pattern: the trigger has `aria-haspopup="menu"` and `aria-expanded`; the list is `role="menu"` with `menuitem`s and `separator`s.', '↓/↑ on the trigger open the menu on the first/last choice. In the menu: ↓/↑ (wrapping), Home/End and typing the first letters move; Enter/Space choose; Esc closes and returns focus to the trigger; Tab closes. Disabled choices and section headings are skipped.', 'A section heading (`heading`) names a `role="group"` of the choices after it (`aria-labelledby`); it is not a menu item. A `shortcut` is shown visually (hidden from screen readers) and exposed as `aria-keyshortcuts` on the item.', 'A custom trigger gets the ARIA attributes set on it, so make it a native `<button>`.', 'The highlight follows the keyboard and the pointer; the list has 4px inner padding and 8px corners, and rows 6px corners.'],
+    a11y: ['The WAI-ARIA menu button pattern: the trigger has `aria-haspopup="menu"` and `aria-expanded`; the list is `role="menu"` with `menuitem`s and `separator`s.', '↓/↑ on the trigger open the menu on the first/last choice. In the menu: ↓/↑ (wrapping), Home/End and typing the first letters move; Enter/Space choose; Esc closes and returns focus to the trigger; Tab closes. Disabled choices and section headings are skipped.', 'A section heading (`heading`) names a `role="group"` of the choices after it (`aria-labelledby`); it is not a menu item. A `shortcut` is shown visually (hidden from screen readers) and exposed as `aria-keyshortcuts` on the item.', 'A custom trigger gets the ARIA attributes set on it, so make it a native `<button>`.', 'The highlight follows the keyboard and the pointer; the list has 4px inner padding and 8px corners, and rows 6px corners.', 'With `highlight-on-open="keyboard"`, a pointer opening moves focus to the `role="menu"` list itself (no choice is active), so screen readers hear the menu\'s name and the arrow keys start from its first or last choice.'],
     related: ['button', 'bottom-sheet', 'select'],
   },
   {

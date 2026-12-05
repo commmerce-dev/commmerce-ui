@@ -1,7 +1,7 @@
 // Site-level content: status definitions, packages, and patterns (complete merchant workflows).
 // Component docs live in content.js; release notes in releases.js.
 import { VERSION } from './vendor/version.js';
-import { undoable } from './vendor/cdn.js';
+import { undoable } from './vendor/commmerce-ui.js';
 
 export const STATUS = {
   ready: { label: 'Ready', tone: 'success', text: 'Documented and usable, in the hosted build and the npm packages.' },
@@ -25,17 +25,18 @@ const NPM_CDN = 'https://cdn.jsdelivr.net/npm/@commmerce';
 export const PREVIEW = {
   version: VERSION,
   css: `${CDN}/tokens.css`,
-  js: `${CDN}/cdn.js`,
+  js: `${CDN}/commmerce-ui.js`,
+  jsAll: `${CDN}/cdn.js`,
   font: `${CDN}/fonts.css`,
   bridge: `${CDN}/app-bridge.js`,
   jsdelivrCss: `${NPM_CDN}/tokens@${VERSION}/dist/tokens.css`,
-  jsdelivrJs: `${NPM_CDN}/ui@${VERSION}/dist/cdn.js`,
+  jsdelivrJs: `${NPM_CDN}/ui@${VERSION}/dist/commmerce-ui.js`,
   latestCss: `${HOST}/vendor/tokens.css`,
-  latestJs: `${HOST}/vendor/cdn.js`,
+  latestJs: `${HOST}/vendor/commmerce-ui.js`,
 };
 
 export const packages = [
-  { name: `Hosted build v${VERSION}`, status: 'ready', what: 'One stylesheet (tokens), one ES module that registers every ready component, and `app-bridge.js` for apps embedded in the admin. Loads from any website, from cdn.commmerce.com (or jsDelivr as a mirror). A pinned version never changes; `/vendor/` always serves the latest release.' },
+  { name: `Hosted build v${VERSION}`, status: 'ready', what: 'One stylesheet (tokens), one ES module that loads the components (the everyday ones at once, the rest the first time a page uses them; `cdn.js` registers every one at once), and `app-bridge.js` for apps embedded in the admin. Loads from any website, from cdn.commmerce.com (or jsDelivr as a mirror). A pinned version never changes; `/vendor/` always serves the latest release.' },
   { name: '@commmerce/tokens', status: 'ready', what: 'Colours, type, spacing, radii and shadows as CSS variables (`--cm-*`), JSON and typed JS, plus `fonts.css` for the Poppins typeface. On npm: `npm install @commmerce/tokens`.' },
   { name: '@commmerce/ui', status: 'ready', what: 'The web components as an npm package. On npm: `npm install @commmerce/ui`.' },
   { name: '@commmerce/ui-react', status: 'ready', what: 'React components generated from the web components, with typed props and events. Tested with React 18 and React 19 (every wrapper\'s props and events) in Chromium, Firefox and WebKit. On npm: `npm install @commmerce/ui-react`.' },

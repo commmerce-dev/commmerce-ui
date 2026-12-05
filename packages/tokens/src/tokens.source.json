@@ -321,10 +321,10 @@
    {
     "name": "text-counter",
     "value": {
-     "light": "#3b68f9",
-     "dark": "#4b7cff"
+     "light": "#3160f9",
+     "dark": "#5080ff"
     },
-    "usage": "Counters and badges. Figma #3E6CFF nudged to 4.6:1."
+    "usage": "Counters and badges. Figma #3E6CFF darkened (lightened in dark) to reach 4.5:1 on bg-page, bg-inset and bg-surface."
    },
    {
     "name": "border-default",
@@ -1213,17 +1213,17 @@
    {
     "name": "duration-fast",
     "value": "120ms",
-    "usage": "Hover, press, toggles, chevrons."
+    "usage": "Hover, press, toggles, chevrons. 0ms when the device asks for reduced motion (since 1.27)."
    },
    {
     "name": "duration-base",
     "value": "200ms",
-    "usage": "Opening and closing: popovers, panels, accordions."
+    "usage": "Opening and closing: popovers, panels, accordions. 0ms when the device asks for reduced motion (since 1.27)."
    },
    {
     "name": "easing-standard",
     "value": "cubic-bezier(0.2, 0, 0, 1)",
-    "usage": "Every transition. Under prefers-reduced-motion components turn transitions off."
+    "usage": "Every transition. Under prefers-reduced-motion the duration tokens are 0ms, so nothing timed with them moves."
    }
   ]
  },

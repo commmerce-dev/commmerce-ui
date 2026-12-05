@@ -28,16 +28,19 @@ declare module '../localize.js' { interface CmStrings { nestedItem: typeof itemS
  * Put more `cm-nested-item`s inside it to nest them; each level is indented. When the row is too narrow for the
  * label and its actions side by side (under about 128px left for the label), the actions wrap onto a line of
  * their own under the label, so the label stays readable. In a list 640px wide or less (the list's own width, not
- * the window's), rows use 8px side padding and indent child rows 20px.
+ * the window's), rows use 8px side padding and indent child rows 20px. With `description`, a 13px line in the
+ * secondary text colour sits under the label and the row gets 8px block padding.
  * @element cm-nested-item
  * @slot - Child `cm-nested-item`s.
  * @slot actions - Controls at the end of the row: a badge, a toggle, edit and delete buttons.
+ * @csspart description - The supporting line under the label, when `description` is set.
  * @fires cm-reorder - Bubbles from the moved item: `detail: { item, from, to }` (positions among its siblings). Cancelable.
  * @fires cm-move - Bubbles from the item before it moves into another list with the same `group` (since 1.3): `detail: { item, from, to, fromList, toList }`, where `from` is its position in `fromList` and `to` its position in `toList` after the move. Cancelable: the component moves the element unless you call `preventDefault()`.
  */
 export class CmNestedItem extends CmLocalizedElement {
   static properties = {
     label: {},
+    description: {},
     value: { reflect: true },
     sortable: { type: Boolean, reflect: true },
     _hasChildren: { state: true },
@@ -46,6 +49,12 @@ export class CmNestedItem extends CmLocalizedElement {
 
   /** Row text, e.g. a menu link or category name. */
   label = '';
+  /**
+   * A short supporting line under the label, such as a summary of conditions ("Orders over ₹500, India only") or
+   * a destination ("/collections/sale"). Plain text in the secondary text colour; it wraps rather than truncates.
+   * The drag handle reads it after its name. Empty (the default) shows the label alone.
+   */
+  description = '';
   /** Identifies the item in `cm-reorder` handlers. */
   value = '';
   /** Shows the drag handle. Set by the parent list from its own `sortable`. */
@@ -81,6 +90,12 @@ export class CmNestedItem extends CmLocalizedElement {
       :host(.drop-before) .row { box-shadow: 0 -3px 0 var(--cm-border-strong); }
       :host(.drop-after) .row { box-shadow: 0 3px 0 var(--cm-border-strong); }
       .label { flex: 1 1 128px; min-width: 0; overflow-wrap: break-word; }
+      .desc {
+        display: block;
+        font-size: var(--cm-type-body-sm-size); line-height: var(--cm-type-body-sm-line-height); font-weight: 400; color: var(--cm-text-tertiary);
+      }
+      /* A row with a description keeps some air above and below its two lines. */
+      .row.described { padding-block: var(--cm-space-8); }
       .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cm-space-12); margin-inline-start: auto; }
       .actions:not(.has) { display: none; }
       .handle {
@@ -282,15 +297,16 @@ export class CmNestedItem extends CmLocalizedElement {
 
   render() {
     return html`
-      <div class="row" part="row" @dragover=${this.#onDragOver} @dragleave=${this.#clearDrop} @drop=${this.#onDrop}>
+      <div class="row${this.description ? ' described' : ''}" part="row" @dragover=${this.#onDragOver} @dragleave=${this.#clearDrop} @drop=${this.#onDrop}>
         ${this.sortable
           ? html`<button class="handle" type="button" part="handle" draggable="true" aria-label=${this.t('reorder', { label: this.label })}
-              aria-describedby="hint"
+              aria-describedby=${this.description ? 'desc hint' : 'hint'}
               @keydown=${this.#onHandleKey} @dragstart=${this.#onDragStart} @pointerdown=${this.#onPointerDown}
               @dragend=${() => { this.classList.remove('dragging'); CmNestedItem.dragged = null; markDrop(this, null); }}><cm-icon name="drag" size="16"></cm-icon></button>`
           : nothing}
         ${this.sortable ? html`<span class="sr" id="hint">${this.t(this.list?.group ? 'hintGroup' : 'hint')}</span>` : nothing}
-        <span class="label" part="label">${this.label}</span>
+        <span class="label" part="label">${this.label}${this.description
+          ? html`<span class="desc" part="description" id="desc">${this.description}</span>` : nothing}</span>
         <span class="actions ${this._hasActions ? 'has' : ''}" part="actions"><slot name="actions"
           @slotchange=${(e: Event) => (this._hasActions = (e.target as HTMLSlotElement).assignedNodes().length > 0)}></slot></span>
       </div>

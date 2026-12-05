@@ -45,6 +45,7 @@ export class CmSelect extends CmLocalizedElement {
   static shadowRootOptions = { ...LitElement.shadowRootOptions, delegatesFocus: true };
   static properties = {
     label: {},
+    accessibleLabel: { attribute: 'accessible-label' },
     helpText: { attribute: 'help-text' },
     error: { reflect: true },
     name: { reflect: true },
@@ -63,6 +64,12 @@ export class CmSelect extends CmLocalizedElement {
 
   /** Visible label above the box. Required for accessibility unless the element has an aria-label. */
   label = '';
+  /**
+   * Accessible name when there is no visible `label`, e.g. a select in a list column whose column header is the
+   * visible label ("Status for order #1001"). Read by assistive technology only; nothing is drawn and the box keeps
+   * its size. A visible `label` wins. Unlike a host `aria-label`, it updates when changed. Since 1.27.
+   */
+  accessibleLabel = '';
   /** One sentence under the box in text-tertiary. */
   helpText = '';
   /** Error message; turns the border critical and sets aria-invalid. */
@@ -310,7 +317,7 @@ export class CmSelect extends CmLocalizedElement {
     const current = items.find((o) => o.value === this.value);
     const message = this.#v.message;
     const described = [message && `${this.#id}-err`, this.helpText && `${this.#id}-help`].filter(Boolean).join(' ');
-    const hostLabel = this.getAttribute('aria-label');
+    const hostLabel = this.accessibleLabel || this.getAttribute('aria-label');
     const option = (o: SelectOption, i: number) => html`<li role="option" id="${this.#id}-o${i}" class=${i === this._active ? 'active' : ''}
       aria-selected=${o.value === this.value ? 'true' : 'false'} aria-disabled=${o.disabled ? 'true' : nothing}
       @pointermove=${onRealMove(() => { if (!o.disabled) this._active = i; })} @click=${() => this.#commit(i)}>${o.label}</li>`;

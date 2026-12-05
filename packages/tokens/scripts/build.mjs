@@ -90,6 +90,13 @@ for (const look of src.looks ?? []) {
   flat.push({ name: `look-${look.id}`, family: 'look', value: look.values, usage: look.usage });
 }
 
+// Reduced motion (since 1.27): when the device asks for it, every duration token is 0ms, so anything timed with the
+// tokens (the components, and an app's own CSS) changes at once instead of moving or fading. Last in the sheet, so no
+// theme or look block puts the durations back. Loops (spinners) keep their own pace and slow down in each component.
+const durations = Object.keys(byTheme[primary]).filter((k) => k.startsWith('--cm-duration-'));
+if (!durations.length) throw new Error('tokens: no --cm-duration-* tokens for the reduced-motion block');
+css += `\n/* reduced motion */\n@media (prefers-reduced-motion: reduce) {\n${block('  :root, [data-cm-theme], [data-cm-look]', Object.fromEntries(durations.map((k) => [k, '0ms'])))}}\n`;
+
 const out = join(root, 'dist');
 mkdirSync(out, { recursive: true });
 // Poppins, self-hosted (never Google Fonts: it would expose visitors' IP addresses to Google). The woff2 files in

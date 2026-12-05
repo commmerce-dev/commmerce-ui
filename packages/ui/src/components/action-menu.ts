@@ -1,4 +1,5 @@
 import { html, css, nothing, type PropertyValues } from 'lit';
+import { typeaheadMatch, TypeaheadBuffer } from '../a11y.js';
 import { base, define, nextId, ignoreAlignHint } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import { type MenuItem, readMenuItems, watchMenuItems } from './menu-item.js';
@@ -51,6 +52,7 @@ export class CmActionMenu extends CmLocalizedElement {
     density: { reflect: true },
     loading: { type: Boolean, reflect: true },
     disabled: { type: Boolean, reflect: true },
+    highlightOnOpen: { attribute: 'highlight-on-open' },
     _slotted: { state: true },
     _active: { state: true },
     _custom: { state: true },
@@ -80,14 +82,22 @@ export class CmActionMenu extends CmLocalizedElement {
   loading = false;
   /** The built-in trigger can't be used (it is a disabled button); a slotted trigger is yours to disable. Since 1.6. */
   disabled = false;
+  /**
+   * Which openings highlight the first choice. `always` (the default): every opening, by click, tap or key.
+   * `keyboard`: only a keyboard opening (Enter, Space, ↓ or ↑ on the trigger). A menu opened with a mouse, pen or
+   * touch shows no highlighted choice until the pointer moves over one; focus goes to the menu itself, so ↓ then
+   * starts at the first choice and ↑ at the last.
+   */
+  highlightOnOpen: 'always' | 'keyboard' = 'always';
 
   _slotted: MenuItem[] = [];
   _active = -1;
   _custom = false;
   #observer?: MutationObserver;
   #id = nextId('cm-menu');
-  #typed = '';
-  #typedAt = 0;
+  #typed = new TypeaheadBuffer();
+  /** Opened by a pointer with `highlight-on-open="keyboard"`: nothing is highlighted until a key or the pointer picks a choice. */
+  #noHighlight = false;
 
   static styles = [
     base,
@@ -216,7 +226,7 @@ export class CmActionMenu extends CmLocalizedElement {
   #setOpen(v: boolean) {
     if (this.open === v) return;
     this.open = v;
-    if (!v) this._active = -1;
+    if (!v) { this._active = -1; this.#noHighlight = false; }
     this.dispatchEvent(new CustomEvent('cm-toggle', { detail: { open: v }, bubbles: true, composed: true }));
   }
 
@@ -252,7 +262,9 @@ export class CmActionMenu extends CmLocalizedElement {
         set('aria-controls', `${this.#id}-m`);
       }
     }
-    if ((changed.has('open') || changed.has('loading')) && this.open && this._active < 0) {
+    if ((changed.has('open') || changed.has('loading')) && this.open && this._active < 0 && this.#noHighlight) {
+      this.updateComplete.then(() => this.#focusMenu());
+    } else if ((changed.has('open') || changed.has('loading')) && this.open && this._active < 0) {
       const en = this.#enabled();
       this._active = en[0] ?? -1;
       this.updateComplete.then(() => this.#focusActive());
@@ -266,7 +278,23 @@ export class CmActionMenu extends CmLocalizedElement {
     else if (e.key === 'Escape' && this.open) { e.preventDefault(); e.stopPropagation(); this.hide(true); }
   };
 
-  #triggerClick = () => { if (this.disabled) return; if (this.open) this.hide(); else this.show(); };
+  #triggerClick = (e?: Event) => {
+    if (this.disabled) return;
+    if (this.open) { this.hide(); return; }
+    // A mouse, pen or touch click has detail >= 1; Enter/Space on a button fire a click with detail 0.
+    if (this.highlightOnOpen === 'keyboard' && e instanceof MouseEvent && e.detail > 0) this.#showWithoutHighlight();
+    else this.show();
+  };
+
+  /** Opens with no highlighted choice and focus on the menu itself (a pointer opening with `highlight-on-open="keyboard"`). */
+  #showWithoutHighlight() {
+    this.#noHighlight = true;
+    this._active = -1;
+    this.#setOpen(true);
+    this.updateComplete.then(() => this.#focusMenu());
+  }
+
+  #focusMenu() { if (this._active < 0) this.renderRoot.querySelector<HTMLElement>('[role="menu"]')?.focus(); }
 
   #move(to: number) {
     this._active = to;
@@ -278,21 +306,18 @@ export class CmActionMenu extends CmLocalizedElement {
     const pos = en.indexOf(this._active);
     switch (e.key) {
       case 'ArrowDown': e.preventDefault(); this.#move(en[(pos + 1) % en.length]); break;
-      case 'ArrowUp': e.preventDefault(); this.#move(en[(pos - 1 + en.length) % en.length]); break;
+      case 'ArrowUp': e.preventDefault(); this.#move(pos < 0 && this.#noHighlight ? en[en.length - 1] : en[(pos - 1 + en.length) % en.length]); break;
       case 'Home': e.preventDefault(); this.#move(en[0]); break;
       case 'End': e.preventDefault(); this.#move(en[en.length - 1]); break;
       case 'Escape': e.preventDefault(); e.stopPropagation(); this.hide(true); break;
       case 'Tab': this.hide(); break;
       default:
         if (e.key.length === 1 && /\S/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
-          const now = Date.now();
-          this.#typed = (now - this.#typedAt < 600 ? this.#typed : '') + e.key.toLowerCase();
-          this.#typedAt = now;
+          // The same type-to-jump rule as cm-select (a11y.ts): a repeated letter cycles through the matches.
           const items = this.menuItems;
-          const start = this.#typed.length > 1 ? pos : pos + 1;
-          const order = [...en.slice(Math.max(start, 0)), ...en.slice(0, Math.max(start, 0))];
-          const hit = order.find((i) => (items[i].label ?? '').toLowerCase().startsWith(this.#typed));
-          if (hit !== undefined) this.#move(hit);
+          const ok = new Set(en);
+          const hit = typeaheadMatch(items.map((it) => it.label ?? ''), this.#typed.add(e.key), this._active, items.map((_, i) => !ok.has(i)));
+          if (hit >= 0) this.#move(hit);
         }
     }
   };
@@ -357,7 +382,7 @@ export class CmActionMenu extends CmLocalizedElement {
     return html`${trigger}
       <div class="pop" part="menu" popover="manual" ?hidden=${!this.open}>
         ${this.headTemplate() ?? (this.heading ? html`<div class="head" part="heading"><strong>${this.heading}</strong>${this.subheading ? html`<span>${this.subheading}</span>` : nothing}</div>` : nothing)}
-        <div role="menu" id="${this.#id}-m" aria-label=${this.heading || this.label} aria-busy=${this.loading ? 'true' : nothing} @keydown=${this.#menuKey}>
+        <div role="menu" id="${this.#id}-m" tabindex=${this.highlightOnOpen === 'keyboard' ? '-1' : nothing} aria-label=${this.heading || this.label} aria-busy=${this.loading ? 'true' : nothing} @keydown=${this.#menuKey}>
           ${this.loading
             ? html`<div class="loading" role="presentation"><cm-spinner size="small" aria-hidden="true"></cm-spinner><span>${this.t('loading')}</span></div>`
             : this.#rows(items)}

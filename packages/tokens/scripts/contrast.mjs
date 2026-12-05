@@ -48,7 +48,7 @@ const PAIRS = [
   ['text-attention', ['bg-surface', 'bg-attention'], TEXT],
   ['text-speciality', ['bg-surface'], TEXT],
   ['text-speciality-on-dark', ['bg-flash-bar'], TEXT],
-  ['text-counter', ['bg-surface'], TEXT],
+  ['text-counter', ['bg-page', 'bg-surface', 'bg-inset'], TEXT], // counters sit on cards, the page and inset areas,
   ['text-on-dark-secondary', ['bg-dashboard', 'nav-active', 'bg-flash-bar', 'bg-panel-header'], TEXT],
   ['text-on-dark', ['bg-dashboard', 'bg-flash-bar', 'bg-panel-header', 'nav-active', 'nav-badge'], TEXT],
   ['action-primary-text', ['action-primary', 'action-primary-hover'], TEXT],
