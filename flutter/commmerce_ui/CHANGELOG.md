@@ -3,6 +3,13 @@
 The Flutter package shares its version number with the Commmerce UI web packages. Full release notes:
 https://commmerce.com/blog/commmerceui/#releases
 
+## 1.27.0
+
+* Chart colour tokens (chart1 to chart8 and chartOther, light and dark); text-counter colour reaches 4.5:1 on page and inset grounds.
+* Every checkbox (CmCheckbox, list and table row checks, the table header's select-all box) uses one shared set of fill and outline colours, matching the web.
+* New: CmMenuItem.detail (short trailing text, read with the label), CmActionMenu.highlightOnOpen (CmMenuHighlight.always or keyboard), CmNestedItem.description, CmSelect.semanticLabel (and label now defaults to an empty string), CmDataTable.columnPickerDataOnly.
+* New icons: CmIcons.sparkle, CmIcons.instagram, CmIcons.facebook.
+
 ## 1.26.1
 
 * No Flutter changes.
