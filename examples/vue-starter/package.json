@@ -10,8 +10,8 @@
     "test": "vite build && playwright test"
   },
   "dependencies": {
-    "@commmerce/tokens": "1.26.1",
-    "@commmerce/ui": "1.26.1",
+    "@commmerce/tokens": "1.27.0",
+    "@commmerce/ui": "1.27.0",
     "vue": "3.5.44"
   },
   "devDependencies": {
