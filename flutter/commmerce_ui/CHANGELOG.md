@@ -3,6 +3,18 @@
 The Flutter package shares its version number with the Commmerce UI web packages. Full release notes:
 https://commmerce.com/blog/commmerceui/#releases
 
+## 1.28.0
+
+* cm-data-table column picker: leave out actions columns: Flutter widget added.
+* cm-checkbox checked state (Flutter): Flutter widget added.
+* cm-message-thread / cm-message-composer: Flutter widget added.
+* `@commmerce/icons` sparkle: Flutter widget added.
+* cm-menu-item detail: Flutter widget added.
+* cm-action-menu (pointer open without active item): Flutter widget added.
+* cm-nested-item description: Flutter widget added.
+* cm-select accessible name without a visible label (Flutter CmSelect.semanticLabe: Flutter widget added.
+* cm-icon channel glyphs: Flutter widget added.
+
 ## 1.27.0
 
 * Chart colour tokens (chart1 to chart8 and chartOther, light and dark); text-counter colour reaches 4.5:1 on page and inset grounds.
