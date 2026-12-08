@@ -122,12 +122,12 @@ export class CmStatusTabs extends CmLocalizedElement {
       :host([size='small']) button { min-block-size: var(--cm-control-height-sm); gap: var(--cm-space-4); }
       slot { display: none; }
       /* Scroll affordance (1.6): the edge with more tabs past it fades out over 32px, so a cut-off row reads as one that
-         scrolls. The mask is a gradient of opacity, not a colour, so it works on any background and theme. */
-      .tabs.more-end { mask-image: linear-gradient(to right, #000 calc(100% - var(--cm-space-32)), transparent); }
-      .tabs.more-start { mask-image: linear-gradient(to left, #000 calc(100% - var(--cm-space-32)), transparent); }
-      .tabs.more-both { mask-image: linear-gradient(to right, transparent, #000 var(--cm-space-32), #000 calc(100% - var(--cm-space-32)), transparent); }
-      :host(:dir(rtl)) .tabs.more-end { mask-image: linear-gradient(to left, #000 calc(100% - var(--cm-space-32)), transparent); }
-      :host(:dir(rtl)) .tabs.more-start { mask-image: linear-gradient(to right, #000 calc(100% - var(--cm-space-32)), transparent); }
+         scrolls. The mask is a gradient of opacity (only the alpha of the opaque surface token counts), not a colour, so it works on any background and theme. */
+      .tabs.more-end { mask-image: linear-gradient(to right, var(--cm-bg-surface) calc(100% - var(--cm-space-32)), transparent); }
+      .tabs.more-start { mask-image: linear-gradient(to left, var(--cm-bg-surface) calc(100% - var(--cm-space-32)), transparent); }
+      .tabs.more-both { mask-image: linear-gradient(to right, transparent, var(--cm-bg-surface) var(--cm-space-32), var(--cm-bg-surface) calc(100% - var(--cm-space-32)), transparent); }
+      :host(:dir(rtl)) .tabs.more-end { mask-image: linear-gradient(to left, var(--cm-bg-surface) calc(100% - var(--cm-space-32)), transparent); }
+      :host(:dir(rtl)) .tabs.more-start { mask-image: linear-gradient(to right, var(--cm-bg-surface) calc(100% - var(--cm-space-32)), transparent); }
       .pick { display: none; position: relative; }
       .pick select {
         appearance: none; box-sizing: border-box; width: 100%; height: var(--cm-control-height-lg); padding-block: 0;

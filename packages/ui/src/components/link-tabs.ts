@@ -84,12 +84,12 @@ export class CmLinkTabs extends CmLocalizedElement {
       }
       .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
       /* Scroll affordance, as in Status tabs: the edge with more tabs past it fades out over 32px, so a cut-off row reads
-         as one that scrolls. The mask is a gradient of opacity, so it works on any background and theme. */
-      ul.more-end { mask-image: linear-gradient(to right, #000 calc(100% - var(--cm-space-32)), transparent); }
-      ul.more-start { mask-image: linear-gradient(to left, #000 calc(100% - var(--cm-space-32)), transparent); }
-      ul.more-both { mask-image: linear-gradient(to right, transparent, #000 var(--cm-space-32), #000 calc(100% - var(--cm-space-32)), transparent); }
-      :host(:dir(rtl)) ul.more-end { mask-image: linear-gradient(to left, #000 calc(100% - var(--cm-space-32)), transparent); }
-      :host(:dir(rtl)) ul.more-start { mask-image: linear-gradient(to right, #000 calc(100% - var(--cm-space-32)), transparent); }
+         as one that scrolls. The mask is a gradient of opacity (only the alpha of the opaque surface token counts), so it works on any background and theme; nothing coloured is drawn. */
+      ul.more-end { mask-image: linear-gradient(to right, var(--cm-bg-surface) calc(100% - var(--cm-space-32)), transparent); }
+      ul.more-start { mask-image: linear-gradient(to left, var(--cm-bg-surface) calc(100% - var(--cm-space-32)), transparent); }
+      ul.more-both { mask-image: linear-gradient(to right, transparent, var(--cm-bg-surface) var(--cm-space-32), var(--cm-bg-surface) calc(100% - var(--cm-space-32)), transparent); }
+      :host(:dir(rtl)) ul.more-end { mask-image: linear-gradient(to left, var(--cm-bg-surface) calc(100% - var(--cm-space-32)), transparent); }
+      :host(:dir(rtl)) ul.more-start { mask-image: linear-gradient(to right, var(--cm-bg-surface) calc(100% - var(--cm-space-32)), transparent); }
       ul.narrow { gap: var(--cm-space-16); } /* 640px wide or less (its own width, from a ResizeObserver) */
 
     `,

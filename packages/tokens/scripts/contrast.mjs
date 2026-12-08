@@ -89,6 +89,10 @@ const PAIRS = [
   // ring is text-on-dark on the panel header.
   ['text-tertiary', ['bg-surface', 'bg-page', 'bg-hover'], TEXT],
   ['text-on-dark', ['bg-panel-header'], UI],
+  // Review R48: the solid tints that replaced layered-gradient fills (badges, calendar events, success button/option hover).
+  ['text-information', ['bg-information-tint'], TEXT],
+  ['text-success', ['bg-success-tint'], TEXT],
+  ['text-default', ['bg-information-tint', 'bg-success-tint'], TEXT],
 ];
 
 let failed = 0;

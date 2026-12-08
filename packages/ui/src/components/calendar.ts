@@ -395,7 +395,7 @@ export class CmCalendar extends CmLocalizedElement {
       .chip {
         position: relative; display: flex; align-items: center; gap: 4px; width: 100%; min-width: 0; min-height: 24px; padding: 2px var(--cm-space-4);
         border: 0; border-inline-start: 3px solid var(--bar); border-radius: var(--cm-radius-xs);
-        background: linear-gradient(var(--fill), var(--fill)), var(--cm-bg-surface); color: var(--cm-text-default);
+        background: var(--fill); color: var(--cm-text-default);
         font-size: 12px; line-height: 16px; text-align: start; text-decoration: none; white-space: nowrap; overflow: hidden;
         cursor: grab; touch-action: manipulation; -webkit-touch-callout: none;
       }
@@ -408,8 +408,8 @@ export class CmCalendar extends CmLocalizedElement {
       .chip .tm { font-variant-numeric: tabular-nums; }
       .tone-neutral { --fill: var(--cm-bg-tag); --bar: var(--cm-text-tertiary); }
       .tone-attention { --fill: var(--cm-bg-attention); --bar: var(--cm-text-attention); }
-      .tone-information { --fill: var(--cm-bg-information-soft); --bar: var(--cm-text-information); }
-      .tone-success { --fill: var(--cm-bg-success-soft); --bar: var(--cm-text-success); }
+      .tone-information { --fill: var(--cm-bg-information-tint); --bar: var(--cm-text-information); }
+      .tone-success { --fill: var(--cm-bg-success-tint); --bar: var(--cm-text-success); }
       .tone-critical { --fill: var(--cm-bg-critical); --bar: var(--cm-text-critical); }
       .chip.moving { outline: 2px dashed var(--cm-border-strong); outline-offset: -2px; background: var(--cm-bg-page); }
       .chip.pending { background: var(--cm-bg-page); cursor: progress; }
