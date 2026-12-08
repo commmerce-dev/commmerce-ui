@@ -54,8 +54,15 @@ function args(inner: string): string[] | null {
   return parts.length === 3 || parts.length === 4 ? parts : null;
 }
 
+/**
+ * Longest text read as a colour or gradient. Anything longer is refused at once: a 32,000-character swatch value
+ * took seconds to refuse (review P23). A colour is under 50 characters; a gradient with a dozen rgb() stops is under 400.
+ */
+export const MAX_COLOR_TEXT = 1000;
+
 /** Parses hex (3, 4, 6, 8 digits), `rgb()`/`rgba()`, `hsl()`/`hsla()` and `transparent`. Other text -> null. */
 export function parseColor(text: string): Rgba | null {
+  if (typeof text === 'string' && text.length > MAX_COLOR_TEXT) return null;
   const t = (text ?? '').trim().toLowerCase();
   if (!t) return null;
   if (t === 'transparent') return { r: 0, g: 0, b: 0, a: 0 };
@@ -153,6 +160,7 @@ const SIDES: Record<string, number> = {
  * spread evenly. Returns null for anything else (repeating gradients, colour hints, two positions per stop).
  */
 export function parseGradient(text: string): Gradient | null {
+  if (typeof text === 'string' && text.length > MAX_COLOR_TEXT) return null;
   const m = /^(linear|radial)-gradient\((.*)\)$/i.exec((text ?? '').trim());
   if (!m) return null;
   const type = m[1].toLowerCase() as Gradient['type'];
@@ -165,9 +173,14 @@ export function parseGradient(text: string): Gradient | null {
     if (deg !== null && /[a-z]/.test(first)) { angle = deg; parts.shift(); }
     else if (first in SIDES) { angle = SIDES[first]; parts.shift(); }
   } else if (isRadialShape(first)) parts.shift();
+  // The stop's position is its last word when that is a percentage. Split by hand: the lazy regex this replaces
+  // backtracked over long runs of spaces (quadratic).
   const raw = parts.map((p) => {
-    const sp = /^(.*?)(?:\s+(-?\d*\.?\d+)%)?$/.exec(p)!;
-    return { color: parseColor(sp[1]), position: sp[2] === undefined ? undefined : clamp(parseFloat(sp[2]), 0, 100) };
+    const cut = Math.max(p.lastIndexOf(' '), p.lastIndexOf('\t'), p.lastIndexOf('\n'));
+    const tail = cut >= 0 ? p.slice(cut + 1) : '';
+    const pos = /^-?\d*\.?\d+%$/.test(tail) ? tail.slice(0, -1) : undefined;
+    const color = pos === undefined ? p : p.slice(0, cut);
+    return { color: parseColor(color), position: pos === undefined ? undefined : clamp(parseFloat(pos), 0, 100) };
   });
   if (raw.length < 2 || raw.some((s) => !s.color)) return null;
   const stops = raw.map((s, i) => ({ color: s.color!, position: s.position ?? round((i / (raw.length - 1)) * 100, 1) }));

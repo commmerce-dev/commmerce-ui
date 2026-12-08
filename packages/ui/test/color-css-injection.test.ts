@@ -82,3 +82,32 @@ describe('colour components never put a raw value in style= (R5)', () => {
     expect(styles(el)).toContain('background:radial-gradient(circle, rgb(255, 255, 255) 0%, rgb(0, 0, 0) 100%)');
   });
 });
+
+// P23: a 32,000-character swatch value blocked a render for seconds (a lazy regex backtracked over the spaces).
+describe('long colour values are refused at once (P23)', () => {
+  const LONG = ['linear-gradient(red' + ' '.repeat(32000) + 'x, blue)', 'linear-gradient(red ' + '1'.repeat(32000) + '%x, blue)', '#' + 'a'.repeat(32000), 'rgb(' + '1 '.repeat(16000) + ')'];
+  it('parseGradient, parseColor and isColorValue answer in milliseconds', () => {
+    for (const v of LONG) {
+      const t = performance.now();
+      expect(isColorValue(v)).toBe(false);
+      expect(cssColor(v)).toBeNull();
+      expect(performance.now() - t).toBeLessThan(50);
+    }
+  });
+  it('a gradient with many stops under the limit still parses, positions and all', () => {
+    const g = parseGradient(`linear-gradient(90deg, ${Array.from({ length: 12 }, (_, i) => `rgb(${i}, ${i}, ${i}) ${Math.round((i / 11) * 100)}%`).join(', ')})`);
+    expect(g?.stops).toHaveLength(12);
+    expect(g!.stops[11].position).toBe(100);
+    expect(parseGradient('linear-gradient(#fff 10%, #000\t90%)')!.stops.map((s) => s.position)).toEqual([10, 90]);
+    expect(parseGradient('linear-gradient(#fff, #000 x%)')).toBeNull();
+  });
+  it('a colour picker with a huge swatch renders at once', async () => {
+    document.body.innerHTML = '<cm-color-picker></cm-color-picker>';
+    const el = document.querySelector('cm-color-picker') as CmColorPicker;
+    const t = performance.now();
+    (el as any).swatches = [LONG[0], '#2e6faf'];
+    await settle(el);
+    expect(performance.now() - t).toBeLessThan(500);
+    expect(styles(el)).not.toContain('x, blue');
+  });
+});
