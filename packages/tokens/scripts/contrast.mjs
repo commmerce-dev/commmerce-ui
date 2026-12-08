@@ -62,7 +62,7 @@ const PAIRS = [
   ['border-strong', ['bg-surface', 'bg-page', 'bg-tag'], UI],
   ['border-critical', ['bg-surface'], UI],
   ['border-strong', ['bg-error-bar'], UI],                       // focus ring on critical toast buttons
-  ['action-primary', ['bg-inset', 'bg-surface', 'bg-page'], UI], // progress bar fill on its track and page
+  ['action-primary', ['toggle-off', 'bg-surface', 'bg-page'], UI], // progress bar fill on its track (toggle-off) and page
   // Button tones (1.2): secondary text on its fill and hover fill; outlines on the surfaces buttons sit on;
   // primary fills the button with the tone's text colour under action-primary-text.
   ['border-critical', ['bg-page'], UI],
