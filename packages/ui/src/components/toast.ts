@@ -174,7 +174,12 @@ export class CmToast extends CmLocalizedElement {
   updated(changed: Map<string, unknown>) {
     if (changed.has('open') && changed.get('open') !== undefined) {
       if (this.open) this.#reason = undefined;
-      else if (this.#settle) this.#finish('close');
+      // Closed by `open = false` (dismiss() has already set its reason): settle `closed` now, or for whoever asks
+      // later, and let the region drop the toast as it does a dismissed one.
+      else if (this.#reason === undefined) {
+        this.#finish('close');
+        this.dispatchEvent(new Event('cm-toast-closed', { bubbles: true }));
+      }
     }
     if (changed.has('open') || changed.has('duration') || changed.has('actionLabel') || changed.has('_primed') || changed.has('_inRegion')) {
       clearTimeout(this.#timer);
@@ -278,6 +283,7 @@ export class CmToastRegion extends CmLocalizedElement {
     this.setAttribute('aria-atomic', 'false');
     if (!this.hasAttribute('aria-label')) { this.setAttribute('aria-label', this.t('label')); this.#ownLabel = true; }
     this.addEventListener('cm-dismiss', this.#onDismiss);
+    this.addEventListener('cm-toast-closed', this.#onDismiss);
     this.addEventListener('focusin', this.#onFocusIn);
     this.addEventListener('keydown', this.#onKeyDown);
     document.addEventListener('keydown', this.#onDocKeyDown);
@@ -291,6 +297,7 @@ export class CmToastRegion extends CmLocalizedElement {
   disconnectedCallback() {
     super.disconnectedCallback();
     this.removeEventListener('cm-dismiss', this.#onDismiss);
+    this.removeEventListener('cm-toast-closed', this.#onDismiss);
     this.removeEventListener('focusin', this.#onFocusIn);
     this.removeEventListener('keydown', this.#onKeyDown);
     document.removeEventListener('keydown', this.#onDocKeyDown);
@@ -441,9 +448,20 @@ export function showToast(message: string, options: ShowToastOptions = {}): CmTo
     toast.addEventListener('cm-action', () => run());
   }
   // A live region added in the same moment as its text is not announced: give a new region time to register.
-  if (fresh) { const r = region; setTimeout(() => r.add(toast), LIVE_REGION_DELAY); return toast; }
+  // Later calls in that moment queue behind it, so toasts always appear in the order they were shown.
+  const queue = waiting.get(region);
+  if (queue) { queue.push(toast); return toast; }
+  if (fresh) {
+    const r = region, q = [toast];
+    waiting.set(r, q);
+    setTimeout(() => { waiting.delete(r); q.forEach((t) => r.add(t)); }, LIVE_REGION_DELAY);
+    return toast;
+  }
   return region.add(toast);
 }
+
+/** Toasts waiting for a just-created region to register as a live region, in call order. */
+const waiting = new WeakMap<CmToastRegion, CmToast[]>();
 
 export interface UndoableOptions extends Omit<ShowToastOptions, 'action'> {
   /** What just happened, in the past tense: "Lead archived". */
