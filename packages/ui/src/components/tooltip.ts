@@ -138,8 +138,10 @@ export class CmTooltip extends LitElement {
     this.#focused = false;
     if (!this.#hovered) this.hide();
   };
+  // Esc that hides a tooltip is used up: without this, the same key press also closed the cm-modal (or side panel)
+  // around it, and what was typed there could be lost (1.28.1). Only when there was a tooltip to hide.
   #onKey = (e: KeyboardEvent) => {
-    if (e.key === 'Escape' && this.open) { this.hide(); }
+    if (e.key === 'Escape' && this.open && !e.defaultPrevented) { e.preventDefault(); e.stopPropagation(); this.hide(); }
   };
 
   /** Finds the element that takes focus: the trigger itself, or the control inside its shadow root. */
