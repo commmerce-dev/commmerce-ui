@@ -171,7 +171,7 @@ export class CmChart extends CmLocalizedElement {
       }
       span.item { cursor: default; }
       @media (hover: hover) { .item:hover { color: var(--cm-text-default); } }
-      .item[aria-pressed='false'] { color: var(--cm-text-secondary); }
+      .item[aria-pressed='false'] { color: var(--cm-text-tertiary); }
       .item[aria-pressed='false'] .key { opacity: 0.3; }
       .item:focus-visible, .view:focus-visible { ${focusRing} }
       .view {

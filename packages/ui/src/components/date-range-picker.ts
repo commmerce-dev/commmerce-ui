@@ -356,7 +356,7 @@ export class CmDateRangePicker extends CmLocalizedElement {
       .r-presets .preset[aria-pressed='true'] .p-span { color: var(--cm-action-primary-text); }
       .r-main { display: flex; flex-direction: column; min-height: 0; width: 312px; padding: var(--cm-space-16) var(--cm-space-16) 0; }
       .r-inputs { display: flex; align-items: flex-end; gap: var(--cm-space-8); }
-      .r-in { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--cm-space-4); font-size: var(--cm-font-size-12); line-height: var(--cm-line-height-12, 16px); color: var(--cm-text-secondary); }
+      .r-in { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--cm-space-4); font-size: var(--cm-font-size-12); line-height: var(--cm-line-height-12, 16px); color: var(--cm-text-tertiary); }
       .r-in input {
         flex: none; width: 100%; height: var(--cm-control-height-md, 36px); padding: 0 var(--cm-space-8); border: var(--cm-border-1) solid var(--cm-border-input);
         border-radius: var(--cm-radius-sm); background: var(--cm-bg-surface); font-size: var(--cm-font-size-14); font-variant-numeric: tabular-nums;

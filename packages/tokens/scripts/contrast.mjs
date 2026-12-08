@@ -84,6 +84,11 @@ const PAIRS = [
   ['text-attention', ['bg-attention-soft', 'bg-attention-soft@bg-page'], TEXT],
   ['text-critical', ['bg-critical@bg-page', 'bg-error-bar@bg-page'], TEXT],
   ['text-tertiary', ['bg-attention', 'bg-critical'], TEXT],         // secondary lines in tinted banners
+  // Review R30/R31: enabled text never uses text-secondary (disabled text only). The range picker's Start/End labels and a
+  // hidden series' legend button are text-tertiary on the popup and the chart card; the Smart Tips tour button's focus
+  // ring is text-on-dark on the panel header.
+  ['text-tertiary', ['bg-surface', 'bg-page', 'bg-hover'], TEXT],
+  ['text-on-dark', ['bg-panel-header'], UI],
 ];
 
 let failed = 0;
