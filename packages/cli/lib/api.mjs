@@ -76,9 +76,18 @@ export function createClient(opts = {}) {
         method,
         headers: { authorization: `Bearer ${key}`, accept: 'application/json', ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
         body: body === undefined ? undefined : JSON.stringify(body),
+        // Never follow a redirect: fetch drops the key on another origin but re-sends the body (source files,
+        // screenshots), even to plain http (review P27).
+        redirect: 'error',
       });
     } catch (e) {
+      if (e instanceof Error && /redirect/i.test(`${e.message} ${/** @type {any} */ (e).cause?.message ?? ''}`)) {
+        throw new ApiError(0, 'redirect', `${base} answered with a redirect; nothing was sent there. Check COMMMERCE_REVIEW_URL.`);
+      }
       throw new ApiError(0, 'network', `Could not reach ${base}: ${e instanceof Error ? e.message : e}`);
+    }
+    if (res.type === 'opaqueredirect' || (res.status >= 300 && res.status < 400)) {
+      throw new ApiError(res.status, 'redirect', `${base} answered with a redirect; nothing was sent there. Check COMMMERCE_REVIEW_URL.`);
     }
     const text = await res.text();
     let data = null;
@@ -87,12 +96,16 @@ export function createClient(opts = {}) {
       const msg = data?.error?.message ?? `HTTP ${res.status}`;
       throw new ApiError(res.status, data?.error?.code ?? 'http', res.status === 401 ? `${msg} ${KEY_HELP}` : msg);
     }
+    // The notice also travels in the result: an MCP client never shows the server's stderr (review P27).
+    if (notice && data && typeof data === 'object' && !Array.isArray(data)) return { ...data, service_notice: notice };
     return data;
   }
 
   return {
     base,
     hasKey: !!key,
+    /** The notice when `base` is not Commmerce's own service, else null (also added to every result as service_notice). */
+    notice: otherServiceNotice(base),
     /** @param {object} body */
     submitReview: (body) => call('POST', '/reviews', body),
     /** @param {string} id */

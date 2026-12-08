@@ -202,7 +202,7 @@ const exitFor = (item) => (item.status === 'done' && item.verdict !== 'changes-n
 function classify(e) {
   if (e instanceof CliError) return { code: e.code, message: e.message };
   if (e instanceof SetupError) return { code: 'ERR_SETUP', message: e.message };
-  if (e instanceof ApiError) return { code: e.code === 'insecure_base' ? 'ERR_INSECURE_URL' : codeForStatus(e.status), message: e.message };
+  if (e instanceof ApiError) return { code: e.code === 'insecure_base' || e.code === 'redirect' ? 'ERR_INSECURE_URL' : codeForStatus(e.status), message: e.message };
   if (e instanceof Error && /** @type {any} */ (e).code?.startsWith?.('ERR_PARSE_ARGS')) return { code: 'ERR_USAGE', message: e.message };
   return { code: 'ERR_INTERNAL', message: e instanceof Error ? e.message : String(e) };
 }
