@@ -11,12 +11,33 @@ import { localTools } from '../lib/tools.mjs';
 const PAGE = '<!doctype html><html lang="en"><head><title>Orders</title></head><body><h1>Orders</h1></body></html>';
 let app, other, appUrl, otherUrl;
 let otherHits = 0;
+/** @type {string[]} */
+let otherPaths = [];
+const TYPES = { '.css': 'text/css', '.js': 'text/javascript', '.png': 'image/png' };
 before(async () => {
-  other = createServer((req, res) => { otherHits++; res.writeHead(200, { 'content-type': 'text/html' }); res.end('<h1>Internal admin</h1>'); });
+  other = createServer((req, res) => {
+    otherHits++;
+    otherPaths.push(req.url);
+    const ext = /\.\w+$/.exec(req.url)?.[0];
+    // A second local server: a dev server or local API the app takes its assets and data from (review P38).
+    if (req.url === '/api/orders') { res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' }); return res.end('[]'); }
+    if (req.url === '/i.png') { res.writeHead(200, { 'content-type': 'image/png' }); return res.end(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64')); }
+    if (ext && TYPES[ext]) { res.writeHead(200, { 'content-type': TYPES[ext], 'access-control-allow-origin': '*' }); return res.end(ext === '.css' ? 'h1{color:red}' : ext === '.js' ? 'void 0' : ''); }
+    if (req.url === '/frame') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end('<p>frame</p>'); }
+    res.writeHead(200, { 'content-type': 'text/html' }); res.end('<h1>Internal admin</h1>');
+  });
   await new Promise((r) => other.listen(0, '127.0.0.1', r));
   otherUrl = `http://127.0.0.1:${other.address().port}`;
   app = createServer((req, res) => {
     if (req.url === '/redirect') { res.writeHead(302, { location: `${otherUrl}/secret` }); return res.end(); }
+    if (req.url === '/hop1') { res.writeHead(302, { location: '/hop2' }); return res.end(); }
+    if (req.url === '/hop2') { res.writeHead(302, { location: `${otherUrl}/secret` }); return res.end(); }
+    if (req.url === '/assets') {
+      res.writeHead(200, { 'content-type': 'text/html' });
+      return res.end(`<!doctype html><html lang="en"><head><title>Orders</title><link rel="stylesheet" href="${otherUrl}/app.css"><script src="${otherUrl}/app.js"></script></head>`
+        + `<body><h1>Orders</h1><img src="${otherUrl}/i.png" alt="logo"><iframe src="${otherUrl}/frame" title="f"></iframe>`
+        + `<script>fetch(${JSON.stringify(`${otherUrl}/api/orders`)}).then((r) => r.json()).then(() => { document.body.dataset.loaded = '1'; });</script></body></html>`);
+    }
     if (req.url === '/same-redirect') { res.writeHead(302, { location: '/orders' }); return res.end(); }
     if (req.url === '/script') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(`<script>location = ${JSON.stringify(`${otherUrl}/secret`)}</script>`); }
     res.writeHead(200, { 'content-type': 'text/html' });
@@ -39,6 +60,19 @@ test('a screen that navigates by script to another origin is refused', async () 
   otherHits = 0;
   await rejects(prepareSubmission({ app: 'T', url: appUrl, screens: [{ name: 'orders', path: '/script' }] }), 'ERR_INSECURE_URL', /left/);
   assert.equal(otherHits, 0);
+});
+
+test('a two-hop redirect (same origin, then another origin) is refused and the other origin is never asked', async () => {
+  otherHits = 0;
+  await rejects(prepareSubmission({ app: 'T', url: appUrl, screens: [{ name: 'orders', path: '/hop1' }] }), 'ERR_INSECURE_URL', /left http:\/\/localhost:\d+/);
+  assert.equal(otherHits, 0, 'the other origin was never loaded');
+});
+
+test('assets, frames and data from a second local origin still load (review P38)', async () => {
+  otherPaths = [];
+  const prep = await prepareSubmission({ app: 'T', url: appUrl, screens: [{ name: 'orders', path: '/assets' }] });
+  assert.equal(prep.body.screens.length, 3);
+  for (const p of ['/app.css', '/app.js', '/i.png', '/api/orders', '/frame']) assert.ok(otherPaths.includes(p), `${p} was requested (got ${otherPaths.join(', ')})`);
 });
 
 test('a same-origin redirect is fine', async () => {

@@ -53,18 +53,23 @@ export async function shoot(screens, opts = {}) {
         const origin = opts.origin ?? new URL(s.url).origin;
         /** @type {string | null} */
         let left = null;
-        await page.route('**/*', async (route) => {
-          const r = route.request();
-          if (!r.isNavigationRequest() || r.frame() !== page.mainFrame()) return route.continue();
-          if (originOf(r.url()) !== origin) { left ??= r.url(); return route.abort('blockedbyclient'); }
-          // A server redirect is followed inside the browser without passing through here again: fetch the page
-          // without following it, and refuse a redirect to another origin before the browser goes there.
-          const res = await route.fetch({ maxRedirects: 0 }).catch(() => null);
-          if (!res) return route.continue();
-          const to = res.status() >= 300 && res.status() < 400 ? res.headers().location : undefined;
-          if (to && originOf(new URL(to, r.url()).href) !== origin) { left ??= new URL(to, r.url()).href; return route.abort('blockedbyclient'); }
-          return route.fulfill({ response: res });
+        // The main frame may not leave `origin` (review P10). The browser makes every request itself, so the page
+        // keeps its own address space and may still load assets, data and frames from other local servers (review
+        // P38: a fulfilled document counted as public, so Chromium blocked requests to localhost). Each hop of a
+        // redirect chain pauses here too, so a same-origin redirect to another origin is stopped before it is sent.
+        const cdp = await ctx.newCDPSession(page);
+        const { frameTree } = await cdp.send('Page.getFrameTree');
+        const mainId = frameTree.frame.id;
+        cdp.on('Fetch.requestPaused', (ev) => {
+          const mainNav = ev.resourceType === 'Document' && ev.frameId === mainId;
+          if (mainNav && originOf(ev.request.url) !== origin) {
+            left ??= ev.request.url;
+            cdp.send('Fetch.failRequest', { requestId: ev.requestId, errorReason: 'BlockedByClient' }).catch(() => {});
+          } else {
+            cdp.send('Fetch.continueRequest', { requestId: ev.requestId }).catch(() => {});
+          }
         });
+        await cdp.send('Fetch.enable', { patterns: [{ urlPattern: '*', resourceType: 'Document', requestStage: 'Request' }] });
         const offOrigin = () => {
           const at = left ?? (originOf(page.url()) !== origin ? page.url() : null);
           if (at) throw new CliError('ERR_INSECURE_URL', `Screen "${s.name}" left ${origin} (it went to ${originOf(at) || at}); nothing was sent.`);
