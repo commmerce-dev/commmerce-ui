@@ -41,10 +41,10 @@ final class SessionToken
         if (count($parts) !== 3) {
             throw new SessionTokenError('malformed', 'Token must have three parts');
         }
-        $header = json_decode(self::decode($parts[0]), true);
-        $claims = json_decode(self::decode($parts[1]), true);
-        if (!is_array($header) || !is_array($claims)) {
-            throw new SessionTokenError('malformed', 'Token header or claims are not JSON');
+        $header = self::jsonObject(self::decode($parts[0]));
+        $claims = self::jsonObject(self::decode($parts[1]));
+        if ($header === null || $claims === null) {
+            throw new SessionTokenError('malformed', 'Token header or claims are not JSON objects');
         }
         if (($header['alg'] ?? null) !== 'HS256') {
             throw new SessionTokenError('algorithm', 'Algorithm ' . json_encode($header['alg'] ?? null) . ' is not allowed');
@@ -168,6 +168,12 @@ final class SessionToken
     private static function encode(string $bytes): string
     {
         return rtrim(strtr(base64_encode($bytes), '+/', '-_'), '=');
+    }
+
+    /** A JSON object as an array; null for anything else (null, a list, a string, a number, bad JSON). */
+    private static function jsonObject(string $json): ?array
+    {
+        return is_object(json_decode($json)) ? json_decode($json, true) : null;
     }
 
     private static function decode(string $part): string

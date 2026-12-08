@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { signSessionToken, verifySessionToken, decodeClaims } from '../src/index';
+import { signSessionToken, verifySessionToken, decodeClaims, SessionTokenError } from '../src/index';
+import VECTORS from './fixtures/session-token-vectors.json';
 
 const claims = { iss: 'https://admin.example', dest: 'https://shop.example', aud: 'app-key', sub: '42', sid: 'sess-1' };
 const SECRET = 'app-secret';
@@ -73,5 +74,42 @@ describe('session tokens', () => {
     const t = await signSessionToken(claims, SECRET);
     await expect(verifySessionToken(t, '', { audience: 'x' })).rejects.toThrow(/secret/);
     await expect(verifySessionToken(t, SECRET, {} as { audience: string })).rejects.toThrow(/audience/);
+  });
+});
+
+// Review R25: hostile tokens are refused with SessionTokenError (never TypeError/DOMException, which a backend that maps
+// only SessionTokenError to 401 would answer with 500), with the same code the PHP port gives (shared vectors).
+describe('session tokens: shared JS/PHP vectors', () => {
+  for (const v of VECTORS.vectors) {
+    it(`${v.name} -> ${v.expect}`, async () => {
+      const run = verifySessionToken(v.token, VECTORS.secret, { audience: VECTORS.audience, issuer: VECTORS.issuer, now: VECTORS.now });
+      if (v.expect === 'ok') {
+        await expect(run).resolves.toMatchObject({ sub: 'staff-7' });
+        return;
+      }
+      const err = await run.then(() => null, (e) => e);
+      expect(err).toBeInstanceOf(SessionTokenError);
+      expect(err.code).toBe(v.expect);
+    });
+  }
+
+  it('decodeClaims refuses claims that are not a JSON object', () => {
+    const nullClaims = VECTORS.vectors.find((v) => v.name === 'claims are JSON null')!.token;
+    expect(() => decodeClaims(nullClaims)).toThrow(SessionTokenError);
+  });
+});
+
+describe('session tokens: the issuer setting', () => {
+  it('an issuer key that is undefined or empty is a TypeError, not a skipped check', async () => {
+    const t = await signSessionToken(claims, SECRET);
+    for (const issuer of [undefined, '', null]) {
+      const err = await verifySessionToken(t, SECRET, { audience: 'app-key', issuer: issuer as unknown as string }).then(() => null, (e) => e);
+      expect(err).toBeInstanceOf(TypeError);
+    }
+  });
+
+  it('leaving the issuer key out still verifies (compatibility)', async () => {
+    const t = await signSessionToken(claims, SECRET);
+    await expect(verifySessionToken(t, SECRET, { audience: 'app-key' })).resolves.toMatchObject({ sub: '42' });
   });
 });

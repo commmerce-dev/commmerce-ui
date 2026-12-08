@@ -96,5 +96,16 @@ check('accepts a token signed by @commmerce/app-bridge (if given)', function () 
     if ($c['sub'] !== 'staff-7') throw new \Exception('wrong claims');
 });
 
+// The test vectors shared with @commmerce/app-bridge (tests/session-token-vectors.json, review R25): both ports give the
+// same answer for every token, including hostile ones.
+$vectors = json_decode((string) file_get_contents(__DIR__ . '/session-token-vectors.json'), true);
+foreach ($vectors['vectors'] as $vec) {
+    check("vector: {$vec['name']} -> {$vec['expect']}", function () use ($vectors, $vec) {
+        $run = fn () => SessionToken::verify($vec['token'], $vectors['secret'], $vectors['audience'], $vectors['issuer'], 5, $vectors['now']);
+        if ($vec['expect'] === 'ok') { $run(); return; }
+        refuses($vec['expect'], $run);
+    });
+}
+
 echo $failures ? "\n$failures failed\n" : "\nall passed\n";
 exit($failures ? 1 : 0);
