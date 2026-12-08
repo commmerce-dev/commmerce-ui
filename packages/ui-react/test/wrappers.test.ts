@@ -220,6 +220,32 @@ describe('React behaviour', () => {
     expect(el.value).toBe('Shoes');
   });
 
+  it('a controlled field that transforms the value in state still fires onChange on blur (review P61)', async () => {
+    const onChange = vi.fn();
+    function Field() {
+      const [value, setValue] = React.useState('');
+      return React.createElement(TextField, {
+        label: 'Coupon', value, onChange: (e: Event) => onChange((e.target as any).value),
+        onInput: (e: Event) => setValue((e.target as any).value.toUpperCase()),
+      });
+    }
+    const h = render(React.createElement(Field));
+    const el = h.querySelector('cm-text-field') as any;
+    await el.updateComplete;
+    const input = el.shadowRoot.querySelector('input') as HTMLInputElement;
+    input.focus();
+    for (const ch of ['a', 'ab', 'abc']) {
+      act(() => {
+        input.value = ch;
+        input.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true }));
+      });
+      await el.updateComplete;
+    }
+    expect(el.value).toBe('ABC');
+    act(() => { input.dispatchEvent(new Event('change', { bubbles: true })); });
+    expect(onChange.mock.calls).toEqual([['ABC']]);
+  });
+
   it('icon-only Button with a count: props reach the element and name the inner button', async () => {
     const el = render(React.createElement(Button, { iconOnly: true, icon: 'bell', label: 'Notifications', count: 4 })).firstElementChild as any;
     await el.updateComplete;

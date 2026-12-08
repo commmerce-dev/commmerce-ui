@@ -195,6 +195,7 @@ export class CmTextField extends CmLocalizedElement {
   formResetCallback() {
     this.value = this.#defaultValue;
     this.#committed = this.value;
+    this.#edited = false;
     this.error = '';
     this.#v.reset();
   }
@@ -213,9 +214,10 @@ export class CmTextField extends CmLocalizedElement {
   override willUpdate(changed: Map<PropertyKey, unknown>) {
     super.willUpdate(changed);
     // A value the app sets (clearing an add-item field, trimming it in a change listener) is the new baseline, as a
-    // native input's is: typing that text again fires change, and the app's own edit fires none (review P39).
-    if (changed.has('value') && this.value !== this.#typed && this.#committed !== null) this.#committed = this.value;
-    this.#typed = null;
+    // native input's is: typing that text again fires change, and the app's own edit fires none (review P39). Only
+    // while the person has not typed since focus or the last change: an `input` listener (or a React controlled
+    // field) that reformats what they type must not swallow the change their typing owes (review P61).
+    if (changed.has('value') && !this.#edited && this.#committed !== null) this.#committed = this.value;
   }
 
   updated() {
@@ -318,11 +320,11 @@ export class CmTextField extends CmLocalizedElement {
     return { lower: show(lower), upper: show(lower + step) };
   }
 
-  /** The value the person last typed, to tell their edits apart from the app's (see willUpdate). */
-  #typed: string | null = null;
+  /** The person has typed since focus, the last change or a reset: a change is owed (see willUpdate, review P61). */
+  #edited = false;
   #onInput(e: Event) {
-    this.#typed = (e.target as HTMLInputElement).value;
-    this.value = this.#typed;
+    this.#edited = true;
+    this.value = (e.target as HTMLInputElement).value;
   }
   /**
    * Enter in a single-line field submits its form, as in a native <input> (the browser can't see an input inside a
@@ -364,12 +366,15 @@ export class CmTextField extends CmLocalizedElement {
   }
   /** The value when `change` last fired (or when the field was focused): change fires only when it differs. */
   #committed: string | null = null;
-  #onFocus() { this.#committed = this.value; }
+  #onFocus() { this.#committed = this.value; this.#edited = false; }
   #onChange() {
     // native change does not cross the shadow boundary; re-dispatch it (once: Enter may have committed it already)
     this.#commit();
   }
   #commit() {
+    // Cleared before dispatching: a change listener that trims or clears the value sets the new baseline (P39). Also
+    // when nothing changed (typed and deleted back), so a later app edit still moves the baseline.
+    this.#edited = false;
     if (this.#committed !== null && this.value === this.#committed) return;
     this.#committed = this.value;
     this.dispatchEvent(new Event('change', { bubbles: true, composed: true }));

@@ -203,6 +203,85 @@ describe('Enter in cm-text-field submits the form (R13)', () => {
     expect(log).toEqual(['abc ', 'submit']);
   });
 
+  // Review P61: an `input` listener that reformats as the person types (coupon upper-casing, digit grouping) set the
+  // baseline to the formatted value, so Enter and blur fired no change at all. A native input fires it.
+  for (const how of ['Enter', 'blur'] as const) {
+    it(`a field the app reformats on input still fires one change on ${how}, with the formatted value (P61)`, async () => {
+      const { input, form } = await setup('<cm-text-field name="coupon" label="Coupon"></cm-text-field><button>Apply</button>');
+      const field = document.querySelector('cm-text-field')! as CmTextField;
+      const log: string[] = [];
+      field.addEventListener('input', () => { field.value = field.value.toUpperCase(); });
+      field.addEventListener('change', () => log.push(`change:${field.value}`));
+      form.addEventListener('submit', () => log.push('submit'));
+      input().focus();
+      await userEvent.keyboard('abc');
+      await field.updateComplete;
+      if (how === 'Enter') await userEvent.keyboard('{Enter}');
+      else input().blur();
+      await tick(); await field.updateComplete;
+      input().blur(); await tick();
+      expect(log).toEqual(how === 'Enter' ? ['change:ABC', 'submit'] : ['change:ABC']);
+    });
+  }
+
+  it('a reformatting field: the formatted text typed again after a commit fires no change; new text does (P61, edge)', async () => {
+    const { input } = await setup('<cm-text-field name="coupon" label="Coupon"></cm-text-field>');
+    const field = document.querySelector('cm-text-field')! as CmTextField;
+    const log: string[] = [];
+    field.addEventListener('input', () => { field.value = field.value.replace(/\s+/g, ''); });
+    field.addEventListener('change', () => log.push(field.value));
+    input().focus();
+    await userEvent.keyboard('a b');
+    input().blur(); await tick();
+    // Same value after the formatter: no change, as with a native input.
+    input().focus();
+    await userEvent.keyboard('{Backspace}b');
+    input().blur(); await tick();
+    input().focus();
+    await userEvent.keyboard(' c');
+    input().blur(); await tick();
+    expect(log).toEqual(['ab', 'abc']);
+  });
+
+  it('multiline: a field the app reformats on input fires change on blur (P61)', async () => {
+    document.body.innerHTML = '<cm-text-field multiline label="Note"></cm-text-field>';
+    const field = document.querySelector('cm-text-field')! as CmTextField;
+    await field.updateComplete;
+    const ta = field.shadowRoot!.querySelector('textarea')!;
+    const log: string[] = [];
+    field.addEventListener('input', () => { field.value = field.value.toUpperCase(); });
+    field.addEventListener('change', () => log.push(field.value));
+    ta.focus();
+    await userEvent.keyboard('abc');
+    ta.blur(); await tick();
+    expect(log).toEqual(['ABC']);
+  });
+
+  it('typed and deleted back, Enter, the app clears it: typing the old text again fires change (P61, edge)', async () => {
+    const { input, form } = await setup('<cm-text-field name="item" label="Item" value="abc"></cm-text-field><button>Add</button>');
+    const field = document.querySelector('cm-text-field')! as CmTextField;
+    const log: string[] = [];
+    field.addEventListener('change', () => log.push(field.value));
+    form.addEventListener('submit', () => { field.value = ''; });
+    input().focus();
+    await userEvent.keyboard('{End}x{Backspace}{Enter}');
+    await tick(); await field.updateComplete;
+    await userEvent.keyboard('abc');
+    input().blur(); await tick();
+    expect(log).toEqual(['abc']);
+  });
+
+  it('a value the app sets while the field is focused but untouched is still the baseline (P39 kept, P61 edge)', async () => {
+    const { input } = await setup('<cm-text-field name="item" label="Item"></cm-text-field>');
+    const field = document.querySelector('cm-text-field')! as CmTextField;
+    const log: string[] = [];
+    field.addEventListener('change', () => log.push(field.value));
+    input().focus();
+    field.value = 'prefilled'; await field.updateComplete;
+    input().blur(); await tick();
+    expect(log).toEqual([]);
+  });
+
   it('an <input type="image"> placed first is the default button (it is not in form.elements) (P24)', async () => {
     const { enter, submits } = await setup('<cm-text-field name="a" label="A"></cm-text-field><cm-text-field name="b" label="B"></cm-text-field><input type="image" id="img" alt="Go" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="><button id="save">Save</button>');
     enter(); await new Promise((r) => setTimeout(r, 30));
