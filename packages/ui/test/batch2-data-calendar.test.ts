@@ -159,6 +159,30 @@ describe('cm-calendar: keyboard moves keep late events whole (R20)', () => {
     expect(moves[0].to).toEqual({ start: '2026-11-18T23:00', end: '2026-11-19T03:00' });
   });
 
+  // P41: the P9 rule let any event start on the previous day. An ordinary 01:00-03:00 event grabbed in the middle and
+  // dragged to the top of its day moved to 23:00 the day before; it stops at 00:00 on its own day, as in 1.28.0.
+  for (const date of ['2026-11-18', '2026-11-16']) {
+    it(`an early-morning event dragged to the top of its day starts at 00:00 that day, not the day before (P41, ${date})`, async () => {
+      const c = await mount(cal('view="week"', ev('e', 'Early pick', `${date}T01:00`, `${date}T03:00`)));
+      const tg = c.shadowRoot!.querySelector<HTMLElement>('.tg')!;
+      tg.scrollTop = 0;
+      await settle(c);
+      const moves = moved(c);
+      const k = chip(c, 'e', date);
+      const r = k.getBoundingClientRect();
+      const x = r.left + r.width / 2, y = r.top + r.height / 2;
+      const top = all(c, `.tcell[data-day="${date}"][data-row="0"]`)[0].getBoundingClientRect().top;
+      pointer('pointerdown', k, x, y);
+      pointer('pointermove', document, x, y - 8);
+      pointer('pointermove', document, x, top + 1);
+      await settle(c);
+      pointer('pointerup', document, x, top + 1);
+      await settle(c);
+      expect(moves).toHaveLength(1);
+      expect(moves[0].to).toEqual({ start: `${date}T00:00`, end: `${date}T02:00` });
+    });
+  }
+
   it('when the start day is not shown (day view of the second day) it moves by whole days and keeps its time', async () => {
     const c = await mount(cal('view="day" date="2026-11-19"', ev('n', 'Night shift', '2026-11-18T22:00', '2026-11-19T02:00')));
     const moves = moved(c);

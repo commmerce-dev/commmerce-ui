@@ -209,6 +209,8 @@ type Held = { ev: Ev; origin: string; mode: 'day' | 'time'; from: MovePlace };
 type Drag = Held & {
   pointerId: number; type: string; x0: number; y0: number; x: number; y: number; started: boolean;
   grab: number; to: MovePlace; timer?: ReturnType<typeof setTimeout>; raf?: number;
+  /** The grabbed chip is a later day's part of an event that started the day before (review P41). */
+  cont: boolean;
 };
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -1248,6 +1250,7 @@ export class CmCalendar extends CmLocalizedElement {
     this.#drag = {
       ...held, pointerId: e.pointerId, type: e.pointerType, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY,
       started: false, grab, to: { ...held.from },
+      cont: held.mode === 'time' && !!chip.dataset.day && chip.dataset.day !== toISO(ev.start),
     };
     if (e.pointerType !== 'mouse') {
       // Touch and pen: press and hold to pick up, so a swipe still scrolls.
@@ -1321,12 +1324,15 @@ export class CmCalendar extends CmLocalizedElement {
       if (at) {
         const last = this.#slots() - 1;
         // The start is the pointer's time less the grab offset, which may fall on an earlier day: an overnight event
-        // grabbed on its second day starts the day before (review P9). Clamped to the days shown.
+        // grabbed on its second day starts the day before (review P9). Clamped to the days shown. Only a grabbed
+        // continuation part may start on an earlier day; any other chip stops at 00:00 of the day under the pointer,
+        // as in 1.28.0 (review P41).
         const days = this.#days();
         const day = days[at.group];
         const start = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, at.min - d.grab);
         const g = days.findIndex((x) => toISO(x) === toISO(start));
-        if (g >= 0) {
+        if (!d.cont && start < day) to = { group: at.group, index: 0 };
+        else if (g >= 0) {
           const min = start.getHours() * 60 + start.getMinutes();
           to = { group: g, index: Math.max(0, Math.min(last, Math.round(min / this.#step))) };
         } else if (start < days[0]) to = { group: 0, index: 0 };
