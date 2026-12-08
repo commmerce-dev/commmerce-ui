@@ -5,7 +5,7 @@ import { LOADER_KB, CDN_KB } from './vendor/version.js';
 const framesOf = (p) => (p.frames === true ? { html: appFrameHtml, script: appFrameScript, react: appFrameReact, label: 'admin frame' } : p.frames);
 import { releaseNotes } from './releases.js';
 import { templates } from './templates.js';
-import { FRAMEWORK_STARTERS } from './starters.js';
+import { FRAMEWORK_STARTERS, STARTER_FILES, STARTER_PHP_FILES } from './starters.js';
 import { iconNames, illustrationNames } from './vendor/icons/index.js';
 import { getDefaultStrings } from './vendor/commmerce-ui.js';
 
@@ -1683,27 +1683,6 @@ const ERROR_CODES = [
 ];
 const rowsMd = (rows) => rows.map((r) => `<tr>${r.map((c) => `<td>${md(c)}</td>`).join('')}</tr>`);
 
-const STARTER_FILES = [
-  ['README.md', 'How to run it, the settings, and what to change first.'],
-  ['package.json', 'Scripts: `vendor`, `start`, `test`. No dependencies.'],
-  ['server.mjs', 'Serves the page; verifies the session token (API key and issuer) on every `/api/*` request; serves only installed stores; `frame-ancestors` limited to the admin.'],
-  ['public/index.html', 'The app page: Commmerce UI components and App Bridge (theme, `autoResize`, save bar, toast, modal, resource picker).'],
-  ['dev-admin.html', 'Development only: a stand-in admin on another origin, running the reference host.'],
-  ['fetch-vendor.mjs', 'Downloads one pinned version of the hosted build into `vendor/`.'],
-  ['test/server.test.mjs', 'Backend tests: 401 for bad tokens, 403 for stores that did not install the app, the CSP header.'],
-  ['test/pattern.test.mjs', 'Backend tests with `COMMMERCE_ADMIN_ORIGIN=https://*.commmerce.com`: any admin subdomain accepted, look-alikes refused. Skipped with an App Bridge build that has no patterns.'],
-  ['.gitignore', 'Keeps `vendor/` out of git.'],
-];
-const STARTER_PHP_FILES = [
-  ['README.md', 'How to run it, the settings, and nginx and Apache set-up.'],
-  ['index.php', 'Front controller: serves the page; verifies the session token (API key and issuer) on every `/api/*` request; serves only installed stores; `frame-ancestors` limited to the admin.'],
-  ['lib/SessionToken.php', '`SessionToken::verify()`: the same checks as `verifySessionToken`. Copy it into any PHP app.'],
-  ['public/index.html', 'The app page (the same as the Node starter\'s).'],
-  ['public/dev-admin.html', 'Development only: a stand-in admin on another origin.'],
-  ['fetch-vendor.php', 'Downloads one pinned version of the hosted build into `vendor/`.'],
-  ['tests/run.php', 'Session-token tests: wrong secret, app, issuer (exact and `https://*.commmerce.com` patterns, look-alikes included), expired, `alg: none`, malformed.'],
-  ['.htaccess', 'Apache: routes every request to `index.php` and passes the `Authorization` header to PHP.'],
-];
 const REACT_STARTER_FILES = [
   ['README.md', 'How to run, build and test it, what the screen shows, and where to change things.'],
   ['package.json', 'Scripts: `dev`, `build`, `preview`, `test`. The Commmerce packages pinned to one version, React 19.3.1, Vite 6.'],

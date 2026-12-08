@@ -98,7 +98,14 @@ check('accepts a token signed by @commmerce/app-bridge (if given)', function () 
 
 // The test vectors shared with @commmerce/app-bridge (tests/session-token-vectors.json, review R25): both ports give the
 // same answer for every token, including hostile ones.
-$vectors = json_decode((string) file_get_contents(__DIR__ . '/session-token-vectors.json'), true);
+// A missing or unreadable file is a failure, not a skip: otherwise the run prints "all passed" having checked none.
+$vectorsFile = __DIR__ . '/session-token-vectors.json';
+$vectors = is_readable($vectorsFile) ? json_decode((string) file_get_contents($vectorsFile), true) : null;
+if (!is_array($vectors) || !isset($vectors['vectors']) || !is_array($vectors['vectors']) || count($vectors['vectors']) === 0) {
+    echo "FAIL tests/session-token-vectors.json is missing, unreadable or has no vectors\n";
+    $failures++;
+    $vectors = ['vectors' => []];
+}
 foreach ($vectors['vectors'] as $vec) {
     check("vector: {$vec['name']} -> {$vec['expect']}", function () use ($vectors, $vec) {
         $run = fn () => SessionToken::verify($vec['token'], $vectors['secret'], $vectors['audience'], $vectors['issuer'], 5, $vectors['now']);
