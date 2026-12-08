@@ -42,3 +42,26 @@ test('files are refused as for submit --source: hidden, links, other types, miss
 test('no option gives undefined', () => {
   assert.equal(textOption({}, 'example'), undefined);
 });
+
+// review R36: the privacy promise is about Commmerce's service; another COMMMERCE_REVIEW_URL is named on stderr once.
+import { createClient, otherServiceNotice, DEFAULT_BASE } from '../lib/api.mjs';
+
+test('no notice for Commmerce\'s own service', () => {
+  assert.equal(otherServiceNotice(DEFAULT_BASE), null);
+  assert.equal(otherServiceNotice(`${DEFAULT_BASE}/`), null);
+});
+
+test('another review service is named once per client, before anything is sent', async () => {
+  const warnings = [];
+  const sent = [];
+  const client = createClient({
+    key: 'k', base: 'https://review.example.org/v1', warn: (m) => warnings.push(m),
+    fetch: async (url) => { sent.push({ url, warnedBefore: warnings.length }); return new Response('{"id":"fb_1","status":"queued"}', { status: 201 }); },
+  });
+  await client.sendFeedback({ kind: 'bug', title: 't', body: 'b' });
+  await client.sendFeedback({ kind: 'bug', title: 't', body: 'b' });
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /review\.example\.org/);
+  assert.match(warnings[0], /privacy promise covers its own service only/);
+  assert.equal(sent[0].warnedBefore, 1);
+});

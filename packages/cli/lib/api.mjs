@@ -38,22 +38,38 @@ export function refuseBase(base) {
   return `COMMMERCE_REVIEW_URL must be an https address (plain http only for localhost); got ${u.protocol}//${u.host}. Nothing was sent.`;
 }
 
+/**
+ * A notice when `base` is not Commmerce's own review service (review R36): the privacy promise (seen only by Commmerce
+ * and your team, deleted after 30 days) is about that service, and whoever runs another address decides what happens
+ * there. Null for the default address. @param {string} base
+ */
+export function otherServiceNotice(base) {
+  if (base.replace(/\/+$/, '') === DEFAULT_BASE) return null;
+  let host = base;
+  try { host = new URL(base).host; } catch { /* refuseBase reports it */ }
+  return `Note: sending to ${host} (COMMMERCE_REVIEW_URL), not Commmerce's review service. Commmerce's privacy promise covers its own service only.`;
+}
+
 export class ApiError extends Error {
   /** @param {number} status @param {string} code @param {string} message */
   constructor(status, code, message) { super(message); this.status = status; this.code = code; }
 }
 
-/** @param {{ key?: string, base?: string, fetch?: typeof fetch }} [opts] */
+/** @param {{ key?: string, base?: string, fetch?: typeof fetch, warn?: (message: string) => void }} [opts] */
 export function createClient(opts = {}) {
   const key = opts.key ?? process.env.COMMMERCE_REVIEW_KEY;
   const base = (opts.base ?? process.env.COMMMERCE_REVIEW_URL ?? DEFAULT_BASE).replace(/\/+$/, '');
   const f = opts.fetch ?? fetch;
+  const warn = opts.warn ?? ((/** @type {string} */ m) => { process.stderr.write(`${m}\n`); });
+  let warned = false;
 
   /** @param {string} method @param {string} path @param {unknown} [body] @returns {Promise<any>} */
   async function call(method, path, body) {
     if (!key) throw new ApiError(0, 'no_key', KEY_HELP);
     const refused = refuseBase(base);
     if (refused) throw new ApiError(0, 'insecure_base', refused);
+    const notice = otherServiceNotice(base);
+    if (notice && !warned) { warned = true; warn(notice); } // stderr: stdout stays the MCP protocol / --json output
     let res;
     try {
       res = await f(base + path, {

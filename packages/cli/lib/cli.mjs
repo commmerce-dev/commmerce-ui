@@ -55,8 +55,9 @@ const options = (name) => ({ ...OUTPUT, ...COMMANDS.find((c) => c.name === name)
 /** @param {string} [prog] */
 export const help = (prog = PROG) => `${prog} ${VERSION}: set up, look up, check and review what you build with Commmerce UI, from your coding agent or CI.
 
-PRIVATE BY DEFAULT: everything you send (here, through the MCP server, or the feedback form) is seen only
-by Commmerce and your team, never published. Replies come back only to you: \`${prog} status <id>\` / get_review,
+PRIVATE BY DEFAULT: everything you send to Commmerce's review service (here, through the MCP server, or the
+feedback form) is seen only by Commmerce and your team, never published. (COMMMERCE_REVIEW_URL points the CLI at
+another service; then that service's owner decides, and the CLI says so on every run.) Replies come back only to you: \`${prog} status <id>\` / get_review,
 or the form's private status link. Screenshots and source are deleted 30 days after a review is done. Send demo data only.
 Public GitHub issues are optional, only if you want to report a library bug in public.
 

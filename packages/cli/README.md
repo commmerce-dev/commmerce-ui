@@ -48,6 +48,8 @@ and stays published for every 1.x release.
 https://commmerce.com/commmerceui/#apps--feedback) is seen only by Commmerce and your team, and never published. Replies come back only to you
 (`commmerce status <id>`, `get_review`, or the form's private status link). Screenshots and source are deleted 30 days after
 a review is done. Send demo data only. Public GitHub issues are optional, only if you want to report a library bug in public.
+This is how Commmerce's review service works. If you set `COMMMERCE_REVIEW_URL` to another address (https only, or http on
+localhost), the CLI warns on stderr that the promise doesn't cover it: that service's owner decides.
 
 Docs: https://commmerce.com/commmerceui/#apps--review
 

@@ -1971,8 +1971,8 @@ pages['/apps/key'] = (params) => {
   </form>
   ${h2('About keys', 'about')}
   <ul>
-    <li>Work addresses at commmerce.com or outdoinc.com get an internal key for the team you name, so your team's reviews stay together. Any other address gets a third-party key for your company (on personal mail such as Gmail, for you alone), with 10 submissions a day.</li>
-    <li>Disposable addresses are refused. You can ask 3 times a day; asking again for the same team replaces a key not yet sent.</li>
+    <li>Work addresses at commmerce.com or outdoinc.com get an internal key for the team you name, so your team's reviews stay together. Any other address gets a third-party key for your company (on personal mail such as Gmail, for you alone), with a daily submission limit (10 a day at the time of writing; the review service sets it and may change it).</li>
+    <li>Disposable addresses are refused. The review service limits how often you can ask (3 times a day at the time of writing); asking again for the same team replaces a key not yet sent.</li>
     <li>The key is never shown on this page. Keep it secret, like a password.</li>
     <li>Looking up components and docs, and checking a page on your machine, need no key.</li>
   </ul>
