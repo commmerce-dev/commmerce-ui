@@ -1,6 +1,6 @@
 # @commmerce/ui-react
 
-React components for Commmerce UI, generated from the `@commmerce/ui` web components, with typed props and
+React components for Commmerce UI: wrappers around the `@commmerce/ui` web components, written with `@lit/react` (a test checks every element has one), with typed props and
 `on…` event props for each component's events.
 
 ```sh
