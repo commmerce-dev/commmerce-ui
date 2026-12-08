@@ -193,9 +193,25 @@ export class CmButton extends CmLocalizedElement {
       return;
     }
     const form = this.#internals.form;
-    if (!form || this.href) return;
-    if (this.type === 'submit') form.requestSubmit();
-    else if (this.type === 'reset') form.reset();
+    if (!form || this.href || (this.type !== 'submit' && this.type !== 'reset')) return;
+    // Submit or reset only once every other click listener has run, and not if one of them called preventDefault()
+    // (an app's "Discard changes?" that was declined), as a native submit button does. This listener runs in the
+    // capture phase on the host, before the app's own listeners on the button or its ancestors (React's onClick), so
+    // the work waits for the window's bubble listener, the last stop of a click. If a listener stopped propagation,
+    // the click never gets there: the timer does it once the dispatch is over. Before 1.28.1 it submitted at once.
+    let done = false;
+    const act = () => {
+      if (done) return;
+      done = true;
+      window.removeEventListener('click', onWindow);
+      clearTimeout(timer);
+      if (e.defaultPrevented || this.#internals.form !== form) return;
+      if (this.type === 'submit') form.requestSubmit();
+      else form.reset();
+    };
+    const onWindow = (ev: Event) => { if (ev === e) act(); };
+    window.addEventListener('click', onWindow);
+    const timer = setTimeout(act, 0);
   };
 
   #warned = false;
