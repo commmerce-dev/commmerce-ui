@@ -1,31 +1,60 @@
 #!/usr/bin/env bash
 # Deploys the docs site to the blog server. Public address commmerce.com/commmerceui/ (Cloudflare Worker -> /blog/commmerceui/ here).
-# Runs from /etc/cron.d/commmerce-ui every 5 minutes. Does nothing unless origin/main has a new commit.
+# Runs from /etc/cron.d/commmerce-ui every 5 minutes as the unprivileged user commmerce-deploy (never root: it refuses).
+# Does nothing unless origin/main has a new commit.
 # Build happens in a fresh release folder; the live symlink only moves after a successful build,
 # so a broken commit leaves the previous version online.
 #
 # Two phases, because `git reset` rewrites this very file:
-#   1. update: runs from a /tmp copy, fetches and resets the checkout to origin/main
+#   1. update: runs from a private copy, fetches and resets the checkout to origin/main
 #   2. build:  the freshly checked-out script builds and publishes that commit
+#
+# Safety (review R8):
+# - Runs as a user that can write only its checkout, its state folder and $WWW; refuses to run as root.
+# - The script copy and the locks live in a state folder only that user can open (mode 700), never in /tmp.
+# - `npm ci --ignore-scripts`: no dependency install script runs on this server.
+# - COMMMERCE_DEPLOY_VERIFY=1 deploys only commits whose signature `git verify-commit` accepts
+#   (gpg.ssh.allowedSignersFile in the checkout's git config lists the signers).
+# Paths can be moved with COMMMERCE_DEPLOY_REPO, COMMMERCE_DEPLOY_WWW and COMMMERCE_DEPLOY_STATE.
 set -euo pipefail
 
-REPO=/root/src/commmerce-ui
-WWW=/var/www/commmerce-ui
+REPO=${COMMMERCE_DEPLOY_REPO:-$HOME/commmerce-ui}
+WWW=${COMMMERCE_DEPLOY_WWW:-/var/www/commmerce-ui}
+STATE=${COMMMERCE_DEPLOY_STATE:-$HOME/.local/state/commmerce-ui-deploy}
 KEEP=5
 MODE=${1:-update}
 
+if [ "$(id -u)" = 0 ]; then
+  echo "deploy-server.sh: refusing to run as root; run it as the commmerce-deploy user" >&2
+  exit 1
+fi
+umask 022
+# The state folder: ours, not a symbolic link, and closed to everyone else.
+mkdir -p -m 700 "$STATE"
+if [ -L "$STATE" ] || [ ! -O "$STATE" ]; then
+  echo "deploy-server.sh: $STATE must be a folder owned by $(id -un), not a link" >&2
+  exit 1
+fi
+chmod 700 "$STATE"
+
 if [ "$MODE" = "update" ] || [ "$MODE" = "--force" ]; then
   if [ "${DEPLOY_FROM_COPY:-}" != 1 ]; then
-    cp "$0" /tmp/deploy-commmerce-ui.sh
-    DEPLOY_FROM_COPY=1 exec bash /tmp/deploy-commmerce-ui.sh "$MODE"
+    COPY=$(mktemp "$STATE/deploy.XXXXXXXX")
+    cp "$0" "$COPY"
+    DEPLOY_FROM_COPY=1 DEPLOY_COPY="$COPY" exec bash "$COPY" "$MODE"
   fi
-  exec 9>/tmp/deploy-commmerce-ui.lock
+  rm -f "${DEPLOY_COPY:-}"   # bash keeps the open file; nothing is left behind
+  exec 9>"$STATE/update.lock"
   flock -n 9 || exit 0
   cd "$REPO"
   git fetch -q origin main
   NEW=$(git rev-parse origin/main)
   CUR=$(cat "$WWW/current/.commit" 2>/dev/null || echo none)
   [ "$NEW" = "$CUR" ] && [ "$MODE" != "--force" ] && exit 0
+  if [ "${COMMMERCE_DEPLOY_VERIFY:-}" = 1 ] && ! git verify-commit "$NEW" >/dev/null 2>&1; then
+    echo "[$(date -u +%FT%TZ)] ${NEW:0:7} has no signature git accepts; not deploying" >&2
+    exit 1
+  fi
   echo "[$(date -u +%FT%TZ)] deploying ${NEW:0:7} (was ${CUR:0:7})"
   git reset -q --hard "$NEW"
   exec 9>&-
@@ -34,11 +63,11 @@ fi
 
 [ "$MODE" = "build" ] || { echo "usage: $0 [update|--force|build <commit>]"; exit 2; }
 NEW=$2
-exec 9>/tmp/deploy-commmerce-ui.build.lock
+exec 9>"$STATE/build.lock"
 flock -n 9 || exit 0
 cd "$REPO"
 
-npm ci --no-audit --no-fund --loglevel=error
+npm ci --ignore-scripts --no-audit --no-fund --loglevel=error   # no dependency install scripts (esbuild works without its own)
 npm run -s docs:build
 
 REL="$WWW/releases/$(date -u +%Y%m%d%H%M%S)-${NEW:0:7}"

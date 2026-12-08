@@ -40,6 +40,8 @@ jobs:
       - run: node scripts/gen-autoload.mjs --check
       # The Colour API reference server (examples/color-api): node:test, no dependencies, under a second.
       - run: node --test examples/color-api/test/*.test.mjs
+      # The repo scripts that run outside CI: the deploy script, the Cloudflare Worker and the CI plan (node:test, seconds).
+      - run: node --test scripts/test/*.test.mjs
       # @commmerce/icons: icon data checks and its build (node:test, no dependencies, under a second).
       - run: npm test
         working-directory: packages/icons
