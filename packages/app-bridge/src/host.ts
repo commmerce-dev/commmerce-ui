@@ -56,7 +56,8 @@ export interface HostConfig {
   /**
    * Called with any error a handler throws that is not an `AppBridgeError`, for your logs. The app is only told the
    * request failed: the error's own message (which may hold internal details) never crosses to the app. Throw an
-   * `AppBridgeError('failed', message)` to give the app a message.
+   * `AppBridgeError('failed', message)` to give the app a message. The app gets its answer before this runs, so an
+   * `onError` that throws can't leave it waiting. Without `onError`, such errors go to `console.error`.
    */
   onError?: (error: unknown, type: RequestType) => void;
 }
@@ -189,8 +190,12 @@ export function createHost(config: HostConfig): Host {
     } catch (e) {
       if (e instanceof AppBridgeError) fail(id, e.code, e.message);
       else {
-        config.onError?.(e, type);
+        // Answer the app first: an onError that throws must not leave it waiting for its timeout (review P26).
         fail(id, 'failed', 'The admin could not complete the request');
+        // Without onError, the handler's error still shows in the admin's console instead of disappearing.
+        if (config.onError) {
+          try { config.onError(e, type); } catch (inner) { console.error('App Bridge host: onError threw', inner); }
+        } else console.error(`App Bridge host: the "${type}" handler failed`, e);
       }
     }
   };

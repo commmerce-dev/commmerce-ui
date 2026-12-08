@@ -164,6 +164,28 @@ describe('app and admin in real iframes (same origin)', () => {
     expect(onError.mock.calls[0][1]).toBe('colors.recent');
   });
 
+  // P26: an onError that throws left the app with no answer (it timed out); with no onError, errors vanished.
+  it('answers the app even when onError throws, and logs handler errors when there is no onError', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const f = await frame();
+      host({
+        iframe: f, appOrigin: location.origin, onError: () => { throw new Error('logger down'); },
+        handlers: { recentColors: () => { throw new Error('db down'); } },
+      });
+      const app = win(f).createApp({ hostOrigin: location.origin, timeout: 2000 });
+      const e = await errorOf(app.colors.recentColors());
+      expect(e).toMatchObject({ code: 'failed' });
+      expect(err.mock.calls.some((c) => String(c[0]).includes('onError threw'))).toBe(true);
+
+      const g = await frame();
+      host({ iframe: g, appOrigin: location.origin, handlers: { recentColors: () => { throw new Error('db down'); } } });
+      const app2 = win(g).createApp({ hostOrigin: location.origin, timeout: 2000 });
+      expect(await errorOf(app2.colors.recentColors())).toMatchObject({ code: 'failed' });
+      expect(err.mock.calls.some((c) => String(c[0]).includes('"colors.recent" handler failed') && String((c[1] as Error)?.message) === 'db down')).toBe(true);
+    } finally { err.mockRestore(); }
+  });
+
   it('isAppPath refuses dot segments, written out or encoded', () => {
     for (const p of ['/../../settings', '/a/../b', '/./x', '/..', '/%2e%2e/settings', '/a/%2E%2e/b', '/.%2e/x', '/%2e/x', '/x/..?q=1'])
       expect(isAppPath(p), p).toBe(false);
