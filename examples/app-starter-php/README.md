@@ -17,7 +17,8 @@ php tests/run.php                    # checks the session-token rules
 | `lib/SessionToken.php` | `SessionToken::verify($token, $secret, $apiKey, $adminOrigin)`: the same checks as `verifySessionToken` in `@commmerce/app-bridge`; `$adminOrigin` is an exact origin or a pattern such as `https://*.commmerce.com` (`SessionToken::matchesOrigin()` has the rules). Copy it into any PHP app (Laravel, CodeIgniter, plain PHP). |
 | `public/index.html` | The app page: Commmerce UI components, `createApp()`, theme following, `autoResize()`, the admin save bar, toasts, a modal and the resource picker. |
 | `public/dev-admin.html` | Development only: plays the admin with App Bridge's reference host, on a different origin from the app. |
-| `fetch-vendor.php` | Downloads `tokens.css`, `fonts.css` (with the self-hosted Poppins files in `fonts/`), `cdn.js` and `app-bridge.js` for one version. |
+| `fetch-vendor.php` | Downloads `tokens.css`, `fonts.css` (with the self-hosted Poppins files in `fonts/`), `cdn.js` and `app-bridge.js` for one version. Each file must match its SHA-256 in `vendor-integrity.json` before anything is written; a mismatch or an unlisted version stops it. |
+| `vendor-integrity.json` | SHA-256 of every hosted file, per version. A new version is listed when the starter moves to it. |
 | `.htaccess` | Apache: routes everything to `index.php` and passes the `Authorization` header to PHP (Apache drops it otherwise). |
 
 ## Settings (environment variables)
