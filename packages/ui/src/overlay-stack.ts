@@ -9,7 +9,8 @@
 const stack: HTMLDialogElement[] = [];
 const listeners = new Set<() => void>();
 
-const changed = () => { for (const fn of [...listeners]) fn(); };
+// A snapshot, so a listener may unsubscribe (or subscribe) while they run.
+const changed = () => { for (const fn of Array.from(listeners)) fn(); };
 
 /** Records `dialog` as the newest open modal. */
 export function pushOverlay(dialog: HTMLDialogElement) {
