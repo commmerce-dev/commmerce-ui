@@ -117,6 +117,21 @@ describe('select and action menu moved while open (P20)', () => {
     expect(el.open).toBe(true);
     expect(isShown(el, '.pop')).toBe(true);
   });
+  // P51: the move dropped focus to <body>: the menu showed again but arrows and Esc did nothing.
+  it('cm-action-menu: focus goes back to the active item after a move, and Esc closes the menu', async () => {
+    document.body.innerHTML = '<div id="a"><cm-action-menu label="More"><cm-menu-item>One</cm-menu-item><cm-menu-item>Two</cm-menu-item></cm-action-menu></div><div id="b"></div>';
+    const el = document.querySelector('cm-action-menu') as any;
+    await el.updateComplete;
+    el.show('first'); await el.updateComplete; await frame(); await frame();
+    const deepActive = () => { let a = document.activeElement; while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement; return a; };
+    expect(el.shadowRoot.contains(deepActive())).toBe(true);
+    document.getElementById('b')!.append(el);
+    await el.updateComplete; await frame(); await frame();
+    expect(el.shadowRoot.contains(deepActive())).toBe(true);
+    (deepActive() as HTMLElement).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true, cancelable: true }));
+    await el.updateComplete;
+    expect(el.open).toBe(false);
+  });
 });
 
 // P22: `open = true` and a move in the same tick showed the dialog from connectedCallback, so the update skipped

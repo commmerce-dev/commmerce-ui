@@ -183,7 +183,16 @@ export class CmActionMenu extends CmLocalizedElement {
     document.addEventListener('pointerdown', this.#outside, true);
     // Moved while open: the move took the popup out of the top layer. Mark `open` as changed so the next update shows
     // it again, instead of staying open with nothing on screen (review P20).
-    if (this.hasUpdated && this.open) this.requestUpdate('open', false);
+    if (this.hasUpdated && this.open) {
+      this.requestUpdate('open', false);
+      // The move also dropped focus to <body>, so arrows and Esc reached nothing: put it back, unless something else
+      // has taken focus since (review P51).
+      this.updateComplete.then(() => {
+        const a = document.activeElement;
+        if (!this.open || (a && a !== document.body && a !== document.documentElement)) return;
+        if (this._active >= 0) this.#focusActive(); else this.#focusMenu();
+      });
+    }
   }
   disconnectedCallback() {
     super.disconnectedCallback();
