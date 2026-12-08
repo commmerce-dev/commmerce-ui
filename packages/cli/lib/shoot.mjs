@@ -3,6 +3,10 @@ import { readFileSync } from 'node:fs';
 import { basename, extname } from 'node:path';
 import { launchChromium, open } from './browser.mjs';
 import { readableFile } from './project.mjs';
+import { CliError } from './errors.mjs';
+
+/** The origin of an address, or '' for one that can't be parsed. @param {string} u */
+const originOf = (u) => { try { return new URL(u).origin; } catch { return ''; } };
 
 export const SHOT_WIDTHS = [390, 768, 1280];
 const MAX_IMAGE = 4 * 1024 * 1024;
@@ -29,7 +33,9 @@ export const mask = (s) => s.replace(/[^@\s+.-](?=.{2})/g, '•');
 
 /**
  * @param {{ name: string, url: string }[]} screens
- * @param {{ widths?: number[], browser?: import('playwright').Browser }} [opts]
+ * @param {{ widths?: number[], browser?: import('playwright').Browser, origin?: string }} [opts]
+ *   `origin`: each screen must stay on it. A redirect or script navigation to another origin is blocked and refused
+ *   (review P10). Default: the origin of each screen's own url.
  */
 export async function shoot(screens, opts = {}) {
   const widths = opts.widths ?? SHOT_WIDTHS;
@@ -44,7 +50,27 @@ export async function shoot(screens, opts = {}) {
       for (const width of widths) {
         const ctx = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
         const page = await ctx.newPage();
-        const res = await open(page, s.url);
+        const origin = opts.origin ?? new URL(s.url).origin;
+        /** @type {string | null} */
+        let left = null;
+        await page.route('**/*', async (route) => {
+          const r = route.request();
+          if (!r.isNavigationRequest() || r.frame() !== page.mainFrame()) return route.continue();
+          if (originOf(r.url()) !== origin) { left ??= r.url(); return route.abort('blockedbyclient'); }
+          // A server redirect is followed inside the browser without passing through here again: fetch the page
+          // without following it, and refuse a redirect to another origin before the browser goes there.
+          const res = await route.fetch({ maxRedirects: 0 }).catch(() => null);
+          if (!res) return route.continue();
+          const to = res.status() >= 300 && res.status() < 400 ? res.headers().location : undefined;
+          if (to && originOf(new URL(to, r.url()).href) !== origin) { left ??= new URL(to, r.url()).href; return route.abort('blockedbyclient'); }
+          return route.fulfill({ response: res });
+        });
+        const offOrigin = () => {
+          const at = left ?? (originOf(page.url()) !== origin ? page.url() : null);
+          if (at) throw new CliError('ERR_INSECURE_URL', `Screen "${s.name}" left ${origin} (it went to ${originOf(at) || at}); nothing was sent.`);
+        };
+        const res = await open(page, s.url).catch((e) => { offOrigin(); throw e; });
+        offOrigin();
         if (res && res.status() >= 400) throw new Error(`${s.url} answered HTTP ${res.status()}`);
         const info = await page.evaluate(() => {
           const u = [...document.querySelectorAll('script[src], link[href]')].map((e) => e.getAttribute('src') || e.getAttribute('href') || '');
@@ -58,6 +84,7 @@ export async function shoot(screens, opts = {}) {
         let buf = await page.screenshot({ fullPage: true, clip, type: 'png' });
         if (buf.length > MAX_IMAGE) buf = await page.screenshot({ fullPage: true, clip, type: 'jpeg', quality: 80 });
         if (buf.length > MAX_IMAGE) buf = await page.screenshot({ fullPage: true, clip: { x: 0, y: 0, width, height: Math.min(info.height, 3000) }, type: 'jpeg', quality: 70 });
+        offOrigin();
         images.push({ name: s.name, width, image: buf.toString('base64'), bytes: buf.length });
         await ctx.close();
       }

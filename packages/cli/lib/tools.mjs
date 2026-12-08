@@ -99,12 +99,14 @@ export function localTools(client) {
           source_files: { type: 'array', items: { type: 'string' }, description: 'Paths of the screens\' markup/code to include (200 KB max in total).' },
           resubmission_of: { type: 'string', description: 'Id of the previous review of the same screens.' },
           confirm_demo_data: { type: 'boolean', description: 'Set true only when the user confirmed the emails/phone numbers shown are fake.' },
+          confirm_remote_url: { type: 'boolean', description: 'Needed when url is not on this machine (localhost): set true only when the user confirmed it is their own app.' },
         },
         required: ['app'],
       },
       handler: async (/** @type {any} */ a) => {
         // An agent can be steered by page text it read: it may only send the project's own files (R7, 1.29.0).
-        const prep = await prepareSubmission({ app: a.app, url: a.url, screens: a.screens, images: a.images, questions: a.questions, sourceFiles: a.source_files, resubmissionOf: a.resubmission_of, root: projectRoot() });
+        const prep = await prepareSubmission({ app: a.app, url: a.url, screens: a.screens, images: a.images, questions: a.questions, sourceFiles: a.source_files, resubmissionOf: a.resubmission_of, root: projectRoot(),
+          localOnly: true, confirmRemoteUrl: a.confirm_remote_url === true });
         const { emails, phones } = prep.personal;
         if ((emails.length || phones.length) && a.confirm_demo_data !== true) {
           throw new Error(`Not sent. ${DEMO_DATA_RULE} Visible on the page: ${[...emails, ...phones].slice(0, 8).map(mask).join(', ')}. Replace them with demo data (e.g. name@example.com), or ask the user to confirm they are fake and call again with confirm_demo_data: true.`);

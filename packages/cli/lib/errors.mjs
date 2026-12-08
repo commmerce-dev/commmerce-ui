@@ -30,7 +30,7 @@ export const ERROR_CODES = {
   ERR_UNKNOWN_TEMPLATE: 'No page template with that name. Run `commmerce add` to list them.',
   ERR_EXISTS: 'The file already exists; `add` replaces it only with --force.',
   ERR_REFUSED_FILE: 'A file that is never sent for review: hidden (such as .env), or not markup, code or an image.',
-  ERR_INSECURE_URL: 'An address is not http(s), a screen leaves the url\'s origin, or COMMMERCE_REVIEW_URL is not https.',
+  ERR_INSECURE_URL: 'An address is not http(s) or is link-local, a screen leaves the url\'s origin (also by a redirect), the MCP tool was given a url off this machine without confirm_remote_url, or COMMMERCE_REVIEW_URL is not https.',
 };
 
 // Exit codes, the same for every command.

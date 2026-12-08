@@ -15,15 +15,31 @@ function httpUrl(what, value) {
   let u;
   try { u = new URL(value); } catch { throw new CliError('ERR_INSECURE_URL', `${what} must be a full http(s) address, e.g. http://localhost:5173.`); }
   if (u.protocol !== 'http:' && u.protocol !== 'https:') throw new CliError('ERR_INSECURE_URL', `${what} must be an http(s) address, not ${u.protocol}`);
+  // Cloud metadata services (169.254.169.254 and friends) are never an app screen (review P10).
+  if (isLinkLocal(u.hostname)) throw new CliError('ERR_INSECURE_URL', `${what} must not be a link-local or cloud metadata address (${u.hostname}).`);
   return u;
+}
+
+/** 169.254.0.0/16, fe80::/10 and the metadata host names. @param {string} host */
+export function isLinkLocal(host) {
+  const h = host.replace(/^\[|\]$/g, '').toLowerCase();
+  return /^169\.254\.\d{1,3}\.\d{1,3}$/.test(h) || /^fe[89ab][0-9a-f]:/.test(h) || h === 'fd00:ec2::254'
+    || h === 'metadata.google.internal' || h === 'metadata' || h === '100.100.100.200';
+}
+
+/** localhost, *.localhost, 127.0.0.0/8 and ::1: the developer's own machine. @param {string} host */
+export function isLoopback(host) {
+  const h = host.replace(/^\[|\]$/g, '').toLowerCase();
+  return h === 'localhost' || h.endsWith('.localhost') || /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(h) || h === '::1';
 }
 
 /**
  * @param {{ app: string, url?: string, screens?: { name: string, path: string }[], images?: string[], questions?: string[],
- *   sourceFiles?: string[], resubmissionOf?: string, uiVersion?: string, root?: string }} input
+ *   sourceFiles?: string[], resubmissionOf?: string, uiVersion?: string, root?: string, localOnly?: boolean, confirmRemoteUrl?: boolean }} input
  *   `root`: when set (the MCP server sets the project root), source files and images must be inside it. Either way, hidden
  *   files (.env, .aws/…) and symbolic links are refused, sources must be markup or code and images PNG, JPEG or WebP,
- *   `url` must be http(s) and every screen must be on the same origin as `url`.
+ *   `url` must be http(s), never link-local, and every screen must be (and stay, after redirects) on the same origin as
+ *   `url`. `localOnly` (the MCP tool): a `url` off this machine also needs `confirmRemoteUrl`.
  */
 export async function prepareSubmission(input) {
   if (!input.app) throw new Error('app is required (your app or product name).');
@@ -37,6 +53,11 @@ export async function prepareSubmission(input) {
   } else {
     if (!input.url) throw new Error('Give a url (screenshots are taken locally at 390, 768 and 1280px) or images.');
     const base = httpUrl('url', input.url);
+    // An agent can be steered into screenshotting an internal site and sending it: off this machine, the MCP tool
+    // needs the user's say-so (review P10).
+    if (input.localOnly && !isLoopback(base.hostname) && input.confirmRemoteUrl !== true) {
+      throw new CliError('ERR_INSECURE_URL', `Not sent: ${base.origin} is not on this machine (localhost). Ask the user to confirm this address is their app's, then call again with confirm_remote_url: true.`);
+    }
     // A screen path is relative to url. An absolute address (https://elsewhere/, file:///…) would replace it: refused.
     const screens = input.screens?.length
       ? input.screens.map((s) => {
@@ -46,7 +67,8 @@ export async function prepareSubmission(input) {
       })
       : [{ name: 'page', url: base.href }];
     if (screens.length * SHOT_WIDTHS.length > MAX_IMAGES) throw new Error(`At most ${MAX_IMAGES / SHOT_WIDTHS.length} screens per review (each is taken at ${SHOT_WIDTHS.join(', ')}px).`);
-    const shot = await shoot(screens);
+    // Every screen must also end up on that origin after redirects and script navigation (review P10).
+    const shot = await shoot(screens, { origin: base.origin });
     images = shot.images; text = shot.text; uiVersion ??= shot.uiVersion;
   }
   if (images.length > MAX_IMAGES) throw new Error(`At most ${MAX_IMAGES} images per review.`);
