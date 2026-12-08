@@ -19,8 +19,10 @@ test('every listed attribute, event and method has a description; no browser cal
   assert.ok(!(toast.events ?? []).some((e) => e.name === 'cm-toast-closed'));
   const field = components.find((c) => c.tag === 'cm-text-field');
   assert.match(field.properties.find((p) => p.attribute === 'aria-label').description, /Accessible name/);
+  // The plain `change` after cm-change is described in cm-change's own entry (a separate @fires would give the React
+  // wrapper two events for one onChange).
   const sig = components.find((c) => c.tag === 'cm-signature-field');
-  assert.ok((sig.events ?? []).some((e) => e.name === 'change'));
+  assert.match(sig.events.find((e) => e.name === 'cm-change').description, /plain `change` event/);
 });
 
 test('no review ids in public text (components, tokens, guides, templates)', () => {
