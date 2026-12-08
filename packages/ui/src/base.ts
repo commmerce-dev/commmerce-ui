@@ -81,3 +81,23 @@ export function safeHref(href: unknown): string | undefined {
   if (!SAFE_SCHEMES.has(`${scheme[1].toLowerCase()}:`)) return undefined;
   try { return SAFE_SCHEMES.has(new URL(cleaned).protocol) ? href : undefined; } catch { return undefined; }
 }
+
+/**
+ * Runs `fn` once every listener of `e` has run, unless one of them called preventDefault(): a native control's default
+ * action (a submit button submitting, Enter submitting a form). Called from a component's own listener, which runs
+ * before the app's listeners on the host and its ancestors. The window's bubble listener is the last stop of a
+ * composed event; if a listener stopped propagation, a timer runs it once the dispatch is over. Since 1.28.1.
+ */
+export function afterDispatch(e: Event, fn: () => void) {
+  let done = false;
+  const run = () => {
+    if (done) return;
+    done = true;
+    window.removeEventListener(e.type, onWindow);
+    clearTimeout(timer);
+    if (!e.defaultPrevented) fn();
+  };
+  const onWindow = (ev: Event) => { if (ev === e) run(); };
+  window.addEventListener(e.type, onWindow);
+  const timer = setTimeout(run, 0);
+}

@@ -1,0 +1,102 @@
+// Review batch 1 (R13): Enter in a cm-text-field did not submit its form. The inner <input> is in a shadow root, so
+// the browser's implicit submission never saw it (not even the README's own form sample). It now follows the HTML
+// standard's implicit submission: click the default button, or submit a form with a single text-like field.
+import { describe, it, expect, beforeEach } from 'vitest';
+import { userEvent } from 'vitest/browser';
+import '../src/index.js';
+import type { CmTextField } from '../src/index.js';
+
+const tick = () => new Promise((r) => setTimeout(r, 10));
+const setup = async (inner: string) => {
+  document.body.innerHTML = `<form>${inner}</form>`;
+  const form = document.querySelector('form')!;
+  const fields = [...document.querySelectorAll('cm-text-field')] as CmTextField[];
+  for (const el of document.querySelectorAll<any>('cm-text-field, cm-button, cm-checkbox')) await el.updateComplete;
+  const submits: (HTMLElement | null)[] = [];
+  form.addEventListener('submit', (e) => { e.preventDefault(); submits.push((e as SubmitEvent).submitter); });
+  const field = fields[0];
+  const input = () => field.shadowRoot!.querySelector('input, textarea') as HTMLInputElement;
+  const enter = (init: KeyboardEventInit = {}) => {
+    const e = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true, cancelable: true, ...init });
+    input().dispatchEvent(e);
+    return e;
+  };
+  return { form, field, fields, input, enter, submits };
+};
+
+beforeEach(() => { document.body.innerHTML = ''; });
+
+describe('Enter in cm-text-field submits the form (R13)', () => {
+  it("the README's sample: a real Enter key press submits once, through the Save button", async () => {
+    const { input, submits } = await setup(`<cm-text-field name="title" label="Title" required value="Tee"></cm-text-field>
+      <cm-checkbox name="track" label="Track quantity" checked></cm-checkbox><cm-button type="submit" variant="primary">Save</cm-button>`);
+    input().focus();
+    await userEvent.keyboard('{Enter}');
+    await tick();
+    expect(submits.length).toBe(1);
+  });
+
+  it('Enter clicks the default (first) submit button, so its click handlers run, and preventDefault there stops it', async () => {
+    const { enter, submits } = await setup('<cm-text-field name="a" label="A"></cm-text-field><cm-button type="submit" id="save">Save</cm-button><cm-button type="submit" id="other">Other</cm-button>');
+    const save = document.getElementById('save')!;
+    const clicks: string[] = [];
+    let allow = false;
+    save.addEventListener('click', (e) => { clicks.push('save'); if (!allow) e.preventDefault(); });
+    document.getElementById('other')!.addEventListener('click', () => clicks.push('other'));
+    enter(); await tick();
+    expect(clicks).toEqual(['save']);
+    expect(submits.length).toBe(0);
+    allow = true;
+    enter(); await tick();
+    expect(submits.length).toBe(1);
+  });
+
+  it('a native submit button is the default button too', async () => {
+    const { enter, submits } = await setup('<cm-text-field name="a" label="A"></cm-text-field><button id="go">Go</button>');
+    enter(); await tick();
+    expect(submits).toEqual([document.getElementById('go')]);
+  });
+
+  it('a disabled default button means Enter does nothing (no fallback submit)', async () => {
+    const { enter, submits } = await setup('<cm-text-field name="a" label="A"></cm-text-field><cm-button type="submit" disabled>Save</cm-button><button>Later</button>');
+    enter(); await tick();
+    expect(submits.length).toBe(0);
+  });
+
+  it('with no submit button, a form with one text field submits; with two it does not', async () => {
+    let s = await setup('<cm-text-field name="a" label="A"></cm-text-field><cm-checkbox name="c" label="C"></cm-checkbox>');
+    s.enter(); await tick();
+    expect(s.submits.length).toBe(1);
+    s = await setup('<cm-text-field name="a" label="A"></cm-text-field><cm-text-field name="b" label="B"></cm-text-field>');
+    s.enter(); await tick();
+    expect(s.submits.length).toBe(0);
+    s = await setup('<cm-text-field name="a" label="A"></cm-text-field><input name="b" aria-label="B">');
+    s.enter(); await tick();
+    expect(s.submits.length).toBe(0);
+  });
+
+  it('does not submit for a multi-line field, while composing, with a modifier, or when a keydown handler prevents it', async () => {
+    let s = await setup('<cm-text-field name="a" label="A" multiline></cm-text-field><cm-button type="submit">Save</cm-button>');
+    s.enter(); await tick();
+    expect(s.submits.length).toBe(0);
+    s = await setup('<cm-text-field name="a" label="A"></cm-text-field><cm-button type="submit">Save</cm-button>');
+    s.enter({ isComposing: true }); await tick();
+    s.enter({ ctrlKey: true }); await tick();
+    s.enter({ shiftKey: true }); await tick();
+    expect(s.submits.length).toBe(0);
+    s.field.addEventListener('keydown', (e) => e.preventDefault());
+    s.enter(); await tick();
+    expect(s.submits.length).toBe(0);
+  });
+
+  it('a disabled field (or one in a disabled fieldset) and a field outside a form do nothing', async () => {
+    let s = await setup('<fieldset disabled><cm-text-field name="a" label="A"></cm-text-field></fieldset>');
+    s.enter(); await tick();
+    expect(s.submits.length).toBe(0);
+    document.body.innerHTML = '<cm-text-field name="a" label="A"></cm-text-field>';
+    const f = document.querySelector('cm-text-field')!;
+    await f.updateComplete;
+    f.shadowRoot!.querySelector('input')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true }));
+    await tick();
+  });
+});

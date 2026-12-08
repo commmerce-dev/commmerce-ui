@@ -1,6 +1,6 @@
 import { LitElement, html, css, nothing } from 'lit';
 import { live } from 'lit/directives/live.js';
-import { base, define, nextId } from '../base.js';
+import { base, define, nextId, afterDispatch } from '../base.js';
 import { fieldStyles } from '../field.js';
 import { CmLocalizedElement, defineStrings, formatDate } from '../localize.js';
 import { FieldValidity } from '../validation.js';
@@ -36,6 +36,9 @@ const strings = defineStrings('textField', {
   tooLong: 'Enter {max} characters or fewer.',
 });
 declare module '../localize.js' { interface CmStrings { textField: typeof strings } }
+
+/** Input types that block implicit submission (HTML standard): a form with two of them and no submit button doesn't submit on Enter. */
+const TEXT_LIKE = /^(text|search|url|tel|email|password|date|month|week|time|datetime-local|number)$/;
 
 /**
  * Labelled single- or multi-line input. Participates in native forms.
@@ -262,6 +265,30 @@ export class CmTextField extends CmLocalizedElement {
   #onInput(e: Event) {
     this.value = (e.target as HTMLInputElement).value;
   }
+  /**
+   * Enter in a single-line field submits its form, as in a native <input> (the browser can't see an input inside a
+   * shadow root, so it never did: the README's own form sample didn't submit). Implicit submission as the HTML
+   * standard has it: Enter clicks the form's default (first) submit button, a native one or a cm-button, so its own
+   * click handlers run, and does nothing if that button is disabled; with no submit button, the form submits only when
+   * this is its one text-like field. A keydown handler that calls preventDefault() stops it. Since 1.28.1.
+   */
+  #onKeyDown = (e: KeyboardEvent) => {
+    if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229 || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (!this.#internals.form) return;
+    afterDispatch(e, () => {
+      const form = this.#internals.form;
+      if (!form || this.#isDisabled || !this.isConnected) return;
+      const els = [...form.elements] as HTMLElement[];
+      const submitter = els.find((el) => (el.localName === 'cm-button'
+        ? (el as HTMLElement & { type?: string }).type === 'submit'
+        : el.matches('button:not([type]), button[type="submit" i], input[type="submit" i], input[type="image" i]')));
+      if (submitter) { if (!submitter.matches(':disabled')) submitter.click(); return; }
+      const textLike = els.filter((el) => (el instanceof CmTextField && !el.multiline)
+        || (el instanceof HTMLInputElement && TEXT_LIKE.test(el.type)));
+      if (textLike.length <= 1) form.requestSubmit();
+    });
+  };
+
   #onBlur() {
     // A half-typed date or time doesn't fire input; check it when the merchant leaves the box.
     this.#validate();
@@ -295,7 +322,7 @@ export class CmTextField extends CmLocalizedElement {
           pattern=${this.pattern || nothing} minlength=${minLength} maxlength=${maxLength}
           ?required=${this.required} ?disabled=${this.#isDisabled} ?readonly=${this.readonly}
           aria-invalid=${common.invalid} aria-describedby=${describedBy}
-          @input=${this.#onInput} @change=${this.#onChange} @blur=${this.#onBlur} />`;
+          @input=${this.#onInput} @change=${this.#onChange} @blur=${this.#onBlur} @keydown=${this.#onKeyDown} />`;
     return html`<div class="field">
       ${this.label
         ? html`<label class="label" for=${this.#id} part="label">${this.label}${this.required ? html`<span class="req" aria-hidden="true">*</span>` : nothing}${this.hint ? html`<span class="hint">[${this.hint}]</span>` : nothing}</label>`
