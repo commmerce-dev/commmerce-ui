@@ -71,3 +71,50 @@ describe('R46: form state restore', () => {
     expect([two.start, two.end]).toEqual([30, 70]);
   });
 });
+
+// P6: like a native input, a password or autocomplete="off" field keeps no state for Back or session restore.
+describe('P6: private fields are not restored', () => {
+  const states: unknown[][] = [];
+  const spy = () => {
+    states.length = 0;
+    const orig = ElementInternals.prototype.setFormValue;
+    ElementInternals.prototype.setFormValue = function (this: ElementInternals, ...args: unknown[]) {
+      states.push(args);
+      return (orig as (...a: unknown[]) => void).apply(this, args);
+    };
+    return () => { ElementInternals.prototype.setFormValue = orig; };
+  };
+  for (const [what, html] of [
+    ['type="password"', '<form><cm-text-field name="p" label="Password" type="password"></cm-text-field></form>'],
+    ['autocomplete="off"', '<form><cm-text-field name="p" label="Code" autocomplete="off"></cm-text-field></form>'],
+    ['a form with autocomplete="off"', '<form autocomplete="off"><cm-text-field name="p" label="Code"></cm-text-field></form>'],
+  ]) {
+    it(`${what}: no state is saved and a restore is ignored`, async () => {
+      const undo = spy();
+      try {
+        document.body.innerHTML = html;
+        const el = document.querySelector('cm-text-field') as any;
+        el.value = 'hunter2';
+        await el.updateComplete;
+        const last = states.at(-1)!;
+        expect(last[0]).toBe('hunter2');
+        expect(last.length).toBe(2);
+        expect(last[1]).toBeNull();
+        el.value = '';
+        await el.updateComplete;
+        el.formStateRestoreCallback('hunter2', 'restore');
+        await el.updateComplete;
+        expect(el.value).toBe('');
+      } finally { undo(); }
+    });
+  }
+
+  it('an ordinary field and one with autocomplete="on" in an off form still restore', async () => {
+    document.body.innerHTML = '<form autocomplete="off"><cm-text-field name="a" label="A" autocomplete="on"></cm-text-field></form><form><cm-text-field name="b" label="B"></cm-text-field></form>';
+    const [a, b] = [...document.querySelectorAll('cm-text-field')] as any[];
+    await a.updateComplete; await b.updateComplete;
+    a.formStateRestoreCallback('x', 'restore');
+    b.formStateRestoreCallback('y', 'restore');
+    expect([a.value, b.value]).toEqual(['x', 'y']);
+  });
+});

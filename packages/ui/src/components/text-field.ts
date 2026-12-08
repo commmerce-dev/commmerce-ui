@@ -181,7 +181,15 @@ export class CmTextField extends CmLocalizedElement {
   reportValidity() { this.#validate(); return this.#v.report(() => this.#internals.reportValidity()); }
 
   /** Back/forward and session restore: the value the field had (the browser keeps it as the form state). */
-  formStateRestoreCallback(state: string | File | FormData | null) { if (typeof state === 'string') this.value = state; }
+  formStateRestoreCallback(state: string | File | FormData | null) { if (typeof state === 'string' && !this.#private) this.value = state; }
+  /**
+   * Passwords and `autocomplete="off"` fields (also through their form) are never kept for Back or session restore,
+   * as with a native input (review P6).
+   */
+  get #private() {
+    const ac = (this.autocomplete ?? '').trim().toLowerCase();
+    return this.type === 'password' || ac === 'off' || (!ac && this.#internals.form?.getAttribute('autocomplete')?.trim().toLowerCase() === 'off');
+  }
 
   formResetCallback() {
     this.value = this.#defaultValue;
@@ -201,7 +209,9 @@ export class CmTextField extends CmLocalizedElement {
   }
 
   updated() {
-    this.#internals.setFormValue(this.value);
+    // A null state: the browser keeps nothing to restore.
+    if (this.#private) this.#internals.setFormValue(this.value, null);
+    else this.#internals.setFormValue(this.value);
     this.#validate();
   }
 
