@@ -1,5 +1,7 @@
 // Builds a review submission (shared by the CLI and the stdio MCP server's submit_review).
 import { readFileSync } from 'node:fs';
+import { lookup } from 'node:dns/promises';
+import { isIP } from 'node:net';
 import { shoot, readImages, findPersonalData, SHOT_WIDTHS } from './shoot.mjs';
 import { readableFile } from './project.mjs';
 import { CliError } from './errors.mjs';
@@ -20,16 +22,47 @@ function httpUrl(what, value) {
   return u;
 }
 
+/**
+ * A host name as compared: no brackets, lower case, no trailing dot ("metadata.google.internal." is the same host), and
+ * an IPv4-mapped IPv6 address (::ffff:a9fe:a9fe, as URL writes [::ffff:169.254.169.254]) as its IPv4 (review P53).
+ * @param {string} host
+ */
+function plainHost(host) {
+  const h = host.replace(/^\[|\]$/g, '').toLowerCase().replace(/\.+$/, '');
+  const dotted = /^(?:0{0,4}:){0,5}:?ffff:(\d{1,3}(?:\.\d{1,3}){3})$/.exec(h);
+  if (dotted) return dotted[1];
+  const hex = /^(?:0{0,4}:){0,5}:?ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(h);
+  if (hex) {
+    const a = parseInt(hex[1], 16), b = parseInt(hex[2], 16);
+    return `${a >> 8}.${a & 255}.${b >> 8}.${b & 255}`;
+  }
+  return h;
+}
+
 /** 169.254.0.0/16, fe80::/10 and the metadata host names. @param {string} host */
 export function isLinkLocal(host) {
-  const h = host.replace(/^\[|\]$/g, '').toLowerCase();
+  const h = plainHost(host);
   return /^169\.254\.\d{1,3}\.\d{1,3}$/.test(h) || /^fe[89ab][0-9a-f]:/.test(h) || h === 'fd00:ec2::254'
     || h === 'metadata.google.internal' || h === 'metadata' || h === '100.100.100.200';
 }
 
+/**
+ * A host name that resolves to a link-local or metadata address (review P53): checked before the browser starts.
+ * A name that doesn't resolve is left to the browser, which will fail to load it.
+ * @param {string} host
+ */
+export async function resolvesLinkLocal(host) {
+  const h = plainHost(host);
+  if (isIP(h) || isLoopback(h)) return false;
+  try {
+    const all = await lookup(h, { all: true, verbatim: true });
+    return all.some((a) => isLinkLocal(a.address));
+  } catch { return false; }
+}
+
 /** localhost, *.localhost, 127.0.0.0/8 and ::1: the developer's own machine. @param {string} host */
 export function isLoopback(host) {
-  const h = host.replace(/^\[|\]$/g, '').toLowerCase();
+  const h = plainHost(host);
   return h === 'localhost' || h.endsWith('.localhost') || /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(h) || h === '::1';
 }
 
@@ -55,6 +88,7 @@ export async function prepareSubmission(input) {
   } else {
     if (!input.url) throw new Error('Give a url (screenshots are taken locally at 390, 768 and 1280px) or images.');
     const base = httpUrl('url', input.url);
+    if (await resolvesLinkLocal(base.hostname)) throw new CliError('ERR_INSECURE_URL', `url must not be a link-local or cloud metadata address (${base.hostname} resolves to one).`);
     // An agent can be steered into screenshotting an internal site and sending it: off this machine, the MCP tool
     // needs the user's say-so (review P10).
     if (input.localOnly && !isLoopback(base.hostname) && input.confirmRemoteUrl !== true) {

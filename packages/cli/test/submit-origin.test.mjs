@@ -107,3 +107,28 @@ test('the MCP tool needs confirm_remote_url for a url off this machine; localhos
   assert.equal(sent, 1);
   assert.match(JSON.stringify(tool.inputSchema), /confirm_remote_url/);
 });
+
+// P53: the host check was literal: an IPv4-mapped IPv6 address, a trailing dot or a name that resolves to a link-local
+// address passed.
+import { createRequire } from 'node:module';
+import { resolvesLinkLocal } from '../lib/submit.mjs';
+test('mapped, trailing-dot and resolving forms of link-local hosts are refused before any browser starts (P53)', async () => {
+  for (const url of ['http://[::ffff:169.254.169.254]/', 'http://metadata.google.internal./', 'http://[::ffff:a9fe:a9fe]/', 'http://169.254.169.254./']) {
+    await rejects(prepareSubmission({ app: 'T', url }), 'ERR_INSECURE_URL', /link-local|metadata/);
+  }
+  assert.equal(isLoopback('[::ffff:7f00:1]'), true);
+  assert.equal(isLoopback('localhost.'), true);
+  const require = createRequire(import.meta.url);
+  const dns = require('node:dns').promises;
+  const { syncBuiltinESMExports } = require('node:module');
+  const real = dns.lookup;
+  dns.lookup = async (name) => (name === 'meta.corp.example' ? [{ address: '169.254.169.254', family: 4 }] : [{ address: '10.0.0.7', family: 4 }]);
+  syncBuiltinESMExports();
+  try {
+    assert.equal(await resolvesLinkLocal('meta.corp.example'), true);
+    assert.equal(await resolvesLinkLocal('intranet.corp.example'), false);
+    await rejects(prepareSubmission({ app: 'T', url: 'http://meta.corp.example/' }), 'ERR_INSECURE_URL', /resolves to one/);
+  } finally { dns.lookup = real; syncBuiltinESMExports(); }
+  // localhost and literal addresses are never looked up.
+  assert.equal(await resolvesLinkLocal('localhost'), false);
+});
