@@ -266,8 +266,11 @@ export class CmSignatureField extends CmLocalizedElement {
     this.#image = undefined;
     if (this.#typeTimer) { clearTimeout(this.#typeTimer); this.#typeTimer = undefined; }
     this.typedName = this.#defaultTyped;
-    if (this.#defaultValue) { this.#own = ''; this.value = this.#defaultValue; }
-    else this.updateComplete.then(() => this.#sync(false));
+    if (this.#defaultValue) {
+      // Back to the saved signature. When the value never changed, willUpdate sees no change, so load it again here.
+      if (this.value === this.#defaultValue) { this.#own = this.value; this.#load(this.value); this.mode = 'draw'; }
+      else { this.#own = ''; this.value = this.#defaultValue; }
+    } else this.updateComplete.then(() => this.#sync(false));
     this.#draw();
   }
   // A disabled <fieldset> is kept apart from the author's `disabled` (as on native inputs), so re-enabling the fieldset
@@ -327,13 +330,7 @@ export class CmSignatureField extends CmLocalizedElement {
       this.#strokes = [];
       this.#active = undefined;
       if (!v) { this.#image = undefined; if (this.hasUpdated) this.typedName = ''; }
-      else {
-        const img = new Image();
-        img.addEventListener('load', () => { if (this.#image === img) this.#draw(); });
-        img.src = v;
-        this.#image = img;
-        this.mode = 'draw';
-      }
+      else { this.#load(v); this.mode = 'draw'; }
       this.#draw();
     } else if (this.hasUpdated && (changed.has('mode') || (changed.has('typedName') && this.mode === 'type'))) {
       // Another tab, or a name set in code: the value follows (events are fired by the user actions only).
@@ -341,6 +338,30 @@ export class CmSignatureField extends CmLocalizedElement {
       this.#own = next;
       this.value = next;
     }
+  }
+
+  /**
+   * Shows a saved signature. A cross-origin URL is requested with CORS so the pad can still be exported once someone
+   * draws on it; a server that doesn't allow CORS gets a second, plain request: the image shows, but it can't be read
+   * back, so an export then leaves it out (see #export).
+   */
+  #load(v: string) {
+    const img = new Image();
+    let cors = false;
+    try { cors = /^https?:$/.test(new URL(v, document.baseURI).protocol) && new URL(v, document.baseURI).origin !== location.origin; } catch { /* not a URL */ }
+    if (cors) {
+      img.crossOrigin = 'anonymous';
+      img.addEventListener('error', () => {
+        if (this.#image !== img || img.crossOrigin === null) return;
+        const plain = new Image();
+        plain.addEventListener('load', () => { if (this.#image === plain) this.#draw(); });
+        this.#image = plain;
+        plain.src = v;
+      }, { once: true });
+    }
+    img.addEventListener('load', () => { if (this.#image === img) this.#draw(); });
+    img.src = v;
+    this.#image = img;
   }
 
   firstUpdated() {
@@ -400,9 +421,9 @@ export class CmSignatureField extends CmLocalizedElement {
   }
 
   /** Draws the saved image and the strokes for a pad `w` CSS pixels wide (the context is already scaled). */
-  #render(ctx: CanvasRenderingContext2D, w: number, ink: string, screen: boolean) {
+  #render(ctx: CanvasRenderingContext2D, w: number, ink: string, screen: boolean, withImage = true) {
     const h = w / RATIO;
-    const img = this.#image;
+    const img = withImage ? this.#image : undefined;
     if (img?.complete && img.naturalWidth) {
       const k = Math.min((w * 0.9) / img.naturalWidth, (h * 0.9) / img.naturalHeight);
       const iw = img.naturalWidth * k, ih = img.naturalHeight * k;
@@ -554,7 +575,19 @@ export class CmSignatureField extends CmLocalizedElement {
       ctx.fillStyle = EXPORT_INK;
       ctx.fillText(text, w / 2, h * BASELINE);
     } else this.#render(ctx, w, EXPORT_INK, false);
-    return crop(full, PADDING * SCALE);
+    try {
+      return crop(full, PADDING * SCALE);
+    } catch {
+      // A saved image from another origin without CORS taints the canvas, so it can't be read (SecurityError). Export
+      // the strokes alone rather than throw from a pointer handler.
+      if (this.mode === 'type') return undefined;
+      const clean = document.createElement('canvas');
+      clean.width = full.width; clean.height = full.height;
+      const c = clean.getContext('2d', { willReadFrequently: true })!;
+      c.scale(SCALE, SCALE);
+      this.#render(c, w, EXPORT_INK, false, false);
+      return crop(clean, PADDING * SCALE);
+    }
   }
 
   /* ---------- Tabs ---------- */
