@@ -37,3 +37,16 @@ test('the component pages document the changes', () => {
   assert.match(entry('tooltip'), /Enter or Space/);
   assert.match(entry('toggle'), /on or off as it was/);
 });
+
+// P55: three lines were misleading or incomplete, and the second fix round's changes were missing.
+test('the note says what really changed in sort, metric figures and the page header, and covers the second fix round', () => {
+  assert.doesNotMatch(note, /no longer depends on the visitor's browser language/);
+  assert.match(changes, /the way the rest of its column shows/);
+  assert.match(changes, /figure is 24px \(it was 20px\) in tiles 201 to 640px wide/);
+  assert.match(changes, /default and <code>narrow<\/code> pages move it in too/);
+  assert.match(changes, /starts the day before only when an overnight event's second-day part is dragged/);
+  for (const re of [/same text is typed after your code set its value/, /<code>toast\.dismiss\(\)<\/code>, not <code>removeChild<\/code>/,
+    /--allow-file/, /\[::ffff:169\.254\.169\.254\]/, /other local servers/, /at most 3 seconds/, /gradient over 8,000/, /from another frame/,
+    /<code>compact<\/code> attribute/, /data-align="end"/, /default text colour/, /direction marks/, /async<\/code> one that rejects/,
+    /nearest control on screen/, /a second Save can't create a second product/]) assert.match(note, re);
+});
