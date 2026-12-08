@@ -283,9 +283,10 @@ export class CmFileUpload extends CmLocalizedElement {
     this.#internals.setFormValue(this.files.length ? data : null);
     // The photo tile keeps a hidden input for Retake; with a photo shown, point validation at the Retake button.
     const input = (this.#photo && this.files.length ? this.renderRoot.querySelector<HTMLElement>('.retake') : this.renderRoot.querySelector('input')) ?? undefined;
-    const msg = this.error || this._rejected;
-    if (msg) this.#internals.setValidity({ customError: true }, msg, input);
-    else if (this.required && !this.files.length) this.#internals.setValidity({ valueMissing: true }, this.t('required'), input);
+    // A refused file is a notice, not a validity error: the files that were accepted still submit. A required field
+    // left with no file (every file refused) is valueMissing, with the refusal as its message.
+    if (this.error) this.#internals.setValidity({ customError: true }, this.error, input);
+    else if (this.required && !this.files.length) this.#internals.setValidity({ valueMissing: true }, this._rejected || this.t('required'), input);
     else this.#internals.setValidity({});
     this.#v.sync();
   }
