@@ -6,6 +6,7 @@ import { checkPage } from './check.mjs';
 import { prepareSubmission, DEMO_DATA_RULE } from './submit.mjs';
 import { mask } from './shoot.mjs';
 import { docsTopic, DETAILS } from './docs.mjs';
+import { mcpPointers } from './docs-text.mjs';
 import { renderTemplate, listTemplates, TEMPLATE_STACKS } from './templates.mjs';
 import { bundle } from './components.mjs';
 import { projectRoot } from './project.mjs';
@@ -52,12 +53,12 @@ export function localTools(client) {
     {
       name: 'get_docs',
       title: 'Read a Commmerce UI docs page',
-      description: 'The docs as plain text, the same as the docs site for this version. topic: a pattern (e.g. "confirm-delete", "record-page", "search-filter-sort"), a foundation ("scale", "tokens", "colors", "typography", "spacing", "content", "accessibility", "localisation"), a guide ("install", "app-bridge", "guidelines", "stability"), a component (same as get_component, as text), or a list: "pages", "patterns", "foundations", "start", "apps", "releases", "components". "rules" gives the short rules for agents. Long pages are cut unless detail is "full".',
+      description: 'The docs as plain text, the same as the docs site for this version. topic: a pattern (e.g. "confirm-delete", "record-page", "search-filter-sort"), a foundation ("scale", "tokens", "colors", "typography", "spacing", "content", "accessibility", "localisation"), a guide ("install", "app-bridge", "guidelines", "stability"), a component (same as get_component, as text), or a list: "pages", "patterns", "foundations", "start", "apps", "releases", "components" (a list names its pages; the release notes themselves are "/releases"). "rules" gives the short rules for agents. Long pages are cut unless detail is "full".',
       inputSchema: { type: 'object', properties: { topic: { type: 'string', description: 'Page, component or list name.' }, detail: { type: 'string', enum: DETAILS, description: 'brief (default) or full.' } }, required: ['topic'] },
       annotations: { readOnlyHint: true, openWorldHint: false },
       handler: async (/** @type {any} */ { topic, detail }) => {
         const r = docsTopic(topic, { detail: detail ?? 'brief' });
-        return { topic: r.topic, kind: r.kind, text: r.text };
+        return { topic: r.topic, kind: r.kind, text: mcpPointers(r.text) };
       },
     },
     {
@@ -109,7 +110,7 @@ export function localTools(client) {
           localOnly: true, confirmRemoteUrl: a.confirm_remote_url === true });
         const { emails, phones } = prep.personal;
         if ((emails.length || phones.length) && a.confirm_demo_data !== true) {
-          throw new Error(`Not sent. ${DEMO_DATA_RULE} Visible on the page: ${[...emails, ...phones].slice(0, 8).map(mask).join(', ')}. Replace them with demo data (e.g. name@example.com), or ask the user to confirm they are fake and call again with confirm_demo_data: true.`);
+          throw new Error(`Not sent. ${DEMO_DATA_RULE} Found in ${prep.personal.where.join(', ') || 'the submission'}: ${[...emails, ...phones].slice(0, 8).map(mask).join(', ')}. Replace them with demo data (e.g. name@example.com), or ask the user to confirm they are fake and call again with confirm_demo_data: true.`);
         }
         const res = await client.submitReview(prep.body);
         // What was sent, so the user can see it in the tool result (review P28).

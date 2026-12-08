@@ -11,6 +11,7 @@ import { components } from '../lib/components.mjs';
 import { find } from '../lib/components-index.mjs';
 import { localTools, ANON_TOOLS } from '../lib/tools.mjs';
 import { createClient } from '../lib/api.mjs';
+import { mcpPointers } from '../lib/docs-text.mjs';
 import { COMMANDS, manifest } from '../lib/cli.mjs';
 
 const bin = join(import.meta.dirname, '..', 'bin', 'commmerce.mjs');
@@ -125,14 +126,15 @@ test('every MCP tool has a CLI command and every command names real tools', () =
   assert.deepEqual(m.mcp_tools.map((/** @type {any} */ t) => t.name), tools.map((t) => t.name));
 });
 
-test('get_docs returns the same text as the docs command, and the same error', async () => {
+// The same text, except that its pointers name get_docs instead of the terminal command (review P37).
+test('get_docs returns the same text as the docs command (pointers for MCP), and the same error', async () => {
   const getDocs = tools.find((t) => t.name === 'get_docs');
   assert.ok(getDocs);
   for (const [topic, detail] of [['confirm-delete', undefined], ['scale', 'full'], ['cm-button', 'brief'], ['patterns', undefined], ['rules', undefined]]) {
     const viaMcp = await getDocs.handler({ topic, detail });
     const viaCli = run(['docs', topic, ...(detail ? ['--detail', detail] : []), '--envelope']);
     assert.equal(viaCli.code, 0, topic);
-    assert.equal(viaMcp.text, JSON.parse(viaCli.out).data.text, topic);
+    assert.equal(viaMcp.text, mcpPointers(JSON.parse(viaCli.out).data.text), topic);
   }
   await assert.rejects(getDocs.handler({ topic: 'nope-nothing' }), (/** @type {any} */ e) => e.code === 'ERR_UNKNOWN_TOPIC');
   await assert.rejects(getDocs.handler({ topic: 'scale', detail: 'everything' }), (/** @type {any} */ e) => e.code === 'ERR_USAGE');

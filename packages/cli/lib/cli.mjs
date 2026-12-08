@@ -308,9 +308,9 @@ export async function main(argv, opts = {}) {
         err(images ? `Reading ${images.length} image(s)...` : `Taking screenshots of ${screens.length || 1} screen(s) at 390, 768 and 1280px...`);
         const prep = await prepareSubmission({ app: String(v.app), url: base, screens, images, questions: v.question, sourceFiles: v.source, resubmissionOf: v['resubmission-of'] });
         const { emails, phones } = prep.personal;
-        if (prep.fromFiles) err(`Reminder: ${DEMO_DATA_RULE} (image files can't be scanned.)`);
+        if (prep.fromFiles) err(`Reminder: ${DEMO_DATA_RULE} (the text inside image files isn't checked; source files are.)`);
         if (emails.length || phones.length) {
-          err(`Warning: ${DEMO_DATA_RULE}\nVisible on the page: ${[...emails, ...phones].slice(0, 10).map(mask).join(', ')}`);
+          err(`Warning: ${DEMO_DATA_RULE}\nFound in ${prep.personal.where.join(', ') || 'the submission'}: ${[...emails, ...phones].slice(0, 10).map(mask).join(', ')}`);
           if (!v.yes) fail('ERR_USAGE', 'Not sent. Replace them with demo data (e.g. name@example.com), or re-run with --yes if they are fake.');
         }
         for (const x of prep.summary) err(`  ${x}`);

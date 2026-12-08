@@ -175,3 +175,15 @@ export function resolveTopic(topic, { detail = 'brief', components, pages, versi
   }
   throw new DocsError('ERR_UNKNOWN_TOPIC', `No docs topic "${t}".${close.length ? ` Closest: ${close.join(', ')}.` : ''} Topics: a component, a page (commmerce docs pages lists them), components, pages, ${Object.keys(SECTIONS).join(', ')}, rules.`);
 }
+
+/**
+ * The same text for an MCP client: its pointers say how to call get_docs instead of naming a terminal command the
+ * agent may not be able to run (review P37). "commmerce docs x --detail full" becomes get_docs with detail "full".
+ * @param {string} text
+ */
+export function mcpPointers(text) {
+  return String(text)
+    .replace(/commmerce docs (\S+?) --detail full\b/g, 'get_docs with topic "$1" and detail "full"')
+    .replace(/commmerce docs <tag or name>/g, 'get_docs with a component or page as topic')
+    .replace(/commmerce docs (\S+?)([.,;:)\]]?)(?=\s|$)/g, 'get_docs with topic "$1"$2');
+}

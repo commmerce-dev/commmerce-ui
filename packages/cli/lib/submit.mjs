@@ -75,8 +75,16 @@ export async function prepareSubmission(input) {
   const source_files = (input.sourceFiles ?? []).map((path) => ({ path, text: readFileSync(readableFile(path, { root: input.root, exts: SOURCE_EXTS, maxBytes: MAX_SOURCE }), 'utf8') }));
   const srcBytes = source_files.reduce((n, f) => n + Buffer.byteLength(f.text) + Buffer.byteLength(f.path), 0);
   if (srcBytes > MAX_SOURCE) throw new Error('Source files are over 200 KB together: send only the screens\' markup.');
-  for (const f of source_files) text += `\n${f.text}`;
-  const personal = findPersonalData(text);
+  // Where each email or phone number was seen, so the warning can name the file or screen (review P37).
+  /** @type {string[]} */
+  const where = [];
+  if (text && (findPersonalData(text).emails.length || findPersonalData(text).phones.length)) where.push(fromFiles ? 'images' : 'the screens');
+  for (const f of source_files) {
+    const found = findPersonalData(f.text);
+    if (found.emails.length || found.phones.length) where.push(f.path);
+    text += `\n${f.text}`;
+  }
+  const personal = { ...findPersonalData(text), where };
   const body = {
     app: input.app,
     ...(input.url && /^https?:\/\//.test(input.url) ? { url: input.url } : {}),
