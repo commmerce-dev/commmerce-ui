@@ -92,10 +92,14 @@ export class CmToggle extends LitElement {
     // requested then is dropped (Lit ignores requests until the update is done), so ask again once it is over.
     queueMicrotask(() => this.requestUpdate());
   }
-  formStateRestoreCallback(state: string | null) { this.checked = state != null; }
+  /** Back/forward and session restore: on or off as it was (an "off" toggle used to come back on: review P19). */
+  formStateRestoreCallback(state: string | File | FormData | null) {
+    if (state === 'checked' || state === 'unchecked') this.checked = state === 'checked';
+  }
 
   updated() {
-    this.#internals.setFormValue(this.checked ? this.value : null);
+    // The submitted value is null when off; the saved state says on or off, so a toggle turned off stays off after Back.
+    this.#internals.setFormValue(this.checked ? this.value : null, this.checked ? 'checked' : 'unchecked');
   }
 
   #onChange(e: Event) {

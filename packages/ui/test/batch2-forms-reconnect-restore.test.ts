@@ -118,3 +118,28 @@ describe('P6: private fields are not restored', () => {
     expect([a.value, b.value]).toEqual(['x', 'y']);
   });
 });
+
+// P19: an unchecked toggle saved no state (its form value is null), so Back brought back its default (on).
+describe('P19: cm-toggle restores on and off', () => {
+  it('saves checked/unchecked as its state and restores both', async () => {
+    document.body.innerHTML = '<form><cm-toggle name="t" value="yes" label="On" checked></cm-toggle></form>';
+    const el = document.querySelector('cm-toggle') as any;
+    await el.updateComplete;
+    const states: unknown[][] = [];
+    const orig = ElementInternals.prototype.setFormValue;
+    ElementInternals.prototype.setFormValue = function (this: ElementInternals, ...a: unknown[]) { states.push(a); return (orig as any).apply(this, a); };
+    try {
+      el.checked = false; await el.updateComplete;
+      expect(states.at(-1)).toEqual([null, 'unchecked']);
+      el.checked = true; await el.updateComplete;
+      expect(states.at(-1)).toEqual(['yes', 'checked']);
+    } finally { ElementInternals.prototype.setFormValue = orig; }
+    el.formStateRestoreCallback('unchecked', 'restore');
+    expect(el.checked).toBe(false);
+    el.formStateRestoreCallback('checked', 'restore');
+    expect(el.checked).toBe(true);
+    el.formStateRestoreCallback(null, 'restore');
+    expect(el.checked).toBe(true);
+    expect(new FormData(document.querySelector('form')!).get('t')).toBe('yes');
+  });
+});
