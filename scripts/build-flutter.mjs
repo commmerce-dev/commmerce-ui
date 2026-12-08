@@ -3,12 +3,20 @@
 //   packages/icons/src/icons.json         -> flutter/commmerce_ui/lib/src/generated/icons.g.dart
 //   packages/icons/src/illustrations.json -> the same file (cmIllustrations, CmIllustrations)
 // Run after changing tokens or icons:  npm run flutter:generate
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+//   node scripts/build-flutter.mjs --check   exit 1 if the committed Dart files are out of date (CI lint job; review R35)
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 
 const root = resolve(import.meta.dirname, '..');
 const out = join(root, 'flutter/commmerce_ui/lib/src/generated');
-mkdirSync(out, { recursive: true });
+const CHECK = process.argv.includes('--check');
+const stale = [];
+// Writes a generated file, or with --check only compares it with what is committed.
+const emit = (file, text) => {
+  if (!CHECK) { writeFileSync(file, text); return; }
+  if (!existsSync(file) || readFileSync(file, 'utf8') !== text) stale.push(file);
+};
+if (!CHECK) mkdirSync(out, { recursive: true });
 const src = JSON.parse(readFileSync(join(root, 'packages/tokens/src/tokens.source.json'), 'utf8'));
 const icons = JSON.parse(readFileSync(join(root, 'packages/icons/src/icons.json'), 'utf8'));
 const illustrations = JSON.parse(readFileSync(join(root, 'packages/icons/src/illustrations.json'), 'utf8'));
@@ -82,7 +90,7 @@ const motion = motionTok.map((t) => {
 }).join('\n');
 const tracking = (src.letterSpacing?.tokens ?? []).find((t) => t.name === 'tracking-caps');
 
-writeFileSync(join(out, 'tokens.g.dart'), `${HEADER}
+emit(join(out, 'tokens.g.dart'), `${HEADER}
 import 'package:flutter/animation.dart';
 import 'package:flutter/painting.dart';
 
@@ -148,7 +156,7 @@ ${motion}
 
 // ---- icons ----
 const dotted = ['more', 'drag'];
-writeFileSync(join(out, 'icons.g.dart'), `${HEADER}
+emit(join(out, 'icons.g.dart'), `${HEADER}
 /// SVG path data for every Commmerce line icon, on a 24×24 grid.
 const Map<String, String> cmIconPaths = {
 ${Object.entries(icons).map(([n, d]) => `  '${n}': '${d}',`).join('\n')}
@@ -174,4 +182,12 @@ abstract final class CmIllustrations {
 ${Object.keys(illustrations).map((n) => `  static const String ${camel(n)} = '${n}';`).join('\n')}
 }
 `);
+if (CHECK) {
+  if (stale.length) {
+    console.error(`flutter: out of date, run npm run flutter:generate and commit:\n  ${stale.join('\n  ')}`);
+    process.exit(1);
+  }
+  console.log('flutter: generated Dart files are current');
+  process.exit(0);
+}
 console.log(`flutter: ${colorTokens.length} colours, ${src.spacing.tokens.length} spacing, ${Object.keys(icons).length} icons, ${Object.keys(illustrations).length} illustrations -> ${out}`);

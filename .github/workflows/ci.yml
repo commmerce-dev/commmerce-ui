@@ -41,6 +41,8 @@ jobs:
       - run: node scripts/check-scale.mjs
       - run: node scripts/sync-side-effects.mjs --check
       - run: node scripts/gen-autoload.mjs --check
+      # The Flutter package's generated tokens and icons match tokens.source.json and the icon sources (review R35).
+      - run: node scripts/build-flutter.mjs --check
       # The Colour API reference server (examples/color-api): node:test, no dependencies, under a second.
       - run: node --test examples/color-api/test/*.test.mjs
       # The repo scripts that run outside CI: the deploy script, the Cloudflare Worker and the CI plan (node:test, seconds).
