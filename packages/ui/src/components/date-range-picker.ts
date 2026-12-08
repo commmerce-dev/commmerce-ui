@@ -925,7 +925,7 @@ export class CmDateRangePicker extends CmLocalizedElement {
               ${this.#confirming && !this.#report ? html`<div class="foot" part="footer">
                 <span class="draft">${ds && de ? `${fmt.medium(ds)} – ${fmt.medium(de)}` : ds ? `${fmt.medium(ds)} –` : this.t('noRange')}</span>
                 <button type="button" class="act" @click=${() => this.#cancel()}>${this.t('cancel')}</button>
-                <button type="button" class="act primary" ?disabled=${!ds || !de} @click=${() => this.#apply()}>${this.t('apply')}</button>
+                <button type="button" class="act primary" ?disabled=${!this.#draftClear && (!ds || !de)} @click=${() => this.#apply()}>${this.t('apply')}</button>
               </div>` : nothing}
             </div>
           </div>` : nothing}

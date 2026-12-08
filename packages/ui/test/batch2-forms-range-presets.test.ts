@@ -71,4 +71,25 @@ describe('R22: presets with empty or invalid dates', () => {
     el.show(); await settle(el);
     expect((all(el, '.act')[1] as HTMLButtonElement).disabled).toBe(true);
   });
+
+  // P16: with plain `confirm` (not variant="report") a clearing preset left Apply disabled.
+  it('plain confirm: "All time" is a draft that Apply makes the range', async () => {
+    const el = await mount('confirm start="2026-01-01" end="2026-01-31"', PRESETS);
+    el.show(); await settle(el);
+    presetButton(el, 'All time')!.click();
+    await settle(el);
+    const apply = all(el, '.act.primary')[0] as HTMLButtonElement;
+    expect(el.start).toBe('2026-01-01');
+    expect(apply.disabled).toBe(false);
+    apply.click();
+    await settle(el);
+    expect([el.start, el.end]).toEqual(['', '']);
+    expect(el.open).toBe(false);
+  });
+
+  it('plain confirm: Apply stays disabled on an empty draft that no preset cleared', async () => {
+    const el = await mount('confirm', PRESETS);
+    el.show(); await settle(el);
+    expect((all(el, '.act.primary')[0] as HTMLButtonElement).disabled).toBe(true);
+  });
 });
