@@ -82,3 +82,36 @@ describe('cm-resource-list toolbar follows rows changed from outside (R19)', () 
     expect(fired).toBe(0);
   });
 });
+
+// P17: every row's first update reported itself and each report re-walked every row: 3000 rows took seconds.
+describe('cm-resource-list refreshes once per batch of row changes (P17)', () => {
+  afterEach(() => { document.body.innerHTML = ''; });
+
+  it('1000 rows added at once refresh the toolbar a handful of times, not once per row', async () => {
+    document.body.innerHTML = '<cm-resource-list selectable resource-name="product"></cm-resource-list>';
+    const list = document.querySelector('cm-resource-list') as CmResourceList;
+    await list.updateComplete;
+    let refreshes = 0;
+    const orig = list.requestUpdate.bind(list);
+    list.requestUpdate = ((...a: Parameters<typeof list.requestUpdate>) => { refreshes++; return orig(...a); }) as typeof list.requestUpdate;
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < 1000; i++) {
+      const row = document.createElement('cm-resource-item');
+      row.setAttribute('value', String(i));
+      row.textContent = `Row ${i}`;
+      frag.append(row);
+    }
+    list.append(frag);
+    await settle(list);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(refreshes).toBeLessThan(20);
+  });
+
+  it('the app selecting many rows in one go is counted correctly after one refresh', async () => {
+    const list = await mount();
+    list.items.forEach((i) => { i.selected = true; });
+    list.items[0].selected = false;
+    await settle(list);
+    expect(status(list)).toMatch(/^2 products selected/);
+  });
+});

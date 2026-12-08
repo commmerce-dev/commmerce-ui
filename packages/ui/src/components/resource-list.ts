@@ -492,9 +492,18 @@ export class CmResourceList extends CmLocalizedElement {
   /** @internal A row's `selected` or `disabled` changed, from the app or the list: refresh the toolbar. */
   _rowChanged(unselected: boolean) {
     if (unselected) this.allSelected = false;
-    this.#sync();
-    this.requestUpdate();
+    // One refresh for all the rows that changed in this moment: each row reported itself and every refresh walked
+    // every row, so 3000 rows took seconds to render (review P17).
+    if (this.#rowSyncQueued) return;
+    this.#rowSyncQueued = true;
+    queueMicrotask(() => {
+      this.#rowSyncQueued = false;
+      if (!this.isConnected) return;
+      this.#sync();
+      this.requestUpdate();
+    });
   }
+  #rowSyncQueued = false;
 
   #emit() {
     this.dispatchEvent(new CustomEvent('cm-selection-change', { detail: { selected: this.selected, all: this.allSelected }, bubbles: true, composed: true }));
