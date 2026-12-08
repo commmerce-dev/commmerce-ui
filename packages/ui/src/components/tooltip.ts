@@ -77,7 +77,8 @@ export class CmTooltip extends LitElement {
       :host([open]) .tip { opacity: 1; visibility: visible; transition: opacity var(--cm-duration-fast) var(--cm-easing-standard); }
       /* Shown as a popover it goes from display: none: fade in from transparent all the same. */
       @starting-style { :host([open]) .tip { opacity: 0; } }
-      @media (prefers-reduced-motion: reduce) { .tip { transition: none; } }
+      /* As specific as the rule it switches off (a bare .tip lost to :host([open]) .tip). */
+      @media (prefers-reduced-motion: reduce) { :host([open]) .tip { transition: none; } }
       @media (forced-colors: active) { .tip { border: 1px solid CanvasText; } }
     `,
   ];

@@ -1,5 +1,6 @@
 import { html, css, nothing, svg, type PropertyValues } from 'lit';
 import { base, define, nextId, focusRing } from '../base.js';
+import { focusAfter } from '../focus-after.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import './icon.js';
 
@@ -272,7 +273,11 @@ export class CmSetupGuide extends CmLocalizedElement {
   }
 
   #dismiss() {
-    if (this.dispatchEvent(new CustomEvent('cm-dismiss', { bubbles: true, composed: true, cancelable: true }))) this.hidden = true;
+    if (!this.dispatchEvent(new CustomEvent('cm-dismiss', { bubbles: true, composed: true, cancelable: true }))) return;
+    const hadFocus = this.matches(':focus-within');
+    this.hidden = true;
+    // The dismiss button just vanished: keep keyboard focus nearby, not on <body>.
+    if (hadFocus) focusAfter(this);
   }
 
   render() {

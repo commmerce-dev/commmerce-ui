@@ -1,0 +1,75 @@
+// Review batch 2, R47: dismissing a banner, offer bar or setup guide from the keyboard keeps focus nearby.
+import { describe, it, expect } from 'vitest';
+import '../src/index.js';
+
+const deep = () => { let a: Element | null = document.activeElement; while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement; return a; };
+type El = HTMLElement & { updateComplete: Promise<unknown> };
+
+const CASES = [
+  ['cm-banner', '<cm-banner dismissible heading="Heads up">Text</cm-banner>', '.close'],
+  ['cm-flash-offer-bar', '<cm-flash-offer-bar dismissible>Sale</cm-flash-offer-bar>', '.close'],
+  ['cm-setup-guide', '<cm-setup-guide dismissible heading="Set up"></cm-setup-guide>', '[part="dismiss"]'],
+] as const;
+
+describe('R47: focus after dismiss', () => {
+  for (const [tag, markup, sel] of CASES) {
+    it(`${tag}: focus moves to the next focusable element`, async () => {
+      document.body.innerHTML = `<button id="before">before</button>${markup}<p>text</p><cm-button id="next">Next</cm-button>`;
+      const el = document.querySelector(tag) as El;
+      await el.updateComplete;
+      await (document.getElementById('next') as El).updateComplete;
+      (el.shadowRoot!.querySelector(sel) as HTMLElement).focus();
+      (el.shadowRoot!.querySelector(sel) as HTMLElement).click();
+      expect(el.hidden).toBe(true);
+      expect(deep()?.closest('button')?.getRootNode()).toBe(document.getElementById('next')!.shadowRoot);
+    });
+
+    it(`${tag}: falls back to the element before it when nothing follows`, async () => {
+      document.body.innerHTML = `<button id="before">before</button>${markup}`;
+      const el = document.querySelector(tag) as El;
+      await el.updateComplete;
+      (el.shadowRoot!.querySelector(sel) as HTMLElement).focus();
+      (el.shadowRoot!.querySelector(sel) as HTMLElement).click();
+      expect(deep()).toBe(document.getElementById('before'));
+    });
+  }
+
+  it('a cancelled dismiss leaves focus on the close button', async () => {
+    document.body.innerHTML = `<cm-banner dismissible>Text</cm-banner><button id="next">n</button>`;
+    const el = document.querySelector('cm-banner') as El;
+    await el.updateComplete;
+    el.addEventListener('cm-dismiss', (e) => e.preventDefault());
+    const close = el.shadowRoot!.querySelector('.close') as HTMLElement;
+    close.focus(); close.click();
+    expect(el.hidden).toBe(false);
+    expect(deep()).toBe(close);
+  });
+
+  it('a pointer dismiss without focus inside does not move focus', async () => {
+    document.body.innerHTML = `<input id="field"><cm-banner dismissible>Text</cm-banner><button id="next">n</button>`;
+    const el = document.querySelector('cm-banner') as El;
+    await el.updateComplete;
+    document.getElementById('field')!.focus();
+    (el.shadowRoot!.querySelector('.close') as HTMLElement).click();
+    expect(deep()).toBe(document.getElementById('field'));
+  });
+});
+
+describe('R47: smaller nav a11y items', () => {
+  it('a slotted action-menu trigger gets no aria-controls pointing into the shadow root', async () => {
+    document.body.innerHTML = `<cm-action-menu><button slot="trigger">Open</button><cm-menu-item>One</cm-menu-item></cm-action-menu>`;
+    const m = document.querySelector('cm-action-menu') as El & { open: boolean };
+    await m.updateComplete;
+    const t = m.querySelector('button')!;
+    expect(t.getAttribute('aria-haspopup')).toBe('menu');
+    expect(t.hasAttribute('aria-controls')).toBe(false);
+    m.open = true; await m.updateComplete;
+    expect(t.getAttribute('aria-expanded')).toBe('true');
+    expect(t.hasAttribute('aria-controls')).toBe(false);
+  });
+
+  it('the tooltip reduced-motion rule beats the open transition', () => {
+    const css = (customElements.get('cm-tooltip') as unknown as { styles: Array<{ cssText: string }> }).styles.map((s) => s.cssText).join('\n');
+    expect(css).toMatch(/prefers-reduced-motion: reduce\)\s*\{\s*:host\(\[open\]\) \.tip \{ transition: none; \}/);
+  });
+});

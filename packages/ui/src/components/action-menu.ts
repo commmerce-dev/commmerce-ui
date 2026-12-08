@@ -259,7 +259,9 @@ export class CmActionMenu extends CmLocalizedElement {
         const set = (k: string, v: string) => { if (t.getAttribute(k) !== v) t.setAttribute(k, v); };
         set('aria-haspopup', 'menu');
         set('aria-expanded', String(this.open));
-        set('aria-controls', `${this.#id}-m`);
+        // No aria-controls: an id can't reach the menu inside this shadow root, so it would point at nothing (and
+        // element reflection only reaches ancestors' trees). Drop one an earlier version wrote.
+        if (t.getAttribute('aria-controls') === `${this.#id}-m`) t.removeAttribute('aria-controls');
       }
     }
     if ((changed.has('open') || changed.has('loading')) && this.open && this._active < 0 && this.#noHighlight) {
