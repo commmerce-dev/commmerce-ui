@@ -27,15 +27,31 @@ const decimals = (n: number) => {
   return i < 0 ? 0 : s.length - i - 1;
 };
 
-/** Text the merchant typed in a number box, as a number: grouping and spaces ignored, Arabic-Indic digits read. */
-function parseTyped(text: string): number {
-  const ascii = text.trim()
+/**
+ * Text the merchant typed in a number box, as a number, read in the page's locale: its group separators and spaces are
+ * ignored and its decimal separator is the decimal point, so "1,5" is 1.5 in German and "1,500" is 1500 in English.
+ * In a comma-decimal locale a single "." that isn't followed by exactly three digits ("1.5") is still read as a decimal
+ * point, since that is how people type decimals on many keyboards. Arabic-Indic digits are read.
+ */
+function parseTyped(text: string, locale?: string): number {
+  let decimal = '.', group = ',';
+  try {
+    for (const p of new Intl.NumberFormat(locale).formatToParts(12345.6)) {
+      if (p.type === 'decimal') decimal = p.value;
+      else if (p.type === 'group') group = p.value;
+    }
+  } catch { /* an unknown locale: English separators */ }
+  let t = text.trim()
     .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
     .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06F0))
     .replace(/٫/g, '.')
-    .replace(/[\s,٬  ]/g, '');
-  if (!/^-?(\d+\.?\d*|\.\d+)$/.test(ascii)) return NaN;
-  return Number(ascii);
+    .replace(/[\s٬\u00a0\u202f]/g, '');
+  if (decimal === ',' && !t.includes(',') && /^-?\d+\.(\d{1,2}|\d{4,})$/.test(t)) return Number(t);
+  if (/\s/.test(group) || group === '\u00a0' || group === '\u202f') group = '';
+  if (group) t = t.split(group).join('');
+  if (decimal !== '.') t = t.replace(decimal, '.');
+  if (!/^-?(\d+\.?\d*|\.\d+)$/.test(t)) return NaN;
+  return Number(t);
 }
 
 /**
@@ -324,11 +340,15 @@ export class CmSlider extends CmLocalizedElement {
     if (this.#isDisabled || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
     const v = this.#valueAt(e.clientX);
     let t: Thumb = 'value';
+    let together = false;
     if (this.range) {
       const s = this.start ?? this.#lo, en = this.end ?? this.#hi;
       const own = (e.target as HTMLElement).closest?.('[data-thumb]')?.getAttribute('data-thumb') as Thumb | null;
       // On a thumb: that thumb. On the track: the nearer one; when they sit together, the side the pointer is on.
       t = own ?? (s === en ? (v > en ? 'end' : 'start') : Math.abs(v - s) <= Math.abs(v - en) ? 'start' : 'end');
+      // Pressed on two thumbs that sit together: the thumb on top could only move one way, so the first move decides
+      // (left takes the start thumb, right the end thumb).
+      if (own && s === en) together = true;
     }
     e.preventDefault();
     const control = e.currentTarget as HTMLElement;
@@ -336,7 +356,19 @@ export class CmSlider extends CmLocalizedElement {
     this._active = t;
     this.#thumbEl(t)?.focus({ preventScroll: true });
     this.#set(t, v);
-    const move = (ev: PointerEvent) => { if (ev.pointerId === e.pointerId) this.#set(t, this.#valueAt(ev.clientX)); };
+    const move = (ev: PointerEvent) => {
+      if (ev.pointerId !== e.pointerId) return;
+      const at = this.#valueAt(ev.clientX);
+      if (together) {
+        const s = this.start ?? this.#lo;
+        const dir = this.#snap(at, this.#lo, this.#hi) - s;
+        if (!dir) return;
+        together = false;
+        const pick: Thumb = dir < 0 ? 'start' : 'end';
+        if (pick !== t) { t = pick; this._active = t; this.#thumbEl(t)?.focus({ preventScroll: true }); }
+      }
+      this.#set(t, at);
+    };
     const end = (ev: PointerEvent) => {
       if (ev.pointerId !== e.pointerId) return;
       control.removeEventListener('pointermove', move);
@@ -356,17 +388,27 @@ export class CmSlider extends CmLocalizedElement {
     const page = Math.max(step, Math.round((this.#hi - this.#lo) / 10 / step) * step);
     const [lo, hi] = this.#bounds(t);
     const cur = this.#get(t);
+    const together = this.range && t !== 'value' && this.start !== undefined && this.start === this.end;
     let next: number;
     switch (logicalKey(e, this)) {
       case 'ArrowRight': case 'ArrowUp': next = cur + step; break;
       case 'ArrowLeft': case 'ArrowDown': next = cur - step; break;
       case 'PageUp': next = cur + page; break;
       case 'PageDown': next = cur - page; break;
-      case 'Home': next = lo; break;
-      case 'End': next = hi; break;
+      case 'Home': next = together ? this.#lo : lo; break;
+      case 'End': next = together ? this.#hi : hi; break;
       default: return;
     }
     e.preventDefault();
+    // Thumbs that sit together: a key that pushes the focused thumb into the other moves the other one instead (and
+    // focuses it), so both directions work from either thumb.
+    if (together) {
+      const other: Thumb = t === 'start' ? 'end' : 'start';
+      if ((t === 'start' && next > cur) || (t === 'end' && next < cur)) {
+        t = other;
+        this.#thumbEl(t)?.focus();
+      }
+    }
     this.#set(t, next);
     this.#commit();
   }
@@ -375,7 +417,7 @@ export class CmSlider extends CmLocalizedElement {
   #onBox(e: Event, t: Thumb) {
     e.stopPropagation();
     const input = e.target as HTMLInputElement;
-    const n = parseTyped(input.value);
+    const n = parseTyped(input.value, this.locale);
     if (Number.isFinite(n)) this.#set(t, n);
     this.#commit();
     // Text that isn't a number, or a value that was corrected, shows the slider's value again.
