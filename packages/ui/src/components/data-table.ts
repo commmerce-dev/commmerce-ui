@@ -217,11 +217,12 @@ function decimalOf(locale?: string) {
  * read as a decimal point.
  * Separators: with both "." and "," the last one is the decimal point; one that appears more than once groups
  * thousands. A single "." or "," is a decimal point unless it could only be grouping-shaped (1 to 3 digits, the
- * separator, exactly 3 digits: "1,234", "1.234"); only that ambiguous case is read the way the table's `lang` writes
- * decimals, so "1.234" is 1234 in de and 1.234 in en, while "12.5" is 12.5 in both.
+ * separator, exactly 3 digits: "1,234", "1.234"). That ambiguous case is read the way the rest of its column shows
+ * (see columnDecimal), and only when the column shows nothing either way, the way the table's `lang` writes decimals:
+ * "1.234" is 1234 in de and 1.234 in en, while "12.5" is 12.5 in both.
  * `raw` values (a cell's `data-value`, which the docs ask to be a plain number) are tried with Number() first.
  */
-function toNumber(v: unknown, locale?: string, raw = false): number {
+function toNumber(v: unknown, locale?: string, raw = false, decimal?: string): number {
   if (typeof v === 'number') return v;
   const text = String(v ?? '').trim();
   if (raw && text !== '') {
@@ -229,23 +230,49 @@ function toNumber(v: unknown, locale?: string, raw = false): number {
     if (Number.isFinite(plain)) return plain;
   }
   const negative = /^\(.*\)$/.test(text) || /^[-\u2212]|^[^\d]*[-\u2212]\s*\d/.test(text);
-  const m = text.match(/\d(?:[\d.,'\u00a0\u202f ]*\d)?/);
-  if (!m) return NaN;
-  const digitsOnly = m[0].replace(/['\u00a0\u202f ]/g, '');
-  const dot = digitsOnly.lastIndexOf('.'), comma = digitsOnly.lastIndexOf(',');
+  const shape = shapeOf(text);
+  if (!shape) return NaN;
+  const { digitsOnly } = shape;
   let dec: string | null;
-  if (dot >= 0 && comma >= 0) dec = dot > comma ? '.' : ',';
-  else if (dot < 0 && comma < 0) dec = null;
-  else {
-    const sep = dot >= 0 ? '.' : ',';
-    const parts = digitsOnly.split(sep);
-    if (parts.length > 2) dec = null;
-    else if (/^[1-9]\d{0,2}$/.test(parts[0]) && /^\d{3}$/.test(parts[1])) dec = sep === decimalOf(locale) ? sep : null;
-    else dec = sep;
-  }
+  if (shape.kind === 'decimal') dec = shape.sep;
+  else if (shape.kind === 'group' || shape.kind === 'none') dec = null;
+  else dec = shape.sep === (decimal ?? decimalOf(locale)) ? shape.sep : null;
   const digits = dec ? digitsOnly.split(dec).map((p, i, a) => (i === a.length - 1 ? p : p.replace(/[.,]/g, ''))).join('.') : digitsOnly.replace(/[.,]/g, '');
   const n = Number(digits);
   return negative ? -n : n;
+}
+
+/** How a value's number uses its separators: a known decimal, a known grouping, the ambiguous "1,234", or none. */
+function shapeOf(text: string): { digitsOnly: string; kind: 'decimal' | 'group' | 'ambiguous' | 'none'; sep: string } | null {
+  const m = text.match(/\d(?:[\d.,'\u00a0\u202f ]*\d)?/);
+  if (!m) return null;
+  const digitsOnly = m[0].replace(/['\u00a0\u202f ]/g, '');
+  const dot = digitsOnly.lastIndexOf('.'), comma = digitsOnly.lastIndexOf(',');
+  if (dot >= 0 && comma >= 0) return { digitsOnly, kind: 'decimal', sep: dot > comma ? '.' : ',' };
+  if (dot < 0 && comma < 0) return { digitsOnly, kind: 'none', sep: '' };
+  const sep = dot >= 0 ? '.' : ',';
+  const parts = digitsOnly.split(sep);
+  if (parts.length > 2) return { digitsOnly, kind: 'group', sep };
+  if (/^[1-9]\d{0,2}$/.test(parts[0]) && /^\d{3}$/.test(parts[1])) return { digitsOnly, kind: 'ambiguous', sep };
+  return { digitsOnly, kind: 'decimal', sep };
+}
+
+/**
+ * The decimal separator a numeric column's own values show (review P44): "1,234,567" groups with commas, so its
+ * "1,234" is 1234; "0.500" has a decimal point, so its "1.250" is 1.25. Undefined when the values show nothing or
+ * disagree: then an ambiguous value is read by the table's `lang`. Plain numbers and numeric `data-value`s say nothing.
+ */
+function columnDecimal(values: Iterable<readonly [unknown, boolean]>): string | undefined {
+  let seen: string | undefined;
+  for (const [v, raw] of values) {
+    if (typeof v !== 'string' || (raw && v.trim() !== '' && Number.isFinite(Number(v.trim())))) continue;
+    const shape = shapeOf(v.trim());
+    if (!shape || shape.kind === 'none' || shape.kind === 'ambiguous') continue;
+    const dec = shape.kind === 'decimal' ? shape.sep : shape.sep === '.' ? ',' : '.';
+    if (seen && seen !== dec) return undefined;
+    seen = dec;
+  }
+  return seen;
 }
 const toTime = (v: unknown) => (v instanceof Date ? v.getTime() : typeof v === 'number' ? v : Date.parse(String(v ?? '')));
 const collators = new Map<string, Intl.Collator>();
@@ -260,10 +287,10 @@ function collator(locale?: string) {
 }
 
 /** Compares two cell values the way a column of `type` should sort. Empty values sort last. */
-function compare(a: unknown, b: unknown, type: DataTableColumn['type'], locale?: string, rawA = false, rawB = false) {
+function compare(a: unknown, b: unknown, type: DataTableColumn['type'], locale?: string, rawA = false, rawB = false, decimal?: string) {
   const empty = (v: unknown) => v === null || v === undefined || v === '';
   if (empty(a) || empty(b)) return empty(a) === empty(b) ? 0 : empty(a) ? 1 : -1;
-  if (type === 'numeric' || type === 'money') return (toNumber(a, locale, rawA) || 0) - (toNumber(b, locale, rawB) || 0);
+  if (type === 'numeric' || type === 'money') return (toNumber(a, locale, rawA, decimal) || 0) - (toNumber(b, locale, rawB, decimal) || 0);
   if (type === 'date') return (toTime(a) || 0) - (toTime(b) || 0);
   return collator(locale).compare(String(a), String(b));
 }
@@ -705,9 +732,11 @@ export class CmDataTable extends CmLocalizedElement {
       // A data-value is the raw value (a plain number for numeric columns); the text is formatted for `lang`.
       const value = (r: HTMLTableRowElement) => { const c = r.cells[index]; return c ? (c.dataset.value ?? c.textContent ?? '').trim() : ''; };
       const isRaw = (r: HTMLTableRowElement) => r.cells[index]?.dataset.value !== undefined;
-      const sorted = [...body.rows].map((r, i) => [r, value(r), i, isRaw(r)] as const).sort(([, a, i, ra], [, b, j, rb]) => {
+      const cells = [...body.rows].map((r, i) => [r, value(r), i, isRaw(r)] as const);
+      const decimal = type === 'numeric' || type === 'money' ? columnDecimal(cells.map(([, v, , raw]) => [v, raw] as const)) : undefined;
+      const sorted = cells.sort(([, a, i, ra], [, b, j, rb]) => {
         if (a === '' || b === '') return a === b ? i - j : a === '' ? 1 : -1;
-        return sign * compare(a, b, type, this.locale, ra, rb) || i - j;
+        return sign * compare(a, b, type, this.locale, ra, rb, decimal) || i - j;
       });
       body.append(...sorted.map(([r]) => r));
     }
@@ -725,12 +754,13 @@ export class CmDataTable extends CmLocalizedElement {
     const col = this.columns.find((c) => c.key === this.sort);
     if (!col || this.sortMode === 'manual') return rows;
     const sign = this.direction === 'descending' ? -1 : 1;
+    const decimal = col.type === 'numeric' || col.type === 'money' ? columnDecimal(rows.map((r) => [r[col.key], false] as const)) : undefined;
     // Stable sort; empty values stay last in both directions.
     return rows.map((r, i) => [r, i] as const).sort(([a, i], [b, j]) => {
       const av = a[col.key], bv = b[col.key];
       const emptyA = av === null || av === undefined || av === '', emptyB = bv === null || bv === undefined || bv === '';
       if (emptyA || emptyB) return emptyA === emptyB ? i - j : emptyA ? 1 : -1;
-      return sign * compare(av, bv, col.type, this.locale) || i - j;
+      return sign * compare(av, bv, col.type, this.locale, false, false, decimal) || i - j;
     }).map(([r]) => r);
   }
 

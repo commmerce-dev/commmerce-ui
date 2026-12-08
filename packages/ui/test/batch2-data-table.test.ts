@@ -111,6 +111,43 @@ describe('numeric sort: raw values and the browser locale (P3)', () => {
   });
 });
 
+// P44: the ambiguous "1,234" / "1.250" was read cell by cell by `lang`, so in de or fr a column that also shows
+// "1,234,567" (comma grouping) or "0.500" (a decimal point) sorted wrong. The column's own unambiguous values decide.
+async function textTable(values: string[], attrs = '') {
+  document.body.innerHTML = `<div ${attrs}><cm-data-table><table><thead><tr><th>Name</th><th data-sort="numeric">N</th></tr></thead><tbody>${
+    values.map((v, i) => `<tr><td>${String.fromCharCode(97 + i)}</td><td>${v}</td></tr>`).join('')}</tbody></table></cm-data-table></div>`;
+  const el = document.querySelector('cm-data-table') as CmDataTable;
+  await settle(el);
+  (el.querySelector('th[data-sort] button') as HTMLButtonElement).click();
+  await settle(el);
+  return [...el.querySelectorAll('tbody tr')].map((r) => (r as HTMLTableRowElement).cells[1].textContent);
+}
+
+describe('numeric sort reads ambiguous values the way their column does (P44)', () => {
+  const grouped = ['1,234', '999', '12,345', '50', '1,234,567'];
+  const groupedSorted = ['50', '999', '1,234', '12,345', '1,234,567'];
+  const decimals = ['1.250', '0.500', '12.000', '0.075', '999'];
+  const decimalsSorted = ['0.075', '0.500', '1.250', '12.000', '999'];
+  for (const lang of ['de', 'fr']) {
+    it(`${lang}: comma-grouped values with 1,234,567 in the column (rows and cell text)`, async () => {
+      const el = await table(grouped.map((v, i) => ({ name: String(i), v })), `lang="${lang}"`);
+      expect(order(el).map((n) => grouped[Number(n)])).toEqual(groupedSorted);
+      expect(await textTable(grouped, `lang="${lang}"`)).toEqual(groupedSorted);
+    });
+  }
+  it('de: three-decimal API strings with 0.500 in the column (rows and cell text)', async () => {
+    const el = await table(decimals.map((v, i) => ({ name: String(i), v })), 'lang="de"');
+    expect(order(el).map((n) => decimals[Number(n)])).toEqual(decimalsSorted);
+    expect(await textTable(decimals, 'lang="de"')).toEqual(decimalsSorted);
+  });
+  it('a column with nothing unambiguous, or with both readings, still follows lang', async () => {
+    expect(await textTable(['1.234', '999'], 'lang="de"')).toEqual(['999', '1.234']);
+    expect(await textTable(['1.234', '999'], 'lang="en"')).toEqual(['1.234', '999']);
+    // "1.200,50" says comma-decimal, "12.5" says dot-decimal: they disagree, so de reads 1.234 as 1234.
+    expect(await textTable(['1.234', '1.200,50', '12.5'], 'lang="de"')).toEqual(['12.5', '1.200,50', '1.234']);
+  });
+});
+
 describe('resize handle (R45)', () => {
   it('a click without a drag changes nothing and fires no cm-column-resize; a drag still resizes', async () => {
     const el = await table([{ name: 'a', v: '1' }], 'resizable', false);
