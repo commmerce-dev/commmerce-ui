@@ -174,7 +174,12 @@ export class CmOverlay extends CmLocalizedElement {
     // Moved while open (a framework portal, body.append(modal)): taking the <dialog> out of the document took it out
     // of the top layer, so it came back non-modal, with no backdrop, the page not inert and scrolling unlocked, while
     // `open` stayed true. Show it as a modal again (1.29.0).
-    if (this.hasUpdated && this.open) this.#reshow();
+    // `open = true` and a move in the same moment: the dialog was never shown, so let the pending update open it the
+    // normal way, with cm-open and the opener recorded (review P22).
+    if (this.hasUpdated && this.open) {
+      if (this.dialog?.open) this.#reshow();
+      else this.requestUpdate('open', false);
+    }
     this.addEventListener('focusin', this.#onFocusIn);
   }
 

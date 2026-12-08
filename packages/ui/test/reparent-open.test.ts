@@ -88,3 +88,56 @@ describe('an open overlay moved in the DOM stays modal (R15)', () => {
     });
   }
 });
+
+// P20: cm-select and cm-action-menu moved while open stayed open with their popup hidden.
+describe('select and action menu moved while open (P20)', () => {
+  const isShown = (el: Element, sel: string) => {
+    const p = el.shadowRoot!.querySelector(sel) as HTMLElement;
+    return p.matches(':popover-open') || (p.hasAttribute('data-open') && p.checkVisibility());
+  };
+  it('cm-select: the list shows again after a move', async () => {
+    document.body.innerHTML = '<div id="a"><cm-select label="Status"><option value="a">A</option><option value="b">B</option></cm-select></div><div id="b"></div>';
+    const el = document.querySelector('cm-select') as any;
+    await el.updateComplete;
+    el.open = true; await el.updateComplete; await frame();
+    expect(isShown(el, '[role=listbox]')).toBe(true);
+    document.getElementById('b')!.append(el);
+    await el.updateComplete; await frame();
+    expect(el.open).toBe(true);
+    expect(isShown(el, '[role=listbox]')).toBe(true);
+  });
+  it('cm-action-menu: the menu shows again after a move', async () => {
+    document.body.innerHTML = '<div id="a"><cm-action-menu label="More"><cm-menu-item>One</cm-menu-item></cm-action-menu></div><div id="b"></div>';
+    const el = document.querySelector('cm-action-menu') as any;
+    await el.updateComplete;
+    el.show(); await el.updateComplete; await frame();
+    expect(isShown(el, '.pop')).toBe(true);
+    document.getElementById('b')!.append(el);
+    await el.updateComplete; await frame();
+    expect(el.open).toBe(true);
+    expect(isShown(el, '.pop')).toBe(true);
+  });
+});
+
+// P22: `open = true` and a move in the same tick showed the dialog from connectedCallback, so the update skipped
+// cm-open and never recorded the opener.
+describe('opened and moved in one tick (P22)', () => {
+  for (const tag of ['cm-modal', 'cm-side-panel']) {
+    it(`${tag}: fires cm-open once and returns focus to the opener on close`, async () => {
+      document.body.innerHTML = `<button id="opener">Open</button><div id="a"><${tag} heading="Edit"><input aria-label="Name"></${tag}></div><div id="portal"></div>`;
+      const el = document.querySelector(tag) as any;
+      await el.updateComplete;
+      const opens: Event[] = [];
+      el.addEventListener('cm-open', (e: Event) => opens.push(e));
+      const opener = document.getElementById('opener')!;
+      opener.focus();
+      el.open = true;
+      document.getElementById('portal')!.append(el);
+      await el.updateComplete; await tick();
+      expect(dialogOf(el).matches(':modal')).toBe(true);
+      expect(opens).toHaveLength(1);
+      el.open = false; await el.updateComplete; await tick();
+      expect(document.activeElement).toBe(opener);
+    });
+  }
+});
