@@ -3,6 +3,10 @@
 The Flutter package shares its version number with the Commmerce UI web packages. Full release notes:
 https://commmerce.com/blog/commmerceui/#releases
 
+## 1.28.1
+
+* No Flutter changes.
+
 ## 1.28.0
 
 * cm-data-table column picker: leave out actions columns: Flutter widget added.
