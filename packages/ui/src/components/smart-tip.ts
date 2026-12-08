@@ -116,7 +116,7 @@ export class CmSmartTips extends CmLocalizedElement {
            page the light grey line is lost against white, so the banner looks as before. */
         border: var(--cm-border-1) solid var(--cm-border-subtle);
       }
-      /* The tour button sits on the black banner: its focus ring is white, as on every other dark ground (R31). */
+      /* The tour button sits on the black banner: its focus ring is white, as on every other dark ground. */
       .tour cm-button { --cm-button-focus-ring: var(--cm-text-on-dark); }
       .tour-icon {
         flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px;

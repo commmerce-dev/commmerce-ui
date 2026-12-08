@@ -131,7 +131,7 @@ export class CmMetric extends CmLocalizedElement {
       .hint:not(.on) { display: none; }
       .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
       /* Every tile in a grid is 640px wide or less, so a 640px container query gave dashboard tiles phone padding (12px)
-         beside 24px cards (review P13). The padding is now one value; only the figure shrinks, on phones and in very
+         beside 24px cards. The padding is now one value; only the figure shrinks, on phones and in very
          narrow tiles. */
       @container (max-width: 200px) { .value { font-size: var(--cm-type-heading-lg-resp-size); } }
       @media (max-width: 640px) { .value { font-size: var(--cm-type-heading-lg-resp-size); } }

@@ -154,7 +154,7 @@ export class CmInfoItem extends CmLocalizedElement {
 
       }
       /* A link as the value (an email, a phone number, a record): the default text colour, underlined, not the
-         browser's blue, and a 24px target (review P13, P46). A link deeper in the value gets the colour and underline
+         browser's blue, and a 24px target. A link deeper in the value gets the colour and underline
          from LINK_CSS below. */
       ::slotted(a) {
         display: inline-flex; align-items: center; min-block-size: 24px; color: var(--cm-text-default);
