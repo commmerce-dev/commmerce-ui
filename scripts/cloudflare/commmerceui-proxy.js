@@ -3,30 +3,63 @@
 // Serves the docs at commmerce.com/commmerceui/ from the blog server, which keeps serving them at
 // /blog/commmerceui/ (nginx `location ^~ /blog/commmerceui/`). Same pattern as the blog-proxy Worker.
 // Paste this file into the Worker in the Cloudflare dashboard; this copy is the record of what runs there.
+//
+// What it lets through (review R9): the docs are static files, so
+// - only GET and HEAD (anything else: 405);
+// - a path that could climb out of /blog/commmerceui/ (a `..` segment, an encoded dot, slash or backslash) is refused (400);
+// - the request to the origin is built fresh with a short list of headers: never the visitor's cookies or Authorization;
+// - the origin can't set cookies on commmerce.com (Set-Cookie is dropped), and every response gets nosniff, a referrer
+//   policy and a CSP that blocks plugins, <base> rewrites, foreign form targets and framing by other sites.
+//   script-src is not restricted yet: the page and its srcdoc examples use inline scripts.
+// Tests: scripts/test/cloudflare-proxy.test.mjs.
 const ORIGIN = 'https://blog.commmerce.com';
 const PUBLIC_PREFIX = '/commmerceui';
 const ORIGIN_PREFIX = '/blog/commmerceui';
 
+const FORWARD_HEADERS = ['accept', 'accept-encoding', 'accept-language', 'cache-control', 'if-modified-since', 'if-none-match', 'if-range', 'range', 'user-agent'];
+const SECURITY_HEADERS = {
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'strict-origin-when-cross-origin',
+  'content-security-policy': "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+};
+
+const plain = (status, text, extra = {}) =>
+  new Response(text, { status, headers: { 'content-type': 'text/plain; charset=utf-8', ...SECURITY_HEADERS, ...extra } });
+
+// The raw path as sent (before any decoding), so encoded tricks are seen as they are.
+function unsafePath(rawPath) {
+  if (/%2e|%2f|%5c|\\/i.test(rawPath)) return true;
+  return rawPath.split('/').some((seg) => seg === '..' || seg === '.');
+}
+
 export default {
   async fetch(request) {
+    if (request.method !== 'GET' && request.method !== 'HEAD') {
+      return plain(405, 'Method not allowed', { allow: 'GET, HEAD' });
+    }
     const url = new URL(request.url);
     // The page uses relative links, so it needs the trailing slash.
     if (url.pathname === PUBLIC_PREFIX) {
       return Response.redirect(`https://commmerce.com${PUBLIC_PREFIX}/${url.search}`, 301);
     }
+    if (!url.pathname.startsWith(`${PUBLIC_PREFIX}/`) || unsafePath(url.pathname)) return plain(400, 'Bad request');
     const target = `${ORIGIN}${ORIGIN_PREFIX}${url.pathname.slice(PUBLIC_PREFIX.length)}${url.search}`;
-    const res = await fetch(new Request(target, request), { redirect: 'manual' });
+    const headers = new Headers();
+    for (const name of FORWARD_HEADERS) {
+      const v = request.headers.get(name);
+      if (v !== null) headers.set(name, v);
+    }
+    const res = await fetch(target, { method: request.method, headers, redirect: 'manual' });
+    const out = new Headers(res.headers);
+    out.delete('set-cookie');
+    for (const [k, v] of Object.entries(SECURITY_HEADERS)) out.set(k, v);
     // Keep any redirect the origin sends on the public address.
     const loc = res.headers.get('location');
     if (loc) {
       const fixed = loc.replace(`${ORIGIN}${ORIGIN_PREFIX}`, `https://commmerce.com${PUBLIC_PREFIX}`)
         .replace(new RegExp(`^${ORIGIN_PREFIX}`), PUBLIC_PREFIX);
-      if (fixed !== loc) {
-        const headers = new Headers(res.headers);
-        headers.set('location', fixed);
-        return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
-      }
+      out.set('location', fixed);
     }
-    return res;
+    return new Response(res.body, { status: res.status, statusText: res.statusText, headers: out });
   },
 };
