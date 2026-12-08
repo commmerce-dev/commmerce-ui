@@ -2095,7 +2095,7 @@ export const components = [
     do: ['Put it directly above the list it filters and set `controls` to the list\'s id.', 'Start with "All".', 'Update counts when the list changes.'],
     dont: ['Don\'t use it to move between pages: use links or a page header.', 'Don\'t use it for more than about eight statuses; use a filter instead.', 'Don\'t hide a status with zero items; show a count of 0.'],
     content: ['One or two words per status, in sentence case.', 'Counts are whole numbers; they are formatted for the merchant\'s locale.'],
-    a11y: ['It is an ARIA tab list: one tab stop, ←/→ move and select, Home/End jump to the ends. Disabled tabs are skipped.', 'Each tab\'s name includes its count, so screen readers hear "Unprocessed, 23, tab, 2 of 7".', 'The chosen tab is marked with `aria-selected`, not only colour and underline.', 'Differs from Figma: unselected tabs are `text-tertiary` (#707070) because Figma\'s #9E9E9E is 2.7:1 on white; Figma\'s mobile row is fixed width, ours scrolls sideways.'],
+    a11y: ['It is an ARIA tab list: one tab stop, ←/→ move and select, Home/End jump to the ends. Disabled tabs are skipped.', 'Each tab\'s name includes its count, so screen readers hear "Unprocessed, 23, tab, 2 of 7".', 'The chosen tab is marked with `aria-selected`, not only colour and underline.', 'Differs from Figma: unselected tabs are `text-tertiary` (#6d6d6d in light) because Figma\'s #9E9E9E is 2.7:1 on white; Figma\'s mobile row is fixed width, ours scrolls sideways.'],
     related: ['resource-list', 'pagination', 'option-group'],
   },
   {

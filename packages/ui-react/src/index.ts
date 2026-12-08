@@ -2,12 +2,11 @@ import * as React from 'react';
 import { createComponent, type EventName } from '@lit/react';
 import { CmButton, CmButtonGroup, CmTextField, CmCheckbox, CmRadio, CmRadioGroup, CmToggle, CmSelect, CmSearch, CmCombobox, CmGlobalSearch, CmCommandPalette, CmDatePicker, CmDateRangePicker, CmTimePicker, CmFileUpload, CmSlider, CmCodeField, CmMediaGallery, CmColorField, CmColorPicker, CmSignatureField, CmOptionGroup, CmSegmentedControl, CmTag, CmBadge, CmCard, CmBanner, CmIcon, CmPageHeader, CmActionBar, CmSaveBar, CmInfoPanel, CmInfoItem, CmAccordion, CmEmptyState, CmSkeleton, CmSkeletonDisplay, CmComment, CmCommentBox, CmTimeline, CmTimelineItem, CmSmartTip, CmSmartTips, CmSetupGuide, CmSetupStep, CmStepper, CmMessageThread, CmMessage, CmMessageComposer,CmPagination, CmStatusTabs, CmTableHeader, CmDataTable, CmResourceList, CmResourceItem, CmNestedList, CmNestedItem, CmReportTile, CmReportTiles, CmNavItem, CmSideNavigation, CmHeaderBar, CmBottomNavigation, CmMobileMenu, CmFlashOfferBar, CmLinkTabs, CmAppCard, CmModal, CmSidePanel, CmFilterPanel, CmMenuItem, CmActionMenu, CmAccountMenu, CmSparkline, CmChart, CmDonutChart, CmBarList, CmBottomSheet, CmNotificationPanel, CmNotificationItem, CmAvatar, CmThumbnail, CmTooltip, CmToast, CmToastRegion, CmSpinner, CmProgressBar, CmStack, CmGrid, CmLayout, CmLayoutSection, CmPage, CmAppFrame, CmMetric, CmBoard, CmBoardColumn, CmBoardCard, CmCalendar, CmCalendarEvent } from '@commmerce/ui';
 import type { CloseReason, FilterValues, MenuItem, NotificationItem, ToastDismissReason, GlobalSearchGroup, GlobalSearchItem, CommandPaletteGroup, CommandPaletteItem, BoardMoveDetail, CalendarMoveDetail, CalendarRange, CalendarAddDetail, MediaGalleryItem, MediaReorderDetail } from '@commmerce/ui';
-export type { GlobalSearchGroup, GlobalSearchItem, CommandPaletteGroup, CommandPaletteItem, NotificationItem, MediaGalleryItem, MediaReorderDetail } from '@commmerce/ui';
+// Every public type of @commmerce/ui (event details such as MenuItem, CloseReason, NavItem, FilterValues, option and
+// column shapes), so React code never has to import types from the element package itself (review R50).
+export type * from '@commmerce/ui';
 export { showToast, configure, setStrings, resetStrings, getDefaultStrings, formatNumber, formatDate, undoable } from '@commmerce/ui';
-export type { CmStrings, CmStringsInput, Message, MessageVars, PluralMessage } from '@commmerce/ui';
-export type { ShowToastOptions, UndoableOptions, ToastCloseReason, DateRangePreset, DateRangePresetKey, MetricTrend, MetricSentiment, ColorSwatch, ColorSource, ColorFormat, HttpColorSourceOptions, BoardMoveDetail, BoardMoveSource, CalendarView, CalendarEventTone, CalendarMoveSource, CalendarMoveDetail, CalendarTimes, CalendarRange, CalendarAddDetail } from '@commmerce/ui';
 import type { NavItem, DataTableColumn, DataTableRow } from '@commmerce/ui';
-export type { DataTableColumn, DataTableRow, DataTableAction, SortDirection } from '@commmerce/ui';
 
 export const Button = createComponent({ tagName: 'cm-button', elementClass: CmButton, react: React });
 
