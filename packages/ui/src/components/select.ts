@@ -220,7 +220,7 @@ export class CmSelect extends CmLocalizedElement {
     if (changed.has('open')) {
       if (this.open) this.#layer.open(this.renderRoot.querySelector<HTMLElement>('[role=listbox]'), this.renderRoot.querySelector<HTMLElement>('.box'), { align: 'stretch' });
       else this.#layer.close();
-    } else if (this.open && changed.has('items')) this.#layer.place();
+    } else if (this.open && (changed.has('options') || changed.has('_slotted') || changed.has('loading'))) this.#layer.place(); // `items` is a getter: never in `changed`
     if ((changed.has('_active') || changed.has('open')) && this.open) {
       this.renderRoot.querySelector(`#${this.#id}-o${this._active}`)?.scrollIntoView({ block: 'nearest' });
     }
