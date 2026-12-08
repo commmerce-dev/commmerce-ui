@@ -13,7 +13,10 @@
 //   script-src is not restricted yet: the page and its srcdoc examples use inline scripts.
 // The Review API, the remote MCP server and the docs forms live under the same route, at /commmerceui/api/ (review P2).
 // They are passed through with their method and body, and with the headers an API needs (Authorization, Content-Type,
-// Origin, CORS preflight, MCP session); cookies still never reach the origin and Set-Cookie never reaches the visitor.
+// Origin, CORS preflight, MCP session, the docs status page's x-status-token: review P42); cookies still never reach
+// the origin and Set-Cookie never reaches the visitor. Client-IP headers are not copied (review P42): Cloudflare sets
+// CF-Connecting-IP on this same-zone request itself, and a visitor's own CF-Connecting-IP or X-Forwarded-For must not
+// choose the IP the origin's per-IP limits see.
 // Tests: scripts/test/cloudflare-proxy.test.mjs.
 const ORIGIN = 'https://blog.commmerce.com';
 const PUBLIC_PREFIX = '/commmerceui';
@@ -22,7 +25,7 @@ const ORIGIN_PREFIX = '/blog/commmerceui';
 const FORWARD_HEADERS = ['accept', 'accept-encoding', 'accept-language', 'cache-control', 'if-modified-since', 'if-none-match', 'if-range', 'range', 'user-agent'];
 const API_PREFIX = `${PUBLIC_PREFIX}/api/`;
 const API_HEADERS = [...FORWARD_HEADERS, 'authorization', 'content-type', 'content-length', 'origin', 'access-control-request-method',
-  'access-control-request-headers', 'mcp-session-id', 'mcp-protocol-version', 'last-event-id', 'cf-connecting-ip', 'x-forwarded-for'];
+  'access-control-request-headers', 'mcp-session-id', 'mcp-protocol-version', 'last-event-id', 'x-status-token'];
 const SECURITY_HEADERS = {
   'x-content-type-options': 'nosniff',
   'referrer-policy': 'strict-origin-when-cross-origin',

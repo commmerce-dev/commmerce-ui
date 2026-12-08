@@ -157,3 +157,21 @@ test('static paths still drop Authorization', async () => {
   assert.equal(calls[0].init.headers.get('authorization'), null);
   assert.equal(calls[0].init.headers.get('content-type'), null);
 });
+
+// Review P42: the docs status page sends its private token in x-status-token; the Worker dropped it. Client-IP headers
+// are not copied: Cloudflare sets CF-Connecting-IP on the same-zone origin request itself, and copying a visitor's own
+// CF-Connecting-IP or X-Forwarded-For would let them choose the IP the origin's per-IP limits see.
+test('passes the docs status token through on the API, not on static paths', async () => {
+  await worker.fetch(req('/commmerceui/api/v1/public/items/fb_1', { headers: { 'x-status-token': 'tok_1', cookie: 'a=b' } }));
+  assert.equal(calls[0].init.headers.get('x-status-token'), 'tok_1');
+  assert.equal(calls[0].init.headers.get('cookie'), null);
+  await worker.fetch(req('/commmerceui/app.js', { headers: { 'x-status-token': 'tok_1' } }));
+  assert.equal(calls[1].init.headers.get('x-status-token'), null);
+});
+
+test('a client-sent CF-Connecting-IP or X-Forwarded-For is not copied to the origin', async () => {
+  await worker.fetch(req('/commmerceui/api/v1/public/feedback', { method: 'POST', body: '{}', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '1.2.3.4', 'x-forwarded-for': '5.6.7.8' } }));
+  const h = calls[0].init.headers;
+  assert.equal(h.get('cf-connecting-ip'), null);
+  assert.equal(h.get('x-forwarded-for'), null);
+});
