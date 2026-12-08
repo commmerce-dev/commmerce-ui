@@ -429,9 +429,9 @@ export const dateFieldStyles = css`
   @media (hover: hover) { .trigger:hover { background: var(--cm-bg-hover); } }
   .trigger:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 0; }
   :host([error]:not([error=''])) .box, .box.invalid { border-color: var(--cm-border-critical); }
-  :host([disabled]) .box { background: var(--cm-bg-input-filled); border-color: var(--cm-border-subtle); }
-  :host([disabled]) input, :host([disabled]) .trigger { color: var(--cm-text-secondary); cursor: not-allowed; }
-  @media (hover: hover) { :host([disabled]) .trigger:hover { background: none; } }
+  :host(:disabled) .box { background: var(--cm-bg-input-filled); border-color: var(--cm-border-subtle); }
+  :host(:disabled) input, :host(:disabled) .trigger { color: var(--cm-text-secondary); cursor: not-allowed; }
+  @media (hover: hover) { :host(:disabled) .trigger:hover { background: none; } }
   /* cm-date-picker with \`time\`: the date box and a time box side by side, wrapping onto two rows when narrow. */
   .wrap.timed { display: flex; flex-wrap: wrap; gap: var(--cm-space-8); }
   .wrap.timed .box { width: auto; min-inline-size: 0; flex: 2 1 10.5rem; }
@@ -441,6 +441,6 @@ export const dateFieldStyles = css`
   .clock { flex: none; display: grid; place-items: center; width: 28px; height: 28px; color: var(--cm-icon-selected); cursor: text; }
   :host([size='small']) .clock { width: 24px; height: 24px; }
   @media (pointer: coarse) { .clock, :host([size='small']) .clock { width: 36px; height: 36px; } }
-  :host([disabled]) .clock { color: var(--cm-text-secondary); cursor: not-allowed; }
+  :host(:disabled) .clock { color: var(--cm-text-secondary); cursor: not-allowed; }
 `;
 

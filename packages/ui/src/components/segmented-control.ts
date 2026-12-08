@@ -70,7 +70,7 @@ export class CmSegmentedControl extends CmOptionGroup {
       button:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 1px; }
       button:disabled { color: var(--cm-text-secondary); cursor: not-allowed; }
       button[aria-checked='true']:disabled { background: var(--cm-bg-input-filled); border-color: var(--cm-border-subtle); }
-      :host([disabled]) .options { background: var(--cm-bg-input-filled); }
+      :host(:disabled) .options { background: var(--cm-bg-input-filled); }
       /* The validation message and the invalid outline: the same as cm-option-group and the other fields. */
       .options[aria-invalid='true'] { border-color: var(--cm-border-critical); }
       .error { margin: var(--cm-space-8) 0 0; font-size: var(--cm-type-body-xs-size); line-height: var(--cm-type-body-xs-line-height); color: var(--cm-text-critical); }
