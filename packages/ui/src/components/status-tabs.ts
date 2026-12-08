@@ -151,7 +151,7 @@ export class CmStatusTabs extends CmLocalizedElement {
     this.#hostResize.observe(this);
     this.#readChildren();
     this.#observer.observe(this, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['value', 'label', 'count', 'disabled', 'selected'] });
-    // Moved (a keyed list reordered, a portal): disconnectedCallback stopped the observers; watch again (1.28.1).
+    // Moved (a keyed list reordered, a portal): disconnectedCallback stopped the observers; watch again (1.29.0).
     if (this.hasUpdated) { this.#resize.observe(this.renderRoot.querySelector('.tabs')!); this.requestUpdate(); }
   }
   disconnectedCallback() {

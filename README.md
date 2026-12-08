@@ -79,7 +79,7 @@ docs page (https://commmerce.com/commmerceui/), in `packages/ui/dist/custom-elem
 | Feedback and status | `cm-banner`, `cm-toast` + `cm-toast-region` (`showToast()`), `cm-badge`, `cm-tag`, `cm-spinner`, `cm-progress-bar`, `cm-skeleton`, `cm-skeleton-display`, `cm-empty-state` |
 | Content and conversation | `cm-icon`, `cm-avatar`, `cm-thumbnail`, `cm-app-card`, `cm-smart-tips` + `cm-smart-tip`, `cm-comment-box` + `cm-comment`, `cm-message-thread` + `cm-message`, `cm-message-composer` |
 
-The current version is **1.28.1**; every package shares it (release notes: the docs' Releases page,
+The current version is **1.29.0**; every package shares it (release notes: the docs' Releases page,
 `docs/releases.js`). It is published on npm under the Commmerce UI Licence (LICENSE.md). `examples/app-starter` is a
 complete app to copy (also downloadable from the docs). The React wrappers have their own tests, run with React 18 and
 React 19, and an automated accessibility audit covers every component example. The component, React wrapper and App

@@ -103,7 +103,7 @@ export function localTools(client) {
         required: ['app'],
       },
       handler: async (/** @type {any} */ a) => {
-        // An agent can be steered by page text it read: it may only send the project's own files (R7, 1.28.1).
+        // An agent can be steered by page text it read: it may only send the project's own files (R7, 1.29.0).
         const prep = await prepareSubmission({ app: a.app, url: a.url, screens: a.screens, images: a.images, questions: a.questions, sourceFiles: a.source_files, resubmissionOf: a.resubmission_of, root: projectRoot() });
         const { emails, phones } = prep.personal;
         if ((emails.length || phones.length) && a.confirm_demo_data !== true) {

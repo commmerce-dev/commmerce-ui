@@ -134,7 +134,7 @@ export class CmCheckbox extends CmLocalizedElement {
     this.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
   }
 
-  // The host's aria-label names the inner box when there is no visible text (1.28.1; it was never passed on, so
+  // The host's aria-label names the inner box when there is no visible text (1.29.0; it was never passed on, so
   // <cm-checkbox aria-label="Select"> in a table row had no name). Watched, so a later change reaches the box too.
   static override get observedAttributes() { return [...super.observedAttributes, 'aria-label']; }
   override attributeChangedCallback(name: string, old: string | null, value: string | null) {

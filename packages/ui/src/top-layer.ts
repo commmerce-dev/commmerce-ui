@@ -108,7 +108,7 @@ export class TopLayer {
   /**
    * Re-places the list whenever the anchor changes size: a width change usually moves it as well, and a taller anchor
    * (a multiple combobox showing all its tags once it opens) pushes it down. The border box is watched, so growth
-   * from padding or borders counts too. The list itself is watched as well (1.28.1): a menu that opens with one
+   * from padding or borders counts too. The list itself is watched as well (1.29.0): a menu that opens with one
    * "Loading" row and then gets ten items must flip above or get a max-height, not run off the bottom of the window.
    * place() settles in one pass (it measures the natural height and sets the same max-height again), so this can't loop.
    */

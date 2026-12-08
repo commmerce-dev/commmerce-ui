@@ -70,7 +70,7 @@ const SAFE_SCHEMES = new Set(['http:', 'https:', 'mailto:', 'tel:']);
  * A link address that is safe to put in `href`, or undefined. Relative, hash, http(s), mailto and tel links pass;
  * every other scheme (javascript:, data:, vbscript:, blob:, file:) is refused. Checked the way a browser reads it: URL
  * parsers drop leading C0 controls and spaces and every tab and newline, so `java\tscript:` and `\u0001javascript:`
- * are javascript: links even though they don't look like one. Used for every href that can come from data (1.28.1).
+ * are javascript: links even though they don't look like one. Used for every href that can come from data (1.29.0).
  */
 export function safeHref(href: unknown): string | undefined {
   if (typeof href !== 'string') return undefined;
@@ -87,7 +87,7 @@ export function safeHref(href: unknown): string | undefined {
  * Runs `fn` once every listener of `e` has run, unless one of them called preventDefault(): a native control's default
  * action (a submit button submitting, Enter submitting a form). Called from a component's own listener, which runs
  * before the app's listeners on the host and its ancestors. The window's bubble listener is the last stop of a
- * composed event; if a listener stopped propagation, a timer runs it once the dispatch is over. Since 1.28.1.
+ * composed event; if a listener stopped propagation, a timer runs it once the dispatch is over. Since 1.29.0.
  */
 export function afterDispatch(e: Event, fn: () => void) {
   let done = false;

@@ -281,7 +281,7 @@ export class CmTextField extends CmLocalizedElement {
    * shadow root, so it never did: the README's own form sample didn't submit). Implicit submission as the HTML
    * standard has it: Enter clicks the form's default (first) submit button, a native one or a cm-button, so its own
    * click handlers run, and does nothing if that button is disabled; with no submit button, the form submits only when
-   * this is its one text-like field. A keydown handler that calls preventDefault() stops it. Since 1.28.1.
+   * this is its one text-like field. A keydown handler that calls preventDefault() stops it. Since 1.29.0.
    */
   #onKeyDown = (e: KeyboardEvent) => {
     if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229 || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
@@ -309,7 +309,7 @@ export class CmTextField extends CmLocalizedElement {
     this.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
   }
 
-  // The host's aria-label names the inner control when there is no visible label (1.28.1; it was documented but never
+  // The host's aria-label names the inner control when there is no visible label (1.29.0; it was documented but never
   // passed on, so the focused control had no name). Watched, so a later change reaches the control too.
   static override get observedAttributes() { return [...super.observedAttributes, 'aria-label']; }
   override attributeChangedCallback(name: string, old: string | null, value: string | null) {

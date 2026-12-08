@@ -161,7 +161,7 @@ export class CmTimelineItem extends CmLocalizedElement {
   connectedCallback() {
     super.connectedCallback();
     tick(this, true);
-    // Moved (a keyed list reordered, a portal): disconnectedCallback stopped the observers; watch again (1.28.1).
+    // Moved (a keyed list reordered, a portal): disconnectedCallback stopped the observers; watch again (1.29.0).
     if (this.hasUpdated && !this.#resize) { this.#watchBody(); this.#measure(); }
   }
 

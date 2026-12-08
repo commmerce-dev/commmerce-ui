@@ -119,7 +119,7 @@ export class CmAppFrame extends LitElement {
     const w = this.getBoundingClientRect().width;
     if (w > 0) this._wide = w >= WIDE;
     if (this.hasUpdated) this.#syncLock(); // moved back into the page with the menu still open
-    // Moved (a keyed list reordered, a portal): disconnectedCallback stopped the observers; watch again (1.28.1).
+    // Moved (a keyed list reordered, a portal): disconnectedCallback stopped the observers; watch again (1.29.0).
     if (this.hasUpdated && !this.#ro) this.#watch();
   }
 

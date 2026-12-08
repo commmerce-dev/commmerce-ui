@@ -102,7 +102,7 @@ export class CmHeaderBar extends CmLocalizedElement {
   connectedCallback() {
     super.connectedCallback();
     // Moved while the search layer was open: the move took its <dialog> out of the top layer. Show it as a modal again
-    // (its late close event is ignored, since the dialog is open again by then). 1.28.1.
+    // (its late close event is ignored, since the dialog is open again by then). 1.29.0.
     if (this.hasUpdated && this._searchOpen) {
       const d = this.renderRoot.querySelector<HTMLDialogElement>('dialog.layer');
       if (d) { if (d.open) d.close(); d.showModal(); }

@@ -1,6 +1,6 @@
 {
   "name": "@commmerce/cli",
-  "version": "1.28.1",
+  "version": "1.29.0",
   "description": "The Commmerce UI command line tool and MCP server for coding agents and CI: set a project up for agents (init), look components up, check pages locally, and get private design reviews from Commmerce.",
   "keywords": [
     "commmerce",

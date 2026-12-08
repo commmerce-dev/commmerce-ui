@@ -168,7 +168,7 @@ export class CmTooltip extends LitElement {
     if (!this.#hovered) this.hide();
   };
   // Esc that hides a tooltip is used up: without this, the same key press also closed the cm-modal (or side panel)
-  // around it, and what was typed there could be lost (1.28.1). Only when there was a tooltip to hide.
+  // around it, and what was typed there could be lost (1.29.0). Only when there was a tooltip to hide.
   #onKey = (e: KeyboardEvent) => {
     if (e.key === 'Escape' && this.open && !e.defaultPrevented) { e.preventDefault(); e.stopPropagation(); this.hide(); }
   };

@@ -83,7 +83,7 @@ export class CmButton extends CmLocalizedElement {
   tone?: 'critical' | 'success';
 
   #internals = this.attachInternals();
-  // Form-associated, so a disabled <fieldset> disables it too (1.28.1). Kept apart from `disabled` (as on native buttons),
+  // Form-associated, so a disabled <fieldset> disables it too (1.29.0). Kept apart from `disabled` (as on native buttons),
   // so re-enabling the fieldset re-enables the button.
   #formDisabled = false;
   get #isDisabled() { return this.disabled || this.#formDisabled; }
@@ -203,7 +203,7 @@ export class CmButton extends CmLocalizedElement {
     const form = this.#internals.form;
     if (!form || this.href || (this.type !== 'submit' && this.type !== 'reset')) return;
     // Submit or reset only once every other click listener has run, and not if one of them called preventDefault()
-    // (an app's "Discard changes?" that was declined), as a native submit button does. Before 1.28.1 this listener
+    // (an app's "Discard changes?" that was declined), as a native submit button does. Before 1.29.0 this listener
     // (capture phase, on the host: before the app's own listeners) submitted at once.
     afterDispatch(e, () => {
       if (this.#internals.form !== form) return;

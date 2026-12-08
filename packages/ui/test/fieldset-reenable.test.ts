@@ -1,5 +1,5 @@
 // Review batch 1 (R1, R12): a disabled <fieldset> must disable every form-associated control, and re-enabling the
-// fieldset must re-enable it. Before 1.28.1, formDisabledCallback wrote the fieldset state into the reflected
+// fieldset must re-enable it. Before 1.29.0, formDisabledCallback wrote the fieldset state into the reflected
 // `disabled` property, so the host kept a `disabled` attribute and stayed disabled (and out of FormData) for good.
 import { describe, it, expect, beforeEach } from 'vitest';
 import '../src/index.js';

@@ -198,7 +198,7 @@ export class CmDatePicker extends CmLocalizedElement {
     super.connectedCallback();
     if (this.#defaultValue === null) this.#defaultValue = this.value;
     document.addEventListener('pointerdown', this.#onOutside, true);
-    // Moved while open: disconnecting closed the popup's top layer but `open` stayed true. Show it again (1.28.1).
+    // Moved while open: disconnecting closed the popup's top layer but `open` stayed true. Show it again (1.29.0).
     if (this.hasUpdated && this.open) this.requestUpdate();
   }
   disconnectedCallback() {
@@ -235,7 +235,7 @@ export class CmDatePicker extends CmLocalizedElement {
     queueMicrotask(() => (d ? this.requestUpdate('open', true) : this.requestUpdate()));
   }
   /**
-   * Back/forward and session restore. The saved state is the ISO value (1.28.1; before, the display text, such as
+   * Back/forward and session restore. The saved state is the ISO value (1.29.0; before, the display text, such as
    * "15/11/2026", which was then written to `value` and broke it), or, while no date is chosen, the text as typed.
    */
   formStateRestoreCallback(state: unknown) {

@@ -311,7 +311,7 @@ export class CmToastRegion extends CmLocalizedElement {
 
   // While a modal overlay (cm-modal, cm-side-panel, cm-bottom-sheet, ...) is open, everything outside its dialog is
   // inert: toasts there could not be clicked, focused or heard. So the region moves into the top overlay's <dialog>
-  // while one is open, follows it as overlays stack and close, and goes back where the page put it afterwards (1.28.1).
+  // while one is open, follows it as overlays stack and close, and goes back where the page put it afterwards (1.29.0).
   /** Where the page put the region, while it is lent to an open overlay. */
   #home: { parent: Node; next: Node | null } | null = null;
   #moving = false;
