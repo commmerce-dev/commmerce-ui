@@ -12,6 +12,7 @@ https://commmerce.com/blog/commmerceui/#releases
 * CmButton with text grows with a large text scale instead of clipping (minimum height); icon-only buttons stay square.
 * A dragged CmBoard card uses CmShadow.lg.
 * Tokens: new `bgInformationTint` and `bgSuccessTint` (solid fills, same colours as the soft fills over the surface).
+  CmBadge, calendar events, the success CmButton hover and the success option hover use them, as on the web.
 * 1.28.1 was never published; its fixes are web-only.
 
 ## 1.28.0

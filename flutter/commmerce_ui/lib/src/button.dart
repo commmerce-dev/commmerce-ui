@@ -115,7 +115,7 @@ class _CmButtonState extends State<CmButton> {
       if (_pressed) bg = border = Color.lerp(toneColor, c.textDefault, 0.3)!;
     } else if (toneColor != null) {
       // On bg-surface, not bg-hover: text-critical on bg-hover is under 4.5:1 in dark. Success has no border token.
-      final hoverBg = widget.tone == CmButtonTone.critical ? Color.alphaBlend(c.bgCritical, c.bgSurface) : Color.alphaBlend(c.bgSuccessSoft, c.bgSurface);
+      final hoverBg = widget.tone == CmButtonTone.critical ? Color.alphaBlend(c.bgCritical, c.bgSurface) : c.bgSuccessTint;
       bg = _hover || _pressed ? hoverBg : c.bgSurface; fg = toneColor; border = widget.tone == CmButtonTone.critical ? c.borderCritical : c.textSuccess;
       if (_pressed) bg = Color.lerp(bg, c.textDefault, 0.08)!;
     } else if (primary) {

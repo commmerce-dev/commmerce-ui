@@ -89,7 +89,7 @@ export class CmOptionGroup extends CmLocalizedElement {
          filled with the tone's text colour under action-primary-text; hover darkens it towards text-default. Selected
          and unselected differ by fill, not only hue; disabled options look like any disabled option. */
       button.tone-critical:not(:disabled) { --_tone: var(--cm-text-critical); --_edge: var(--cm-border-critical); --_tint: var(--cm-bg-critical); }
-      button.tone-success:not(:disabled) { --_tone: var(--cm-text-success); --_edge: var(--cm-text-success); --_tint: var(--cm-bg-success-tint); }
+      button.tone-success:not(:disabled) { --_tone: var(--cm-text-success); --_edge: var(--cm-text-success); --_tint: var(--cm-bg-success-tint, var(--cm-bg-success-soft)); }
       button[class^='tone-']:not(:disabled) { background: var(--cm-bg-surface); color: var(--_tone); border-color: var(--_edge); }
       @media (hover: hover) { button[class^='tone-']:not(:disabled):hover { background: var(--_tint); } }
       button[class^='tone-'][aria-checked='true']:not(:disabled) { background: var(--_tone); border-color: var(--_tone); color: var(--cm-action-primary-text); }

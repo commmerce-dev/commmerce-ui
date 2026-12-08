@@ -145,7 +145,7 @@ class _CmOptionGroupState<T> extends State<CmOptionGroup<T>> {
               fg = c.actionPrimaryText;
               border = bg;
             } else {
-              bg = _hover == i ? Color.alphaBlend(success ? c.bgSuccessSoft : c.bgCritical, c.bgSurface) : c.bgSurface;
+              bg = _hover == i ? (success ? c.bgSuccessTint : Color.alphaBlend(c.bgCritical, c.bgSurface)) : c.bgSurface;
               fg = tone;
               border = success ? c.textSuccess : c.borderCritical;
             }

@@ -28,8 +28,8 @@ export class CmBadge extends LitElement {
         margin-inline-end: var(--cm-badge-dot, 0px); border-radius: var(--cm-radius-full); background: currentColor;
       }
       /* Tinted tones are laid over the surface colour, so the text keeps AA contrast on any page background. */
-      :host([tone='information']) span { background: var(--cm-bg-information-tint); color: var(--cm-text-information); }
-      :host([tone='success']) span { background: var(--cm-bg-success-tint); color: var(--cm-text-success); }
+      :host([tone='information']) span { background: var(--cm-bg-information-tint, var(--cm-bg-information-soft)); color: var(--cm-text-information); }
+      :host([tone='success']) span { background: var(--cm-bg-success-tint, var(--cm-bg-success-soft)); color: var(--cm-text-success); }
       :host([tone='critical']) span { background: var(--cm-bg-critical); color: var(--cm-text-critical); }
       :host([tone='attention']) span { background: var(--cm-bg-attention); color: var(--cm-text-attention); }
     `,

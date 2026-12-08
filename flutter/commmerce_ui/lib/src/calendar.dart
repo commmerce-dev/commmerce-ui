@@ -1437,8 +1437,8 @@ class CmCalendarState extends State<CmCalendar> {
   ({Color fill, Color bar}) _tone(CmColors c, CmTone t) => switch (t) {
         CmTone.neutral => (fill: c.bgTag, bar: c.textTertiary),
         CmTone.attention => (fill: c.bgAttention, bar: c.textAttention),
-        CmTone.information => (fill: c.bgInformationSoft, bar: c.textInformation),
-        CmTone.success => (fill: c.bgSuccessSoft, bar: c.textSuccess),
+        CmTone.information => (fill: c.bgInformationTint, bar: c.textInformation),
+        CmTone.success => (fill: c.bgSuccessTint, bar: c.textSuccess),
         CmTone.critical => (fill: c.bgCritical, bar: c.textCritical),
       };
 

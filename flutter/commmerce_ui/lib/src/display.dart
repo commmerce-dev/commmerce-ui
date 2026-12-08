@@ -28,8 +28,9 @@ class CmBadge extends StatelessWidget {
     final (bg, fg) = switch (tone) {
       CmTone.neutral => (c.bgTag, c.textDefault),
       CmTone.attention => (c.bgAttention, c.textAttention),
-      CmTone.information => (c.bgInformationSoft, c.textInformation),
-      CmTone.success => (c.bgSuccessSoft, c.textSuccess),
+      // The solid tints (1.29.0, review P32), as on the web: no translucent fill.
+      CmTone.information => (c.bgInformationTint, c.textInformation),
+      CmTone.success => (c.bgSuccessTint, c.textSuccess),
       CmTone.critical => (c.bgCritical, c.textCritical),
     };
     return Container(

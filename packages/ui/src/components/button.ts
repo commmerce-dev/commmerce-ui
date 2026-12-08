@@ -137,7 +137,7 @@ export class CmButton extends CmLocalizedElement {
         background: var(--cm-bg-surface); color: var(--cm-text-success); border-color: var(--cm-text-success);
       }
       @media (hover: hover) { :host([tone='success']:not([variant='primary']):not(:disabled):not([loading])) .btn:hover {
-        background: var(--cm-bg-success-tint);
+        background: var(--cm-bg-success-tint, var(--cm-bg-success-soft));
       } }
       :host([tone='critical'][variant='primary']:not(:disabled):not([loading])) .btn { --_tone: var(--cm-text-critical); }
       :host([tone='success'][variant='primary']:not(:disabled):not([loading])) .btn { --_tone: var(--cm-text-success); }

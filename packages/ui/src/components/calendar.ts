@@ -408,8 +408,8 @@ export class CmCalendar extends CmLocalizedElement {
       .chip .tm { font-variant-numeric: tabular-nums; }
       .tone-neutral { --fill: var(--cm-bg-tag); --bar: var(--cm-text-tertiary); }
       .tone-attention { --fill: var(--cm-bg-attention); --bar: var(--cm-text-attention); }
-      .tone-information { --fill: var(--cm-bg-information-tint); --bar: var(--cm-text-information); }
-      .tone-success { --fill: var(--cm-bg-success-tint); --bar: var(--cm-text-success); }
+      .tone-information { --fill: var(--cm-bg-information-tint, var(--cm-bg-information-soft)); --bar: var(--cm-text-information); }
+      .tone-success { --fill: var(--cm-bg-success-tint, var(--cm-bg-success-soft)); --bar: var(--cm-text-success); }
       .tone-critical { --fill: var(--cm-bg-critical); --bar: var(--cm-text-critical); }
       .chip.moving { outline: 2px dashed var(--cm-border-strong); outline-offset: -2px; background: var(--cm-bg-page); }
       .chip.pending { background: var(--cm-bg-page); cursor: progress; }
