@@ -325,6 +325,9 @@ export class CmColorField extends CmLocalizedElement {
   }
 
   willUpdate(changed: Map<string, unknown>) {
+    // Disabled (itself or by its fieldset) while the popup is open: close it, or the picker in it stays usable from the
+    // keyboard (review P18).
+    if (this._open && this.#isDisabled) this._open = false;
     if (changed.has('value')) {
       const n = this.#normalize(this.value ?? '');
       if (n && n !== this.value) this.value = n;
@@ -506,7 +509,7 @@ export class CmColorField extends CmLocalizedElement {
               <div class="pop" id="${this.#id}-pop" role="dialog" aria-label=${named ? this.t('pickerNamed', { label: named }) : this.t('picker')}
                 @keydown=${this.#onPopKey}>
                 ${this._open
-                  ? html`<cm-color-picker .value=${this.value} .format=${this.#formatOf()} .formats=${this.formats} .alpha=${this.alpha}
+                  ? html`<cm-color-picker .value=${this.value} .format=${this.#formatOf()} .formats=${this.formats} .alpha=${this.alpha} ?disabled=${this.#isDisabled}
                       .gradient=${this.gradient} .swatches=${this.swatches ? this.items : undefined} .brandColors=${this.brandColors}
                       .recentColors=${this.recentColors} .source=${this.source} .recentKey=${this.recentKey}
                       @input=${this.#onPanelInput} @change=${this.#onPanelChange}></cm-color-picker>`
