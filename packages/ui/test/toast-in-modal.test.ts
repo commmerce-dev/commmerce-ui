@@ -1,6 +1,7 @@
 // Review batch 1 (R2): toasts shown while a modal overlay is open. Everything outside an open modal <dialog> is inert,
-// so a toast region left under <body> could not be clicked, focused or announced. The region now moves into the top
-// overlay's dialog while one is open, and goes back where the page put it afterwards.
+// so a toast region left under <body> could not be clicked, focused or announced. While one is open the toasts show in
+// a relay region inside the top overlay's dialog, and come back to the page's region afterwards. The page's region
+// itself never moves (P4).
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import '../src/index.js';
 import { showToast, type CmToast, type CmToastRegion } from '../src/index.js';
@@ -58,38 +59,45 @@ describe('toasts while a modal overlay is open (R2)', () => {
     expect(m.open).toBe(true);
   });
 
-  it('reuses the one region while it is borrowed, and returns it (with its open toasts) when the modal closes', async () => {
+  it('uses one relay while the modal is open, and gives the open toasts back to the page region when it closes', async () => {
     document.body.insertAdjacentHTML('beforeend', '<cm-modal heading="Edit"></cm-modal>');
     const m = document.querySelector('cm-modal')!;
     await openModal(m);
     const a = await shown(showToast('First'));
     const b = await shown(showToast('Second'));
     expect(a.parentElement).toBe(b.parentElement);
-    expect(document.querySelectorAll('cm-toast-region').length + dialogOf(m).querySelectorAll('cm-toast-region').length).toBe(1);
+    expect(dialogOf(m).querySelectorAll('cm-toast-region').length).toBe(1);
+    expect(document.querySelectorAll('body > cm-toast-region').length).toBe(1);
     await closeModal(m);
     const region = regionIn(document.body)!;
-    expect(region).not.toBeNull();
     expect(region.parentElement).toBe(document.body);
+    expect(a.parentElement).toBe(region);
     expect(a.isConnected && a.open && b.open).toBe(true);
-    // A third toast after the modal closed goes to the same region at its home.
+    expect(dialogOf(m).querySelector('cm-toast-region')).toBeNull();
+    // A third toast after the modal closed goes to the same region.
     const c = await shown(showToast('Third'));
     expect(c.parentElement).toBe(region);
   });
 
-  it('a region the page placed follows stacked overlays and goes back to the same spot', async () => {
+  it('toasts follow stacked overlays, and a region the page placed never leaves its spot', async () => {
     document.body.insertAdjacentHTML('beforeend', '<main><cm-toast-region id="r"></cm-toast-region><p id="after">x</p></main><cm-modal id="a" heading="A"></cm-modal><cm-side-panel id="b" heading="B"></cm-side-panel>');
     const region = document.getElementById('r') as CmToastRegion;
     const a = document.getElementById('a')!, b = document.getElementById('b')!;
     await region.updateComplete;
+    const here = () => { expect(region.parentElement!.localName).toBe('main'); expect(region.nextElementSibling!.id).toBe('after'); };
     await openModal(a);
-    expect(dialogOf(a).contains(region)).toBe(true);
+    const t = await shown(showToast('Saved', { root: document.querySelector('main')! }));
+    expect(t.parentElement).not.toBe(region);
+    expect(dialogOf(a).contains(t)).toBe(true);
+    here();
     await openModal(b);
-    expect(dialogOf(b).contains(region)).toBe(true);
+    expect(dialogOf(b).contains(t)).toBe(true);
+    here();
     await closeModal(b);
-    expect(dialogOf(a).contains(region)).toBe(true);
+    expect(dialogOf(a).contains(t)).toBe(true);
     await closeModal(a);
-    expect(region.parentElement!.localName).toBe('main');
-    expect(region.nextElementSibling!.id).toBe('after');
+    expect(t.parentElement).toBe(region);
+    here();
   });
 
   it('a toast moved with its region keeps counting down and still times out', async () => {
@@ -101,6 +109,46 @@ describe('toasts while a modal overlay is open (R2)', () => {
     await closeModal(m);
     const reason = await Promise.race([closed, tick(4000).then(() => 'stuck')]);
     expect(reason).toBe('timeout');
+  });
+
+  it('removing an open modal right after showing a toast keeps the toast and the region on the page (P4)', async () => {
+    document.body.insertAdjacentHTML('beforeend', '<cm-modal heading="Edit"></cm-modal>');
+    const m = document.querySelector('cm-modal')!;
+    await openModal(m);
+    await shown(showToast('Warm-up'));
+    const t = showToast('Saved');
+    const closed = t.closed;
+    // The usual React pattern: show the toast and unmount the modal in the same tick.
+    m.remove();
+    await tick(50);
+    const region = regionIn(document.body)!;
+    expect(region).not.toBeNull();
+    expect(region.isConnected).toBe(true);
+    await shown(t);
+    expect(t.parentElement).toBe(region);
+    expect(t.open).toBe(true);
+    const reason = await Promise.race([closed, tick(10).then(() => 'still open')]);
+    expect(reason).toBe('still open');
+  });
+
+  it('a page-owned region stays findable and re-renderable while a modal is open (P4)', async () => {
+    document.body.insertAdjacentHTML('beforeend', '<div id="app"><cm-toast-region id="r"></cm-toast-region><span id="s"></span></div><cm-modal heading="Edit"></cm-modal>');
+    const app = document.getElementById('app')!;
+    const region = document.getElementById('r') as CmToastRegion;
+    const m = document.querySelector('cm-modal')!;
+    await region.updateComplete;
+    await openModal(m);
+    await shown(showToast('Saved', { root: app }));
+    expect(document.querySelector('cm-toast-region')).toBe(region);
+    // What a framework does when it re-renders that parent: these threw NotFoundError before.
+    const x = document.createElement('i');
+    app.insertBefore(x, region);
+    expect(x.nextElementSibling).toBe(region);
+    app.removeChild(region);
+    expect(region.isConnected).toBe(false);
+    // The toasts left with the page's region; the modal holds no stray relay.
+    await tick();
+    expect(dialogOf(m).querySelector('cm-toast-region')).toBeNull();
   });
 
   it('leaves alone a region the page put inside the modal content', async () => {

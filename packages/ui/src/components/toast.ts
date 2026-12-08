@@ -247,13 +247,14 @@ export class CmToast extends CmLocalizedElement {
 }
 define('cm-toast', CmToast);
 
-/** Connected toast regions, so showToast() finds a region by where the page put it, even while an overlay borrows it. */
+/** The page's connected toast regions (not the relays inside overlays), so showToast() finds the one at `root`. */
 const regions = new Set<CmToastRegion>();
 
 /**
  * The page's toast area: bottom centre, above everything, a polite live region so new toasts are announced.
  * `showToast()` creates one when needed; add it yourself only to change where toasts appear. While a modal overlay
- * (cm-modal, cm-side-panel, ...) is open the region moves into it, so its toasts stay usable and are announced.
+ * (cm-modal, cm-side-panel, ...) is open its toasts show inside that overlay, so they stay usable and are announced; the
+ * region itself stays where the page put it.
  * Keyboard: F6 (or Shift+F6) moves focus to the newest toast with an action (else the newest toast) and, pressed
  * again, back to where it was; Esc closes the focused toast. When a focused toast closes, focus goes back too.
  * @element cm-toast-region
@@ -287,8 +288,7 @@ export class CmToastRegion extends CmLocalizedElement {
     this.addEventListener('focusin', this.#onFocusIn);
     this.addEventListener('keydown', this.#onKeyDown);
     document.addEventListener('keydown', this.#onDocKeyDown);
-    if (!this.#moving) {
-      this.#home = null;
+    if (!this._owner) {
       regions.add(this);
       this.#unfollow ??= onOverlayStackChange(this.#follow);
       queueMicrotask(this.#follow);
@@ -301,45 +301,70 @@ export class CmToastRegion extends CmLocalizedElement {
     this.removeEventListener('focusin', this.#onFocusIn);
     this.removeEventListener('keydown', this.#onKeyDown);
     document.removeEventListener('keydown', this.#onDocKeyDown);
-    if (!this.#moving) {
+    if (!this._owner) {
       regions.delete(this);
       this.#unfollow?.();
       this.#unfollow = undefined;
-      this.#home = null;
+      // The page took its region away: its toasts go with it, wherever they are shown.
+      const relay = this.#relay;
+      this.#relay = null;
+      if (relay) { relay.remove(); for (const t of [...relay.children]) this.append(t); }
     }
   }
 
   // While a modal overlay (cm-modal, cm-side-panel, cm-bottom-sheet, ...) is open, everything outside its dialog is
-  // inert: toasts there could not be clicked, focused or heard. So the region moves into the top overlay's <dialog>
-  // while one is open, follows it as overlays stack and close, and goes back where the page put it afterwards (1.29.0).
-  /** Where the page put the region, while it is lent to an open overlay. */
-  #home: { parent: Node; next: Node | null } | null = null;
-  #moving = false;
+  // inert: toasts there could not be clicked, focused or heard. So while one is open the region shows its toasts in a
+  // relay region inside the top overlay's <dialog>, which follows overlays as they stack and close; the toasts come
+  // back when none is open. The region itself never moves (review P4): the page (or React, Vue) still finds it where
+  // it put it, and an overlay taken off the page while open hands the toasts back instead of taking them with it.
+  /** @internal The page's region this one relays for, inside an open overlay. */
+  _owner: CmToastRegion | null = null;
+  #relay: CmToastRegion | null = null;
   #unfollow?: () => void;
-  /** @internal Where the page put this region (its parent, unless an open overlay is borrowing it). */
-  get _home(): Node | null { return this.#home?.parent ?? this.parentNode; }
+  /** @internal Where the page put this region. */
+  get _home(): Node | null { return this.parentNode; }
+  /** Where this region's toasts are showing: in its relay while an overlay is open, else in itself. */
+  get #shown(): CmToastRegion { return this.#relay ?? this; }
 
   #follow = () => {
     if (!this.isConnected) return;
     const top = topOverlayDialog(this.ownerDocument);
-    if (top) {
-      if (top.contains(this)) return;
-      // The page placed the region inside the overlay's own content: it is already usable there.
-      if (!this.#home && (top.getRootNode() as ShadowRoot).host?.contains(this)) return;
-      this.#home ??= { parent: this.parentNode!, next: this.nextSibling };
-      this.#move(top, null);
-    } else if (this.#home) {
-      const { parent, next } = this.#home;
-      this.#home = null;
-      if (parent.isConnected) this.#move(parent, next?.parentNode === parent ? next : null);
+    // The page placed the region inside the overlay's own content: it is already usable there.
+    const usable = !top || top.contains(this) || !!(top.getRootNode() as ShadowRoot).host?.contains(this);
+    if (!usable) {
+      let relay = this.#relay;
+      if (!relay) {
+        relay = document.createElement('cm-toast-region') as CmToastRegion;
+        relay._owner = this;
+        relay.max = this.max;
+        relay.setAttribute('aria-label', this.getAttribute('aria-label') ?? this.t('label'));
+        this.#relay = relay;
+      }
+      if (relay.parentNode !== top) CmToastRegion.#moveInto(top!, relay);
+      CmToastRegion.#moveToasts(this, relay);
+    } else if (this.#relay) {
+      const relay = this.#relay;
+      this.#relay = null;
+      CmToastRegion.#moveToasts(relay, this);
+      relay.remove();
     }
   };
 
-  #move(parent: Node, before: Node | null) {
-    const focused = this.matches(':focus-within') ? deepActive() : null;
-    this.#moving = true;
-    try { parent.insertBefore(this, before); } finally { this.#moving = false; }
+  /** Moves `el` into `parent`, keeping focus where it was inside it. */
+  static #moveInto(parent: Node, el: Element) {
+    const focused = el.isConnected && el.matches(':focus-within') ? deepActive() : null;
+    parent.appendChild(el);
     focused?.focus();
+  }
+
+  /** Moves every toast from one region to another, in order, keeping focus on the one that had it. */
+  static #moveToasts(from: CmToastRegion, to: CmToastRegion) {
+    const toasts = [...from.querySelectorAll<CmToast>(':scope > cm-toast')];
+    if (!toasts.length) return;
+    const focused = from.isConnected && from.matches(':focus-within') ? deepActive() : null;
+    to.append(...toasts);
+    if (focused?.isConnected) focused.focus();
+    to.#returnTo ??= from.#returnTo;
   }
 
   /** Where focus was before it moved into a toast, to go back to. */
@@ -371,7 +396,7 @@ export class CmToastRegion extends CmLocalizedElement {
   };
 
   #onDocKeyDown = (e: KeyboardEvent) => {
-    if (e.key !== 'F6' || e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented) return;
+    if (e.key !== 'F6' || e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented || this.#relay) return;
     const moved = this.matches(':focus-within') ? this.#giveFocusBack() : this.focusToast();
     if (moved) e.preventDefault();
   };
@@ -392,6 +417,7 @@ export class CmToastRegion extends CmLocalizedElement {
    * F6 does this; call it to offer another shortcut. Returns false when there is no toast to focus.
    */
   focusToast(): boolean {
+    if (this.#relay) return this.#relay.focusToast();
     const open = [...this.querySelectorAll<CmToast>(':scope > cm-toast[open]')].reverse();
     const t = open.find((x) => x.actionLabel) ?? open[0];
     const target = t?.shadowRoot?.querySelector<HTMLElement>('.action') ?? t?.shadowRoot?.querySelector<HTMLElement>('.close');
@@ -404,12 +430,14 @@ export class CmToastRegion extends CmLocalizedElement {
 
   /** Adds a toast, removing the oldest ones above `max`. */
   add(toast: CmToast) {
-    this.append(toast);
-    const all = [...this.querySelectorAll(':scope > cm-toast')];
+    const at = this.#shown;
+    if (at !== this) at.max = this.max;
+    at.append(toast);
+    const all = [...at.querySelectorAll(':scope > cm-toast')];
     const gone = all.slice(0, Math.max(0, all.length - Math.max(1, this.max)));
     const hadFocus = gone.some((t) => t.matches(':focus-within'));
     gone.forEach((t) => t.remove());
-    if (hadFocus) this.#giveFocusBack();
+    if (hadFocus) at.#giveFocusBack();
     return toast;
   }
 
@@ -435,7 +463,7 @@ export interface ShowToastOptions {
  */
 export function showToast(message: string, options: ShowToastOptions = {}): CmToast {
   const root = options.root ?? document.body;
-  let region = [...regions].find((r) => r._home === root) ?? root.querySelector<CmToastRegion>(':scope > cm-toast-region');
+  let region = [...regions].find((r) => r.parentNode === root) ?? root.querySelector<CmToastRegion>(':scope > cm-toast-region');
   const fresh = !region;
   if (!region) { region = document.createElement('cm-toast-region') as CmToastRegion; root.append(region); }
   const toast = document.createElement('cm-toast') as CmToast;
