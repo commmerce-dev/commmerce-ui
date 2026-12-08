@@ -11,7 +11,9 @@
 #
 # Safety (review R8):
 # - Runs as a user that can write only its checkout, its state folder and $WWW; refuses to run as root.
-# - The script copy and the locks live in a state folder only that user can open (mode 700), never in /tmp.
+# - The script copy and the lock live in a state folder only that user can open (mode 700), never in /tmp. One lock
+#   is held from the fetch through the build to the switch.
+# - A published /v/<version>/ is made read-only (see the owner steps for making it root-owned).
 # - `npm ci --ignore-scripts`: no dependency install script runs on this server.
 # - COMMMERCE_DEPLOY_VERIFY=1 deploys only commits whose signature `git verify-commit` accepts
 #   (gpg.ssh.allowedSignersFile in the checkout's git config lists the signers).
@@ -57,14 +59,17 @@ if [ "$MODE" = "update" ] || [ "$MODE" = "--force" ]; then
   fi
   echo "[$(date -u +%FT%TZ)] deploying ${NEW:0:7} (was ${CUR:0:7})"
   git reset -q --hard "$NEW"
-  exec 9>&-
-  exec bash "$REPO/scripts/deploy-server.sh" build "$NEW"
+  # The build inherits fd 9, so the one lock is held from the fetch to the switch: another run can't reset the
+  # checkout under a build in progress (review P29).
+  DEPLOY_LOCK_HELD=1 exec bash "$REPO/scripts/deploy-server.sh" build "$NEW"
 fi
 
 [ "$MODE" = "build" ] || { echo "usage: $0 [update|--force|build <commit>]"; exit 2; }
 NEW=$2
-exec 9>"$STATE/build.lock"
-flock -n 9 || exit 0
+if [ "${DEPLOY_LOCK_HELD:-}" != 1 ]; then
+  exec 9>"$STATE/update.lock"
+  flock -n 9 || exit 0
+fi
 cd "$REPO"
 
 npm ci --ignore-scripts --no-audit --no-fund --loglevel=error   # no dependency install scripts (esbuild works without its own)
@@ -93,6 +98,7 @@ VDIR="$WWW/v/$VER"
 if [ -d "$VDIR" ]; then
   echo "[$(date -u +%FT%TZ)] v$VER already published; left unchanged (raise the version to publish changes)"
 else
+  rm -rf "$VDIR.tmp"   # left by a failed run: cp -R into it would nest chunks/chunks
   mkdir -p "$VDIR.tmp"
   cp packages/tokens/dist/tokens.css packages/tokens/dist/fonts.css packages/tokens/dist/tokens.json packages/ui/dist/cdn.js packages/ui/dist/commmerce-ui.js packages/ui/dist/custom-elements.json \
     packages/app-bridge/dist/app-bridge.js THIRD_PARTY_NOTICES.txt "$VDIR.tmp/"
@@ -101,6 +107,7 @@ else
   cp -R packages/tokens/dist/fonts "$VDIR.tmp/fonts"   # self-hosted Poppins; fonts.css loads fonts/*.woff2 relative to itself
   echo "$NEW" > "$VDIR.tmp/.commit"
   mv "$VDIR.tmp" "$VDIR"
+  chmod -R a-w "$VDIR"   # immutable once published: nothing this script (or a mistake) does later can change it
   echo "[$(date -u +%FT%TZ)] published v$VER -> $VDIR"
 fi
 

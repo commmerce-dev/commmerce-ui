@@ -91,7 +91,7 @@ test('keeps its copy and locks in a private state folder, not in /tmp, and leave
   assert.deepEqual(after, []);
   const state = join(s.home, '.local/state/commmerce-ui-deploy');
   assert.equal(statSync(state).mode & 0o777, 0o700);
-  assert.deepEqual(readdirSync(state).sort(), ['build.lock', 'update.lock']);
+  assert.deepEqual(readdirSync(state).sort(), ['update.lock']);
 });
 
 test('refuses to run as root', () => {
@@ -136,3 +136,29 @@ test('a broken build leaves the live release alone', { skip: !hasFlock && 'no fl
   assert.notEqual(r.status, 0);
   assert.equal(readFileSync(join(s.www, 'current/.commit'), 'utf8'), live);
 });
+
+// P29: the update lock was dropped before the build (a second run could reset the checkout mid-build), a stale
+// v/<version>.tmp nested chunks/chunks, and the published version stayed writable.
+test('the update lock is held through the build', { skip: !hasFlock && 'no flock' }, () => {
+  const s = sandbox();
+  const state = join(s.home, '.local/state/commmerce-ui-deploy');
+  const probe = join(s.t, 'lock.log');
+  // npm runs during the build: from there, try the lock as a second deploy would.
+  writeFileSync(join(s.t, 'bin', 'npm'), `#!/bin/sh\nif flock -n '${state}/update.lock' true; then echo free >> '${probe}'; else echo held >> '${probe}'; fi\n`);
+  assert.equal(s.run().status, 0);
+  assert.deepEqual(readFileSync(probe, 'utf8').trim().split('\n'), ['held', 'held']);
+});
+
+test('a stale v/<version>.tmp from a failed run does not nest, and the published version is read-only', { skip: !hasFlock && 'no flock' }, () => {
+  const s = sandbox();
+  put(s.www, 'v/9.9.9.tmp/chunks/old.js');
+  const r = s.run();
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(existsSync(join(s.www, 'v/9.9.9/chunks/a.js')));
+  assert.equal(existsSync(join(s.www, 'v/9.9.9/chunks/chunks')), false);
+  assert.equal(existsSync(join(s.www, 'v/9.9.9/chunks/old.js')), false);
+  assert.equal(statSync(join(s.www, 'v/9.9.9/cdn.js')).mode & 0o222, 0);
+  assert.equal(statSync(join(s.www, 'v/9.9.9')).mode & 0o222, 0);
+  execFileSync('chmod', ['-R', 'u+w', join(s.www, 'v')]); // so the temp folder can be cleaned up
+});
+
