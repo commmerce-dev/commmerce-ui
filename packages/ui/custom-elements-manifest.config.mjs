@@ -32,6 +32,14 @@ export function hidePrivateApi() {
       for (const mod of customElementsManifest.modules ?? []) {
         for (const decl of mod.declarations ?? []) {
           if (decl.attributes) decl.attributes = decl.attributes.filter((a) => !hidden(decl.name, a.fieldName ?? a.name));
+          // A subclass that sets its own default (cm-account-menu: align = 'end') keeps the parent's attribute entry,
+          // default and text included: take them from the subclass's field (review P34).
+          for (const a of decl.attributes ?? []) {
+            const m = a.fieldName && (decl.members ?? []).find((x) => x.kind === 'field' && x.name === a.fieldName);
+            if (!m) continue;
+            if (m.default !== undefined) a.default = m.default;
+            if (m.description) a.description = m.description;
+          }
           for (const m of decl.members ?? []) {
             if (!hidden(decl.name, m.name)) continue;
             m.privacy = 'private';

@@ -28,3 +28,16 @@ test('no review ids in public text (components, tokens, guides, templates)', () 
     assert.doesNotMatch(readFileSync(join(dist, f), 'utf8'), /\breview [RP]\d+\b/, f);
   }
 });
+
+// P34: cm-account-menu listed its `align` default as `start` (the action menu's); it is `end`. The action-menu
+// properties it ignores (it draws its own trigger and header) stay out of its entry on purpose.
+test('cm-account-menu: align defaults to end; ignored inherited properties are not listed', () => {
+  const menu = components.find((c) => c.tag === 'cm-account-menu');
+  const align = menu.properties.find((p) => p.attribute === 'align');
+  assert.equal(align.default, "'end'");
+  assert.match(align.description, /`end` \(default here/);
+  for (const a of ['trigger-label', 'icon-only', 'icon', 'heading', 'subheading']) assert.ok(!menu.properties.some((p) => p.attribute === a), a);
+  // The action menu itself still documents them, with its own default.
+  const action = components.find((c) => c.tag === 'cm-action-menu');
+  assert.equal(action.properties.find((p) => p.attribute === 'align').default, "'start'");
+});
