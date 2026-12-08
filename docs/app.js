@@ -3346,7 +3346,8 @@ let resizeQueued = null;
 window.addEventListener('resize', () => { clearTimeout(resizeQueued); resizeQueued = setTimeout(() => { markWideTables(); onScroll(); }, 150); });
 // Poppins arriving makes text wider: a table that only scrolls with it must become a focusable region then too, not
 // only after the next resize (review P36: axe found it on one run and not the next).
-document.fonts?.ready.then(() => markWideTables());
+// (Optional calls throughout: the CLI loads this file in Node with stand-ins to render the guide pages as text.)
+document.fonts?.ready?.then?.(() => markWideTables());
 document.fonts?.addEventListener?.('loadingdone', () => remark());
 
 // Copy buttons anywhere in the page
