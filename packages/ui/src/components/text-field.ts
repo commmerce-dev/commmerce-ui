@@ -1,6 +1,6 @@
 import { LitElement, html, css, nothing } from 'lit';
 import { live } from 'lit/directives/live.js';
-import { base, define, nextId, afterDispatch } from '../base.js';
+import { base, define, nextId, afterDispatch, safeHref } from '../base.js';
 import { fieldStyles } from '../field.js';
 import { CmLocalizedElement, defineStrings, formatDate } from '../localize.js';
 import { FieldValidity } from '../validation.js';
@@ -300,8 +300,14 @@ export class CmTextField extends CmLocalizedElement {
       const form = this.#internals.form;
       if (!form || this.#isDisabled || !this.isConnected) return;
       const els = [...form.elements] as HTMLElement[];
-      const submitter = els.find((el) => (el.localName === 'cm-button'
-        ? (el as HTMLElement & { type?: string }).type === 'submit'
+      // Image buttons are submit buttons but not in form.elements (review P24): add them, in document order.
+      const images = [...form.ownerDocument.querySelectorAll<HTMLInputElement>('input[type="image" i]')].filter((i) => i.form === form);
+      const candidates = images.length
+        ? [...els, ...images].sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
+        : els;
+      // A cm-button with a (safe) href is a link, not a submit button, whatever its type.
+      const submitter = candidates.find((el) => (el.localName === 'cm-button'
+        ? (el as HTMLElement & { type?: string }).type === 'submit' && !safeHref((el as HTMLElement & { href?: unknown }).href)
         : el.matches('button:not([type]), button[type="submit" i], input[type="submit" i], input[type="image" i]')));
       // A native input fires change before implicit submission, so a form that keeps its state on change sees the
       // typed value when it submits (review P5).

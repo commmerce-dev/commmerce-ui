@@ -135,4 +135,19 @@ describe('Enter in cm-text-field submits the form (R13)', () => {
     enter(); await tick();
     expect(log).toEqual(['submit']);
   });
+
+  it('an <input type="image"> placed first is the default button (it is not in form.elements) (P24)', async () => {
+    const { enter, submits } = await setup('<cm-text-field name="a" label="A"></cm-text-field><cm-text-field name="b" label="B"></cm-text-field><input type="image" id="img" alt="Go" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="><button id="save">Save</button>');
+    enter(); await new Promise((r) => setTimeout(r, 30));
+    expect(submits.map((s) => s?.id)).toEqual(['img']);
+  });
+
+  it('a cm-button type="submit" with href (a link) is skipped; the next submit button is the default (P24)', async () => {
+    const { enter, submits } = await setup('<cm-text-field name="a" label="A"></cm-text-field><cm-button type="submit" href="#help" id="help">Help</cm-button><cm-button type="submit" id="save">Save</cm-button>');
+    const clicks: string[] = [];
+    for (const id of ['help', 'save']) document.getElementById(id)!.addEventListener('click', (e) => { clicks.push(id); if (id === 'help') e.preventDefault(); });
+    enter(); await tick();
+    expect(clicks).toEqual(['save']);
+    expect(submits).toHaveLength(1);
+  });
 });
