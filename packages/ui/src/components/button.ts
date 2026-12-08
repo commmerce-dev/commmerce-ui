@@ -26,6 +26,8 @@ declare module '../localize.js' { interface CmStrings { button: typeof strings }
  * @csspart control - The native `<button>` or `<a>`.
  * @csspart count - The counter shown when `count` is above 0.
  * @fires click - Native click; suppressed while disabled or loading.
+ * @cssprop --cm-button-focus-ring - Colour of the keyboard focus ring. Default `--cm-border-strong`; set it to
+ *   `var(--cm-text-on-dark)` for a button on a dark ground (bg-panel-header, bg-inverse), where black would vanish. Since 1.29.
  */
 export class CmButton extends CmLocalizedElement {
   static formAssociated = true;
@@ -152,7 +154,7 @@ export class CmButton extends CmLocalizedElement {
         background: color-mix(in srgb, var(--cm-action-primary-hover), var(--cm-action-primary) 50%); border-color: color-mix(in srgb, var(--cm-action-primary-hover), var(--cm-action-primary) 50%);
       }
       :host([tone]:not(:disabled):not([loading])) .btn:active { filter: brightness(0.92); }
-      .btn:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; }
+      .btn:focus-visible { outline: 2px solid var(--cm-button-focus-ring, var(--cm-border-strong)); outline-offset: 2px; }
       .spinner {
         width: 1em; height: 1em; border-radius: 50%;
         border: 2px solid currentColor; border-right-color: transparent;
