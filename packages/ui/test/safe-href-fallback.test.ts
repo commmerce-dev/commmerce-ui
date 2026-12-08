@@ -46,6 +46,7 @@ const SITES: [string, string, (el: any, h: string) => void][] = [
   ['cm-board-card', '<cm-board label="B"><cm-board-column heading="To do"><cm-board-card heading="Task"></cm-board-card></cm-board-column></cm-board>', (el, h) => { el.href = h; }],
   ['cm-calendar', '<cm-calendar label="Plan" date="2026-11-18"><cm-calendar-event value="e" heading="Call" start="2026-11-18T10:00" end="2026-11-18T10:30"></cm-calendar-event></cm-calendar>', (el, h) => { el.querySelector('cm-calendar-event').href = h; }],
   ['cm-account-menu', '<cm-account-menu name="Asha" open></cm-account-menu>', (el, h) => { el.items = [{ label: 'Profile', href: h }]; }],
+  ['cm-smart-tip', '<cm-smart-tip heading="Add products">Start here</cm-smart-tip>', (el, h) => { el.href = h; }],
 ];
 
 describe('a refused link takes the non-link branch (P14)', () => {
