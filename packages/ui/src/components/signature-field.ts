@@ -68,6 +68,7 @@ const mid = (a: Point, b: Point): Point => ({ x: (a.x + b.x) / 2, y: (a.y + b.y)
  * without it, typed signatures use the system's cursive font.
  * @element cm-signature-field
  * @fires cm-change - After a stroke is finished, Undo, Clear, a switch between Draw and Type, or typing stops for 400ms. `detail`: `{ value, empty, mode }`. A plain `change` event (no detail) follows it, for code that treats every form field alike.
+ * @fires change - Right after each `cm-change`, with no detail, for code that treats every form field alike.
  * @csspart label - The label.
  * @csspart tabs - The Draw / Type tab list.
  * @csspart pad - The signing area (both modes).

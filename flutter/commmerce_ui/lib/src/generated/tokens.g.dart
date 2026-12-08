@@ -240,9 +240,9 @@ class CmColors {
   final Color bgInformationSoft;
   /// Success status pill fill ("Accepted"). Text: text-success.
   final Color bgSuccessSoft;
-  /// Solid information fill (since 1.29): bg-information-soft laid over bg-surface, for badges and calendar events that must not show what is behind them. Text: text-information or text-default. Replaces the layered-gradient tint (review R48).
+  /// Solid information fill (since 1.29): bg-information-soft laid over bg-surface, for badges and calendar events that must not show what is behind them. Text: text-information or text-default. Replaces the layered-gradient tint of 1.28.
   final Color bgInformationTint;
-  /// Solid success fill (since 1.29): bg-success-soft laid over bg-surface, for badges, calendar events, the success button and option hover. Text: text-success or text-default. Replaces the layered-gradient tint (review R48).
+  /// Solid success fill (since 1.29): bg-success-soft laid over bg-surface, for badges, calendar events, the success button and option hover. Text: text-success or text-default. Replaces the layered-gradient tint of 1.28.
   final Color bgSuccessTint;
   /// Attention icon tile in notifications.
   final Color bgAttentionSoft;

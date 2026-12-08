@@ -9,18 +9,28 @@ export const docsUrl = (slug) => `${DOCS_BASE}#components--${slug}`;
 const text = (v) => (v == null ? undefined : String(v).replace(/\[\[([^|\]]+)\|[^\]]+\]\]/g, '$1'));
 const list = (v) => (Array.isArray(v) ? v.map((x) => (typeof x === 'string' ? text(x) : x)) : undefined);
 
+// Attributes a component watches without a property of its own: CEM lists them with no description (review P33).
+const KNOWN_ATTRIBUTES = {
+  'aria-label': 'Accessible name, passed on to the inner control when there is no visible label.',
+};
+// Lifecycle and form-associated callbacks the browser calls: not part of the API an app uses.
+const CALLBACK = /^(connected|disconnected|adopted|attributeChanged|formAssociated|formReset|formDisabled|formStateRestore)Callback$/;
+
 function api(cem, tag) {
   const decl = cem.modules.flatMap((m) => m.declarations ?? []).find((d) => d.tagName === tag);
   if (!decl) return null;
   const pub = (m) => !m.privacy || m.privacy === 'public';
   return {
-    properties: (decl.attributes ?? []).map((a) => ({ attribute: a.name, property: a.fieldName, type: a.type?.text, default: a.default, description: a.description })),
+    properties: (decl.attributes ?? []).map((a) => ({ attribute: a.name, property: a.fieldName, type: a.type?.text, default: a.default, description: a.description ?? KNOWN_ATTRIBUTES[a.name] }))
+      .filter((p) => p.description),
     // Properties without an attribute (set from script), e.g. `items` or `options`.
     script_properties: (decl.members ?? []).filter((m) => m.kind === 'field' && !m.static && pub(m) && !(decl.attributes ?? []).some((a) => a.fieldName === m.name) && m.description)
       .map((m) => ({ property: m.name, type: m.type?.text, description: m.description })),
-    methods: (decl.members ?? []).filter((m) => m.kind === 'method' && !m.static && pub(m) && m.description).map((m) => ({ name: m.name, description: m.description })),
+    methods: (decl.members ?? []).filter((m) => m.kind === 'method' && !m.static && pub(m) && m.description && !CALLBACK.test(m.name)).map((m) => ({ name: m.name, description: m.description })),
     slots: (decl.slots ?? []).map((s) => ({ name: s.name || '(default)', description: s.description })),
-    events: (decl.events ?? []).filter((e) => e.name).map((e) => ({ name: e.name, description: e.description })),
+    // Only documented events (@fires): the analyzer also lists internal ones (cm-toast-closed) and helper
+    // parameters it reads as event names (`name`, `type`).
+    events: (decl.events ?? []).filter((e) => e.name && e.description).map((e) => ({ name: e.name, description: e.description })),
   };
 }
 
