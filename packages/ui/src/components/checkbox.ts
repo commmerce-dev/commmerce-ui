@@ -96,7 +96,9 @@ export class CmCheckbox extends CmLocalizedElement {
 
   connectedCallback() {
     super.connectedCallback();
-    this.#defaultChecked = this.checked;
+    // The default (what form.reset() restores) is taken on the first connect only, like a native field's default:
+    // taking it again when the element is moved would make reset() restore the edited value.
+    if (!this.hasUpdated) this.#defaultChecked = this.checked;
   }
   get form() { return this.#internals.form; }
   get validity() { return this.#internals.validity; }
@@ -104,6 +106,8 @@ export class CmCheckbox extends CmLocalizedElement {
   checkValidity() { return this.#internals.checkValidity(); }
   reportValidity() { return this.#v.report(() => this.#internals.reportValidity()); }
   formResetCallback() { this.checked = this.#defaultChecked; this.#v.reset(); }
+  /** Back/forward and session restore: the saved state is `checked` or `unchecked`. */
+  formStateRestoreCallback(state: string | File | FormData | null) { this.checked = state === 'checked'; }
   // A disabled <fieldset> is kept apart from the author's `disabled` (as on native inputs), so re-enabling the fieldset
   // re-enables the field. Writing it to `disabled` reflected the attribute, which kept the element disabled for good.
   #formDisabled = false;
@@ -117,7 +121,7 @@ export class CmCheckbox extends CmLocalizedElement {
   }
 
   updated() {
-    this.#internals.setFormValue(this.checked ? this.value : null);
+    this.#internals.setFormValue(this.checked ? this.value : null, this.checked ? 'checked' : 'unchecked');
     if (this.required && !this.checked) this.#internals.setValidity({ valueMissing: true }, this.t('required'));
     else this.#internals.setValidity({});
     this.#v.sync();

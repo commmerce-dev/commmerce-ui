@@ -72,7 +72,9 @@ export class CmToggle extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
-    this.#defaultChecked = this.checked;
+    // The default (what form.reset() restores) is taken on the first connect only, like a native field's default:
+    // taking it again when the element is moved would make reset() restore the edited value.
+    if (!this.hasUpdated) this.#defaultChecked = this.checked;
   }
   get form() { return this.#internals.form; }
   checkValidity() { return this.#internals.checkValidity(); }

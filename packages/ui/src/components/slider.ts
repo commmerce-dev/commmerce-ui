@@ -214,6 +214,15 @@ export class CmSlider extends CmLocalizedElement {
   checkValidity() { return this.#internals.checkValidity(); }
   reportValidity() { return this.#v.report(() => this.#internals.reportValidity()); }
 
+  /** Back/forward and session restore: the saved state is the value, or `start/end` with `range`. */
+  formStateRestoreCallback(state: string | File | FormData | null) {
+    if (typeof state !== 'string') return;
+    if (this.range) {
+      const [s, e] = state.split('/').map(Number);
+      if (Number.isFinite(s) && Number.isFinite(e)) { this.start = s; this.end = e; }
+    } else if (state !== '' && Number.isFinite(Number(state))) this.value = Number(state);
+  }
+
   formResetCallback() {
     const d = this.#defaults ?? {};
     this.value = d.value; this.start = d.start; this.end = d.end;

@@ -169,7 +169,9 @@ export class CmTextField extends CmLocalizedElement {
 
   connectedCallback() {
     super.connectedCallback();
-    this.#defaultValue = this.value;
+    // The default (what form.reset() restores) is taken on the first connect only, like a native field's default:
+    // taking it again when the element is moved would make reset() restore the edited value.
+    if (!this.hasUpdated) this.#defaultValue = this.value;
   }
 
   get form() { return this.#internals.form; }
@@ -177,6 +179,9 @@ export class CmTextField extends CmLocalizedElement {
   get validationMessage() { return this.#internals.validationMessage; }
   checkValidity() { this.#validate(); return this.#internals.checkValidity(); }
   reportValidity() { this.#validate(); return this.#v.report(() => this.#internals.reportValidity()); }
+
+  /** Back/forward and session restore: the value the field had (the browser keeps it as the form state). */
+  formStateRestoreCallback(state: string | File | FormData | null) { if (typeof state === 'string') this.value = state; }
 
   formResetCallback() {
     this.value = this.#defaultValue;

@@ -112,7 +112,9 @@ export class CmSearch extends CmLocalizedElement {
 
   connectedCallback() {
     super.connectedCallback();
-    this.#defaultValue = this.value;
+    // The default (what form.reset() restores) is taken on the first connect only, like a native field's default:
+    // taking it again when the element is moved would make reset() restore the edited value.
+    if (!this.hasUpdated) this.#defaultValue = this.value;
   }
   get form() { return this.#internals.form; }
   checkValidity() { return this.#internals.checkValidity(); }

@@ -253,7 +253,9 @@ export class CmColorField extends CmLocalizedElement {
 
   connectedCallback() {
     super.connectedCallback();
-    this.#defaultValue = this.#normalize(this.value) ?? this.value;
+    // The default (what form.reset() restores) is taken on the first connect only, like a native field's default:
+    // taking it again when the element is moved would make reset() restore the edited value.
+    if (!this.hasUpdated) this.#defaultValue = this.#normalize(this.value) ?? this.value;
     document.addEventListener('pointerdown', this.#onOutside, true);
   }
 
