@@ -30,7 +30,7 @@ export class CmToggle extends LitElement {
   value = 'on';
   /** Whether the switch is on. Reflects to the attribute. */
   checked = false;
-  /** Blocks interaction. Also set by a disabled `<fieldset>`. */
+  /** Blocks interaction. A disabled `<fieldset>` also disables it without changing this property, as on native inputs; style it with `:disabled`. */
   disabled = false;
 
   #internals = this.attachInternals();
@@ -63,9 +63,9 @@ export class CmToggle extends LitElement {
       .text { display: flex; flex-direction: column; gap: 2px; }
       .label { font-size: var(--cm-type-body-md-size); line-height: var(--cm-type-body-md-line-height); }
       .desc { font-size: var(--cm-type-body-xs-size); line-height: var(--cm-type-body-xs-line-height); color: var(--cm-text-tertiary); }
-      :host([disabled]) label { cursor: not-allowed; }
-      :host([disabled]) .track { opacity: .5; }
-      :host([disabled]) .label { color: var(--cm-text-secondary); }
+      :host(:disabled) label { cursor: not-allowed; }
+      :host(:disabled) .track { opacity: .5; }
+      :host(:disabled) .label { color: var(--cm-text-secondary); }
       @media (prefers-reduced-motion: reduce) { .track, .thumb { transition: none; } }
     `,
   ];
@@ -77,7 +77,11 @@ export class CmToggle extends LitElement {
   get form() { return this.#internals.form; }
   checkValidity() { return this.#internals.checkValidity(); }
   formResetCallback() { this.checked = this.#defaultChecked; }
-  formDisabledCallback(d: boolean) { this.disabled = d; }
+  // A disabled <fieldset> is kept apart from the author's `disabled` (as on native inputs), so re-enabling the fieldset
+  // re-enables the field. Writing it to `disabled` reflected the attribute, which kept the element disabled for good.
+  #formDisabled = false;
+  get #isDisabled() { return this.disabled || this.#formDisabled; }
+  formDisabledCallback(d: boolean) { this.#formDisabled = d; this.requestUpdate(); }
   formStateRestoreCallback(state: string | null) { this.checked = state != null; }
 
   updated() {
@@ -92,7 +96,7 @@ export class CmToggle extends LitElement {
   render() {
     const hasText = this.label || this.description || this.textContent?.trim();
     return html`<label for=${this.#id}>
-      <input type="checkbox" role="switch" id=${this.#id} .checked=${this.checked} ?disabled=${this.disabled}
+      <input type="checkbox" role="switch" id=${this.#id} .checked=${this.checked} ?disabled=${this.#isDisabled}
         aria-label=${hasText ? nothing : this.getAttribute('aria-label') ?? nothing}
         aria-describedby=${this.description ? `${this.#id}-d` : nothing} @change=${this.#onChange} />
       <span class="track" part="track"><span class="thumb" part="thumb"></span></span>

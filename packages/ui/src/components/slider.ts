@@ -109,7 +109,7 @@ export class CmSlider extends CmLocalizedElement {
   start?: number;
   /** `range`: the upper value. Default `max`. It can't pass `start`. */
   end?: number;
-  /** Blocks interaction. Also set by a disabled `<fieldset>`. */
+  /** Blocks interaction. A disabled `<fieldset>` also disables it without changing this property, as on native inputs; style it with `:disabled`. */
   disabled = false;
   /** Writes the value, or the range, at the end of the label row, formatted with `currency` or `unit`. */
   showValue = false;
@@ -167,9 +167,9 @@ export class CmSlider extends CmLocalizedElement {
       .thumb.active { cursor: grabbing; z-index: 1; }
       .thumb:focus { z-index: 2; }
       @media (hover: hover) { .thumb:hover { background: var(--cm-bg-hover); } }
-      :host([disabled]) .control { cursor: not-allowed; }
-      :host([disabled]) .fill { background: var(--cm-border-input); }
-      :host([disabled]) .thumb { border-color: var(--cm-border-input); box-shadow: none; cursor: not-allowed; background: var(--cm-bg-input-filled); }
+      :host(:disabled) .control { cursor: not-allowed; }
+      :host(:disabled) .fill { background: var(--cm-border-input); }
+      :host(:disabled) .thumb { border-color: var(--cm-border-input); box-shadow: none; cursor: not-allowed; background: var(--cm-bg-input-filled); }
       :host([error]:not([error=''])) .thumb, :host([data-cm-invalid]) .thumb { border-color: var(--cm-border-critical); }
       .boxes { display: flex; align-items: flex-end; gap: var(--cm-space-8); }
       .box { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: var(--cm-space-4); }
@@ -185,8 +185,8 @@ export class CmSlider extends CmLocalizedElement {
         flex: 1; min-width: 0; inline-size: 100%; padding: 0; border: 0; outline: none; background: none;
         font: inherit; font-size: var(--_cm-field-font); color: var(--cm-text-default); font-variant-numeric: tabular-nums;
       }
-      :host([disabled]) .wrap { background: var(--cm-bg-input-filled); border-color: var(--cm-border-subtle); }
-      :host([disabled]) .wrap input { color: var(--cm-text-secondary); cursor: not-allowed; }
+      :host(:disabled) .wrap { background: var(--cm-bg-input-filled); border-color: var(--cm-border-subtle); }
+      :host(:disabled) .wrap input { color: var(--cm-text-secondary); cursor: not-allowed; }
       .dash { flex: none; block-size: var(--_cm-field-h); display: inline-flex; align-items: center; color: var(--cm-text-tertiary); }
       @media (pointer: coarse) { .control { block-size: 44px; } }
     `,
@@ -204,7 +204,11 @@ export class CmSlider extends CmLocalizedElement {
     this.error = '';
     this.#v.reset();
   }
-  formDisabledCallback(disabled: boolean) { this.disabled = disabled; }
+  // A disabled <fieldset> is kept apart from the author's `disabled` (as on native inputs), so re-enabling the fieldset
+  // re-enables the field. Writing it to `disabled` reflected the attribute, which kept the element disabled for good.
+  #formDisabled = false;
+  get #isDisabled() { return this.disabled || this.#formDisabled; }
+  formDisabledCallback(disabled: boolean) { this.#formDisabled = disabled; this.requestUpdate(); }
 
   get #lo() { return Number.isFinite(this.min) ? Number(this.min) : 0; }
   get #hi() { const m = Number(this.max); return Number.isFinite(m) ? Math.max(this.#lo, m) : this.#lo + 100; }
@@ -311,7 +315,7 @@ export class CmSlider extends CmLocalizedElement {
   #thumbEl(t: Thumb) { return this.renderRoot.querySelector<HTMLElement>(`[data-thumb="${t}"]`); }
 
   #onPointerDown = (e: PointerEvent) => {
-    if (this.disabled || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (this.#isDisabled || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
     const v = this.#valueAt(e.clientX);
     let t: Thumb = 'value';
     if (this.range) {
@@ -341,7 +345,7 @@ export class CmSlider extends CmLocalizedElement {
   };
 
   #onKey(e: KeyboardEvent, t: Thumb) {
-    if (this.disabled || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (this.#isDisabled || e.altKey || e.ctrlKey || e.metaKey) return;
     const step = this.#step;
     const page = Math.max(step, Math.round((this.#hi - this.#lo) / 10 / step) * step);
     const [lo, hi] = this.#bounds(t);
@@ -377,10 +381,10 @@ export class CmSlider extends CmLocalizedElement {
     const v = this.#get(t);
     const [lo, hi] = this.#bounds(t);
     return html`<div class="thumb ${this._active === t ? 'active' : ''}" part="thumb" data-thumb=${t} role="slider"
-      tabindex=${this.disabled ? '-1' : '0'} style="inset-inline-start:${this.#pct(v)}%"
+      tabindex=${this.#isDisabled ? '-1' : '0'} style="inset-inline-start:${this.#pct(v)}%"
       aria-label=${name} aria-labelledby=${labelledBy} aria-describedby=${describedBy}
       aria-valuemin=${lo} aria-valuemax=${hi} aria-valuenow=${v} aria-valuetext=${this.format(v)}
-      aria-orientation="horizontal" aria-disabled=${this.disabled ? 'true' : nothing} aria-invalid=${invalid ? 'true' : nothing}
+      aria-orientation="horizontal" aria-disabled=${this.#isDisabled ? 'true' : nothing} aria-invalid=${invalid ? 'true' : nothing}
       @keydown=${(e: KeyboardEvent) => this.#onKey(e, t)}></div>`;
   }
 
@@ -390,7 +394,7 @@ export class CmSlider extends CmLocalizedElement {
     return html`<div class="box">
       ${own ? html`<label class="box-label" for=${id}>${label}</label>` : nothing}
       <span class="wrap">${pre ? html`<span class="affix" aria-hidden="true">${pre}</span>` : nothing}<input id=${id} type="text" inputmode="decimal" autocomplete="off"
-        .value=${live(String(this.#get(t)))} ?disabled=${this.disabled} aria-label=${own ? nothing : label}
+        .value=${live(String(this.#get(t)))} ?disabled=${this.#isDisabled} aria-label=${own ? nothing : label}
         @input=${(e: Event) => e.stopPropagation()} @change=${(e: Event) => this.#onBox(e, t)}
         @keydown=${(e: KeyboardEvent) => { if (e.key === 'Enter') this.#onBox(e, t); }} />${post ? html`<span class="affix" aria-hidden="true">${post}</span>` : nothing}</span>
     </div>`;

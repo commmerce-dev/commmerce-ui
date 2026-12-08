@@ -244,7 +244,7 @@ export class CmDateRangePicker extends CmLocalizedElement {
   endLabel!: string;
   /** The form will not submit until both dates are set. */
   required = false;
-  /** Blocks interaction. Also set by a disabled `<fieldset>`. */
+  /** Blocks interaction. A disabled `<fieldset>` also disables it without changing this property, as on native inputs; style it with `:disabled`. */
   disabled = false;
   /** Whether the calendar is showing. */
   open = false;
@@ -328,7 +328,7 @@ export class CmDateRangePicker extends CmLocalizedElement {
       @media (hover: hover) { .summary:hover { border-color: var(--cm-border-strong); background: var(--cm-bg-surface); } }
       .summary:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 0; }
       :host([data-cm-invalid]) .summary, :host([error]:not([error=''])) .summary { border-color: var(--cm-border-critical); }
-      :host([disabled]) .summary { background: var(--cm-bg-input-filled); border-color: var(--cm-border-subtle); color: var(--cm-text-secondary); cursor: not-allowed; }
+      :host(:disabled) .summary { background: var(--cm-bg-input-filled); border-color: var(--cm-border-subtle); color: var(--cm-text-secondary); cursor: not-allowed; }
       .chip {
         flex: none; padding: 2px var(--cm-space-8); border-radius: var(--cm-radius-xs); background: var(--cm-bg-tag);
         font-size: var(--cm-font-size-12); line-height: var(--cm-line-height-12, 16px); font-weight: 500; white-space: nowrap;
@@ -425,12 +425,16 @@ export class CmDateRangePicker extends CmLocalizedElement {
     this._startText = this.#format(this.start); this._endText = this.#format(this.end); this.open = false;
     this.#v.reset();
   }
-  formDisabledCallback(d: boolean) { this.disabled = d; if (d) this.open = false; }
+  // A disabled <fieldset> is kept apart from the author's `disabled` (as on native inputs), so re-enabling the fieldset
+  // re-enables the field. Writing it to `disabled` reflected the attribute, which kept the element disabled for good.
+  #formDisabled = false;
+  get #isDisabled() { return this.disabled || this.#formDisabled; }
+  formDisabledCallback(d: boolean) { this.#formDisabled = d; this.requestUpdate(); if (d) this.open = false; }
   formStateRestoreCallback(state: string) { [this.start = '', this.end = ''] = (state ?? '').split('/'); }
 
   /** Opens the calendar. */
   show() {
-    if (this.disabled) return;
+    if (this.#isDisabled) return;
     this._draftStart = fromISO(this.start) ? this.start : '';
     this._draftEnd = fromISO(this.end) ? this.end : '';
     this._draftPreset = this.preset;
@@ -675,7 +679,7 @@ export class CmDateRangePicker extends CmLocalizedElement {
   #focusTrigger() { this.renderRoot.querySelector<HTMLElement>('.trigger')?.focus(); }
 
   #toggle = () => {
-    if (this.disabled) return;
+    if (this.#isDisabled) return;
     if (this.open) this.open = false;
     else { if (!this.#report) { this.#commitText('start'); this.#commitText('end'); } this.show(); }
   };
@@ -773,7 +777,7 @@ export class CmDateRangePicker extends CmLocalizedElement {
         <span class="p-label">${p.label}</span><span class="p-span">${this.#span(p.start, p.end, fromISO(p.start)!.getFullYear() !== thisYear || fromISO(p.end)!.getFullYear() !== thisYear)}</span>
       </button></li>`;
     return html`<div class="wrap">
-        <button type="button" class="trigger summary" part="trigger" ?disabled=${this.disabled}
+        <button type="button" class="trigger summary" part="trigger" ?disabled=${this.#isDisabled}
           aria-label=${presetLabel ? `${presetLabel}, ${triggerName}` : triggerName} aria-describedby=${described || nothing}
           aria-invalid=${message ? 'true' : nothing}
           aria-haspopup="dialog" aria-expanded=${this.open ? 'true' : 'false'} aria-controls="${this.#id}-pop" @click=${this.#toggle}>
@@ -855,7 +859,7 @@ export class CmDateRangePicker extends CmLocalizedElement {
       return html`<input id="${this.#id}-${which}" type="text" autocomplete="off" spellcheck="false"
         style="--_chars:${Math.max(1, (text || this.#pattern).length)}" .value=${live(text)} placeholder=${this.#pattern}
         aria-label=${which === 'start' ? this.startLabel || this.t('start') : this.endLabel || this.t('end')}
-        ?required=${this.required} ?disabled=${this.disabled}
+        ?required=${this.required} ?disabled=${this.#isDisabled}
         aria-invalid=${message ? 'true' : nothing} aria-describedby=${described || nothing}
         @input=${(ev: Event) => { ev.stopPropagation(); const v = (ev.target as HTMLInputElement).value; if (which === 'start') this._startText = v; else this._endText = v; }}
         @change=${() => this.#commitText(which)} @keydown=${this.#onInputKey(which)} />`;
@@ -867,7 +871,7 @@ export class CmDateRangePicker extends CmLocalizedElement {
       ${this.#report ? this.#renderReport(name, message, described) : html`<div class="wrap">
         <div class="box" part="box">
           ${input('start')}<span class="sep" aria-hidden="true">–</span>${input('end')}
-          <button type="button" class="trigger" part="trigger" ?disabled=${this.disabled}
+          <button type="button" class="trigger" part="trigger" ?disabled=${this.#isDisabled}
             aria-label=${s && e ? this.t(name ? 'changeFor' : 'change', { label: name, start: fmt.long(s), end: fmt.long(e) }) : this.t(name ? 'chooseFor' : 'choose', { label: name })}
             aria-haspopup="dialog" aria-expanded=${this.open ? 'true' : 'false'} aria-controls="${this.#id}-pop"
             @click=${this.#toggle}><cm-icon name="calendar" size="16"></cm-icon></button>

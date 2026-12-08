@@ -116,7 +116,7 @@ export class CmSignatureField extends CmLocalizedElement {
   typedName = '';
   /** Shows a red asterisk and blocks form submission until something is signed. */
   required = false;
-  /** Blocks interaction. Also set by a disabled `<fieldset>`. */
+  /** Blocks interaction. A disabled `<fieldset>` also disables it without changing this property, as on native inputs; style it with `:disabled`. */
   disabled = false;
 
   /** @internal Text in the polite status region. */
@@ -212,9 +212,9 @@ export class CmSignatureField extends CmLocalizedElement {
       .typed::placeholder {
         font-family: var(--cm-font-sans, 'Poppins', system-ui, sans-serif); font-size: 14px; color: var(--cm-text-tertiary);
       }
-      :host([disabled]) .pad { background: var(--cm-bg-input-filled); border-color: var(--cm-border-subtle); }
-      :host([disabled]) canvas, :host([disabled]) .typed { cursor: not-allowed; }
-      :host([disabled]) .typed { color: var(--cm-text-secondary); }
+      :host(:disabled) .pad { background: var(--cm-bg-input-filled); border-color: var(--cm-border-subtle); }
+      :host(:disabled) canvas, :host(:disabled) .typed { cursor: not-allowed; }
+      :host(:disabled) .typed { color: var(--cm-text-secondary); }
       .help { margin: 0; font-size: var(--cm-type-body-xs-size); line-height: var(--cm-type-body-xs-line-height); color: var(--cm-text-tertiary); }
       .error { margin: 0; font-size: var(--cm-type-body-xs-size); line-height: var(--cm-type-body-xs-line-height); color: var(--cm-text-critical); }
       /* Touch screens: like cm-button, drawn 40px tall with a 44px hit area; tabs 44px. */
@@ -270,7 +270,11 @@ export class CmSignatureField extends CmLocalizedElement {
     else this.updateComplete.then(() => this.#sync(false));
     this.#draw();
   }
-  formDisabledCallback(d: boolean) { this.disabled = d; }
+  // A disabled <fieldset> is kept apart from the author's `disabled` (as on native inputs), so re-enabling the fieldset
+  // re-enables the field. Writing it to `disabled` reflected the attribute, which kept the element disabled for good.
+  #formDisabled = false;
+  get #isDisabled() { return this.disabled || this.#formDisabled; }
+  formDisabledCallback(d: boolean) { this.#formDisabled = d; this.requestUpdate(); }
   formStateRestoreCallback(state: string) { this.value = state; }
 
   /** True when the current mode has nothing signed: no strokes (or saved image) in Draw, no text in Type. */
@@ -423,7 +427,7 @@ export class CmSignatureField extends CmLocalizedElement {
   }
 
   #onDown(e: PointerEvent) {
-    if (this.disabled || this.#active || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (this.#isDisabled || this.#active || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
     const canvas = e.currentTarget as HTMLCanvasElement;
     e.preventDefault();
     try { canvas.setPointerCapture(e.pointerId); } catch { /* synthetic events have no active pointer */ }
@@ -550,7 +554,7 @@ export class CmSignatureField extends CmLocalizedElement {
   /* ---------- Tabs ---------- */
 
   #select(mode: 'draw' | 'type', focus: boolean) {
-    if (this.disabled) return;
+    if (this.#isDisabled) return;
     if (focus) this.updateComplete.then(() => this.renderRoot.querySelector<HTMLElement>(`#${this.#id}-tab-${mode}`)?.focus());
     if (mode === this.mode) return;
     const before = this.value;
@@ -594,7 +598,7 @@ export class CmSignatureField extends CmLocalizedElement {
   }
 
   #onUndo() {
-    if (this.disabled || this.mode !== 'draw' || this.empty) return;
+    if (this.#isDisabled || this.mode !== 'draw' || this.empty) return;
     const hadFocus = this.matches(':focus-within');
     this.undo();
     this.#say('undone');
@@ -602,7 +606,7 @@ export class CmSignatureField extends CmLocalizedElement {
   }
 
   #onClear() {
-    if (this.disabled || this.empty) return;
+    if (this.#isDisabled || this.empty) return;
     const hadFocus = this.matches(':focus-within');
     this.clear();
     this.#say('cleared');
@@ -618,7 +622,7 @@ export class CmSignatureField extends CmLocalizedElement {
     const drawEmpty = !this.#strokes.length && !this.#image;
     const tab = (mode: 'draw' | 'type') => html`<button type="button" role="tab" class="tab" id="${id}-tab-${mode}"
       aria-selected=${this.mode === mode ? 'true' : 'false'} aria-controls="${id}-panel-${mode}"
-      tabindex=${this.mode === mode ? '0' : '-1'} ?disabled=${this.disabled}
+      tabindex=${this.mode === mode ? '0' : '-1'} ?disabled=${this.#isDisabled}
       @click=${() => this.#select(mode, true)} @keydown=${this.#onTabKey}><span class="tab-text" data-text=${this.t(mode)}>${this.t(mode)}</span></button>`;
     return html`<div class="field">
       ${this.label
@@ -630,13 +634,13 @@ export class CmSignatureField extends CmLocalizedElement {
           aria-label=${this.label ? nothing : hostLabel || this.t('modes')}>${tab('draw')}${tab('type')}</div>
         <div class="actions">
           ${this.mode === 'draw'
-            ? html`<button type="button" class="act" part="undo" aria-label=${this.t('undoLabel')} ?disabled=${this.disabled || drawEmpty} @click=${this.#onUndo}>${this.t('undo')}</button>`
+            ? html`<button type="button" class="act" part="undo" aria-label=${this.t('undoLabel')} ?disabled=${this.#isDisabled || drawEmpty} @click=${this.#onUndo}>${this.t('undo')}</button>`
             : nothing}
-          <button type="button" class="act" part="clear" aria-label=${this.t('clearLabel')} ?disabled=${this.disabled || empty} @click=${this.#onClear}>${this.t('clear')}</button>
+          <button type="button" class="act" part="clear" aria-label=${this.t('clearLabel')} ?disabled=${this.#isDisabled || empty} @click=${this.#onClear}>${this.t('clear')}</button>
         </div>
       </div>
       <div class="panel panel-draw" role="tabpanel" id="${id}-panel-draw" aria-labelledby="${id}-tab-draw"
-        tabindex=${this.disabled ? '-1' : '0'} ?hidden=${this.mode !== 'draw'}>
+        tabindex=${this.#isDisabled ? '-1' : '0'} ?hidden=${this.mode !== 'draw'}>
         <div class="pad" part="pad">
           <span class="line" aria-hidden="true"></span>
           ${drawEmpty ? html`<span class="here" aria-hidden="true">${this.t('signHere')}</span>` : nothing}
@@ -654,7 +658,7 @@ export class CmSignatureField extends CmLocalizedElement {
             .value=${live(this.typedName ?? '')} placeholder=${this.t('typePlaceholder')}
             aria-label=${this.label ? `${this.label}: ${this.t('typeLabel')}` : this.t('typeLabel')}
             aria-required=${this.required ? 'true' : nothing} aria-invalid=${message ? 'true' : nothing}
-            aria-describedby=${describedBy || nothing} ?disabled=${this.disabled}
+            aria-describedby=${describedBy || nothing} ?disabled=${this.#isDisabled}
             @input=${this.#onType} @change=${this.#onTypeChange} />
         </div>
       </div>

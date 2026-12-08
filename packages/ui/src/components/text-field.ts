@@ -99,7 +99,7 @@ export class CmTextField extends CmLocalizedElement {
   rows = 4;
   /** Shows a red asterisk and blocks form submission while empty. */
   required = false;
-  /** Blocks interaction. Also set by a disabled `<fieldset>`. */
+  /** Blocks interaction. A disabled `<fieldset>` also disables it without changing this property, as on native inputs; style it with `:disabled`. */
   disabled = false;
   /** Shows the value on the filled background; the value is still submitted. */
   readonly = false;
@@ -180,7 +180,11 @@ export class CmTextField extends CmLocalizedElement {
     this.error = '';
     this.#v.reset();
   }
-  formDisabledCallback(disabled: boolean) { this.disabled = disabled; }
+  // A disabled <fieldset> is kept apart from the author's `disabled` (as on native inputs), so re-enabling the fieldset
+  // re-enables the field. Writing it to `disabled` reflected the attribute, which kept the element disabled for good.
+  #formDisabled = false;
+  get #isDisabled() { return this.disabled || this.#formDisabled; }
+  formDisabledCallback(disabled: boolean) { this.#formDisabled = disabled; this.requestUpdate(); }
 
   updated() {
     this.#internals.setFormValue(this.value);
@@ -281,7 +285,7 @@ export class CmTextField extends CmLocalizedElement {
           .value=${live(this.value)} placeholder=${this.placeholder || nothing}
           inputmode=${this.inputMode || nothing}
           minlength=${minLength} maxlength=${maxLength}
-          ?required=${this.required} ?disabled=${this.disabled} ?readonly=${this.readonly}
+          ?required=${this.required} ?disabled=${this.#isDisabled} ?readonly=${this.readonly}
           aria-invalid=${common.invalid} aria-describedby=${describedBy}
           @input=${this.#onInput} @change=${this.#onChange} @blur=${this.#onBlur}></textarea>`
       : html`<input class="input" part="input" id=${common.id} type=${this.type}
@@ -289,7 +293,7 @@ export class CmTextField extends CmLocalizedElement {
           autocomplete=${this.autocomplete ?? nothing} inputmode=${this.inputMode || nothing}
           min=${this.min || nothing} max=${this.max || nothing} step=${this.step || nothing}
           pattern=${this.pattern || nothing} minlength=${minLength} maxlength=${maxLength}
-          ?required=${this.required} ?disabled=${this.disabled} ?readonly=${this.readonly}
+          ?required=${this.required} ?disabled=${this.#isDisabled} ?readonly=${this.readonly}
           aria-invalid=${common.invalid} aria-describedby=${describedBy}
           @input=${this.#onInput} @change=${this.#onChange} @blur=${this.#onBlur} />`;
     return html`<div class="field">

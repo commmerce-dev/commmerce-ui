@@ -41,7 +41,7 @@ export class CmCheckbox extends CmLocalizedElement {
   checked = false;
   /** Mixed state, for a "select all" box when only some rows are selected. */
   indeterminate = false;
-  /** Blocks interaction. Also set by a disabled `<fieldset>`. */
+  /** Blocks interaction. A disabled `<fieldset>` also disables it without changing this property, as on native inputs; style it with `:disabled`. */
   disabled = false;
   /** Form will not submit until ticked. */
   required = false;
@@ -81,12 +81,12 @@ export class CmCheckbox extends CmLocalizedElement {
       .text { display: flex; flex-direction: column; gap: 2px; }
       .label { font-size: var(--cm-type-body-md-size); line-height: var(--cm-type-body-md-line-height); }
       .desc { font-size: var(--cm-type-body-xs-size); line-height: var(--cm-type-body-xs-line-height); color: var(--cm-text-tertiary); }
-      :host([disabled]) label { cursor: not-allowed; }
+      :host(:disabled) label { cursor: not-allowed; }
       /* Disabled (1.26): the outline (and a ticked box's fill) in text-secondary, as on cm-radio, so a disabled box still
          shows on the page (border-subtle was about 1.15:1 there). */
-      :host([disabled]) .box { background: var(--cm-bg-input-filled); border-color: var(--cm-text-secondary); }
-      :host([disabled]) input:is(:checked, :indeterminate) + .box { background: var(--cm-text-secondary); border-color: var(--cm-text-secondary); color: var(--cm-action-primary-text); }
-      :host([disabled]) .label { color: var(--cm-text-secondary); }
+      :host(:disabled) .box { background: var(--cm-bg-input-filled); border-color: var(--cm-text-secondary); }
+      :host(:disabled) input:is(:checked, :indeterminate) + .box { background: var(--cm-text-secondary); border-color: var(--cm-text-secondary); color: var(--cm-action-primary-text); }
+      :host(:disabled) .label { color: var(--cm-text-secondary); }
       /* 1.14: the field's own message, under the label text (past the box and its gap). */
       .error { margin: 0; padding-inline-start: var(--cm-space-24); font-size: var(--cm-type-body-xs-size); line-height: var(--cm-type-body-xs-line-height); color: var(--cm-text-critical); }
       :host([data-cm-invalid]) .box { border-color: var(--cm-border-critical); }
@@ -104,7 +104,11 @@ export class CmCheckbox extends CmLocalizedElement {
   checkValidity() { return this.#internals.checkValidity(); }
   reportValidity() { return this.#v.report(() => this.#internals.reportValidity()); }
   formResetCallback() { this.checked = this.#defaultChecked; this.#v.reset(); }
-  formDisabledCallback(d: boolean) { this.disabled = d; }
+  // A disabled <fieldset> is kept apart from the author's `disabled` (as on native inputs), so re-enabling the fieldset
+  // re-enables the field. Writing it to `disabled` reflected the attribute, which kept the element disabled for good.
+  #formDisabled = false;
+  get #isDisabled() { return this.disabled || this.#formDisabled; }
+  formDisabledCallback(d: boolean) { this.#formDisabled = d; this.requestUpdate(); }
 
   updated() {
     this.#internals.setFormValue(this.checked ? this.value : null);
@@ -128,7 +132,7 @@ export class CmCheckbox extends CmLocalizedElement {
     const described = [this.description && `${this.#id}-d`, message && `${this.#id}-err`].filter(Boolean).join(' ');
     return html`<label for=${this.#id}>
       <input type="checkbox" id=${this.#id} .checked=${this.checked} .indeterminate=${this.indeterminate}
-        ?disabled=${this.disabled} ?required=${this.required} aria-invalid=${message ? 'true' : nothing}
+        ?disabled=${this.#isDisabled} ?required=${this.required} aria-invalid=${message ? 'true' : nothing}
         aria-describedby=${described || nothing} @change=${this.#onChange} />
       <span class="box" part="box">${mark}</span>
       ${this.label || this.description

@@ -292,7 +292,7 @@ describe('cm-date-picker', () => {
     expect(shadow(el, '.error').getAttribute('role')).toBe('alert');
     expect(el.validity.customError).toBe(true);
     form.querySelector('fieldset')!.disabled = true; await el.updateComplete;
-    expect(el.disabled).toBe(true);
+    expect(el.matches(':disabled')).toBe(true);
     expect((shadow(el, '.trigger') as HTMLButtonElement).disabled).toBe(true);
     expect(new FormData(form).has('ship')).toBe(false);
   });
@@ -972,7 +972,7 @@ describe('cm-combobox', () => {
   it('disabled blocks typing and follows a disabled fieldset', async () => {
     const el = await mount<CmCombobox>('<form><fieldset><cm-combobox name="c" label="C"><option selected>A</option></cm-combobox></fieldset></form>');
     el.closest('form')!.querySelector('fieldset')!.disabled = true; await el.updateComplete;
-    expect(el.disabled).toBe(true);
+    expect(el.matches(':disabled')).toBe(true);
     expect(input(el).disabled).toBe(true);
     await key(el, 'ArrowDown');
     expect(el.open).toBe(false);

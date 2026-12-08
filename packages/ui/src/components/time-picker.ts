@@ -93,7 +93,7 @@ export class CmTimePicker extends CmLocalizedElement {
   set locale(v: string) { const old = this.#localeProp; this.#localeProp = v ?? ''; this.requestUpdate('locale', old); }
   /** The form will not submit until a time is set. */
   required = false;
-  /** Blocks interaction. Also set by a disabled `<fieldset>`. */
+  /** Blocks interaction. A disabled `<fieldset>` also disables it without changing this property, as on native inputs; style it with `:disabled`. */
   disabled = false;
   /** Whether the list of times is showing. */
   open = false;
@@ -175,12 +175,16 @@ export class CmTimePicker extends CmLocalizedElement {
   checkValidity() { return this.#internals.checkValidity(); }
   reportValidity() { return this.#v.report(() => this.#internals.reportValidity()); }
   formResetCallback() { this.value = this.#default ?? ''; this._text = this.#format(this.value); this.open = false; this.#v.reset(); }
-  formDisabledCallback(d: boolean) { this.disabled = d; if (d) this.open = false; }
+  // A disabled <fieldset> is kept apart from the author's `disabled` (as on native inputs), so re-enabling the fieldset
+  // re-enables the field. Writing it to `disabled` reflected the attribute, which kept the element disabled for good.
+  #formDisabled = false;
+  get #isDisabled() { return this.disabled || this.#formDisabled; }
+  formDisabledCallback(d: boolean) { this.#formDisabled = d; this.requestUpdate(); if (d) this.open = false; }
   formStateRestoreCallback(state: string) { this.value = state ?? ''; }
 
   /** Shows the list of times, with the chosen time (or the one nearest to now) active and scrolled into view. */
   show() {
-    if (this.disabled) return;
+    if (this.#isDisabled) return;
     this._active = this.#nearest(timeToMinutes(this.value) !== null ? this.value : parseTime(this._text, this.#tf) ?? this.#now());
     this.open = true;
   }
@@ -308,7 +312,7 @@ export class CmTimePicker extends CmLocalizedElement {
   };
 
   #toggle = () => {
-    if (this.disabled) return;
+    if (this.#isDisabled) return;
     if (this.open) this.open = false;
     else { this.#commitText(); this.show(); }
     this.renderRoot.querySelector<HTMLInputElement>('input')?.focus();
@@ -338,10 +342,10 @@ export class CmTimePicker extends CmLocalizedElement {
             aria-activedescendant=${this.open && this._active >= 0 && times[this._active] !== undefined ? `${this.#id}-o${times[this._active]}` : nothing}
             .value=${live(this._text)} placeholder=${this.placeholder || this.#pattern}
             aria-label=${!this.label && hostLabel ? hostLabel : nothing}
-            ?required=${this.required} ?disabled=${this.disabled}
+            ?required=${this.required} ?disabled=${this.#isDisabled}
             aria-invalid=${message ? 'true' : nothing} aria-describedby=${described || nothing}
             @input=${this.#onInput} @change=${() => this.#commitText()} @keydown=${this.#onKey} />
-          <button type="button" class="trigger" part="trigger" tabindex="-1" ?disabled=${this.disabled}
+          <button type="button" class="trigger" part="trigger" tabindex="-1" ?disabled=${this.#isDisabled}
             aria-label=${this.t('showTimes')} aria-expanded=${this.open ? 'true' : 'false'} aria-controls=${listId}
             @pointerdown=${(e: Event) => e.preventDefault()} @click=${this.#toggle}><cm-icon name="clock" size="16"></cm-icon></button>
         </div>

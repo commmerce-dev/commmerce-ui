@@ -85,7 +85,7 @@ export class CmCodeField extends CmLocalizedElement {
   masked = false;
   /** Blocks form submission while empty. */
   required = false;
-  /** Blocks interaction. Also set by a disabled `<fieldset>`. */
+  /** Blocks interaction. A disabled `<fieldset>` also disables it without changing this property, as on native inputs; style it with `:disabled`. */
   disabled = false;
 
   private _said = '';
@@ -136,7 +136,11 @@ export class CmCodeField extends CmLocalizedElement {
   checkValidity() { return this.#internals.checkValidity(); }
   reportValidity() { return this.#v.report(() => this.#internals.reportValidity()); }
   formResetCallback() { this.value = ''; this.#cells = []; this.error = ''; this._said = ''; this.#v.reset(); }
-  formDisabledCallback(disabled: boolean) { this.disabled = disabled; }
+  // A disabled <fieldset> is kept apart from the author's `disabled` (as on native inputs), so re-enabling the fieldset
+  // re-enables the field. Writing it to `disabled` reflected the attribute, which kept the element disabled for good.
+  #formDisabled = false;
+  get #isDisabled() { return this.disabled || this.#formDisabled; }
+  formDisabledCallback(disabled: boolean) { this.#formDisabled = disabled; this.requestUpdate(); }
 
   /** Clears every box and moves focus to the first, e.g. after the server refused the code. */
   clear() {
@@ -270,7 +274,7 @@ export class CmCodeField extends CmLocalizedElement {
             autocapitalize=${this.alphanumeric ? 'characters' : 'off'} autocorrect="off" spellcheck="false"
             enterkeyhint=${i === n - 1 ? 'done' : 'next'} tabindex=${i === cursor ? '0' : '-1'}
             aria-label=${this.t(this.alphanumeric ? 'character' : 'digit', { position: i + 1, length: n })}
-            aria-invalid=${message ? 'true' : nothing} ?disabled=${this.disabled}
+            aria-invalid=${message ? 'true' : nothing} ?disabled=${this.#isDisabled}
             .value=${live(c)}
             @input=${(e: Event) => this.#onInput(e, i)} @paste=${(e: ClipboardEvent) => this.#onPaste(e, i)}
             @keydown=${(e: KeyboardEvent) => this.#onKey(e, i)} @focus=${() => this.#onFocus(i)}

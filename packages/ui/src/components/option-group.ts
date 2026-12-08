@@ -53,7 +53,7 @@ export class CmOptionGroup extends CmLocalizedElement {
   options: Array<string | OptionGroupOption> = [];
   /** The form will not submit until an option is chosen. */
   required = false;
-  /** Blocks every option. Also set by a disabled `<fieldset>`. */
+  /** Blocks every option. A disabled `<fieldset>` also disables it without changing this property, as on native inputs; style it with `:disabled`. */
   disabled = false;
 
   _slotted: OptionGroupOption[] = [];
@@ -119,7 +119,11 @@ export class CmOptionGroup extends CmLocalizedElement {
   checkValidity() { return this.#internals.checkValidity(); }
   reportValidity() { return this.#v.report(() => this.#internals.reportValidity()); }
   formResetCallback() { this.value = this.#defaultValue; this.#v.reset(); }
-  formDisabledCallback(d: boolean) { this.disabled = d; }
+  // A disabled <fieldset> is kept apart from the author's `disabled` (as on native inputs), so re-enabling the fieldset
+  // re-enables the field. Writing it to `disabled` reflected the attribute, which kept the element disabled for good.
+  #formDisabled = false;
+  get #isDisabled() { return this.disabled || this.#formDisabled; }
+  formDisabledCallback(d: boolean) { this.#formDisabled = d; this.requestUpdate(); }
   formStateRestoreCallback(state: string) { this.value = state; }
 
   /** Focuses the selected option, or the first one. */
@@ -159,7 +163,7 @@ export class CmOptionGroup extends CmLocalizedElement {
 
   #select(i: number) {
     const o = this.items[i];
-    if (!o || o.disabled || this.disabled) return;
+    if (!o || o.disabled || this.#isDisabled) return;
     this.updateComplete.then(() => this.renderRoot.querySelectorAll('button')[i]?.focus());
     if (o.value === this.value) return;
     this.value = o.value;
@@ -194,7 +198,7 @@ export class CmOptionGroup extends CmLocalizedElement {
         aria-required=${this.required ? 'true' : nothing} aria-invalid=${message ? 'true' : nothing}
         aria-describedby=${message ? `${this.#id}-err` : nothing}>
         ${items.map((o, i) => html`<button type="button" role="radio" part="option" class=${o.tone === 'critical' || o.tone === 'success' ? `tone-${o.tone}` : nothing} aria-checked=${o.value === this.value ? 'true' : 'false'}
-            tabindex=${i === stop ? '0' : '-1'} ?disabled=${this.disabled || !!o.disabled}
+            tabindex=${i === stop ? '0' : '-1'} ?disabled=${this.#isDisabled || !!o.disabled}
             @click=${() => this.#select(i)} @keydown=${(e: KeyboardEvent) => this.#onKeyDown(e, i)}>${o.label}</button>`)}
       </div>
       ${message ? html`<p class="error" id="${this.#id}-err" role="alert">${message}</p>` : nothing}
