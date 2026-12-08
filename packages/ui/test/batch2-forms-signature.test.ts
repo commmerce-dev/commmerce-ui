@@ -77,7 +77,7 @@ describe('R21: cm-signature-field', () => {
     // The test server answers on localhost and [::1]: the other one is a different origin, and Vite allows it CORS.
     const other = location.hostname === 'localhost' ? '[::1]' : 'localhost';
     const url = `${location.protocol}//${other}:${location.port}/test/fixtures/signature.png`;
-    await new Promise((resolve, reject) => { const i = new Image(); i.onload = resolve; i.onerror = reject; i.src = url; });
+    await new Promise((resolve, reject) => { const i = new Image(); i.addEventListener('load', resolve); i.addEventListener('error', reject); i.src = url; });
     document.body.innerHTML = `<div style="width:480px"><cm-signature-field label="Sign" value="${url}"></cm-signature-field></div>`;
     const el = document.querySelector('cm-signature-field') as CmSignatureField;
     await el.updateComplete;
