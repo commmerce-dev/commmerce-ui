@@ -123,12 +123,12 @@ describe('select and action menu moved while open (P20)', () => {
     const el = document.querySelector('cm-action-menu') as any;
     await el.updateComplete;
     el.show('first'); await el.updateComplete; await frame(); await frame();
-    const deepActive = () => { let a = document.activeElement; while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement; return a; };
-    expect(el.shadowRoot.contains(deepActive())).toBe(true);
+    const focused = () => { let a = document.activeElement; while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement; return a; };
+    expect(el.shadowRoot.contains(focused())).toBe(true);
     document.getElementById('b')!.append(el);
     await el.updateComplete; await frame(); await frame();
-    expect(el.shadowRoot.contains(deepActive())).toBe(true);
-    (deepActive() as HTMLElement).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true, cancelable: true }));
+    expect(el.shadowRoot.contains(focused())).toBe(true);
+    (focused() as HTMLElement).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true, cancelable: true }));
     await el.updateComplete;
     expect(el.open).toBe(false);
   });

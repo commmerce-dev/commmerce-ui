@@ -147,7 +147,7 @@ test('the home folder or / is never "the project"', () => {
 // P48: ordinary screens were refused with no way round it, near names still went, and HOME="" refused every folder.
 test('screen components, private/ folders and screenshots are not secrets; near secret names are (P48)', () => {
   for (const f of ['src/pages/Secrets.vue', 'src/pages/Credentials.tsx', 'src/private/Dashboard.tsx', 'screens/credentials.png']) {
-    assert.equal(!/\.png$/.test(f) && secretLooking(f), false, f);
+    assert.equal(!f.endsWith('.png') && secretLooking(f), false, f);
   }
   for (const f of ['config/secrets.prod.ts', 'wp-config.local.php', 'src/aws-credentials.js', 'db_secrets.ts', 'secrets.ts', 'src/secrets/keys.ts']) {
     assert.equal(secretLooking(f), true, f);
@@ -167,14 +167,14 @@ test('a refused name can be sent when the person allows that file, and only that
 });
 
 test('an empty HOME is no home folder, not the current folder (P48)', () => {
-  const saved = process.env.HOME, cwd = process.cwd();
+  const saved = process.env.HOME, here = process.cwd();
   process.env.HOME = '';
   // The MCP server runs in the project folder, so its root is the current folder: that one was refused.
   process.chdir(root);
   try {
     assert.equal(tooWideRoot(root), false);
     assert.equal(tooWideRoot('/'), true);
-  } finally { process.env.HOME = saved; process.chdir(cwd); }
+  } finally { process.env.HOME = saved; process.chdir(here); }
 });
 
 test('the MCP submit_review result lists the source files it sent', async () => {

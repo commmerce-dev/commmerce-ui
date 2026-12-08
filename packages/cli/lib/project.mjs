@@ -1,7 +1,7 @@
 // Reading and writing a user's project safely, for init, doctor and upgrade: nothing outside the project folder, never
 // through a symbolic link, skipping dependencies and build output, with limits on file count and size.
 import { readFileSync, writeFileSync, readdirSync, lstatSync, existsSync, realpathSync } from 'node:fs';
-import { join, resolve, relative, isAbsolute, extname, sep, parse, basename } from 'node:path';
+import { join, resolve, relative, isAbsolute, extname, sep, parse } from 'node:path';
 import { homedir } from 'node:os';
 import { CliError } from './errors.mjs';
 

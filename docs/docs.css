@@ -338,7 +338,7 @@ th[scope='row'] { font-size: var(--cm-font-size-14); line-height: var(--cm-line-
 .pager a.next { text-align: right; margin-left: auto; }
 .toast { position: fixed; bottom: var(--cm-space-24); left: 50%; transform: translateX(-50%); z-index: 60; padding: var(--cm-space-8) var(--cm-space-16); border-radius: var(--cm-radius-md); background: var(--cm-action-primary); color: var(--cm-action-primary-text); font-size: var(--cm-font-size-14); }
 .footer { margin-top: var(--cm-space-64); padding-top: var(--cm-space-24); border-top: 1px solid var(--cm-border-subtle); font-size: var(--cm-font-size-13); line-height: var(--cm-line-height-14); color: var(--cm-text-tertiary); }
-.footer a { color: inherit; padding-block: 3px; } /* 24px targets in the 13px footer text, without moving the lines */
+.footer a { color: inherit; padding-block: 4px; } /* 24px targets in the 13px footer text, without moving the lines */
 .status-line { display: flex; align-items: center; gap: var(--cm-space-8); flex-wrap: wrap; margin: 0 0 var(--cm-space-12); font-size: var(--cm-font-size-13); line-height: var(--cm-line-height-14); }
 h1 cm-badge { vertical-align: middle; margin-left: var(--cm-space-8); }
 
