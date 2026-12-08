@@ -26,3 +26,16 @@ export type T = [NavItem, FilterValues, ToastDismissReason, SelectOption, DataTa
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+// P31: `export type *` needs TypeScript 5.0 or later; the package now says so (peer dependency, optional) and so do
+// its README and the docs.
+import { readFileSync } from 'node:fs';
+test('the TypeScript 5.0 requirement of the React types is stated', () => {
+  const dts = readFileSync(join(repo, 'packages/ui-react/src/index.ts'), 'utf8');
+  if (!/export type \*/.test(dts)) return; // the requirement goes with the syntax
+  const pkg = JSON.parse(readFileSync(join(repo, 'packages/ui-react/package.json'), 'utf8'));
+  assert.equal(pkg.peerDependencies.typescript, '>=5.0');
+  assert.equal(pkg.peerDependenciesMeta?.typescript?.optional, true);
+  assert.match(readFileSync(join(repo, 'packages/ui-react/README.md'), 'utf8'), /TypeScript 5\.0 or later/);
+  assert.match(readFileSync(join(repo, 'docs/app.js'), 'utf8'), /types need TypeScript 5\.0 or later/);
+});

@@ -48,7 +48,13 @@
     "@lit/react": "1.0.6"
   },
   "peerDependencies": {
-    "react": ">=17"
+    "react": ">=17",
+    "typescript": ">=5.0"
+  },
+  "peerDependenciesMeta": {
+    "typescript": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@types/react": "18.3.12",

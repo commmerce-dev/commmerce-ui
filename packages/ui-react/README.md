@@ -23,3 +23,5 @@ export function ProductTitle({ value, onChange, onSave }) {
 ```
 
 Requires React 17 or later. Tested with React 18.3.1 and React 19.3.1 in Chromium, Firefox and WebKit; React 17 is allowed but not tested. Support: support@commmerce.com
+
+TypeScript: the types need TypeScript 5.0 or later (they re-export every type of `@commmerce/ui` with `export type *`). Plain JavaScript projects are not affected.
