@@ -254,7 +254,9 @@ const regions = new Set<CmToastRegion>();
  * The page's toast area: bottom centre, above everything, a polite live region so new toasts are announced.
  * `showToast()` creates one when needed; add it yourself only to change where toasts appear. While a modal overlay
  * (cm-modal, cm-side-panel, ...) is open its toasts show inside that overlay, so they stay usable and are announced; the
- * region itself stays where the page put it.
+ * region itself stays where the page put it. There the toasts keep the region's place, class, inline style and layout;
+ * page `cm-toast::part()` rules don't reach them, and they are not the region's children (use `toast.dismiss()`, not
+ * `region.removeChild()`).
  * Keyboard: F6 (or Shift+F6) moves focus to the newest toast with an action (else the newest toast) and, pressed
  * again, back to where it was; Esc closes the focused toast. When a focused toast closes, focus goes back too.
  * @element cm-toast-region
@@ -308,6 +310,7 @@ export class CmToastRegion extends CmLocalizedElement {
       // The page took its region away: its toasts go with it, wherever they are shown.
       const relay = this.#relay;
       this.#relay = null;
+      this.#stopResize();
       if (relay) { relay.remove(); this.append(...relay.children); }
     }
   }
@@ -341,14 +344,59 @@ export class CmToastRegion extends CmLocalizedElement {
         this.#relay = relay;
       }
       if (relay.parentNode !== top) CmToastRegion.#moveInto(top!, relay);
+      this.#place(relay);
       CmToastRegion.#moveToasts(this, relay);
+      if (!this.#onResize) { this.#onResize = () => { if (this.#relay?.isConnected) this.#place(this.#relay); }; window.addEventListener('resize', this.#onResize); }
     } else if (this.#relay) {
       const relay = this.#relay;
       this.#relay = null;
+      this.#stopResize();
       CmToastRegion.#moveToasts(relay, this);
       relay.remove();
     }
   };
+
+  #onResize: (() => void) | null = null;
+  #stopResize() { if (this.#onResize) window.removeEventListener('resize', this.#onResize); this.#onResize = null; }
+
+  /**
+   * Puts the relay where the page put this region (review P45): its class and inline style are copied, and, since page
+   * CSS does not reach into the overlay's shadow root, so are its computed placement and layout. The overlay's dialog
+   * may be the containing block, so the insets are measured against it. Page `cm-toast::part()` rules still do not
+   * reach the relay: see the toast docs.
+   */
+  #place(relay: CmToastRegion) {
+    const cls = this.getAttribute('class');
+    if (cls) relay.setAttribute('class', cls); else relay.removeAttribute('class');
+    const own = this.getAttribute('style');
+    if (own) relay.setAttribute('style', own); else relay.removeAttribute('style');
+    const cs = getComputedStyle(this);
+    for (const p of ['align-items', 'justify-content', 'flex-direction', 'gap', 'padding-top', 'padding-right', 'padding-bottom',
+      'padding-left', 'max-width', 'z-index']) relay.style.setProperty(p, cs.getPropertyValue(p));
+    if (cs.position !== 'fixed') return;
+    // Which edges the page anchored it by: grow it for a moment (no paint happens in between) and see which edges stay.
+    const r0 = this.getBoundingClientRect();
+    const prev = this.getAttribute('style');
+    this.style.setProperty('min-height', `${r0.height + 64}px`, 'important');
+    this.style.setProperty('min-width', `${r0.width + 64}px`, 'important');
+    const r1 = this.getBoundingClientRect();
+    if (prev === null) this.removeAttribute('style'); else this.setAttribute('style', prev);
+    // Where the relay's containing block is (the overlay's dialog may be one): measured with zero insets.
+    const probe = (v: 'top' | 'bottom', h: 'left' | 'right') => {
+      relay.style.top = relay.style.bottom = relay.style.left = relay.style.right = 'auto';
+      relay.style.setProperty(v, '0px'); relay.style.setProperty(h, '0px');
+      return relay.getBoundingClientRect();
+    };
+    const tl = probe('top', 'left'), br = probe('bottom', 'right');
+    const top = r1.top === r0.top, bottom = r1.bottom === r0.bottom || !top;
+    const left = r1.left === r0.left, right = r1.right === r0.right || !left;
+    relay.style.top = top ? `${r0.top - tl.top}px` : 'auto';
+    relay.style.bottom = bottom ? `${br.bottom - r0.bottom}px` : 'auto';
+    relay.style.left = left ? `${r0.left - tl.left}px` : 'auto';
+    relay.style.right = right && !left ? `${br.right - r0.right}px` : 'auto';
+    relay.style.width = `${r0.width}px`;
+    relay.style.boxSizing = 'border-box';
+  }
 
   /** Moves `el` into `parent`, keeping focus where it was inside it. */
   static #moveInto(parent: Node, el: Element) {

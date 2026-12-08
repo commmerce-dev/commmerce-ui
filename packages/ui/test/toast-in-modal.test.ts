@@ -158,4 +158,54 @@ describe('toasts while a modal overlay is open (R2)', () => {
     await openModal(m);
     expect(region.parentElement).toBe(m);
   });
+
+  // P45: the relay copied only max and aria-label, so a region the page placed (class or inline insets) showed its
+  // toasts at the default spot while an overlay was open, and two regions landed on the same spot.
+  it('a region the page positions keeps its toasts where the page put them while a modal is open (P45)', async () => {
+    document.body.insertAdjacentHTML('beforeend', `<style>.top-right { inset-block-start: 10px; inset-block-end: auto; align-items: flex-end; }</style>
+      <div id="a"><cm-toast-region class="top-right" id="ra"></cm-toast-region></div>
+      <div id="b"><cm-toast-region id="rb" style="inset-block-end: 80px"></cm-toast-region></div><cm-modal heading="Edit"></cm-modal>`);
+    const m = document.querySelector('cm-modal')!;
+    const ta = await shown(showToast('A', { root: document.getElementById('a')!, duration: 10000 }));
+    const tb = await shown(showToast('B', { root: document.getElementById('b')!, duration: 10000 }));
+    const before = [ta.getBoundingClientRect(), tb.getBoundingClientRect()].map((r) => [Math.round(r.top), Math.round(r.right)]);
+    expect(before[0][0]).toBe(10);
+    await openModal(m);
+    expect(dialogOf(m).contains(ta)).toBe(true);
+    const during = [ta.getBoundingClientRect(), tb.getBoundingClientRect()].map((r) => [Math.round(r.top), Math.round(r.right)]);
+    expect(during).toEqual(before);
+    await closeModal(m);
+    const after = [ta.getBoundingClientRect(), tb.getBoundingClientRect()].map((r) => [Math.round(r.top), Math.round(r.right)]);
+    expect(after).toEqual(before);
+  });
+
+  it('a bottom-anchored relay grows upward and a top-anchored one downward, as their regions do (P45)', async () => {
+    document.body.insertAdjacentHTML('beforeend', `<div id="a"><cm-toast-region id="ra" style="inset-block-start: 10px; inset-block-end: auto"></cm-toast-region></div>
+      <div id="b"><cm-toast-region id="rb" style="inset-block-end: 20px"></cm-toast-region></div><cm-modal heading="Edit"></cm-modal>`);
+    const m = document.querySelector('cm-modal')!;
+    const a = document.getElementById('a')!, b = document.getElementById('b')!;
+    const ta = await shown(showToast('A', { root: a, duration: 10000 }));
+    const tb = await shown(showToast('B', { root: b, duration: 10000 }));
+    await openModal(m);
+    const [aTop, bBottom] = [ta.getBoundingClientRect().top, tb.getBoundingClientRect().bottom];
+    await shown(showToast('A2', { root: a, duration: 10000 }));
+    await shown(showToast('B2', { root: b, duration: 10000 }));
+    await tick(20);
+    expect(Math.round(ta.getBoundingClientRect().top)).toBe(Math.round(aTop));
+    const relayB = [...dialogOf(m).querySelectorAll('cm-toast-region')].find((r) => r.contains(tb)) as HTMLElement;
+    expect(relayB.children).toHaveLength(2);
+    expect(Math.round(relayB.getBoundingClientRect().bottom)).toBe(Math.round(bBottom));
+    expect(Math.round(tb.getBoundingClientRect().bottom)).toBeLessThan(Math.round(bBottom));
+    await closeModal(m);
+  });
+
+  it('the relay copies the region class and style, so its own look is kept (P45)', async () => {
+    document.body.insertAdjacentHTML('beforeend', '<cm-toast-region id="r" class="mine" style="--x: 1; inset-block-start: 12px"></cm-toast-region><cm-modal heading="Edit"></cm-modal>');
+    const m = document.querySelector('cm-modal')!;
+    await shown(showToast('A', { duration: 10000 }));
+    await openModal(m);
+    const relay = dialogOf(m).querySelector('cm-toast-region') as HTMLElement;
+    expect(relay.classList.contains('mine')).toBe(true);
+    expect(relay.style.getPropertyValue('--x').trim()).toBe('1');
+  });
 });
