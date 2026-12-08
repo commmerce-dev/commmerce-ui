@@ -118,6 +118,47 @@ describe('cm-calendar: keyboard moves keep late events whole (R20)', () => {
     expect(moves[0].to).toEqual({ start: '2026-11-19T22:00', end: '2026-11-20T02:00' });
   });
 
+  // P9: pressing the next-day part of a 22:00-02:00 event and moving 6px moved it to 00:00-04:00 on day two.
+  const pointer = (type: string, target: EventTarget, x: number, y: number) => target.dispatchEvent(new PointerEvent(type, {
+    bubbles: true, composed: true, cancelable: true, clientX: x, clientY: y, pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1,
+  }));
+  it('a small mouse drag of the second-day part keeps the start on the first day (P9)', async () => {
+    const c = await mount(cal('view="week"', ev('n', 'Night shift', '2026-11-18T22:00', '2026-11-19T02:00')));
+    const moves = moved(c);
+    const k = chip(c, 'n', '2026-11-19');
+    const r = k.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    pointer('pointerdown', k, x, y);
+    pointer('pointermove', document, x, y + 6);
+    expect(c.dragging).toBe(true);
+    await settle(c);
+    pointer('pointerup', document, x, y + 6);
+    await settle(c);
+    // Either no move (dropped on its own slot) or a move that keeps 22:00 give or take one slot: never 00:00 on day two.
+    for (const m of moves) {
+      expect(m.to.start.slice(0, 10)).toBe('2026-11-18');
+      expect(m.to.start >= '2026-11-18T21:30' && m.to.start <= '2026-11-18T22:30').toBe(true);
+    }
+    expect(c.event('n')!.start.slice(0, 10)).toBe('2026-11-18');
+  });
+
+  it('dragging the second-day part one hour down moves the whole event one hour later (P9)', async () => {
+    const c = await mount(cal('view="week"', ev('n', 'Night shift', '2026-11-18T22:00', '2026-11-19T02:00')));
+    const moves = moved(c);
+    const k = chip(c, 'n', '2026-11-19');
+    const r = k.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top + 4;
+    const hour = all(c, '.tcell[data-day="2026-11-19"][data-row="1"]')[0].getBoundingClientRect().height;
+    pointer('pointerdown', k, x, y);
+    pointer('pointermove', document, x, y + 8);
+    pointer('pointermove', document, x, y + hour);
+    await settle(c);
+    pointer('pointerup', document, x, y + hour);
+    await settle(c);
+    expect(moves).toHaveLength(1);
+    expect(moves[0].to).toEqual({ start: '2026-11-18T23:00', end: '2026-11-19T03:00' });
+  });
+
   it('when the start day is not shown (day view of the second day) it moves by whole days and keeps its time', async () => {
     const c = await mount(cal('view="day" date="2026-11-19"', ev('n', 'Night shift', '2026-11-18T22:00', '2026-11-19T02:00')));
     const moves = moved(c);

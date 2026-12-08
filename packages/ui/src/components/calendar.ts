@@ -1320,7 +1320,17 @@ export class CmCalendar extends CmLocalizedElement {
       const at = this.#timeAt(d.x, d.y);
       if (at) {
         const last = this.#slots() - 1;
-        to = { group: at.group, index: Math.max(0, Math.min(last, Math.round((at.min - d.grab) / this.#step))) };
+        // The start is the pointer's time less the grab offset, which may fall on an earlier day: an overnight event
+        // grabbed on its second day starts the day before (review P9). Clamped to the days shown.
+        const days = this.#days();
+        const day = days[at.group];
+        const start = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, at.min - d.grab);
+        const g = days.findIndex((x) => toISO(x) === toISO(start));
+        if (g >= 0) {
+          const min = start.getHours() * 60 + start.getMinutes();
+          to = { group: g, index: Math.max(0, Math.min(last, Math.round(min / this.#step))) };
+        } else if (start < days[0]) to = { group: 0, index: 0 };
+        else to = { group: at.group, index: Math.max(0, Math.min(last, Math.round((at.min - d.grab) / this.#step))) };
       }
     } else {
       const g = this.#dayAt(d.x, d.y);
