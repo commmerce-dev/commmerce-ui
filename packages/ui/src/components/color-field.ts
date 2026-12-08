@@ -464,8 +464,8 @@ export class CmColorField extends CmLocalizedElement {
     const message = this.error || (this._invalid || (this.value && !current) ? this.t(wide ? 'invalidAny' : 'invalid') : '') || this.#v.message;
     const hex6 = current ? normalizeHex(current) : null;
     // Written out from the parsed colour, never the raw text, so a value can't carry other CSS into style=.
-    const css = current ? cssColor(current) : null;
-    const fill = css ? `background:${css}` : nothing;
+    const fillColor = current ? cssColor(current) : null;
+    const fill = fillColor ? `background:${fillColor}` : nothing;
     const describedBy = [message && `${this.#id}-err`, this.helpText && `${this.#id}-help`].filter(Boolean).join(' ') || nothing;
     const hostLabel = this.getAttribute('aria-label');
     const named = this.label || hostLabel || '';
