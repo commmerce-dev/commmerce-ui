@@ -2,6 +2,7 @@
 // <fieldset> (black text, white box, pointer cursor) because their styles keyed off the `disabled` attribute. They now
 // key off :disabled, which a disabled fieldset sets too.
 import { describe, it, expect, beforeAll } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import '@commmerce/tokens/tokens.css';
 import '../src/index.js';
 
@@ -39,6 +40,23 @@ describe('controls in a disabled fieldset look disabled (P7)', () => {
       };
       expect(style(inFieldset)).toEqual(style(own));
       expect(style(inFieldset)).not.toEqual(style(enabled));
+    });
+  }
+
+  // The hover border also keyed off the attribute (:host(:not([disabled]))): a fieldset-disabled box still darkened
+  // under the pointer.
+  for (const tag of ['cm-date-picker', 'cm-time-picker', 'cm-date-range-picker']) {
+    it(`${tag}: no hover border while disabled by its fieldset`, async () => {
+      document.body.innerHTML = `<form><fieldset disabled><${tag} label="When"></${tag}></fieldset><${tag} label="Own" disabled></${tag}></form>`;
+      const [inFieldset, own] = [...document.querySelectorAll(tag)];
+      await settle(inFieldset); await settle(own);
+      const border = async (el: Element) => {
+        const box = el.shadowRoot!.querySelector('.box') as HTMLElement;
+        await userEvent.hover(box);
+        await new Promise((r) => setTimeout(r, 250));
+        return getComputedStyle(box).borderTopColor;
+      };
+      expect(await border(inFieldset)).toBe(await border(own));
     });
   }
 });
