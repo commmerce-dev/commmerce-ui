@@ -25,6 +25,10 @@ describe('R29: locked board cards and the keyboard', () => {
     document.body.insertAdjacentHTML('afterbegin', '<button id="before">before</button>');
     document.getElementById('before')!.focus();
     await userEvent.tab();
+    // Firefox also stops on a scroll container that overflows, even one holding focusable content, so a keyboard user
+    // can scroll it: at the test frame's 414px the board's row of columns does. That stop is the board's own scroller,
+    // and the next Tab must reach the link; Chromium and WebKit go straight to it.
+    if (deep() === b.shadowRoot!.querySelector('[part="columns"]')) await userEvent.tab();
     expect(deep()).toBe(link(card(b, 'x')));
   });
 
