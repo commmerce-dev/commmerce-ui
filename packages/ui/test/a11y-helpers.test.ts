@@ -193,6 +193,19 @@ describe('trapFocus', () => {
     expect(document.activeElement).toBe(empty);
     t.release();
   });
+  it('release() gives focus back to a cm-button opener (its inner button), not <body> (R18)', async () => {
+    document.body.innerHTML = '<cm-button id="open">Filters</cm-button><div id="panel"><input id="q" aria-label="Search"></div>';
+    const opener = document.getElementById('open') as any;
+    await opener.updateComplete;
+    const inner = opener.shadowRoot.querySelector('button') as HTMLButtonElement;
+    inner.focus();
+    expect(document.activeElement).toBe(opener);
+    const t = trapFocus(document.getElementById('panel')!);
+    expect(document.activeElement!.id).toBe('q');
+    t.release();
+    expect(document.activeElement).toBe(opener);
+    expect(opener.shadowRoot.activeElement).toBe(inner);
+  });
   it('keeps announcements audible while trapped', () => {
     const panel = page();
     announce('Ready');

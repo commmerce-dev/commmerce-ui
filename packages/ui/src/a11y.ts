@@ -81,7 +81,10 @@ export function firstFocusable(root: Element | ShadowRoot): HTMLElement | null {
  */
 export function trapFocus(container: HTMLElement, { initialFocus, returnFocus = true }: { initialFocus?: HTMLElement | null; returnFocus?: boolean } = {}): { release: () => void } {
   const doc = container.ownerDocument;
-  const before = doc.activeElement as HTMLElement | null;
+  // The focused element itself, inside shadow roots: for a cm-button opener that is its inner <button>. The host
+  // (document.activeElement) is not focusable, so focusing it again on release would drop focus to <body>.
+  let before = doc.activeElement as HTMLElement | null;
+  while (before?.shadowRoot?.activeElement) before = before.shadowRoot.activeElement as HTMLElement;
   const made: Element[] = [];
   // Walk up to <body>, crossing shadow roots, and make every sibling on the way inert (unless it already was).
   let node: Element | null = container;
