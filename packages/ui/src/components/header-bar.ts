@@ -2,6 +2,7 @@ import { html, css, nothing, type PropertyValues } from 'lit';
 import { base, define } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import { lockScroll, unlockScroll, deepActiveElement } from '../overlay.js';
+import { pushOverlay, popOverlay } from '../overlay-stack.js';
 import './icon.js';
 import './avatar.js';
 
@@ -105,7 +106,7 @@ export class CmHeaderBar extends CmLocalizedElement {
     // (its late close event is ignored, since the dialog is open again by then). 1.29.0.
     if (this.hasUpdated && this._searchOpen) {
       const d = this.renderRoot.querySelector<HTMLDialogElement>('dialog.layer');
-      if (d) { if (d.open) d.close(); d.showModal(); }
+      if (d) { if (d.open) d.close(); d.showModal(); pushOverlay(d); }
       if (!this.#locked) { lockScroll(); this.#locked = true; }
     }
     this.#resize = new ResizeObserver(([entry]) => {
@@ -122,6 +123,8 @@ export class CmHeaderBar extends CmLocalizedElement {
     super.disconnectedCallback();
     this.#resize?.disconnect();
     if (this.#locked) { unlockScroll(); this.#locked = false; }
+    const d = this.renderRoot?.querySelector<HTMLDialogElement>('dialog.layer');
+    if (d) popOverlay(d);
   }
 
   updated(changed: PropertyValues) {
@@ -129,11 +132,15 @@ export class CmHeaderBar extends CmLocalizedElement {
     const d = this.renderRoot.querySelector<HTMLDialogElement>('dialog.layer');
     if (this._searchOpen && d && !d.open) {
       d.showModal();
+      // On the overlay stack like any modal overlay, so toasts and announce() move into it instead of staying inert
+      // behind it (review P15).
+      pushOverlay(d);
       if (!this.#locked) { lockScroll(); this.#locked = true; }
       this.#searchEl()?.focus();
       this.#fire('cm-search-toggle', { open: true });
     } else if (!this._searchOpen && changed.get('_searchOpen')) {
       if (d?.open) d.close();
+      if (d) popOverlay(d);
       if (this.#locked) { unlockScroll(); this.#locked = false; }
       const o = this.#opener ?? this.renderRoot.querySelector<HTMLElement>('.search-btn');
       this.#opener = null;
