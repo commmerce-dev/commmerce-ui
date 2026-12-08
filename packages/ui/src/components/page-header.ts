@@ -176,7 +176,7 @@ export class CmPageHeader extends CmLocalizedElement {
 
   render() {
     const crumbs = Array.isArray(this.breadcrumbs) ? this.breadcrumbs : [];
-    const parent = this.backHref ? { href: this.backHref, label: this.backLabel } : [...crumbs].reverse().find((c) => c.href);
+    const parent = safeHref(this.backHref) ? { href: this.backHref, label: this.backLabel } : [...crumbs].reverse().find((c) => safeHref(c.href));
     return html`<header part="header">
       <div class=${this.description ? 'lead described' : 'lead'}>
         ${parent
@@ -185,7 +185,7 @@ export class CmPageHeader extends CmLocalizedElement {
         <div class="titles">
           ${crumbs.length
             ? html`<nav aria-label=${this.t('breadcrumbs')} part="breadcrumbs"><ol>
-                ${crumbs.map((c) => html`<li>${c.href ? html`<a href=${safeHref(c.href) ?? nothing}>${c.label}</a>` : c.label}</li>`)}
+                ${crumbs.map((c) => html`<li>${safeHref(c.href) ? html`<a href=${safeHref(c.href) ?? nothing}>${c.label}</a>` : c.label}</li>`)}
                 <li><span aria-current="page">${this.heading}</span></li>
               </ol></nav>`
             : nothing}

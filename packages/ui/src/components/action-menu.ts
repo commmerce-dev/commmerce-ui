@@ -342,7 +342,7 @@ export class CmActionMenu extends CmLocalizedElement {
       detail: { value: it.value ?? it.label, item: it }, bubbles: true, composed: true, cancelable: true,
     }));
     if (!ok) e.preventDefault();
-    this.hide(!it.href || !ok);
+    this.hide(!safeHref(it.href) || !ok);
   }
 
   #item(it: MenuItem, i: number) {
@@ -355,7 +355,7 @@ export class CmActionMenu extends CmLocalizedElement {
       over: () => { if (!it.disabled) this._active = i; },
       click: (e: Event) => this.#choose(e, it),
     };
-    return it.href && !it.disabled
+    return safeHref(it.href) && !it.disabled
       ? html`<a class=${cls} part="item" role="menuitem" tabindex="-1" data-i=${i} href=${safeHref(it.href) ?? nothing}
           aria-keyshortcuts=${it.shortcut || nothing} @pointermove=${onRealMove(common.over)} @click=${common.click}>${inner}</a>`
       : html`<button type="button" class=${cls} part="item" role="menuitem" tabindex="-1" data-i=${i}

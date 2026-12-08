@@ -105,7 +105,7 @@ export class CmBottomNavigation extends CmLocalizedElement {
     const cls = `item ${it.primary ? 'primary' : ''} ${on ? 'on' : ''}`;
     const inner = html`<span class="icon">${it.icon ? html`<cm-icon name=${it.icon} size=${it.primary ? 16 : 20}></cm-icon>` : nothing}</span><span class="label">${it.label}</span>`;
     const go = (e: Event) => { if (!fireNavigate(this, it)) e.preventDefault(); };
-    return it.href
+    return safeHref(it.href)
       ? html`<a class=${cls} part="item" href=${safeHref(it.href) ?? nothing} aria-current=${it.current ? 'page' : nothing} @click=${go}>${inner}</a>`
       : html`<button type="button" class=${cls} part="item" aria-current=${it.current ? 'page' : nothing}
           aria-expanded=${isMenu ? String(this.menuOpen) : nothing} @click=${go}>${inner}</button>`;

@@ -190,7 +190,7 @@ export class CmMetric extends CmLocalizedElement {
     const status = html`<span class="sr" role="status">${this.loading ? this.t('loadingValue', { label: this.label }) : ''}</span>`;
     const busy = this.loading ? 'true' : nothing;
     const flat = this.flush || this._inCard ? 'flush' : '';
-    return this.href
+    return safeHref(this.href)
       ? html`<a class="tile ${flat}" part="tile" href=${safeHref(this.href) ?? nothing} aria-labelledby="label value" aria-describedby=${hasFoot ? 'foot' : nothing} aria-busy=${busy}>${body}</a>${status}`
       : html`<div class="tile ${flat}" part="tile" aria-busy=${busy}>${body}</div>${status}`;
   }

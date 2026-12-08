@@ -254,7 +254,7 @@ export class CmSideNavigation extends CmLocalizedElement {
 
   #link(it: NavItem, cls: string, extra: { index?: number; parent?: number } = {}) {
     const inner = html`${this.#icon(it)}${this.#text(it)}`;
-    return this.#tip(it, it.href
+    return this.#tip(it, safeHref(it.href)
       ? html`<a class="item ${cls}" part="item" href=${safeHref(it.href) ?? nothing} aria-current=${it.current ? 'page' : nothing}
           data-index=${extra.index ?? nothing} data-parent=${extra.parent ?? nothing} @click=${(e: Event) => this.#choose(e, it)}>${inner}</a>`
       : html`<button type="button" class="item ${cls}" part="item" aria-current=${it.current ? 'page' : nothing}
@@ -282,7 +282,7 @@ export class CmSideNavigation extends CmLocalizedElement {
             const sub = `${this.#id}-${i}`;
             // A section with its own page keeps its link (nav-item: "items with children and no href are buttons");
             // the sub-items open from the button beside it, or with → / ← on the link as on a section button.
-            const head = it.href && !rail
+            const head = safeHref(it.href) && !rail
               ? html`<div class="split">
                   <a class="item parent ${hasCurrent(it) ? 'has-current' : ''}" part="item" data-index=${i} href=${safeHref(it.href) ?? nothing}
                     aria-current=${it.current ? 'page' : nothing} @click=${(e: Event) => this.#choose(e, it)}>${this.#icon(it)}${this.#text(it)}</a>

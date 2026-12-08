@@ -201,7 +201,7 @@ export class CmButton extends CmLocalizedElement {
       return;
     }
     const form = this.#internals.form;
-    if (!form || this.href || (this.type !== 'submit' && this.type !== 'reset')) return;
+    if (!form || safeHref(this.href) || (this.type !== 'submit' && this.type !== 'reset')) return;
     // Submit or reset only once every other click listener has run, and not if one of them called preventDefault()
     // (an app's "Discard changes?" that was declined), as a native submit button does. Before 1.29.0 this listener
     // (capture phase, on the host: before the app's own listeners) submitted at once.
@@ -234,7 +234,7 @@ export class CmButton extends CmLocalizedElement {
     const name = this.iconOnly ? (this.label || this.textContent?.trim() || '') : '';
     const ariaLabel = !this.iconOnly || !name ? nothing : count ? this.t('labelWithCount', { label: name, count }) : this.label || nothing;
     const inner = html`${icon}${text}${counter}`;
-    if (this.href && !this.#isDisabled) {
+    if (safeHref(this.href) && !this.#isDisabled) {
       return html`<a class="btn" part="control" href=${safeHref(this.href) ?? nothing} target=${this.target ?? nothing}
         rel=${this.target === '_blank' ? 'noopener noreferrer' : nothing} aria-label=${ariaLabel}>${inner}</a>`;
     }

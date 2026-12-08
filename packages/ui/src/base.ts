@@ -66,21 +66,39 @@ export function logicalKey(e: KeyboardEvent, el: Element): string {
 }
 
 const SAFE_SCHEMES = new Set(['http:', 'https:', 'mailto:', 'tel:']);
+const warned = new Set<string>();
+/** Says once per scheme, in the console, that a link was refused: otherwise it just silently isn't a link. */
+function warnRefused(scheme: string) {
+  if (warned.has(scheme)) return;
+  warned.add(scheme);
+  console.warn(`Commmerce UI: a ${scheme} link was refused and is shown as text or a button. Links may be relative, #hash, http(s), mailto or tel (blob: too for message attachments).`);
+}
 /**
  * A link address that is safe to put in `href`, or undefined. Relative, hash, http(s), mailto and tel links pass;
- * every other scheme (javascript:, data:, vbscript:, blob:, file:) is refused. Checked the way a browser reads it: URL
- * parsers drop leading C0 controls and spaces and every tab and newline, so `java\tscript:` and `\u0001javascript:`
- * are javascript: links even though they don't look like one. Used for every href that can come from data (1.29.0).
+ * every other scheme (javascript:, data:, vbscript:, blob:, file:) is refused, with one console warning per scheme.
+ * Checked the way a browser reads it: URL parsers drop leading C0 controls and spaces and every tab and newline, so
+ * `java\tscript:` and `\u0001javascript:` are javascript: links even though they don't look like one. A `URL` object
+ * is read as its address (`btn.href = new URL(...)`). `{ blob: true }` also lets through a blob: address, which only
+ * script on the page can create (message attachments the app made). Used for every href that can come from data
+ * (1.29.0). Components render a refused link through their non-link branch (a button or text), not as an <a>
+ * without href (review P14).
  */
-export function safeHref(href: unknown): string | undefined {
+export function safeHref(href: unknown, options: { blob?: boolean } = {}): string | undefined {
+  if (href instanceof URL) href = href.href;
   if (typeof href !== 'string') return undefined;
   // oxlint-disable-next-line no-control-regex -- dropping the control characters a URL parser drops is the point of this check
   const cleaned = href.replace(/[\t\n\r]/g, '').replace(/^[\u0000- ]+/, '');
   if (!cleaned) return undefined;
   const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(cleaned);
   if (!scheme) return href; // relative, protocol-relative (//host) or #hash: same scheme as the page
-  if (!SAFE_SCHEMES.has(`${scheme[1].toLowerCase()}:`)) return undefined;
-  try { return SAFE_SCHEMES.has(new URL(cleaned).protocol) ? href : undefined; } catch { return undefined; }
+  const name = `${scheme[1].toLowerCase()}:`;
+  const allowed = (p: string) => SAFE_SCHEMES.has(p) || (options.blob === true && p === 'blob:');
+  if (!allowed(name)) { warnRefused(name); return undefined; }
+  try {
+    if (allowed(new URL(cleaned).protocol)) return href;
+  } catch { /* not a URL */ }
+  warnRefused(name);
+  return undefined;
 }
 
 /**

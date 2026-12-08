@@ -223,7 +223,7 @@ export class CmNotificationPanel extends CmOverlay {
       <span class="label">${it.unread ? html`<span class="vh">${this.t('unread')}</span>` : nothing}${label}</span>
       ${it.time ? html`<time>${it.time}</time>` : nothing}`;
     const cls = `row${it.unread ? ' unread' : ''}`;
-    return it.href
+    return safeHref(it.href)
       ? html`<a class=${cls} part="row" href=${safeHref(it.href) ?? nothing} @click=${(e: Event) => this.#choose(e, it)}>${inner}</a>`
       : html`<button type="button" class=${cls} part="row" @click=${(e: Event) => this.#choose(e, it)}>${inner}</button>`;
   }
@@ -257,7 +257,7 @@ export class CmNotificationPanel extends CmOverlay {
       ${this.renderHeader(markAll)}
       ${body}
       <span class="vh" role="status">${this.loading ? this.t('loading') : ''}</span>
-      ${this.moreHref ? html`<a class="more" part="more" href=${safeHref(this.moreHref) ?? nothing}>${this.moreLabel}</a>` : nothing}
+      ${safeHref(this.moreHref) ? html`<a class="more" part="more" href=${safeHref(this.moreHref) ?? nothing}>${this.moreLabel}</a>` : nothing}
       <div class="footer" part="footer" ?hidden=${!this._footer}><slot name="footer" @slotchange=${this.#onFooter}></slot></div>
       <slot hidden></slot>
     </div>`);

@@ -72,7 +72,7 @@ export class CmReportTile extends CmLocalizedElement {
       ${this.pinned ? html`<span class="pin" part="pin"><cm-icon name="pin" size="16"></cm-icon>
 <span class="sr">${this.t('pinned')}</span></span>` : nothing}
     `;
-    return this.href
+    return safeHref(this.href)
       ? html`<a class="tile" part="tile" href=${safeHref(this.href) ?? nothing}>${inner}</a>`
       : html`<button class="tile" part="tile" type="button">${inner}</button>`;
   }

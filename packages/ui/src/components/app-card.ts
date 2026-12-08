@@ -111,10 +111,10 @@ export class CmAppCard extends CmLocalizedElement {
       ${this.developer ? html`<p class="by">${this.t('developer', { developer: this.developer })}</p>` : nothing}
       ${hasRating ? html`<p class="rating"><cm-icon class="star" name="star" size="12"></cm-icon>
           <span aria-hidden="true">${rating}</span><span class="sr">${this.t('rating', { rating })}</span>
-          ${reviews ? (this.reviewsHref ? html`<a href=${safeHref(this.reviewsHref) ?? nothing}>${reviews}</a>` : html`<span>${reviews}</span>`) : nothing}</p>` : nothing}
+          ${reviews ? (safeHref(this.reviewsHref) ? html`<a href=${safeHref(this.reviewsHref) ?? nothing}>${reviews}</a>` : html`<span>${reviews}</span>`) : nothing}</p>` : nothing}
       ${this.pricing ? html`<p class="pricing">${this.pricing}</p>` : nothing}
       ${this.offer ? html`<p class="offer"><cm-icon name="percent" size="12"></cm-icon><span><span class="sr">${this.t('offer')}</span>${this.offer}</span></p>` : nothing}
-      <div class="actions"><slot name="actions"></slot>${this.href ? html`<a class="details" part="details" href=${safeHref(this.href) ?? nothing}
+      <div class="actions"><slot name="actions"></slot>${safeHref(this.href) ? html`<a class="details" part="details" href=${safeHref(this.href) ?? nothing}
           aria-label=${this.t('detailsLabel', { name: this.name })}>${this.t('details')}</a>` : nothing}</div>
     </article>`;
   }

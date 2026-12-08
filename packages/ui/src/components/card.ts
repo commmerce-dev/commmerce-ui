@@ -175,14 +175,14 @@ export class CmCard extends LitElement {
   get #interactive() { return String(this.variant || '').split(/\s+/).includes('interactive'); }
 
   #onControl = () => {
-    if (!this.href) this.dispatchEvent(new CustomEvent('cm-action', { bubbles: true, composed: true }));
+    if (!safeHref(this.href)) this.dispatchEvent(new CustomEvent('cm-action', { bubbles: true, composed: true }));
   };
 
   /** The link or button an interactive card is pressed through; `text` is its content (the heading), or empty for a cover. */
   #control(text: unknown) {
     const cls = text === nothing ? 'hit cover' : 'hit';
     const name = text === nothing ? this.label || nothing : nothing;
-    return this.href
+    return safeHref(this.href)
       ? html`<a class=${cls} part="control" href=${safeHref(this.href) ?? nothing} target=${this.target || nothing} rel=${this.target === '_blank' ? 'noopener noreferrer' : nothing}
           aria-current=${this.selected ? 'true' : nothing} aria-label=${name}>${text}</a>`
       : html`<button class=${cls} part="control" type="button" aria-pressed=${this.selected ? 'true' : this.#toggles ? 'false' : nothing} aria-label=${name} @click=${this.#onControl}>${text}</button>`;

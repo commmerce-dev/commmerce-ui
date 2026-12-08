@@ -177,7 +177,7 @@ export class CmBoardCard extends CmLocalizedElement {
 
   /** The link or button that opens the record: the `href` title, or the first link or button in the `heading` slot. */
   get opener(): HTMLElement | null {
-    if (this.href) return this.renderRoot?.querySelector<HTMLElement>('.title a') ?? null;
+    if (safeHref(this.href)) return this.renderRoot?.querySelector<HTMLElement>('.title a') ?? null;
     const h = this.querySelector(':scope > [slot="heading"]');
     if (!h) return null;
     return (h.matches('a[href], button, cm-button') ? h : h.querySelector('a[href], button, cm-button')) as HTMLElement | null;
@@ -208,7 +208,7 @@ export class CmBoardCard extends CmLocalizedElement {
   }
 
   render() {
-    const openable = !!(this.href || this.querySelector(':scope > [slot="heading"] a[href], :scope > [slot="heading"] button, :scope > a[slot="heading"][href], :scope > button[slot="heading"]'));
+    const openable = !!(safeHref(this.href) || this.querySelector(':scope > [slot="heading"] a[href], :scope > [slot="heading"] button, :scope > a[slot="heading"][href], :scope > button[slot="heading"]'));
     const busy = this.pending;
     return html`<div class="card" part="card">
       ${this.locked
@@ -217,7 +217,7 @@ export class CmBoardCard extends CmLocalizedElement {
             aria-label=${busy ? `${this.name}, ${this.t('saving')}` : this.name} aria-describedby="${this.#id}-help"></div>`}
       <div class="content">
         <div class="head">
-          <div class="title" part="title"><slot name="heading" @slotchange=${() => this.requestUpdate()}>${this.href
+          <div class="title" part="title"><slot name="heading" @slotchange=${() => this.requestUpdate()}>${safeHref(this.href)
             ? html`<a href=${safeHref(this.href) ?? nothing} tabindex=${this.locked ? nothing : '-1'}>${this.heading}</a>` : this.heading}</slot></div>
           <span class="end ${this._end ? 'has' : ''}"><slot name="avatar" @slotchange=${this.#onEnd}></slot><slot name="actions" @slotchange=${this.#onEnd}></slot></span>
         </div>

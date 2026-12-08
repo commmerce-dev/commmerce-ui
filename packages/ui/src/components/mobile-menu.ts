@@ -158,9 +158,9 @@ export class CmMobileMenu extends CmLocalizedElement {
       return html`<button type="button" class="row" part="row" data-row="${s}-${r}"
           @click=${() => this.#open(s, r)}>${icon}<span class="text"><span class="label">${it.label}</span>${badge}</span><cm-icon class="chev" name="chevron-right" size="16"></cm-icon></button>`;
     }
-    const inner = html`${icon}<span class="text"><span class="label">${label}</span>${badge}</span>${it.href && !sub ? html`<cm-icon class="chev" name="chevron-right" size="16"></cm-icon>` : nothing}`;
+    const inner = html`${icon}<span class="text"><span class="label">${label}</span>${badge}</span>${safeHref(it.href) && !sub ? html`<cm-icon class="chev" name="chevron-right" size="16"></cm-icon>` : nothing}`;
     const cls = `row${deep ? ' deep' : ''}`;
-    return it.href
+    return safeHref(it.href)
       ? html`<a class=${cls} part="row" href=${safeHref(it.href) ?? nothing} aria-current=${it.current ? 'page' : nothing} @click=${go}>${inner}</a>`
       : html`<button type="button" class=${cls} part="row" aria-current=${it.current ? 'page' : nothing} @click=${go}>${inner}</button>`;
   }

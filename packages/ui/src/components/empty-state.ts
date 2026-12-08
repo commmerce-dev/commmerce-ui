@@ -149,7 +149,7 @@ export class CmEmptyState extends LitElement {
 
   #textAction() {
     if (!this.action) return nothing;
-    return this.actionHref
+    return safeHref(this.actionHref)
       ? html`<a class="text-action" part="action" href=${safeHref(this.actionHref) ?? nothing}>${this.action}</a>`
       : html`<button class="text-action" type="button" part="action"
           @click=${() => this.dispatchEvent(new CustomEvent('cm-action', { bubbles: true, composed: true }))}>${this.action}</button>`;

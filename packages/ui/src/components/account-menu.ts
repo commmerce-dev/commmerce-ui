@@ -116,7 +116,7 @@ export class CmAccountMenu extends CmActionMenu {
     const row = (href: string, part: string, lead: unknown, title: string, sub: string) => {
       const inner = html`${lead}<span class="who"><strong>${title}</strong>${sub ? html`<span>${sub}</span>` : nothing}</span>${href
         ? html`<cm-icon class="chev" name="chevron-right" size="16"></cm-icon>` : nothing}`;
-      return href
+      return safeHref(href)
         ? html`<a class="row" part=${part} role="menuitem" tabindex="-1" data-head href=${safeHref(href) ?? nothing} @click=${() => this.hide()}>${inner}</a>`
         : html`<div class="row" part=${part} role="none">${inner}</div>`;
     };

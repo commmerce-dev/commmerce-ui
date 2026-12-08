@@ -99,7 +99,7 @@ export class CmBottomSheet extends CmOverlay {
     const cls = `row${it.critical ? ' critical' : ''}`;
     const inner = html`${it.icon ? html`<cm-icon class="lead" name=${it.icon} size="16"></cm-icon>
 ` : nothing}<span class="label">${it.label}</span>${it.icon ? html`<cm-icon name="chevron-right" size="16"></cm-icon>` : nothing}`;
-    return it.href && !it.disabled
+    return safeHref(it.href) && !it.disabled
       ? html`<a class=${cls} part="row" href=${safeHref(it.href) ?? nothing} @click=${(e: Event) => this.#choose(e, it)}>${inner}</a>`
       : html`<button type="button" class=${cls} part="row" aria-disabled=${it.disabled ? 'true' : nothing}
           @click=${(e: Event) => this.#choose(e, it)}>${inner}</button>`;

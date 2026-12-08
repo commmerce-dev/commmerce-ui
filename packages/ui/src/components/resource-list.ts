@@ -204,7 +204,7 @@ export class CmResourceItem extends CmLocalizedElement {
   }
 
   #onRowClick(e: MouseEvent) {
-    if (!this.selectable || this.href || this.disabled) return;
+    if (!this.selectable || safeHref(this.href) || this.disabled) return;
     const path = e.composedPath();
     if (path.some((n) => n instanceof HTMLElement && n !== this && n.matches('a, button, input, select, textarea, label, [role="button"], cm-button'))) return;
     if (getSelection()?.toString()) return;
@@ -213,7 +213,7 @@ export class CmResourceItem extends CmLocalizedElement {
 
   render() {
     return html`
-      ${this.href && !this.disabled ? html`<a href=${safeHref(this.href) ?? nothing} part="link"><span class="sr">${this.name}</span></a>` : nothing}
+      ${safeHref(this.href) && !this.disabled ? html`<a href=${safeHref(this.href) ?? nothing} part="link"><span class="sr">${this.name}</span></a>` : nothing}
       <div class=${this._hasActions ? 'row has-actions' : 'row'} part="row" @click=${this.#onRowClick}>
         ${this.selectable
           ? html`<span class="check" part="checkbox"><input type="checkbox" aria-label=${this.t('select', { name: this.name })} .checked=${this.selected}

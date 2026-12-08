@@ -1432,7 +1432,7 @@ export class CmCalendar extends CmLocalizedElement {
     const desc = movable ? `${this.#id}-mv` : `${this.#id}-op`;
     const k = `ev:${ev.key}:${iso}`;
     const role = movable ? this.t('roleDescription') : nothing;
-    if (el.href) {
+    if (safeHref(el.href)) {
       return html`<a class=${cls} href=${safeHref(el.href) ?? nothing} style=${extra.style ?? nothing} data-k=${k} data-ev=${ev.key} data-day=${iso} data-i=${i}
         data-row=${extra.row ?? nothing} aria-label=${label} aria-describedby=${desc} aria-roledescription=${role}
         @click=${(e: Event) => this.#open(e, ev)}>${body}</a>`;
