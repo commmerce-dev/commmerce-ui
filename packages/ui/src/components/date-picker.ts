@@ -225,7 +225,21 @@ export class CmDatePicker extends CmLocalizedElement {
   #formDisabled = false;
   get #isDisabled() { return this.disabled || this.#formDisabled; }
   formDisabledCallback(d: boolean) { this.#formDisabled = d; this.requestUpdate(); if (d) this.open = false; }
-  formStateRestoreCallback(state: string) { this.value = state ?? ''; }
+  /**
+   * Back/forward and session restore. The saved state is the ISO value (1.28.1; before, the display text, such as
+   * "15/11/2026", which was then written to `value` and broke it), or, while no date is chosen, the text as typed.
+   */
+  formStateRestoreCallback(state: unknown) {
+    const s = typeof state === 'string' ? state : '';
+    if (!s || (this.time ? fromISODateTime(s) : fromISO(s))) { this.value = s; return; }
+    // Display text saved by 1.28.0 and earlier, or text typed in this field's format.
+    const iso = this.time ? null : parseDate(s, this.#fmt);
+    if (iso) { this.value = iso; return; }
+    // Not a date: show it as typed again, invalid (badInput) as it was, and submit nothing.
+    this.#keepText = true;
+    this.value = '';
+    this._text = s;
+  }
 
   /** Opens the calendar. */
   show() { if (!this.#isDisabled) { this.#prepareFocus(); this.open = true; } }
@@ -333,7 +347,7 @@ export class CmDatePicker extends CmLocalizedElement {
     else if (!this.open && this.#layer.active) this.#layer.close();
     else if (this.open) this.#layer.place();
 
-    this.#internals.setFormValue(this.value || null, this.time ? this.value : this._text);
+    this.#internals.setFormValue(this.value || null, this.value || this._text);
     this.#validate();
     if (this.open && this.#focusGrid) {
       this.#focusGrid = false;
