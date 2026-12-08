@@ -47,8 +47,10 @@ export function matchesShortcut(e: KeyboardEvent, spec: string, apple = isAppleP
   const letterOrDigit = /^[a-z0-9]$/.test(p.key);
   if ((letterOrDigit || p.key.length > 1) && e.shiftKey !== p.shift) return false;
   if (e.key.toLowerCase() === p.key) return true;
-  // Alt (Option on a Mac) changes the character typed: fall back to the physical key.
-  if (letterOrDigit) return e.code === (/\d/.test(p.key) ? `Digit${p.key}` : `Key${p.key.toUpperCase()}`);
+  // Alt (Option on a Mac) or a non-Latin layout (Cyrillic, Greek…) changes the character typed: fall back to the
+  // physical key. Not when the key typed a different Latin letter or digit: that is another key on this layout
+  // (Ctrl+E on Colemak sits where QWERTY has K, and must not fire mod+k).
+  if (letterOrDigit && !/^[a-z0-9]$/i.test(e.key)) return e.code === (/\d/.test(p.key) ? `Digit${p.key}` : `Key${p.key.toUpperCase()}`);
   return false;
 }
 
