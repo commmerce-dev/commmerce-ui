@@ -244,6 +244,8 @@ export function parseDate(text: string, fmt: DateFormat): string | null {
     if (!m || nums.some((n) => !/^\d+$/.test(n))) return null;
     const yi = nums.findIndex((n) => n.length === 4);
     const yIndex = yi >= 0 ? yi : 1;
+    // A year is two digits (20xx) or four; a day at most two ("15 Nov 202" is not a date).
+    if (nums[yIndex].length === 3 || nums[yIndex].length > 4 || nums[1 - yIndex].length > 2) return null;
     y = +nums[yIndex]; d = +nums[1 - yIndex];
     if (nums[yIndex].length <= 2) y += 2000;
   } else {

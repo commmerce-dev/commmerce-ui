@@ -1487,7 +1487,7 @@ export class CmCalendar extends CmLocalizedElement {
       if (list.length > max) {
         shown = list.slice(0, max - 1);
         const mine = active && list.find((e) => e.key === active.key);
-        if (mine && !shown.includes(mine)) shown = [...list.slice(0, max - 2), mine];
+        if (mine && !shown.includes(mine)) shown = [...list.slice(0, Math.max(0, max - 2)), mine];
         hidden = list.length - shown.length;
       }
       const ro = this.readonly;
