@@ -1063,7 +1063,7 @@ class _CardViewState extends State<_CardView> {
         border: moving ? null : Border.all(color: widget.ghost ? c.borderSubtle : c.borderSubtle),
         borderRadius: BorderRadius.circular(CmRadius.md),
         boxShadow: widget.ghost
-            ? const [BoxShadow(color: Color(0x2E000000), blurRadius: 24, offset: Offset(0, 8))]
+            ? CmShadow.lg // dragged card (shadow-lg: "dragged cards"), review R49
             : _focus
                 ? [BoxShadow(color: c.bgSurface, spreadRadius: 2), BoxShadow(color: c.borderStrong, spreadRadius: 4)]
                 : null,

@@ -37,7 +37,9 @@ class CmTheme extends ThemeExtension<CmTheme> {
       primaryContainer: c.bgSelected,
       onPrimaryContainer: c.textDefault,
       secondary: c.textAttention,
-      onSecondary: c.textOnDark,
+      // Text on the tone fills: action-primary-text, as the web's primary buttons (white in light, black in dark;
+      // white on dark-theme text-critical/text-attention was ≈3.5 and ≈3.2, review R49).
+      onSecondary: c.actionPrimaryText,
       secondaryContainer: c.bgSelected,
       onSecondaryContainer: c.textDefault,
       tertiary: c.textInformation,
@@ -45,7 +47,7 @@ class CmTheme extends ThemeExtension<CmTheme> {
       tertiaryContainer: c.bgInformationSoft,
       onTertiaryContainer: c.textDefault,
       error: c.textCritical,
-      onError: c.textOnDark,
+      onError: c.actionPrimaryText,
       errorContainer: c.bgCritical,
       onErrorContainer: c.textCritical,
       surface: c.bgSurface,

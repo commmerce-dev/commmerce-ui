@@ -131,8 +131,8 @@ class _CmButtonState extends State<CmButton> {
     Widget? counter;
     if (count > 0) {
       counter = Container(
-        constraints: const BoxConstraints(minWidth: 16),
-        height: 16,
+        // At least 16 tall, growing with the text scale instead of clipping the count (review R49).
+        constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
         padding: const EdgeInsets.symmetric(horizontal: CmSpace.s4),
         decoration: BoxDecoration(
           color: c.navBadge,
@@ -168,9 +168,12 @@ class _CmButtonState extends State<CmButton> {
     // and the hit area reaches 44 (an invisible 2px margin, like the web's ::after inset -2px).
     final side = cmButtonHeight(context, height);
     final slop = cmTouchSlop(context);
+    // A button with text has a minimum height, not a fixed one: at a large text scale it grows instead of clipping its
+    // label (review R49). An icon-only button stays a fixed square: its icon doesn't scale and its count sits outside.
     Widget box = Container(
-      height: side,
+      height: widget.iconOnly ? side : null,
       width: widget.iconOnly ? side : null,
+      constraints: widget.iconOnly ? null : BoxConstraints(minHeight: side),
       padding: widget.iconOnly ? EdgeInsets.zero : EdgeInsets.symmetric(horizontal: pad),
       decoration: BoxDecoration(
         color: bg,
