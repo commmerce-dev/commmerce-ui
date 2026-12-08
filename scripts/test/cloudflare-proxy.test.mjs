@@ -200,3 +200,19 @@ test('without PROXY_KEY nothing extra is sent (safe before the secret is added)'
   await worker.fetch(req('/commmerceui/api/v1/health', { headers: { 'cf-connecting-ip': '203.0.113.7' } }), {});
   assert.equal(calls[0].init.headers.get('x-commmerce-client-ip'), null);
 });
+
+test('with PROXY_KEY set, a visitor-sent x-commmerce-client-ip loses to the edge value, and is dropped when there is none', async () => {
+  const env = { PROXY_KEY: 'k_test' };
+  await worker.fetch(req('/commmerceui/api/mcp', { method: 'POST', body: '{}', headers: { 'cf-connecting-ip': '203.0.113.7', 'x-commmerce-client-ip': '9.9.9.9', 'x-commmerce-proxy-key': 'guess' } }), env);
+  assert.equal(calls[0].init.headers.get('x-commmerce-client-ip'), '203.0.113.7');
+  assert.equal(calls[0].init.headers.get('x-commmerce-proxy-key'), 'k_test');
+  await worker.fetch(req('/commmerceui/api/mcp', { method: 'POST', body: '{}', headers: { 'x-commmerce-client-ip': '9.9.9.9' } }), env);
+  assert.equal(calls[1].init.headers.get('x-commmerce-client-ip'), null);
+  assert.equal(calls[1].init.headers.get('x-commmerce-proxy-key'), null);
+});
+
+test('the key never appears in the response the visitor gets', async () => {
+  reply = () => new Response('ok', { status: 200, headers: { 'x-commmerce-proxy-key': 'echoed' } });
+  const res = await worker.fetch(req('/commmerceui/api/v1/health', { headers: { 'cf-connecting-ip': '203.0.113.7' } }), { PROXY_KEY: 'k_test' });
+  assert.equal([...res.headers.values()].some((v) => v.includes('k_test')), false);
+});

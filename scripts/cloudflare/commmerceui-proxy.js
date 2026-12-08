@@ -19,8 +19,8 @@
 // The visitor's IP (8 Dec 2026): on this subrequest Cloudflare sets CF-Connecting-IP to the Worker's own address, so
 // every visitor looked like one IP to the review service's per-IP limits. API requests now carry the visitor's address
 // as Cloudflare saw it at the edge (CF-Connecting-IP on the incoming request: Cloudflare sets it, a visitor can't) in
-// x-commmerce-client-ip, with the shared secret PROXY_KEY in x-commmerce-proxy-key. The service trusts the IP only when
-// the key matches, so a request that reaches the origin directly can't choose its IP. PROXY_KEY is a Worker secret
+// x-commmerce-client-ip, with the shared secret PROXY_KEY in x-commmerce-proxy-key. The service trusts that IP only when
+// the key matches, so without the key that header can't choose an IP. PROXY_KEY is a Worker secret
 // (Settings > Variables and Secrets); without it nothing extra is sent.
 // Tests: scripts/test/cloudflare-proxy.test.mjs.
 const ORIGIN = 'https://blog.commmerce.com';
