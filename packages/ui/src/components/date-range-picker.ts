@@ -214,7 +214,9 @@ export class CmDateRangePicker extends CmLocalizedElement {
   isDateDisabled?: (date: string) => boolean;
   /**
    * Preset ranges shown beside the calendar: keys (`today`, `yesterday`, `last-7-days`, `last-30-days`, `last-90-days`,
-   * `this-month`, `last-month`) or `{ label, start, end }` objects. In HTML, a space-separated list of keys.
+   * `this-month`, `last-month`) or `{ label, start, end }` objects. In HTML, a space-separated list of keys. An object with
+   * both dates empty (`{ label: 'All time', start: '', end: '' }`) clears the range; one with a missing, invalid or
+   * reversed date is not listed.
    */
   presets: Array<DateRangePresetKey | DateRangePreset> = [];
   /**
@@ -447,6 +449,7 @@ export class CmDateRangePicker extends CmLocalizedElement {
     this._draftStart = fromISO(this.start) ? this.start : '';
     this._draftEnd = fromISO(this.end) ? this.end : '';
     this._draftPreset = this.preset;
+    this.#draftClear = false;
     this._hover = null;
     this.#custom = false;
     const t = new Date();
@@ -486,10 +489,17 @@ export class CmDateRangePicker extends CmLocalizedElement {
     const list = asList(this.presets);
     return list.length || !this.#report ? list : REPORT_PRESETS;
   }
+  /**
+   * Presets as listed. An object preset with both dates empty (`{label: 'All time', start: '', end: ''}`) clears the
+   * range. One with a missing, invalid or reversed date is left out rather than breaking the popup.
+   */
   get #listed(): ListedPreset[] {
     return this.#presetList.flatMap((p) => {
       const r = resolvePreset(p, new Date(), (k) => this.t(k), this.#firstDay);
-      return r ? [{ ...r, key: typeof p === 'string' ? p : '' }] : [];
+      if (!r) return [];
+      const clear = !r.start && !r.end;
+      if (!clear && !(fromISO(r.start) && fromISO(r.end) && r.start <= r.end)) return [];
+      return [{ ...r, start: clear ? '' : r.start, end: clear ? '' : r.end, key: typeof p === 'string' ? p : '' }];
     });
   }
   get #hasCustom() { return this.#presetList.includes('custom'); }
@@ -625,11 +635,14 @@ export class CmDateRangePicker extends CmLocalizedElement {
     if (this.#confirming) {
       // A draft: shown in the calendar and the footer until Apply.
       this._draftStart = p.start; this._draftEnd = p.end; this._draftPreset = p.key; this.#custom = false;
+      this.#draftClear = !p.start;
       this.#picking = 'start';
-      const end = fromISO(p.end)!;
-      this._focus = clamp(end, fromISO(this.min), fromISO(this.max));
-      this.#show(fromISO(p.start)!); this.#show(end);
-      this.#scrollMonths = true;
+      const end = fromISO(p.end);
+      if (end) {
+        this._focus = clamp(end, fromISO(this.min), fromISO(this.max));
+        this.#show(fromISO(p.start)!); this.#show(end);
+        this.#scrollMonths = true;
+      }
       this.#syncDraftText();
       return;
     }
@@ -647,9 +660,14 @@ export class CmDateRangePicker extends CmLocalizedElement {
     this.requestUpdate();
   }
 
+  /** With `confirm`: the draft is a preset that clears the range (both dates empty), so Apply is allowed without dates. */
+  get #draftClear() { return !this.#custom && !this._draftStart && !this._draftEnd && this._draftClearPreset; }
+  set #draftClear(v: boolean) { this._draftClearPreset = v; }
+  private _draftClearPreset = false;
+
   /** With `confirm`: Apply makes the draft the range. */
   #apply() {
-    if (!this._draftStart || !this._draftEnd) return;
+    if ((!this._draftStart || !this._draftEnd) && !this.#draftClear) return;
     this.open = false;
     this.#setRange(this._draftStart, this._draftEnd, this.#custom ? '' : this._draftPreset || undefined);
     this.#focusTrigger();
@@ -783,7 +801,7 @@ export class CmDateRangePicker extends CmLocalizedElement {
     };
     const presetItem = (p: ListedPreset) => html`<li>
       <button type="button" class="preset" data-preset=${p.key || nothing} aria-pressed=${pressed(p) ? 'true' : 'false'} @click=${() => this.#applyPreset(p)}>
-        <span class="p-label">${p.label}</span><span class="p-span">${this.#span(p.start, p.end, fromISO(p.start)!.getFullYear() !== thisYear || fromISO(p.end)!.getFullYear() !== thisYear)}</span>
+        <span class="p-label">${p.label}</span><span class="p-span">${p.start ? this.#span(p.start, p.end, fromISO(p.start)!.getFullYear() !== thisYear || fromISO(p.end)!.getFullYear() !== thisYear) : ''}</span>
       </button></li>`;
     return html`<div class="wrap">
         <button type="button" class="trigger summary" part="trigger" ?disabled=${this.#isDisabled}
@@ -823,7 +841,7 @@ export class CmDateRangePicker extends CmLocalizedElement {
           <div class="foot r-foot" part="footer">
             <span class="draft">${ds && de ? html`${this.#span(rs, re, true)} <span class="count">· ${this.t('dayCount', { count: days })}</span>` : ds ? `${this.#span(rs, '', true)} –` : this.t('noRange')}</span>
             <button type="button" class="act" @click=${() => this.#cancel()}>${this.t('cancel')}</button>
-            <button type="button" class="act primary" ?disabled=${!ds || !de || this.#draftBad('start') || this.#draftBad('end')} @click=${() => this.#apply()}>${this.t('apply')}</button>
+            <button type="button" class="act primary" ?disabled=${(!this.#draftClear && (!ds || !de)) || this.#draftBad('start') || this.#draftBad('end')} @click=${() => this.#apply()}>${this.t('apply')}</button>
           </div>` : nothing}
         </div>
       </div>`;
