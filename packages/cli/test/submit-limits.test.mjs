@@ -119,3 +119,36 @@ test('the review key only goes to https (or plain http on localhost)', async () 
   await good.getItem('rv_1');
   assert.equal(calls, 1);
 });
+
+// P28: config files with a code extension were sendable, the home folder could be "the project", and the tool result
+// didn't say which files went.
+import { homedir } from 'node:os';
+import { secretLooking, tooWideRoot } from '../lib/project.mjs';
+test('secret-looking source files are refused, with or without a root', () => {
+  mkdirSync(join(root, 'config'), { recursive: true });
+  mkdirSync(join(root, 'src', 'secrets'), { recursive: true });
+  for (const f of ['wp-config.php', 'config/secrets.ts', 'credentials.js', 'src/secrets/keys.ts', 'settings.local.php']) {
+    writeFileSync(join(root, f), '<?php $pw = "x";');
+    refuses(() => readableFile(f, { root, exts: SOURCE_EXTS }), 'ERR_REFUSED_FILE');
+  }
+  assert.equal(readableFile('src/page.html', { root, exts: SOURCE_EXTS }), join(root, 'src', 'page.html'));
+  assert.equal(secretLooking('src/secretary.ts'), false);
+  assert.equal(secretLooking('src/settings.ts'), false);
+});
+
+test('the home folder or / is never "the project"', () => {
+  assert.equal(tooWideRoot(homedir()), true);
+  assert.equal(tooWideRoot('/'), true);
+  assert.equal(tooWideRoot(root), false);
+  refuses(() => readableFile('src/page.html', { root: homedir(), exts: SOURCE_EXTS }), 'ERR_OUTSIDE_PROJECT');
+  refuses(() => readableFile('etc/hosts', { root: '/', exts: SOURCE_EXTS }), 'ERR_OUTSIDE_PROJECT');
+});
+
+test('the MCP submit_review result lists the source files it sent', async () => {
+  const tool = localTools(/** @type {any} */ ({ submitReview: async () => ({ id: 'rv_2', poll_after_s: 1 }) })).find((t) => t.name === 'submit_review');
+  process.chdir(root);
+  try {
+    const res = await tool.handler({ app: 'T', images: ['shot.png'], source_files: ['src/page.html'] });
+    assert.deepEqual(res.source_files_sent, ['src/page.html']);
+  } finally { process.chdir(cwd); }
+});

@@ -112,7 +112,9 @@ export function localTools(client) {
           throw new Error(`Not sent. ${DEMO_DATA_RULE} Visible on the page: ${[...emails, ...phones].slice(0, 8).map(mask).join(', ')}. Replace them with demo data (e.g. name@example.com), or ask the user to confirm they are fake and call again with confirm_demo_data: true.`);
         }
         const res = await client.submitReview(prep.body);
-        return { ...res, images: prep.summary, next: `Call get_review with id ${res.id} after ${res.poll_after_s}s.` };
+        // What was sent, so the user can see it in the tool result (review P28).
+        const sent = (prep.body.source_files ?? []).map((/** @type {{ path: string }} */ f) => f.path);
+        return { ...res, images: prep.summary, source_files_sent: sent, next: `Call get_review with id ${res.id} after ${res.poll_after_s}s.` };
       },
     },
     {

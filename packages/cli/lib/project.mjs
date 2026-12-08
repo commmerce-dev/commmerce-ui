@@ -1,7 +1,8 @@
 // Reading and writing a user's project safely, for init, doctor and upgrade: nothing outside the project folder, never
 // through a symbolic link, skipping dependencies and build output, with limits on file count and size.
 import { readFileSync, writeFileSync, readdirSync, lstatSync, existsSync, realpathSync } from 'node:fs';
-import { join, resolve, relative, isAbsolute, extname, sep } from 'node:path';
+import { join, resolve, relative, isAbsolute, extname, sep, parse, basename } from 'node:path';
+import { homedir } from 'node:os';
 import { CliError } from './errors.mjs';
 
 export const MAX_FILE_BYTES = 1024 * 1024;
@@ -102,6 +103,10 @@ export function writableTarget(root, file) {
  */
 export function readableFile(file, { root, exts, maxBytes = MAX_FILE_BYTES }) {
   const name = String(file ?? '');
+  // A server started in the home folder (or /) would treat everything under it as "the project" (review P28).
+  if (root && tooWideRoot(root)) {
+    throw new CliError('ERR_OUTSIDE_PROJECT', `${name}: the project folder is ${root}, which is your home folder or the top of the disk. Start the MCP server (or run the command) in the project's own folder to send files.`);
+  }
   const base = root ?? realpathSync(process.cwd());
   const full = resolve(base, name);
   const r = relative(base, full);
@@ -110,6 +115,7 @@ export function readableFile(file, { root, exts, maxBytes = MAX_FILE_BYTES }) {
   // Hidden parts are judged on the path as given from the base, so a project that itself lives in a hidden folder works.
   if (r.split(sep).some((p) => p.startsWith('.') && p !== '..')) throw new CliError('ERR_REFUSED_FILE', `${name}: hidden files and folders (such as .env) are never sent.`);
   if (!exts.includes(extname(full).toLowerCase())) throw new CliError('ERR_REFUSED_FILE', `${name}: only ${exts.join(', ')} files can be sent.`);
+  if (secretLooking(r)) throw new CliError('ERR_REFUSED_FILE', `${name}: looks like a configuration or secrets file (wp-config.php, secrets.*, credentials.*, a secrets/ folder); it is never sent.`);
   // Inside the base every folder on the way must be a real folder; outside it (a path a person typed), the file itself.
   const steps = inside ? r.split(sep).map((_, i, a) => join(base, ...a.slice(0, i + 1))) : [full];
   let st;
@@ -120,6 +126,26 @@ export function readableFile(file, { root, exts, maxBytes = MAX_FILE_BYTES }) {
   if (!st?.isFile()) throw new CliError('ERR_NOT_A_FILE', `${name} is not a regular file.`);
   if (st.size > maxBytes) throw new CliError('ERR_TOO_LARGE', `${name} is over ${Math.round(maxBytes / 1024)} KB.`);
   return full;
+}
+
+/** The home folder or a filesystem root: too wide to be "the project". @param {string} root */
+export function tooWideRoot(root) {
+  const r = resolve(root);
+  let home = '';
+  try { home = realpathSync(homedir()); } catch { home = resolve(homedir()); }
+  return r === parse(r).root || r === home || r === resolve(homedir());
+}
+
+/**
+ * Source files that usually hold credentials, though they have a code extension: wp-config.php, secrets.ts,
+ * credentials.js, settings.local.php, and anything in a secrets/ or credentials/ folder (review P28).
+ * @param {string} path relative path
+ */
+export function secretLooking(path) {
+  const parts = String(path).split(/[\\/]/);
+  const stem = basename(parts.at(-1) ?? '').replace(/\.[^.]*$/, '').toLowerCase();
+  if (/^(wp-config|secrets?|credentials?|private[-_.]?keys?|service[-_.]?account|settings\.local|local\.settings|config\.secrets?|database\.secrets?)$/.test(stem)) return true;
+  return parts.slice(0, -1).some((d) => /^(secrets?|credentials?|private)$/i.test(d));
 }
 
 /** Writes files that were all checked first (so a refusal leaves everything untouched). @param {{ full: string, text: string }[]} planned */
