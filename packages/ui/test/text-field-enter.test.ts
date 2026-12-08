@@ -136,6 +136,73 @@ describe('Enter in cm-text-field submits the form (R13)', () => {
     expect(log).toEqual(['submit']);
   });
 
+  // Review P39: an add-item form keeps state on change and clears the field on submit. Typing the same text again must
+  // fire change again, as a native input does (and 1.28.0 did), with value='' and with form.reset().
+  for (const clear of ['value', 'reset'] as const) {
+    it(`a field the app clears (${clear}) fires change when the same text is typed again, and submit sees it (P39)`, async () => {
+      const { input, form } = await setup('<cm-text-field name="item" label="Item"></cm-text-field><button>Add</button>');
+      const field = document.querySelector('cm-text-field')! as CmTextField;
+      const log: string[] = [];
+      let state = '';
+      field.addEventListener('change', () => { state = field.value; log.push(`change:${state}`); });
+      form.addEventListener('submit', () => { log.push(`submit:${state}`); if (clear === 'value') field.value = ''; else form.reset(); });
+      input().focus();
+      for (let i = 0; i < 2; i++) {
+        await userEvent.keyboard('abc');
+        await userEvent.keyboard('{Enter}');
+        await tick();
+        await field.updateComplete;
+      }
+      expect(log).toEqual(['change:abc', 'submit:abc', 'change:abc', 'submit:abc']);
+    });
+  }
+
+  it('after an Enter commit and the app clearing the field, the same text typed again fires change on blur (P39)', async () => {
+    const { input, form } = await setup('<cm-text-field name="item" label="Item"></cm-text-field><button>Add</button>');
+    const field = document.querySelector('cm-text-field')! as CmTextField;
+    const log: string[] = [];
+    field.addEventListener('change', () => log.push(field.value));
+    form.addEventListener('submit', () => { field.value = ''; });
+    input().focus();
+    await userEvent.keyboard('abc');
+    await userEvent.keyboard('{Enter}');
+    await tick(); await field.updateComplete;
+    await userEvent.keyboard('abc');
+    input().blur(); await tick();
+    expect(log).toEqual(['abc', 'abc']);
+  });
+
+  it('multiline: a field the app clears fires change for the same text again (P39, guard)', async () => {
+    document.body.innerHTML = '<cm-text-field multiline label="Note"></cm-text-field>';
+    const field = document.querySelector('cm-text-field')! as CmTextField;
+    await field.updateComplete;
+    const ta = field.shadowRoot!.querySelector('textarea')!;
+    const log: string[] = [];
+    field.addEventListener('change', () => { log.push(field.value); });
+    ta.focus();
+    await userEvent.keyboard('abc');
+    ta.blur(); await tick();
+    field.value = ''; await field.updateComplete;
+    ta.focus();
+    await userEvent.keyboard('abc');
+    ta.blur(); await tick();
+    expect(log).toEqual(['abc', 'abc']);
+  });
+
+  it('a change listener that trims the value gets one change, not a second one after submit (P39)', async () => {
+    const { input, form } = await setup('<cm-text-field name="item" label="Item"></cm-text-field><button>Add</button>');
+    const field = document.querySelector('cm-text-field')! as CmTextField;
+    const log: string[] = [];
+    field.addEventListener('change', () => { log.push(field.value); field.value = field.value.trim(); });
+    form.addEventListener('submit', () => log.push('submit'));
+    input().focus();
+    await userEvent.keyboard('abc ');
+    await userEvent.keyboard('{Enter}');
+    await tick(); await field.updateComplete;
+    input().blur(); await tick();
+    expect(log).toEqual(['abc ', 'submit']);
+  });
+
   it('an <input type="image"> placed first is the default button (it is not in form.elements) (P24)', async () => {
     const { enter, submits } = await setup('<cm-text-field name="a" label="A"></cm-text-field><cm-text-field name="b" label="B"></cm-text-field><input type="image" id="img" alt="Go" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="><button id="save">Save</button>');
     enter(); await new Promise((r) => setTimeout(r, 30));

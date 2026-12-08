@@ -193,6 +193,7 @@ export class CmTextField extends CmLocalizedElement {
 
   formResetCallback() {
     this.value = this.#defaultValue;
+    this.#committed = this.value;
     this.error = '';
     this.#v.reset();
   }
@@ -206,6 +207,14 @@ export class CmTextField extends CmLocalizedElement {
     // Also called for the element's own `disabled` attribute while Lit reflects it, after render(): an update
     // requested then is dropped (Lit ignores requests until the update is done), so ask again once it is over.
     queueMicrotask(() => this.requestUpdate());
+  }
+
+  override willUpdate(changed: Map<PropertyKey, unknown>) {
+    super.willUpdate(changed);
+    // A value the app sets (clearing an add-item field, trimming it in a change listener) is the new baseline, as a
+    // native input's is: typing that text again fires change, and the app's own edit fires none (review P39).
+    if (changed.has('value') && this.value !== this.#typed && this.#committed !== null) this.#committed = this.value;
+    this.#typed = null;
   }
 
   updated() {
@@ -283,8 +292,11 @@ export class CmTextField extends CmLocalizedElement {
     return { lower: show(lower), upper: show(lower + step) };
   }
 
+  /** The value the person last typed, to tell their edits apart from the app's (see willUpdate). */
+  #typed: string | null = null;
   #onInput(e: Event) {
-    this.value = (e.target as HTMLInputElement).value;
+    this.#typed = (e.target as HTMLInputElement).value;
+    this.value = this.#typed;
   }
   /**
    * Enter in a single-line field submits its form, as in a native <input> (the browser can't see an input inside a
