@@ -46,7 +46,7 @@ jobs:
       # The Colour API reference server (examples/color-api): node:test, no dependencies, under a second.
       - run: node --test examples/color-api/test/*.test.mjs
       # The repo scripts that run outside CI: the deploy script, the Cloudflare Worker and the CI plan (node:test, seconds).
-      - run: node --test scripts/test/*.test.mjs
+      - run: node --test $(ls scripts/test/*.test.mjs | grep -v react-types)
       # @commmerce/icons: icon data checks and its build (node:test, no dependencies, under a second).
       - run: npm test
         working-directory: packages/icons
@@ -59,6 +59,8 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm run typecheck
+      # Needs TypeScript from npm ci, so it runs here and not in the dependency-free lint job.
+      - run: node --test scripts/test/react-types.test.mjs
 
   # The full build, the docs build and the packed packages (npm pack, installed into a fresh app, checked in
   # Chromium and WebKit).
