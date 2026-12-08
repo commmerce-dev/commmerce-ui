@@ -79,6 +79,32 @@ describe('a disabled <fieldset> disables form controls and re-enabling it re-ena
     });
   }
 
+  it('after a fieldset change, one await of updateComplete is enough to see it', async () => {
+    document.body.innerHTML = '<form><fieldset><cm-text-field name="f" label="F"></cm-text-field><cm-select name="s" label="S"><option>A</option></cm-select></fieldset></form>';
+    const fs = document.querySelector('fieldset')!;
+    const [tf, sel] = [document.querySelector('cm-text-field')!, document.querySelector('cm-select')!] as any[];
+    await tf.updateComplete; await sel.updateComplete;
+    fs.disabled = true;
+    await tf.updateComplete; await sel.updateComplete;
+    expect(tf.shadowRoot!.querySelector('input')!.disabled).toBe(true);
+    expect(sel.shadowRoot!.querySelector('[role=combobox]')!.getAttribute('aria-disabled')).toBe('true');
+    fs.disabled = false;
+    await tf.updateComplete;
+    expect(tf.shadowRoot!.querySelector('input')!.disabled).toBe(false);
+  });
+
+  it('setting disabled on an open select closes its list (the select closes on a change of `open`)', async () => {
+    document.body.innerHTML = '<cm-select label="S"><option>A</option><option>B</option></cm-select>';
+    const el = document.querySelector('cm-select')! as any;
+    await settle(el);
+    el.open = true; await settle(el);
+    const list = el.shadowRoot!.querySelector('[role=listbox]') as HTMLElement;
+    expect(list.matches(':popover-open')).toBe(true);
+    el.disabled = true; await settle(el);
+    expect(el.open).toBe(false);
+    expect(list.matches(':popover-open')).toBe(false);
+  });
+
   it('setting disabled on an open picker closes it', async () => {
     document.body.innerHTML = '<cm-date-picker label="Ship by" value="2026-11-15"></cm-date-picker>';
     const el = document.querySelector('cm-date-picker')! as any;

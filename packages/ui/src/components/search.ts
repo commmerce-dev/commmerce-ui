@@ -123,9 +123,10 @@ export class CmSearch extends CmLocalizedElement {
   get #isDisabled() { return this.disabled || this.#formDisabled; }
   formDisabledCallback(d: boolean) {
     this.#formDisabled = d;
-    // Also called for the element's own `disabled` attribute, while Lit reflects it: render() has already run and
-    // an update requested now would be dropped, so re-render (and close) once this update is over.
-    queueMicrotask(() => { this.requestUpdate(); });
+    this.requestUpdate();
+    // Also called for the element's own `disabled` attribute while Lit reflects it, after render(): an update
+    // requested then is dropped (Lit ignores requests until the update is done), so ask again once it is over.
+    queueMicrotask(() => this.requestUpdate());
   }
   formStateRestoreCallback(state: string) { this.value = state; }
 
