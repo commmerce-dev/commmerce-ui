@@ -61,6 +61,8 @@ export class CmToggle extends LitElement {
       @media (hover: hover) { label:hover input:not(:disabled) + .track { border-color: var(--cm-border-strong); } }
       input:focus-visible + .track { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; }
       .text { display: flex; flex-direction: column; gap: 2px; }
+      /* The slot is always there, so text added after the first render shows (slotchange re-renders). */
+      .text[hidden] { display: none; }
       .label { font-size: var(--cm-type-body-md-size); line-height: var(--cm-type-body-md-line-height); }
       .desc { font-size: var(--cm-type-body-xs-size); line-height: var(--cm-type-body-xs-line-height); color: var(--cm-text-tertiary); }
       :host(:disabled) label { cursor: not-allowed; }
@@ -108,9 +110,7 @@ export class CmToggle extends LitElement {
         aria-label=${hasText ? nothing : this.getAttribute('aria-label') ?? nothing}
         aria-describedby=${this.description ? `${this.#id}-d` : nothing} @change=${this.#onChange} />
       <span class="track" part="track"><span class="thumb" part="thumb"></span></span>
-      ${hasText
-        ? html`<span class="text"><span class="label">${this.label}<slot></slot></span>${this.description ? html`<span class="desc" id="${this.#id}-d">${this.description}</span>` : nothing}</span>`
-        : nothing}
+      <span class="text" ?hidden=${!hasText}><span class="label">${this.label}<slot @slotchange=${() => this.requestUpdate()}></slot></span>${this.description ? html`<span class="desc" id="${this.#id}-d">${this.description}</span>` : nothing}</span>
     </label>`;
   }
 }

@@ -5,7 +5,7 @@ import { base, define, nextId, logicalKey } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import { FieldValidity } from '../validation.js';
 import { TopLayer, topLayerStyles } from '../top-layer.js';
-import { normalizeHex, isColorValue, parseColor, parseGradient, cssColor, type ColorFormat } from '../color.js';
+import { normalizeHex, isColorValue, parseColor, parseGradient, cssColor, type ColorFormat, type Rgba } from '../color.js';
 import type { ColorSource, ColorSwatch } from '../color-source.js';
 import './icon.js';
 import './color-picker.js';
@@ -74,19 +74,24 @@ const pickerConverter = {
   toAttribute: (v: unknown) => (v === 'native' ? 'native' : v ? '' : null),
 };
 
-const luminance = (hex: string) => {
-  const n = parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
-    .map((v) => v / 255)
-    .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
-    .reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
-};
+const luminance = ({ r, g, b }: { r: number; g: number; b: number }) => [r, g, b]
+  .map((v) => v / 255)
+  .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+  .reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+/** A see-through colour as it shows over a white swatch ground. */
+const overWhite = (c: Rgba) => ({ r: c.r * c.a + 255 * (1 - c.a), g: c.g * c.a + 255 * (1 - c.a), b: c.b * c.a + 255 * (1 - c.a) });
 /**
- * Black or white, whichever contrasts more with the swatch (always 4.5:1 or more). The swatch colour is data, not
- * a theme colour, so this pairs it with plain black or white rather than a token that changes with the theme.
+ * Black or white, whichever contrasts more with the swatch (always 4.5:1 or more for an opaque colour). Takes any value
+ * the field accepts: hex, `rgb()`, `hsl()`, a see-through colour (judged over white) or a gradient (judged by the
+ * average lightness of its stops). The swatch colour is data, not a theme colour, so this pairs it with plain black
+ * or white rather than a token that changes with the theme.
  */
-export function checkColor(hex: string): '#000000' | '#ffffff' {
-  const l = luminance(hex);
+export function checkColor(value: string): '#000000' | '#ffffff' {
+  const c = parseColor(value);
+  const g = c ? null : parseGradient(value);
+  const stops = c ? [c] : g ? g.stops.map((st) => st.color) : [];
+  if (!stops.length) return '#000000';
+  const l = stops.reduce((sum, st) => sum + luminance(overWhite(st)), 0) / stops.length;
   return (l + 0.05) / 0.05 >= 1.05 / (l + 0.05) ? '#000000' : '#ffffff';
 }
 
@@ -484,7 +489,7 @@ export class CmColorField extends CmLocalizedElement {
               const name = s.name ? this.t('swatch', { name: s.name, hex: s.value }) : s.value;
               return html`<button type="button" class="swatch" part="swatch" role="radio" aria-checked=${i === sel ? 'true' : 'false'}
                 aria-label=${name} title=${s.name || s.value} tabindex=${i === (sel >= 0 ? sel : 0) ? '0' : '-1'} ?disabled=${this.#isDisabled}
-                style="background-color:${cssColor(s.value) ?? 'transparent'};color:${checkColor(s.value)}"
+                style="background:${cssColor(s.value) ?? 'transparent'};color:${checkColor(s.value)}"
                 @click=${() => this.#pick(i)} @keydown=${(e: KeyboardEvent) => this.#onSwatchKey(e, i)}><cm-icon name="check" size="16"></cm-icon></button>`;
             })}
           </div>`
