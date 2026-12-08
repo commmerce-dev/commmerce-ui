@@ -42,7 +42,7 @@ describe('numeric sort (R45)', () => {
     expect(order(el)).toEqual(['d', 'b', 'c', 'a', 'e']);
   });
 
-  it('English table: 1,200.50, 1,000 and Indian 1,20,000 group; 1,5 is fifteen', async () => {
+  it('English table: 1,200.50, 1,000 and Indian 1,20,000 group; 1,5 is a decimal', async () => {
     const el = await table([
       { name: 'a', v: '1,200.50' }, { name: 'b', v: '999.99' }, { name: 'c', v: '1,000' }, { name: 'd', v: '1,5' }, { name: 'e', v: 'Rs. 1,20,000' },
     ], 'lang="en"');
@@ -52,6 +52,62 @@ describe('numeric sort (R45)', () => {
   it('with both separators the last one is the decimal point, whatever the locale', async () => {
     const el = await table([{ name: 'a', v: '1.200,50' }, { name: 'b', v: '1,199.75' }], 'lang="en"');
     expect(order(el)).toEqual(['b', 'a']);
+  });
+});
+
+// P3: a lone separator is a decimal unless it is grouping-shaped (1-3 digits, separator, exactly 3 digits); only then
+// does `lang` decide. data-value is a raw number. The visitor's browser locale never decides.
+async function lightTable(cells: Array<[string, string | null]>, attrs = '') {
+  document.body.innerHTML = `<div ${attrs}><cm-data-table><table><thead><tr><th>Name</th><th data-sort="money">Total</th></tr></thead><tbody>${
+    cells.map(([name, v], i) => `<tr><td>${name}</td><td${v === null ? '' : ` data-value="${v}"`}>t${i}</td></tr>`).join('')}</tbody></table></cm-data-table></div>`;
+  const el = document.querySelector('cm-data-table') as CmDataTable;
+  await settle(el);
+  (el.querySelector('th[data-sort] button') as HTMLButtonElement).click();
+  await settle(el);
+  return [...el.querySelectorAll('tbody tr')].map((r) => (r as HTMLTableRowElement).cells[0].textContent);
+}
+
+describe('numeric sort: raw values and the browser locale (P3)', () => {
+  it('data-value with a dot decimal sorts as a number in a German table', async () => {
+    expect(await lightTable([['a', '1234.5'], ['b', '5000'], ['c', '20000.25'], ['d', '0.5']], 'lang="de"')).toEqual(['d', 'a', 'b', 'c']);
+  });
+
+  it('data-value 1.234 is one point two three four in German too (a raw number, not text)', async () => {
+    expect(await lightTable([['a', '1.234'], ['b', '2']], 'lang="de"')).toEqual(['a', 'b']);
+  });
+
+  it('string rows 12.5 and 9.75 in a German table are decimals', async () => {
+    const el = await table([{ name: 'a', v: '12.5' }, { name: 'b', v: '9.75' }, { name: 'c', v: '10' }], 'lang="de"');
+    expect(order(el)).toEqual(['b', 'c', 'a']);
+  });
+
+  it('the ambiguous 1.234 follows lang: thousands in de, a decimal in en', async () => {
+    const de = await table([{ name: 'a', v: '1.234' }, { name: 'b', v: '999' }], 'lang="de"');
+    expect(order(de)).toEqual(['b', 'a']);
+    const en = await table([{ name: 'a', v: '1.234' }, { name: 'b', v: '999' }], 'lang="en"');
+    expect(order(en)).toEqual(['a', 'b']);
+  });
+
+  it('0.500 and 1234.567 are never grouping, whatever the lang', async () => {
+    const el = await table([{ name: 'a', v: '0.500' }, { name: 'b', v: '1234.567' }, { name: 'c', v: '2' }], 'lang="de"');
+    expect(order(el)).toEqual(['a', 'c', 'b']);
+  });
+
+  it('with no lang anywhere, the browser locale does not decide: 1,234 groups thousands', async () => {
+    const saved = document.documentElement.getAttribute('lang');
+    document.documentElement.removeAttribute('lang');
+    const orig = Intl.NumberFormat;
+    // Stand in for a German browser: any Intl.NumberFormat with no locale formats like de-DE.
+    (Intl as unknown as { NumberFormat: unknown }).NumberFormat = function (loc?: string | string[], o?: Intl.NumberFormatOptions) {
+      return new orig(loc ?? 'de-DE', o);
+    } as unknown as typeof Intl.NumberFormat;
+    try {
+      const el = await table([{ name: 'a', v: '1,234' }, { name: 'b', v: '999' }, { name: 'c', v: '12,345' }, { name: 'd', v: '50' }]);
+      expect(order(el)).toEqual(['d', 'b', 'a', 'c']);
+    } finally {
+      (Intl as unknown as { NumberFormat: unknown }).NumberFormat = orig;
+      if (saved !== null) document.documentElement.setAttribute('lang', saved);
+    }
   });
 });
 
