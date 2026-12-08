@@ -32,6 +32,22 @@ export async function launchChromium() {
 export async function open(page, url) {
   const res = await page.goto(url, { waitUntil: 'load', timeout: 30_000 });
   await page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => {});
-  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 150)))));
+  // Settle (review P36): web fonts loaded, then no change to the page for 300ms (at most 3s). A page that marks wide
+  // tables or lays itself out after its fonts arrive was checked half-way, so a check could pass on one run and fail
+  // on the next.
+  await page.evaluate(() => new Promise((resolve) => {
+    const start = Date.now();
+    const ready = document.fonts?.ready ?? Promise.resolve();
+    ready.then(() => {
+      let last = Date.now();
+      const mo = new MutationObserver(() => { last = Date.now(); });
+      mo.observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
+      const tick = () => {
+        if (Date.now() - last >= 300 || Date.now() - start >= 3000) { mo.disconnect(); requestAnimationFrame(() => requestAnimationFrame(() => resolve(undefined))); }
+        else setTimeout(tick, 50);
+      };
+      setTimeout(tick, 50);
+    });
+  }));
   return res;
 }
