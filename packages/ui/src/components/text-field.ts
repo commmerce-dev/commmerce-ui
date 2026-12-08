@@ -361,6 +361,11 @@ export class CmTextField extends CmLocalizedElement {
   };
 
   #onBlur() {
+    // A change the person's typing owes fires on leaving the box, whatever the engine does: WebKit fires no native
+    // change once script has set the value while focused (an input listener that reformats, review P61), and Firefox
+    // none for text that matches its own last change after the app cleared the field (P39). Where the native change
+    // came first (it fires before blur), it was already committed and this does nothing.
+    if (this.#edited) this.#commit();
     // A half-typed date or time doesn't fire input; check it when the merchant leaves the box.
     this.#validate();
   }
