@@ -53,6 +53,7 @@ const checkboxStyles = css`
  * any content. With `href` the whole row is a link; otherwise clicking a selectable row ticks it.
  * @element cm-resource-item
  * @slot - Row content: name, details, badges. To line up with a `cm-table-header`, set `columns` and give one element per column.
+ *   A cell with `data-align="end"` (a total, a quantity) sits at the column's end edge, under an `align="end"` header (since 1.29.0).
  * @slot media - A 40px thumbnail (32px in lists 640px wide or less and in compact rows): a `cm-thumbnail` (recommended; `alt=""` when the row names the product), an `<img>`, or a `cm-icon` (centred in the square, for settings and navigation lists).
  * @slot actions - Buttons at the end of the row. They do not toggle selection. When the row is too narrow for the
  *   content and the buttons (the content would get narrower than 12rem), they wrap onto a line of their own
@@ -153,6 +154,8 @@ export class CmResourceItem extends CmLocalizedElement {
       /* Cells wrap between words; a value with no break in it (an email, a long SKU) ends with an ellipsis instead of
          breaking mid-word ("asha@ra/otextiles.i/n"). overflow: clip with a margin keeps focus rings inside the cell visible. */
       :host([columns]) ::slotted(*) { min-width: 0; overflow-wrap: normal; overflow: clip; overflow-clip-margin: var(--cm-space-4); text-overflow: ellipsis; }
+      /* A number column (a total, a quantity) lines up at its end edge, under an \`align="end"\` table header column. */
+      :host([columns]:not([narrow])) ::slotted([data-align='end']) { text-align: end; }
       a { position: absolute; inset: 0; z-index: 0; border-radius: var(--cm-radius-xs); }
       a:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: -2px; }
       .check, .actions { position: relative; z-index: 1; }

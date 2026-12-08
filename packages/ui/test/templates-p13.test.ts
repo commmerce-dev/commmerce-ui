@@ -76,16 +76,69 @@ describe('templates (P13)', () => {
     expect(bar.getBoundingClientRect().height).toBeGreaterThan(0);
   });
 
-  it('detail: links in info items use the link colour, not the browser blue, with a 24px target', async () => {
+  it('detail: links in info items use the default text colour, underlined, not the browser blue, with a 24px target (P46)', async () => {
     document.body.innerHTML = tpl('detail');
     await settle();
     const a = document.querySelector('cm-info-item a')!;
     const probe = document.createElement('span');
-    probe.style.color = 'var(--cm-text-attention)';
+    probe.style.color = 'var(--cm-text-default)';
     document.body.append(probe);
     expect(getComputedStyle(a).color).toBe(getComputedStyle(probe).color);
-    expect(getComputedStyle(a).color).not.toBe('rgb(0, 0, 238)');
+    expect(getComputedStyle(a).textDecorationLine).toBe('underline');
     expect(a.getBoundingClientRect().height).toBeGreaterThanOrEqual(24);
+  });
+
+  it('a link nested inside an info item value gets the same colour and underline (P56)', async () => {
+    document.body.innerHTML = '<cm-info-panel heading="C"><cm-info-item label="Email"><span>Work: <a href="mailto:a@example.in">a@example.in</a></span></cm-info-item></cm-info-panel>';
+    await settle();
+    const a = document.querySelector('cm-info-item a')!;
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--cm-text-default)';
+    document.body.append(probe);
+    expect(getComputedStyle(a).color).toBe(getComputedStyle(probe).color);
+    expect(getComputedStyle(a).textDecorationLine).toBe('underline');
+    // An app's own rule still wins (zero specificity).
+    const st = document.createElement('style');
+    st.textContent = 'a { color: rgb(1, 2, 3); }';
+    document.head.append(st);
+    expect(getComputedStyle(a).color).toBe('rgb(1, 2, 3)');
+    st.remove();
+  });
+
+  it('width="form" with full-width: the header lines up with the content (P56)', async () => {
+    document.body.innerHTML = '<cm-page width="form" full-width><cm-page-header slot="header" heading="Settings"></cm-page-header><p>x</p></cm-page>';
+    await settle();
+    const header = document.querySelector('cm-page-header')!.shadowRoot!.querySelector('header')!;
+    const content = document.querySelector('cm-page')!.shadowRoot!.querySelector('.content')!;
+    const hl = header.getBoundingClientRect().left + parseFloat(getComputedStyle(header).paddingLeft);
+    const cl = content.getBoundingClientRect().left + parseFloat(getComputedStyle(content).paddingLeft);
+    expect(Math.round(hl)).toBe(Math.round(cl));
+  });
+
+  it('form: the price fields sit side by side at 1280, the Save button names the outcome (P46)', async () => {
+    document.body.innerHTML = tpl('form');
+    await settle();
+    const [p, c] = ['price', 'compare'].map((n) => document.querySelector(`[name="${n}"]`)!.getBoundingClientRect());
+    expect(Math.round(p.top)).toBe(Math.round(c.top));
+    expect(c.left).toBeGreaterThan(p.right);
+    const save = document.querySelector('cm-save-bar')!.shadowRoot!.querySelector('cm-button[variant="primary"]')!;
+    expect(save.textContent!.trim()).toBe('Save product');
+  });
+
+  it('form (React): the save bar closes after a save, so a second Save cannot create a second product (P56)', () => {
+    const react = (templates as Array<{ slug: string; react: string }>).find((t) => t.slug === 'form')!.react;
+    expect(react).toMatch(/open=\{!saved\}/);
+    expect(react).toMatch(/await saveProduct\(data\);[\s\S]*setSaved\(true\)/);
+  });
+
+  it('list: Total is end-aligned under an end-aligned header, and the status tabs show counts (P46)', async () => {
+    document.body.innerHTML = tpl('list');
+    await settle();
+    const cell = document.querySelector('cm-resource-item span[data-align="end"]')!;
+    expect(getComputedStyle(cell).textAlign).toBe('end');
+    const th = document.querySelector('cm-table-header')!.shadowRoot!.querySelector('.cell[data-align="end"]');
+    expect(th).not.toBeNull();
+    expect(document.querySelectorAll('cm-status-tabs option[count]').length).toBe(4);
   });
 
   it('dashboard: metric tiles and cards have the same padding, and the cards are one variant', async () => {
@@ -96,5 +149,29 @@ describe('templates (P13)', () => {
     const pads = cards.map((c) => getComputedStyle(c.shadowRoot!.querySelector('section')!).paddingTop);
     expect(new Set(cards.map((c) => c.getAttribute('variant'))).size).toBe(1);
     expect(new Set([tile, ...pads])).toEqual(new Set(['16px']));
+  });
+
+  it('dashboard: the setup guide, metric tiles and cards share one 16px text edge (P46)', async () => {
+    document.body.innerHTML = tpl('dashboard');
+    await settle();
+    const left = (el: Element) => el.getBoundingClientRect().left;
+    const guide = document.querySelector('cm-setup-guide')!;
+    const guideTitle = guide.shadowRoot!.querySelector('.title')!;
+    const tile = document.querySelector('cm-metric')!;
+    const tileText = tile.shadowRoot!.querySelector('.tile')!;
+    const card = document.querySelector('cm-layout cm-card')!;
+    const cardTitle = card.shadowRoot!.querySelector('section')!;
+    expect(Math.round(left(guideTitle) - left(guide))).toBe(16 + 1);
+    expect(Math.round(left(guideTitle) - left(guide))).toBe(Math.round(left(tileText) - left(tile) + parseFloat(getComputedStyle(tileText).paddingLeft) + 1));
+    expect(parseFloat(getComputedStyle(cardTitle).paddingLeft)).toBe(16);
+  });
+
+  it('dashboard at 390px: metric tiles sit two per row (P46)', async () => {
+    await page.viewport(390, 900);
+    document.body.innerHTML = tpl('dashboard');
+    await settle();
+    const tops = [...document.querySelectorAll('cm-metric')].map((m) => Math.round(m.getBoundingClientRect().top));
+    expect(tops[0]).toBe(tops[1]);
+    expect(tops[2]).toBeGreaterThan(tops[0]);
   });
 });

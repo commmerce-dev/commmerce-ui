@@ -1630,7 +1630,7 @@ export const components = [
     do: ['Put it in the side column of detail pages, next to the main cards.', 'On record pages use `variant="compact" layout="rows"` in the aside.', 'Use `half` only for short values that fit side by side.', 'Name the header action with `action-label` when "Remove" alone is unclear.'],
     dont: ['Don\'t put form fields in it: use a card.', 'Don\'t use it for long text: values should be one line or a few tags.'],
     content: ['Labels are sentence-case nouns: "Ordered on", "Payment status".', 'Write values the way the merchant sees them elsewhere (same date format, same status words).'],
-    a11y: ['The panel is a region named by its heading; the items are a list, each a list item, so screen readers announce "list, 8 items" and read each label before its value.', 'The header action is a real button; it fires `cm-action`.', 'The action is written in sentence case and underlined, and the panel takes the width you give it.', 'A link as a value (an email, a phone number, a record) is drawn in the link colour, underlined, with a 24px target.'],
+    a11y: ['The panel is a region named by its heading; the items are a list, each a list item, so screen readers announce "list, 8 items" and read each label before its value.', 'The header action is a real button; it fires `cm-action`.', 'The action is written in sentence case and underlined, and the panel takes the width you give it.', 'A link as a value (an email, a phone number, a record) is drawn in the default text colour, underlined, with a 24px target; a link deeper in the value (inside a span) gets the same colour and underline (since 1.29.0).'],
     related: ['card', 'badge', 'tag'],
   },
   {
@@ -1903,7 +1903,7 @@ export const components = [
   {
     slug: 'setup-guide', tag: 'cm-setup-guide', react: 'SetupGuide', name: 'Setup guide', group: 'Feedback',
     parts: [{ tag: 'cm-setup-step', react: 'SetupStep' }],
-    responsive: ['Fills its container. Under 560px wide the card padding drops to 16 and step pictures (`media` slot) are hidden; the text and actions stay.'],
+    responsive: ['Fills its container. Under 560px wide the card padding drops to 16 and step pictures (`media` slot) are hidden; the text and actions stay.', 'On a dashboard with `compact` cards and metric tiles, add `compact` (since 1.29.0): the title and steps use the same 16px edge as the cards and tiles.'],
     summary: 'A checklist card that walks a merchant through setting something up, with a progress ring, the next step open and finished steps ticked: "Set up your store".',
     lead: 'Since 1.27.0. A card with a title, an optional description, a ring and "2 of 5 done", then the steps. The first step still to do starts open, and only one is open at a time. Ticking the open step\'s circle opens the next one to do. The chevron hides the steps and keeps the progress in view; with `dismissible`, a close button hides the guide (`cm-dismiss`, cancelable). Save both choices yourself, so the guide comes back the way the merchant left it.',
     examples: [
@@ -2253,6 +2253,7 @@ export const components = [
     specs: [
       ['Rows', 'Comfortable 56px: a 40px thumbnail with 8px above and below. Compact 40px: a 32px thumbnail with 4px above and below. At least 44px on touch screens.'],
       ['Header row', '40px, the same height as a Table header and a Data table\'s heading row; it lines up with the rows\' columns and checkboxes.'],
+      ['Number columns', 'Give a total or quantity cell `data-align="end"` and its header `<option align="end">`: both sit at the column\'s end edge (since 1.29.0).'],
       ['Text', '14px rows; 13px in the selection row.'],
       ['Density', '`density` on the list, or `data-cm-density` on any ancestor. Custom properties: `--cm-resource-row-height`, `--cm-resource-row-padding`, `--cm-resource-media-size`.'],
     ],

@@ -22,10 +22,10 @@ const listHtml = `<cm-page>
 
   <cm-stack gap="16">
     <cm-status-tabs controls="orders" aria-label="Order status">
-      <option value="all">All</option>
-      <option value="placed" selected>Order placed</option>
-      <option value="processing">Processing</option>
-      <option value="delivered">Delivered</option>
+      <option value="all" count="5">All</option>
+      <option value="placed" count="3" selected>Order placed</option>
+      <option value="processing" count="1">Processing</option>
+      <option value="delivered" count="1">Delivered</option>
     </cm-status-tabs>
 
     <cm-search label="Search orders" placeholder="Search by order number, customer or phone"></cm-search>
@@ -35,7 +35,7 @@ const listHtml = `<cm-page>
         <option value="order">Order</option>
         <option value="customer">Customer</option>
         <option value="date">Date</option>
-        <option value="total">Total</option>
+        <option value="total" align="end">Total</option>
         <option value="payment">Payment</option>
       </cm-table-header>
       <cm-button slot="actions">Export</cm-button>
@@ -43,7 +43,7 @@ const listHtml = `<cm-page>
       <cm-button slot="bulk-actions">Print invoices</cm-button>
       <cm-empty-state slot="empty" size="small" icon="cart" heading="No orders match">Try another status, or clear the search.</cm-empty-state>
 ${ORDER_ROWS.map(([id, name, date, total, tone, pay, status]) => `      <cm-resource-item value="${id}" href="orders/${id}" label="Order #${id}" data-status="${status}" columns>
-        <strong>#${id}</strong><span>${name}</span><span>${date}</span><span>${total}</span><span><cm-badge tone="${tone}">${pay}</cm-badge></span>
+        <strong>#${id}</strong><span>${name}</span><span>${date}</span><span data-align="end">${total}</span><span><cm-badge tone="${tone}">${pay}</cm-badge></span>
       </cm-resource-item>`).join('\n')}
     </cm-resource-list>
 
@@ -85,14 +85,15 @@ const STATUSES = [
   { value: 'processing', label: 'Processing' },
   { value: 'delivered', label: 'Delivered' },
 ];
+// Each tab shows how many orders it holds: data.counts from your API, e.g. { all: 128, placed: 12, ... }.
 const PAYMENT_TONE = { Paid: 'success', Pending: 'information', Failed: 'critical' };
 
-// fetchOrders({ status, query, page, pageSize }) => Promise<{ orders, total }>: your API.
+// fetchOrders({ status, query, page, pageSize }) => Promise<{ orders, total, counts }>: your API.
 export function OrdersPage({ fetchOrders }) {
   const [status, setStatus] = useState('placed');
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
-  const [data, setData] = useState({ orders: [], total: 0 });
+  const [data, setData] = useState({ orders: [], total: 0, counts: {} });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -110,7 +111,7 @@ export function OrdersPage({ fetchOrders }) {
         <Button slot="actions" variant="primary" href="/orders/new">Create order</Button>
       </PageHeader>
       <Stack gap="16">
-        <StatusTabs controls="orders" aria-label="Order status" tabs={STATUSES} value={status}
+        <StatusTabs controls="orders" aria-label="Order status" tabs={STATUSES.map((t) => ({ ...t, count: data.counts?.[t.value] }))} value={status}
           onChange={(e) => { setStatus(e.target.value); setPage(1); }} />
         <Search label="Search orders" placeholder="Search by order number, customer or phone" value={query}
           onInput={(e) => { setQuery(e.target.value); setPage(1); }} />
@@ -118,14 +119,14 @@ export function OrdersPage({ fetchOrders }) {
           style={{ '--cm-table-columns': '0.7fr 1.3fr 1.2fr 0.9fr 0.8fr' }}>
           <TableHeader slot="header" columns={[
             { value: 'order', label: 'Order' }, { value: 'customer', label: 'Customer' }, { value: 'date', label: 'Date' },
-            { value: 'total', label: 'Total' }, { value: 'payment', label: 'Payment' }]} />
+            { value: 'total', label: 'Total', align: 'end' }, { value: 'payment', label: 'Payment' }]} />
           <Button slot="actions">Export</Button>
           <Button slot="bulk-actions">Mark as processing</Button>
           <Button slot="bulk-actions">Print invoices</Button>
           <EmptyState slot="empty" size="small" icon="cart" heading="No orders match">Try another status, or clear the search.</EmptyState>
           {data.orders.map((o) => (
             <ResourceItem key={o.id} value={o.id} href={\`/orders/\${o.id}\`} label={\`Order #\${o.id}\`} columns>
-              <strong>#{o.id}</strong><span>{o.customer}</span><span>{o.date}</span><span>{o.total}</span>
+              <strong>#{o.id}</strong><span>{o.customer}</span><span>{o.date}</span><span data-align="end">{o.total}</span>
               <span><Badge tone={PAYMENT_TONE[o.payment]}>{o.payment}</Badge></span>
             </ResourceItem>
           ))}
@@ -260,7 +261,7 @@ const formHtml = `<cm-page width="detail">
             </cm-stack>
           </cm-card>
           <cm-card heading="Pricing">
-            <cm-grid columns="2">
+            <cm-grid min-column-width="200px" gap="16">
               <cm-text-field name="price" label="Price" hint="₹" type="number" min="0" required></cm-text-field>
               <cm-text-field name="compare" label="Compare-at price" hint="₹" type="number" min="0"
                 help-text="Shown struck through when it is higher than the price"></cm-text-field>
@@ -290,7 +291,7 @@ const formHtml = `<cm-page width="detail">
 
   <!-- A create page has nothing to lose yet, but still needs its Save: the bar is open from the start, and Cancel goes
        back to the list. (An edit page leaves out open: the bar appears with the first change.) -->
-  <cm-save-bar slot="footer" form="product-form" open message="New product, not saved yet" discard-label="Cancel"></cm-save-bar>
+  <cm-save-bar slot="footer" form="product-form" open message="New product, not saved yet" save-label="Save product" discard-label="Cancel"></cm-save-bar>
 </cm-page>`;
 
 const formScript = `<script type="module">
@@ -340,6 +341,9 @@ export function AddProductPage({ saveProduct, onCancel }) {
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState({});
   const [status, setStatus] = useState(null);
+  // Saved once: the bar closes, so a second Save can't create a second product. Your app would usually go to the new
+  // product's edit page here.
+  const [saved, setSaved] = useState(false);
 
   async function save(e) {
     e?.preventDefault();
@@ -357,6 +361,7 @@ export function AddProductPage({ saveProduct, onCancel }) {
     try {
       await saveProduct(data);
       setStatus({ tone: 'success', text: 'Product saved.' });
+      setSaved(true);
     } catch {
       setStatus({ tone: 'critical', heading: 'Product not saved', text: 'Check your connection and save again. Nothing you typed is lost.' });
     } finally {
@@ -380,7 +385,7 @@ export function AddProductPage({ saveProduct, onCancel }) {
                 </Stack>
               </Card>
               <Card heading="Pricing">
-                <Grid columns={2}>
+                <Grid minColumnWidth="200px" gap="16">
                   <TextField name="price" label="Price" hint="₹" type="number" min="0" required error={errors.price} />
                   <TextField name="compare" label="Compare-at price" hint="₹" type="number" min="0"
                     helpText="Shown struck through when it is higher than the price" />
@@ -408,7 +413,7 @@ export function AddProductPage({ saveProduct, onCancel }) {
         </Stack>
       </form>
       {/* A create page shows Save from the start; Cancel goes back to the list. */}
-      <SaveBar slot="footer" open loading={saving} message="New product, not saved yet" discardLabel="Cancel"
+      <SaveBar slot="footer" open={!saved} loading={saving} message="New product, not saved yet" saveLabel="Save product" discardLabel="Cancel"
         onSave={() => form.current.requestSubmit()} onDiscard={(e) => { e.preventDefault(); onCancel?.(); }} />
     </Page>
   );
@@ -535,7 +540,7 @@ const dashboardHtml = `<cm-page>
   <cm-page-header slot="header" heading="Home" description="Anika's Boutique · Today, 13 Nov"></cm-page-header>
 
   <cm-stack gap="24">
-    <cm-setup-guide heading="Set up your store" description="Finish these steps to start selling online." dismissible>
+    <cm-setup-guide heading="Set up your store" description="Finish these steps to start selling online." dismissible compact>
       <cm-setup-step heading="Add your first product" complete>
         Add a product with a photo, a price and how many you have in stock.
         <cm-button slot="actions" variant="primary" href="products/new">Add product</cm-button>
@@ -550,7 +555,7 @@ const dashboardHtml = `<cm-page>
       </cm-setup-step>
     </cm-setup-guide>
 
-    <cm-grid min-column-width="200px" gap="16">
+    <cm-grid min-column-width="160px" gap="16">
       <cm-metric label="Sales today" value="₹41,200" change="+18%" trend="up" hint="vs last Thursday" href="reports/sales"></cm-metric>
       <cm-metric label="Orders to fulfil" value="12" href="orders?status=placed"></cm-metric>
       <cm-metric label="Visitors" value="3420" change="+6%" trend="up" hint="vs last Thursday" href="reports/visitors"></cm-metric>
@@ -601,7 +606,7 @@ export function HomePage({ home, onHideGuide }) {
       <PageHeader slot="header" heading="Home" description={\`\${home.store} · \${home.today}\`} />
       <Stack gap="24">
         {!setup.hidden && (
-          <SetupGuide heading="Set up your store" description="Finish these steps to start selling online." dismissible
+          <SetupGuide heading="Set up your store" description="Finish these steps to start selling online." dismissible compact
             onDismiss={onHideGuide} onComplete={onHideGuide}>
             <SetupStep onStepToggle={lock} heading="Add your first product" complete={setup.productAdded}>
               Add a product with a photo, a price and how many you have in stock.
@@ -617,7 +622,7 @@ export function HomePage({ home, onHideGuide }) {
             </SetupStep>
           </SetupGuide>
         )}
-        <Grid minColumnWidth="200px" gap="16">
+        <Grid minColumnWidth="160px" gap="16">
           {home.metrics.map((m) => <Metric key={m.label} label={m.label} value={m.value} change={m.change} trend={m.trend} hint={m.hint} href={m.href} />)}
         </Grid>
         <Layout>
