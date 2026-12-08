@@ -31,7 +31,8 @@ const decimals = (n: number) => {
  * Text the merchant typed in a number box, as a number, read in the page's locale: its group separators and spaces are
  * ignored and its decimal separator is the decimal point, so "1,5" is 1.5 in German and "1,500" is 1500 in English.
  * In a comma-decimal locale a single "." that isn't followed by exactly three digits ("1.5") is still read as a decimal
- * point, since that is how people type decimals on many keyboards. Arabic-Indic digits are read.
+ * point, since that is how people type decimals on many keyboards. Arabic-Indic digits are read, and so are the
+ * Unicode minus (U+2212) and the direction marks some locales put before it.
  */
 function parseTyped(text: string, locale?: string): number {
   let decimal = '.', group = ',';
@@ -45,7 +46,11 @@ function parseTyped(text: string, locale?: string): number {
     .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
     .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06F0))
     .replace(/٫/g, '.')
-    .replace(/[\s٬\u00a0\u202f]/g, '');
+    .replace(/[\s٬\u00a0\u202f]/g, '')
+    // The box shows negatives with the locale's own minus (review P40): U+2212 in sv, nb, fi; a direction mark before
+    // it in ar, he, fa, ur. Read both, and any other minus look-alike, as "-".
+    .replace(/[\u200e\u200f\u061c]/g, '')
+    .replace(/[\u2212\u2012\u2013\ufe63\uff0d]/g, '-');
   if (decimal === ',' && !t.includes(',') && /^-?\d+\.(\d{1,2}|\d{4,})$/.test(t)) return Number(t);
   if (/\s/.test(group) || group === '\u00a0' || group === '\u202f') group = '';
   if (group) t = t.split(group).join('');

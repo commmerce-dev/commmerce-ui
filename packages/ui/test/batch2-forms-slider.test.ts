@@ -93,6 +93,38 @@ describe('R38: number boxes read the locale', () => {
   });
 });
 
+// P40: the box shows a negative value with the locale's minus: U+2212 in sv, nb, fi; a direction mark before it in ar,
+// he, fa. Reading it back must accept that minus, or an edit to "−3" is dropped and the box snaps back.
+describe('P40: the number box reads back the minus sign it shows', () => {
+  for (const lang of ['sv', 'nb', 'fi', 'ar', 'he', 'fa']) {
+    it(`${lang}: editing the shown "-2.5" to "-3" gives -3; an unchanged Enter keeps -2.5`, async () => {
+      const el = await mount('<cm-slider label="Temp" min="-10" max="10" step="0.5" value="-2.5" inputs></cm-slider>', lang);
+      const input = $(el, '.boxes input') as HTMLInputElement;
+      const shown = input.value;
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true }));
+      await settle(el);
+      expect(el.value).toBe(-2.5);
+      // Keep everything up to the last non-digit before the number (the minus and any marks), then type 3.
+      const keep = shown.slice(0, shown.search(/[0-9\u0660-\u0669\u06f0-\u06f9]/));
+      input.value = `${keep}3`;
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true }));
+      await settle(el);
+      expect(el.value).toBe(-3);
+      expect(input.value).toBe(new Intl.NumberFormat(lang, { useGrouping: false, numberingSystem: 'latn' }).format(-3));
+    });
+  }
+  it('a typed hyphen-minus and a U+2212 minus both read as negative in sv', async () => {
+    const el = await mount('<cm-slider label="Temp" min="-10" max="10" step="0.5" value="0" inputs></cm-slider>', 'sv');
+    const input = $(el, '.boxes input') as HTMLInputElement;
+    for (const [text, want] of [['-4,5', -4.5], ['\u22126', -6], ['\u200f-7', -7]] as const) {
+      input.value = text;
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true }));
+      await settle(el);
+      expect(el.value).toBe(want);
+    }
+  });
+});
+
 // P11: the box showed 1.234 as "1.234" in German, which reads back as 1234. It now shows the locale's decimal.
 describe('P11: the number box shows its value the way it reads it back', () => {
   const unchangedEnter = async (lang: string, value: string, step: string) => {
