@@ -76,6 +76,9 @@ test('submit --images, request-component, feedback', async () => {
   assert.equal(cr.code, 0); assert.match(cr.stdout, /Requested privately: cr_/);
   const fb = await cli(['feedback', '--kind', 'bug', '--title', 'Select clips', '--body', 'At 320px'], env);
   assert.equal(fb.code, 0); assert.match(fb.stdout, /Sent privately: fb_/);
+  // review R26: a body that starts with @ is text, not a file path
+  const at = await cli(['feedback', '--kind', 'bug', '--title', 'Select clips', '--body', '@commmerce/ui 1.28.0: cm-select clips'], env);
+  assert.equal(at.code, 0, at.stderr); assert.match(at.stdout, /Sent privately: fb_/);
   assert.equal((await cli(['feedback', '--kind', 'bug'], env)).code, 2);
 });
 
