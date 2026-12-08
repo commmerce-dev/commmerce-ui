@@ -1096,6 +1096,8 @@ args = ["-y", "@commmerce/cli", "mcp"]` }])}
     ['<code>ERR_NO_FOLDER</code>', 'A folder in the file\'s path does not exist, or is not a folder (the CLI never creates folders).'],
     ['<code>ERR_UNKNOWN_TEMPLATE</code>', 'No page template with that name. Run <code>commmerce add</code> to list them.'],
     ['<code>ERR_EXISTS</code>', 'The file already exists; <code>add</code> replaces it only with <code>--force</code>.'],
+    ['<code>ERR_REFUSED_FILE</code>', 'A file that is never sent for review: hidden (such as <code>.env</code>), or not markup, code or an image.'],
+    ['<code>ERR_INSECURE_URL</code>', 'An address is not http(s), a screen leaves the url\'s origin, or <code>COMMMERCE_REVIEW_URL</code> is not https.'],
   ].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`))}
   ${h2('Where agents read Commmerce UI', 'sources')}
   ${table(['Source', 'What it has'], [

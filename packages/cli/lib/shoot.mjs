@@ -2,9 +2,11 @@
 import { readFileSync } from 'node:fs';
 import { basename, extname } from 'node:path';
 import { launchChromium, open } from './browser.mjs';
+import { readableFile } from './project.mjs';
 
 export const SHOT_WIDTHS = [390, 768, 1280];
 const MAX_IMAGE = 4 * 1024 * 1024;
+const IMAGE_EXTS = ['.png', '.jpg', '.jpeg', '.webp'];
 const MAX_HEIGHT = 6000;
 
 // RFC 2606/6761 names are demo data by definition.
@@ -68,16 +70,17 @@ export async function shoot(screens, opts = {}) {
 
 /**
  * Images given by path: `name@width=path`, `name=path` or just a path (name from the file, width read from the PNG,
- * or 1280).
- * @param {string[]} specs
+ * or 1280). Each path goes through readableFile(): no hidden files, no symbolic links, image types only and, with
+ * `root`, inside that folder.
+ * @param {string[]} specs @param {{ root?: string }} [opts]
  */
-export function readImages(specs) {
+export function readImages(specs, { root } = {}) {
   return specs.map((spec) => {
     const m = /^([^=@]+)(?:@(\d+))?=(.+)$/.exec(spec);
     const path = m ? m[3] : spec;
     const ext = extname(path).toLowerCase();
-    if (!['.png', '.jpg', '.jpeg', '.webp'].includes(ext)) throw new Error(`${path}: images must be PNG, JPEG or WebP`);
-    const buf = readFileSync(path);
+    if (!IMAGE_EXTS.includes(ext)) throw new Error(`${path}: images must be PNG, JPEG or WebP`);
+    const buf = readFileSync(readableFile(path, { root, exts: IMAGE_EXTS, maxBytes: MAX_IMAGE + 1 }));
     if (buf.length > MAX_IMAGE) throw new Error(`${path} is over 4 MB`);
     const pngWidth = ext === '.png' && buf.length > 24 ? buf.readUInt32BE(16) : 0;
     const width = m?.[2] ? Number(m[2]) : (pngWidth >= 200 && pngWidth <= 5000 ? pngWidth : 1280);

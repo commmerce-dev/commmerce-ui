@@ -25,6 +25,19 @@ export const keyFormAnswer = (/** @type {{ email?: unknown, name?: unknown, team
   message: 'Open the key form, check your details and send it (it has an anti-spam check, so only you can send it). Commmerce then emails the key with the one command that adds it.',
 });
 
+/**
+ * Null when `base` may receive the review key and submissions: https, or plain http only on this computer (a local
+ * copy of the service). Otherwise the reason it is refused. COMMMERCE_REVIEW_URL pointing anywhere else would hand
+ * the Bearer key and the screens to whoever answers. @param {string} base
+ */
+export function refuseBase(base) {
+  let u;
+  try { u = new URL(base); } catch { return `COMMMERCE_REVIEW_URL is not a valid address: ${base}`; }
+  if (u.protocol === 'https:') return null;
+  if (u.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(u.hostname)) return null;
+  return `COMMMERCE_REVIEW_URL must be an https address (plain http only for localhost); got ${u.protocol}//${u.host}. Nothing was sent.`;
+}
+
 export class ApiError extends Error {
   /** @param {number} status @param {string} code @param {string} message */
   constructor(status, code, message) { super(message); this.status = status; this.code = code; }
@@ -39,6 +52,8 @@ export function createClient(opts = {}) {
   /** @param {string} method @param {string} path @param {unknown} [body] @returns {Promise<any>} */
   async function call(method, path, body) {
     if (!key) throw new ApiError(0, 'no_key', KEY_HELP);
+    const refused = refuseBase(base);
+    if (refused) throw new ApiError(0, 'insecure_base', refused);
     let res;
     try {
       res = await f(base + path, {

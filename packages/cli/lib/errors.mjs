@@ -29,6 +29,8 @@ export const ERROR_CODES = {
   ERR_NO_FOLDER: 'A folder in the file\'s path does not exist, or is not a folder (the CLI never creates folders).',
   ERR_UNKNOWN_TEMPLATE: 'No page template with that name. Run `commmerce add` to list them.',
   ERR_EXISTS: 'The file already exists; `add` replaces it only with --force.',
+  ERR_REFUSED_FILE: 'A file that is never sent for review: hidden (such as .env), or not markup, code or an image.',
+  ERR_INSECURE_URL: 'An address is not http(s), a screen leaves the url\'s origin, or COMMMERCE_REVIEW_URL is not https.',
 };
 
 // Exit codes, the same for every command.

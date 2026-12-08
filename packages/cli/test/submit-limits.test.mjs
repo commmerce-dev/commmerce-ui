@@ -1,0 +1,121 @@
+// Review batch 1 (R7): what submit_review may send. An agent running `commmerce mcp` can be steered by page text that
+// check_page returned, so the tool must not send local secrets (~/.aws/credentials, .env), file:// pages or other
+// sites' screens, and the key must not go to a non-https review address. No browser, no network.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, mkdirSync, writeFileSync, symlinkSync, rmSync, realpathSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { readableFile } from '../lib/project.mjs';
+import { prepareSubmission, SOURCE_EXTS } from '../lib/submit.mjs';
+import { createClient, refuseBase } from '../lib/api.mjs';
+import { localTools } from '../lib/tools.mjs';
+import { PNG } from './harness.mjs';
+
+let root, outside, cwd;
+before(() => {
+  root = realpathSync(mkdtempSync(join(tmpdir(), 'cm-submit-')));
+  outside = realpathSync(mkdtempSync(join(tmpdir(), 'cm-outside-')));
+  mkdirSync(join(root, 'src', '.secret'), { recursive: true });
+  writeFileSync(join(root, 'src', 'page.html'), '<cm-page heading="Orders"></cm-page>');
+  writeFileSync(join(root, 'src', '.secret', 'x.html'), 'secret');
+  writeFileSync(join(root, '.env'), 'COMMMERCE_APP_SECRET=s3cret');
+  writeFileSync(join(root, 'notes.json'), '{"token":"x"}');
+  writeFileSync(join(root, 'shot.png'), Buffer.from(PNG, 'base64'));
+  writeFileSync(join(outside, 'a.html'), 'outside');
+  writeFileSync(join(outside, 'a.png'), Buffer.from(PNG, 'base64'));
+  symlinkSync(join(outside, 'a.html'), join(root, 'link.html'));
+  symlinkSync(outside, join(root, 'linkdir'));
+  cwd = process.cwd();
+});
+after(() => { process.chdir(cwd); rmSync(root, { recursive: true, force: true }); rmSync(outside, { recursive: true, force: true }); });
+
+const refuses = (fn, code) => assert.throws(fn, (e) => { assert.equal(e.code, code, e.message); return true; });
+const rejects = (p, code) => assert.rejects(p, (e) => { assert.equal(e.code, code, e.message); return true; });
+
+test('readableFile inside a root: the project\'s own markup only', () => {
+  const opts = { root, exts: SOURCE_EXTS };
+  assert.equal(readableFile('src/page.html', opts), join(root, 'src', 'page.html'));
+  refuses(() => readableFile('.env', opts), 'ERR_REFUSED_FILE');
+  refuses(() => readableFile('src/.secret/x.html', opts), 'ERR_REFUSED_FILE');
+  refuses(() => readableFile('~/.aws/credentials', opts), 'ERR_REFUSED_FILE');
+  refuses(() => readableFile('notes.json', opts), 'ERR_REFUSED_FILE');
+  refuses(() => readableFile(`../${outside.split('/').pop()}/a.html`, opts), 'ERR_OUTSIDE_PROJECT');
+  refuses(() => readableFile(join(outside, 'a.html'), opts), 'ERR_OUTSIDE_PROJECT');
+  refuses(() => readableFile('/etc/passwd', opts), 'ERR_OUTSIDE_PROJECT');
+  refuses(() => readableFile('link.html', opts), 'ERR_SYMLINK');
+  refuses(() => readableFile('linkdir/a.html', opts), 'ERR_SYMLINK');
+  refuses(() => readableFile('src', { root, exts: [''] }), 'ERR_NOT_A_FILE');
+  refuses(() => readableFile('src/missing.html', opts), 'ERR_NOT_A_FILE');
+  refuses(() => readableFile('src/page.html', { ...opts, maxBytes: 4 }), 'ERR_TOO_LARGE');
+});
+
+test('readableFile without a root (a path a person typed): hidden files and types are still refused', () => {
+  process.chdir(root);
+  try {
+    assert.equal(readableFile(join(outside, 'a.html'), { exts: SOURCE_EXTS }), join(outside, 'a.html'));
+    refuses(() => readableFile(join(root, '.env'), { exts: SOURCE_EXTS }), 'ERR_REFUSED_FILE');
+    refuses(() => readableFile('../../../../../../../../etc/passwd', { exts: SOURCE_EXTS }), 'ERR_REFUSED_FILE');
+    refuses(() => readableFile('link.html', { exts: SOURCE_EXTS }), 'ERR_SYMLINK');
+  } finally { process.chdir(cwd); }
+});
+
+test('prepareSubmission with a root (as the MCP tool calls it) refuses local secrets and outside files', async () => {
+  const base = { app: 'Test', root, images: ['shot.png'] };
+  process.chdir(root);
+  try {
+    const ok = await prepareSubmission({ ...base, sourceFiles: ['src/page.html'] });
+    assert.equal(ok.body.source_files[0].text, '<cm-page heading="Orders"></cm-page>');
+    await rejects(prepareSubmission({ ...base, sourceFiles: ['.env'] }), 'ERR_REFUSED_FILE');
+    await rejects(prepareSubmission({ ...base, sourceFiles: [join(outside, 'a.html')] }), 'ERR_OUTSIDE_PROJECT');
+    await rejects(prepareSubmission({ ...base, sourceFiles: ['link.html'] }), 'ERR_SYMLINK');
+    await rejects(prepareSubmission({ app: 'Test', root, images: [join(outside, 'a.png')] }), 'ERR_OUTSIDE_PROJECT');
+    await rejects(prepareSubmission({ app: 'Test', root, images: ['orders@390=../x/.ssh/id.png'] }), 'ERR_OUTSIDE_PROJECT');
+    await assert.rejects(prepareSubmission({ app: 'Test', root, images: ['.env'] }), /PNG, JPEG or WebP/);
+    await rejects(prepareSubmission({ app: 'Test', root, images: ['src/.secret/x.png'] }), 'ERR_REFUSED_FILE');
+  } finally { process.chdir(cwd); }
+});
+
+test('prepareSubmission: url must be http(s) and every screen stays on its origin', async () => {
+  await rejects(prepareSubmission({ app: 'T', url: 'file:///etc/passwd' }), 'ERR_INSECURE_URL');
+  await rejects(prepareSubmission({ app: 'T', url: 'javascript:alert(1)' }), 'ERR_INSECURE_URL');
+  await rejects(prepareSubmission({ app: 'T', url: 'not a url' }), 'ERR_INSECURE_URL');
+  const url = 'http://localhost:5173';
+  await rejects(prepareSubmission({ app: 'T', url, screens: [{ name: 'x', path: 'https://evil.example/steal' }] }), 'ERR_INSECURE_URL');
+  await rejects(prepareSubmission({ app: 'T', url, screens: [{ name: 'x', path: '//evil.example/steal' }] }), 'ERR_INSECURE_URL');
+  await rejects(prepareSubmission({ app: 'T', url, screens: [{ name: 'x', path: 'file:///etc/passwd' }] }), 'ERR_INSECURE_URL');
+  await rejects(prepareSubmission({ app: 'T', url, screens: [{ name: 'x', path: 'http://localhost:9999/' }] }), 'ERR_INSECURE_URL');
+});
+
+test('the MCP submit_review tool only sends the project\'s own files', async () => {
+  let sent = 0;
+  const tool = localTools(/** @type {any} */ ({ submitReview: async () => { sent++; return { id: 'rv_1', poll_after_s: 1 }; } })).find((t) => t.name === 'submit_review');
+  process.chdir(root);
+  try {
+    await rejects(tool.handler({ app: 'T', images: ['shot.png'], source_files: [join(outside, 'a.html')] }), 'ERR_OUTSIDE_PROJECT');
+    await rejects(tool.handler({ app: 'T', images: ['shot.png'], source_files: ['.env'] }), 'ERR_REFUSED_FILE');
+    await rejects(tool.handler({ app: 'T', images: [join(outside, 'a.png')] }), 'ERR_OUTSIDE_PROJECT');
+    await rejects(tool.handler({ app: 'T', url: 'file:///home' }), 'ERR_INSECURE_URL');
+    assert.equal(sent, 0, 'nothing was sent');
+    const res = await tool.handler({ app: 'T', images: ['shot.png'], source_files: ['src/page.html'] });
+    assert.equal(res.id, 'rv_1');
+    assert.equal(sent, 1);
+  } finally { process.chdir(cwd); }
+});
+
+test('the review key only goes to https (or plain http on localhost)', async () => {
+  assert.equal(refuseBase('https://commmerce.com/commmerceui/api/v1'), null);
+  assert.equal(refuseBase('http://127.0.0.1:8080/v1'), null);
+  assert.equal(refuseBase('http://localhost/v1'), null);
+  assert.match(refuseBase('http://review.evil.example/v1'), /https/);
+  assert.match(refuseBase('ftp://x/v1'), /https/);
+  assert.match(refuseBase('nonsense'), /not a valid address/);
+  let calls = 0;
+  const fetch = async () => { calls++; return new Response('{"id":"rv_1"}', { status: 200 }); };
+  const bad = createClient({ key: 'k', base: 'http://review.evil.example/v1', fetch: /** @type {any} */ (fetch) });
+  await assert.rejects(bad.getItem('rv_1'), (e) => { assert.equal(e.code, 'insecure_base'); return true; });
+  assert.equal(calls, 0, 'the key was not sent');
+  const good = createClient({ key: 'k', base: 'https://commmerce.com/commmerceui/api/v1', fetch: /** @type {any} */ (fetch) });
+  await good.getItem('rv_1');
+  assert.equal(calls, 1);
+});

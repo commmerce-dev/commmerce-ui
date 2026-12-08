@@ -8,6 +8,7 @@ import { mask } from './shoot.mjs';
 import { docsTopic, DETAILS } from './docs.mjs';
 import { renderTemplate, listTemplates, TEMPLATE_STACKS } from './templates.mjs';
 import { bundle } from './components.mjs';
+import { projectRoot } from './project.mjs';
 
 export const INSTRUCTIONS = `Commmerce UI review tools. Commmerce UI is the design system for apps in the Commmerce admin (web components named cm-*).
 Workflow:
@@ -102,7 +103,8 @@ export function localTools(client) {
         required: ['app'],
       },
       handler: async (/** @type {any} */ a) => {
-        const prep = await prepareSubmission({ app: a.app, url: a.url, screens: a.screens, images: a.images, questions: a.questions, sourceFiles: a.source_files, resubmissionOf: a.resubmission_of });
+        // An agent can be steered by page text it read: it may only send the project's own files (R7, 1.28.1).
+        const prep = await prepareSubmission({ app: a.app, url: a.url, screens: a.screens, images: a.images, questions: a.questions, sourceFiles: a.source_files, resubmissionOf: a.resubmission_of, root: projectRoot() });
         const { emails, phones } = prep.personal;
         if ((emails.length || phones.length) && a.confirm_demo_data !== true) {
           throw new Error(`Not sent. ${DEMO_DATA_RULE} Visible on the page: ${[...emails, ...phones].slice(0, 8).map(mask).join(', ')}. Replace them with demo data (e.g. name@example.com), or ask the user to confirm they are fake and call again with confirm_demo_data: true.`);

@@ -93,6 +93,35 @@ export function writableTarget(root, file) {
   return { full, rel: r, exists: !!st };
 }
 
+/**
+ * Checks that a file may be read and sent somewhere (review source files and images): a regular file under 1 MB (or
+ * `maxBytes`) with one of `exts`, reached without a symbolic link and without any hidden part (`.env`, `.aws/…`,
+ * `.git/…`). With `root`, it must also be inside that folder: the MCP server passes the project root, so an agent can
+ * only send the project's own files. @param {string} file @param {{ root?: string, exts: string[], maxBytes?: number }} opts
+ * @returns {string} the full path
+ */
+export function readableFile(file, { root, exts, maxBytes = MAX_FILE_BYTES }) {
+  const name = String(file ?? '');
+  const base = root ?? realpathSync(process.cwd());
+  const full = resolve(base, name);
+  const r = relative(base, full);
+  const inside = r !== '' && !r.startsWith('..') && !isAbsolute(r);
+  if (root && !inside) throw new CliError('ERR_OUTSIDE_PROJECT', `${name}: only files inside the project folder can be sent.`);
+  // Hidden parts are judged on the path as given from the base, so a project that itself lives in a hidden folder works.
+  if (r.split(sep).some((p) => p.startsWith('.') && p !== '..')) throw new CliError('ERR_REFUSED_FILE', `${name}: hidden files and folders (such as .env) are never sent.`);
+  if (!exts.includes(extname(full).toLowerCase())) throw new CliError('ERR_REFUSED_FILE', `${name}: only ${exts.join(', ')} files can be sent.`);
+  // Inside the base every folder on the way must be a real folder; outside it (a path a person typed), the file itself.
+  const steps = inside ? r.split(sep).map((_, i, a) => join(base, ...a.slice(0, i + 1))) : [full];
+  let st;
+  for (const p of steps) {
+    try { st = lstatSync(p); } catch { throw new CliError('ERR_NOT_A_FILE', `${name}: no such file.`); }
+    if (st.isSymbolicLink()) throw new CliError('ERR_SYMLINK', `${name}: ${relative(base, p) || p} is a symbolic link; files are not sent through links.`);
+  }
+  if (!st?.isFile()) throw new CliError('ERR_NOT_A_FILE', `${name} is not a regular file.`);
+  if (st.size > maxBytes) throw new CliError('ERR_TOO_LARGE', `${name} is over ${Math.round(maxBytes / 1024)} KB.`);
+  return full;
+}
+
 /** Writes files that were all checked first (so a refusal leaves everything untouched). @param {{ full: string, text: string }[]} planned */
 export function writeAll(planned) { for (const p of planned) writeFileSync(p.full, p.text); }
 
