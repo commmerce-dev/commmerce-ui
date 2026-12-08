@@ -298,9 +298,18 @@ export class CmTextField extends CmLocalizedElement {
     this.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
   }
 
+  // The host's aria-label names the inner control when there is no visible label (1.28.1; it was documented but never
+  // passed on, so the focused control had no name). Watched, so a later change reaches the control too.
+  static override get observedAttributes() { return [...super.observedAttributes, 'aria-label']; }
+  override attributeChangedCallback(name: string, old: string | null, value: string | null) {
+    super.attributeChangedCallback(name, old, value);
+    if (name === 'aria-label' && old !== value) this.requestUpdate();
+  }
+
   render() {
     const message = this.#v.message;
     const describedBy = [message && `${this.#id}-err`, this.helpText && `${this.#id}-help`].filter(Boolean).join(' ') || nothing;
+    const ariaLabel = this.label ? nothing : this.getAttribute('aria-label') || nothing;
     const common = {
       id: this.#id,
       invalid: message ? 'true' : nothing,
@@ -313,7 +322,7 @@ export class CmTextField extends CmLocalizedElement {
           inputmode=${this.inputMode || nothing}
           minlength=${minLength} maxlength=${maxLength}
           ?required=${this.required} ?disabled=${this.#isDisabled} ?readonly=${this.readonly}
-          aria-invalid=${common.invalid} aria-describedby=${describedBy}
+          aria-invalid=${common.invalid} aria-describedby=${describedBy} aria-label=${ariaLabel}
           @input=${this.#onInput} @change=${this.#onChange} @blur=${this.#onBlur}></textarea>`
       : html`<input class="input" part="input" id=${common.id} type=${this.type}
           .value=${live(this.value)} placeholder=${this.placeholder || nothing}
@@ -321,7 +330,7 @@ export class CmTextField extends CmLocalizedElement {
           min=${this.min || nothing} max=${this.max || nothing} step=${this.step || nothing}
           pattern=${this.pattern || nothing} minlength=${minLength} maxlength=${maxLength}
           ?required=${this.required} ?disabled=${this.#isDisabled} ?readonly=${this.readonly}
-          aria-invalid=${common.invalid} aria-describedby=${describedBy}
+          aria-invalid=${common.invalid} aria-describedby=${describedBy} aria-label=${ariaLabel}
           @input=${this.#onInput} @change=${this.#onChange} @blur=${this.#onBlur} @keydown=${this.#onKeyDown} />`;
     return html`<div class="field">
       ${this.label

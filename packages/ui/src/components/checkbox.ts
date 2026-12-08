@@ -124,16 +124,26 @@ export class CmCheckbox extends CmLocalizedElement {
     this.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
   }
 
+  // The host's aria-label names the inner box when there is no visible text (1.28.1; it was never passed on, so
+  // <cm-checkbox aria-label="Select"> in a table row had no name). Watched, so a later change reaches the box too.
+  static override get observedAttributes() { return [...super.observedAttributes, 'aria-label']; }
+  override attributeChangedCallback(name: string, old: string | null, value: string | null) {
+    super.attributeChangedCallback(name, old, value);
+    if (name === 'aria-label' && old !== value) this.requestUpdate();
+  }
+
   render() {
     const mark = this.indeterminate
       ? html`<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`
       : html`<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.2 4.8 9 10 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
     const message = this.#v.message;
     const described = [this.description && `${this.#id}-d`, message && `${this.#id}-err`].filter(Boolean).join(' ');
+    const hasText = this.label || this.description || this.textContent?.trim();
     return html`<label for=${this.#id}>
       <input type="checkbox" id=${this.#id} .checked=${this.checked} .indeterminate=${this.indeterminate}
         ?disabled=${this.#isDisabled} ?required=${this.required} aria-invalid=${message ? 'true' : nothing}
-        aria-describedby=${described || nothing} @change=${this.#onChange} />
+        aria-describedby=${described || nothing} aria-label=${hasText ? nothing : this.getAttribute('aria-label') || nothing}
+        @change=${this.#onChange} />
       <span class="box" part="box">${mark}</span>
       ${this.label || this.description
         ? html`<span class="text"><span class="label">${this.label}<slot></slot></span>${this.description ? html`<span class="desc" id="${this.#id}-d">${this.description}</span>` : nothing}</span>`
