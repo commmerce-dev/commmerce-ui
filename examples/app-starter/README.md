@@ -27,7 +27,7 @@ npm test         # checks the backend's token rules (exact origin, and the https
 | `COMMMERCE_API_KEY` | Your app's API key. Public: the page sends it to the admin. |
 | `COMMMERCE_APP_SECRET` | Your app secret. Server only: never send it to the browser or commit it. |
 | `COMMMERCE_ADMIN_ORIGIN` | `https://*.commmerce.com` (recommended: any Commmerce admin, see below) or one exact origin. The page only talks to an admin it matches, and tokens must be issued by one. |
-| `--dev` (or `COMMMERCE_DEV=1`) | Development mode: the stand-in admin, its token endpoint, a demo store and throwaway settings. Off unless asked for; never use it on a real server. Without it, the server refuses to start until the three settings above are set. |
+| `--dev` (or `COMMMERCE_DEV=1`) | Development mode: the stand-in admin, its token endpoint, a demo store and throwaway settings. Off unless asked for; never use it on a real server. It listens on this computer only (127.0.0.1 and ::1) and refuses to start if `COMMMERCE_APP_SECRET` or `COMMMERCE_API_KEY` is set, because its token endpoint signs tokens for anyone who asks. Without it, the server refuses to start until the three settings above are set. |
 | `PORT` | Default 4700. |
 
 In development mode the server uses throwaway values for all three (the admin is `http://localhost:4700`), so `npm run dev` works at once.
