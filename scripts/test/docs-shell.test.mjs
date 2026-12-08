@@ -61,3 +61,30 @@ test('a component page offers "On this page" above the example viewer at 1280px'
   await page.close();
   assert.deepEqual(r, { shown: true, above: true });
 });
+
+// P60: the docs' own links failed the 24px target size (the logo link at 320px, card links, "See the pattern" and the
+// footer), and at 390px the side navigation's preview reached under its card's text (an axe contrast blocker).
+const targetHeights = (page, sel) => page.evaluate((s) => [...document.querySelectorAll(s)].filter((a) => a.getClientRects().length)
+  .map((a) => ({ t: (a.textContent || a.getAttribute('aria-label') || '').trim().slice(0, 30), h: Math.round(a.getBoundingClientRect().height * 10) / 10 })), sel);
+test('the docs links are 24px targets at 320px (P60)', { skip: !built && 'docs not built' }, async () => {
+  let page = await open('', 320);
+  const home = [...await targetHeights(page, 'a.brand'), ...await targetHeights(page, 'a.more'), ...await targetHeights(page, '.footer a')];
+  await page.close();
+  page = await open('components', 320);
+  const cards = await targetHeights(page, 'a.ccard-link');
+  await page.close();
+  page = await open('start', 320);
+  const notes = await targetHeights(page, '.note a');
+  await page.close();
+  assert.ok(home.length >= 3 && cards.length > 20 && notes.length >= 1);
+  for (const l of [...home, ...cards, ...notes]) assert.ok(l.h >= 24, `"${l.t}" is ${l.h}px tall`);
+});
+
+test('component cards have no contrast failure at 390px (P60)', { skip: !built && 'docs not built' }, async () => {
+  const page = await open('components', 390);
+  await page.addScriptTag({ path: join(docs, '..', 'node_modules', 'axe-core', 'axe.min.js') });
+  const bad = await page.evaluate(async () => (await window.axe.run(document.querySelector('.page-body') ?? document, { runOnly: ['color-contrast'] })).violations
+    .flatMap((v) => v.nodes.map((n) => n.target.join(' '))));
+  await page.close();
+  assert.deepEqual(bad, []);
+});
