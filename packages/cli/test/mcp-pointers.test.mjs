@@ -26,7 +26,20 @@ test('get_docs answers MCP clients with get_docs pointers, and its description s
   assert.doesNotMatch(list.text, /commmerce docs/);
   assert.match(list.text, /get_docs with topic "\/releases"/);
   const notes = await tool.handler({ topic: '/releases' });
-  assert.doesNotMatch(notes.text, /commmerce docs/);
+  // The cut-off pointer is a get_docs call; commands quoted in the notes' own prose stay as written (P54).
+  assert.doesNotMatch(notes.text, /get_docs with topic "[^"]*`/);
+  if (/\[Cut at/.test(notes.text)) assert.match(notes.text, /The whole page: get_docs with topic "\/releases" and detail "full"\]/);
+});
+
+// P54: the rewrite ran over page prose too: `commmerce docs confirm-delete` in a release note became
+// `get_docs with topic "confirm-delete`" (the closing backtick swallowed).
+test('mcpPointers leaves commands quoted in prose alone and rewrites only its own pointer lines', () => {
+  const prose = 'Run `commmerce docs confirm-delete` to read it. The CLI (commmerce docs pages) lists pages.';
+  assert.equal(mcpPointers(prose), prose);
+  const page = ['Intro', '- Release notes: commmerce docs /releases', 'See `commmerce docs toast` too.', 'Components: commmerce docs components.'].join('\n');
+  assert.equal(mcpPointers(page), ['Intro', '- Release notes: get_docs with topic "/releases"', 'See `commmerce docs toast` too.', 'Components: get_docs with topic "components".'].join('\n'));
+  assert.equal(mcpPointers('More (content, accessibility, responsive, every example): commmerce docs toast --detail full'),
+    'More (content, accessibility, responsive, every example): get_docs with topic "toast" and detail "full"');
 });
 
 test('the demo-data warning names the source file that holds the email', async () => {

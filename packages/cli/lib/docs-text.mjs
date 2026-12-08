@@ -179,11 +179,16 @@ export function resolveTopic(topic, { detail = 'brief', components, pages, versi
 /**
  * The same text for an MCP client: its pointers say how to call get_docs instead of naming a terminal command the
  * agent may not be able to run (review P37). "commmerce docs x --detail full" becomes get_docs with detail "full".
+ * Only the pointer lines this file writes are rewritten (review P54): a `commmerce docs …` command quoted in a page's
+ * own prose (the release notes) is left as written.
  * @param {string} text
  */
 export function mcpPointers(text) {
-  return String(text)
+  const rewrite = (/** @type {string} */ line) => line
     .replace(/commmerce docs (\S+?) --detail full\b/g, 'get_docs with topic "$1" and detail "full"')
     .replace(/commmerce docs <tag or name>/g, 'get_docs with a component or page as topic')
-    .replace(/commmerce docs (\S+?)([.,;:)\]]?)(?=\s|$)/g, 'get_docs with topic "$1"$2');
+    .replace(/commmerce docs ([^\s`'"]+?)([.,;:)\]]?)(?=\s|$)/g, 'get_docs with topic "$1"$2');
+  return String(text).split('\n').map((line) => (POINTER_LINE.test(line) ? rewrite(line) : line)).join('\n');
 }
+/** The lines above that carry a pointer: "More (…): …", "Details: …", "[Cut at …]", "- Title: commmerce docs /x", "Components: …". */
+const POINTER_LINE = /^(More \(content, accessibility, responsive, every example\): commmerce docs \S+ --detail full$|Details: commmerce docs <tag or name>\.|\[Cut at \d+ of \d+ lines\. The whole page: commmerce docs \S+ --detail full\]$|- [^`\n]*: commmerce docs \S+$|Components: commmerce docs components\.$)/;
