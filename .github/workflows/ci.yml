@@ -7,6 +7,9 @@ on:
   push: { branches: [main] }
   pull_request:
   workflow_dispatch:
+# Read-only token for every job (review R39): CI checks code, it never writes to the repository.
+permissions:
+  contents: read
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}

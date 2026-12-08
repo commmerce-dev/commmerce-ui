@@ -1,23 +1,54 @@
 name: Publish to npm
-# Push a tag like v0.6.0 (matching every package.json version) to publish.
+# Push a tag like v0.6.0 (matching every package.json version, on a commit that is on main) to publish.
 # Authenticates with npm trusted publishing (OIDC), no token: each @commmerce package on npmjs.com has a trusted
 # publisher (GitHub Actions, commmerce-dev/commmerce-ui, release.yml, "Allow npm publish") and refuses 2FA-bypass tokens.
 # A new package must be published once by hand (npm login as "commmerce") before its trusted publisher can be added.
+#
+# Two jobs (review R39):
+# - pack: installs, builds, runs the tests and packs one tarball per package. It has no id-token, so no dependency's
+#   install script ever runs next to the publishing credential.
+# - publish: waits for approval in the "npm-publish" environment (required reviewers, v* tags only), then publishes the
+#   packed tarballs as they are. No npm ci, no build, no scripts.
 on:
   push: { tags: ['v*'] }
 permissions:
   contents: read
-  id-token: write  # lets npm trusted publishing verify this workflow (OIDC)
 jobs:
-  publish:
+  pack:
     runs-on: ubuntu-24.04  # pinned so Playwright's browser system deps stay stable; ubuntu-latest moves on
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }  # to check the tagged commit is on main
+      - name: Tag is on main and matches package versions
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::$GITHUB_REF_NAME is not on main"; exit 1; }
+          test "v$(node -p "require('./packages/ui/package.json').version")" = "$GITHUB_REF_NAME"
       - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm, registry-url: 'https://registry.npmjs.org' }
-      - run: npm install -g npm@11.6.0  # trusted publishing needs npm 11.5.1 or later
+        with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - name: Tag matches package versions
-        run: test "v$(node -p "require('./packages/ui/package.json').version")" = "${GITHUB_REF_NAME}"
-      - run: node scripts/publish.mjs --yes  # authenticates with npm trusted publishing (OIDC); no token
+      - run: node scripts/publish.mjs --pack release-tarballs  # builds, tests, packs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-tarballs
+          path: release-tarballs/*.tgz
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: pack
+    runs-on: ubuntu-24.04
+    environment: npm-publish  # required reviewers approve each release
+    permissions:
+      contents: read
+      id-token: write  # lets npm trusted publishing verify this workflow (OIDC)
+    steps:
+      - uses: actions/checkout@v4  # scripts/publish.mjs only; nothing is installed
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, registry-url: 'https://registry.npmjs.org' }
+      - run: npm install -g --ignore-scripts npm@11.6.0  # trusted publishing needs npm 11.5.1 or later
+      - uses: actions/download-artifact@v4
+        with: { name: release-tarballs, path: release-tarballs }
+      - run: node scripts/publish.mjs --yes --from release-tarballs  # npm publish <tarball> --ignore-scripts, OIDC
