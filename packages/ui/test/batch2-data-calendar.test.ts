@@ -145,7 +145,13 @@ describe('cm-calendar: keyboard moves keep late events whole (R20)', () => {
   it('dragging the second-day part one hour down moves the whole event one hour later (P9)', async () => {
     const c = await mount(cal('view="week"', ev('n', 'Night shift', '2026-11-18T22:00', '2026-11-19T02:00')));
     const moves = moved(c);
-    const k = chip(c, 'n', '2026-11-19');
+    let k = chip(c, 'n', '2026-11-19');
+    // Keep the pointer well clear of the grid's 40px auto-scroll edges: on a slow run, extra frames there scroll the
+    // grid while the pointer is down and move the drop by a slot.
+    const tg = c.shadowRoot!.querySelector<HTMLElement>('.tg')!;
+    tg.scrollTop += k.getBoundingClientRect().top - tg.getBoundingClientRect().top - 160;
+    await settle(c);
+    k = chip(c, 'n', '2026-11-19');
     const r = k.getBoundingClientRect();
     const x = r.left + r.width / 2, y = r.top + 4;
     const hour = all(c, '.tcell[data-day="2026-11-19"][data-row="1"]')[0].getBoundingClientRect().height;
