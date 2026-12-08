@@ -1,5 +1,6 @@
 // Review batch 2, R47: dismissing a banner, offer bar or setup guide from the keyboard keeps focus nearby.
 import { describe, it, expect } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import '../src/index.js';
 
 const deep = () => { let a: Element | null = document.activeElement; while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement; return a; };
@@ -19,7 +20,7 @@ describe('R47: focus after dismiss', () => {
       await el.updateComplete;
       await (document.getElementById('next') as El).updateComplete;
       (el.shadowRoot!.querySelector(sel) as HTMLElement).focus();
-      (el.shadowRoot!.querySelector(sel) as HTMLElement).click();
+      await userEvent.keyboard('{Enter}');
       expect(el.hidden).toBe(true);
       expect(deep()?.closest('button')?.getRootNode()).toBe(document.getElementById('next')!.shadowRoot);
     });
@@ -29,7 +30,7 @@ describe('R47: focus after dismiss', () => {
       const el = document.querySelector(tag) as El;
       await el.updateComplete;
       (el.shadowRoot!.querySelector(sel) as HTMLElement).focus();
-      (el.shadowRoot!.querySelector(sel) as HTMLElement).click();
+      await userEvent.keyboard('{Enter}');
       expect(deep()).toBe(document.getElementById('before'));
     });
   }
@@ -53,6 +54,35 @@ describe('R47: focus after dismiss', () => {
     (el.shadowRoot!.querySelector('.close') as HTMLElement).click();
     expect(deep()).toBe(document.getElementById('field'));
   });
+});
+
+// P8: a mouse click (or a touch tap) on the close button focuses it without :focus-visible. Focus is then left alone:
+// moving it scrolled a long page to a far link, or raised a phone's keyboard for the next text field.
+describe('P8: a pointer dismiss does not move focus or scroll', () => {
+  for (const [tag, markup, sel] of CASES) {
+    it(`${tag}: a real mouse click on close leaves the page where it was`, async () => {
+      document.body.innerHTML = `${markup}<div style="height:3000px"></div><a id="far" href="#x">far link</a><input id="field">`;
+      const el = document.querySelector(tag) as El;
+      await el.updateComplete;
+      window.scrollTo(0, 0);
+      await userEvent.click(el.shadowRoot!.querySelector(sel) as HTMLElement);
+      expect(el.hidden).toBe(true);
+      expect(window.scrollY).toBe(0);
+      expect(deep()).not.toBe(document.getElementById('far'));
+      expect(deep()).not.toBe(document.getElementById('field'));
+    });
+
+    it(`${tag}: keyboard dismiss moves focus without scrolling the page`, async () => {
+      document.body.innerHTML = `${markup}<div style="height:3000px"></div><a id="far" href="#x">far link</a>`;
+      const el = document.querySelector(tag) as El;
+      await el.updateComplete;
+      window.scrollTo(0, 0);
+      (el.shadowRoot!.querySelector(sel) as HTMLElement).focus();
+      await userEvent.keyboard('{Enter}');
+      expect(deep()).toBe(document.getElementById('far'));
+      expect(window.scrollY).toBe(0);
+    });
+  }
 });
 
 describe('R47: smaller nav a11y items', () => {

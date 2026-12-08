@@ -1,6 +1,6 @@
 import { html, svg, css, nothing } from 'lit';
 import { base, define, type Tone } from '../base.js';
-import { focusAfter } from '../focus-after.js';
+import { focusAfter, keyboardFocusWithin } from '../focus-after.js';
 import { CmLocalizedElement } from '../localize.js';
 
 /**
@@ -64,9 +64,9 @@ export class CmBanner extends CmLocalizedElement {
   #dismiss() {
     const ev = new CustomEvent('cm-dismiss', { bubbles: true, composed: true, cancelable: true });
     if (!this.dispatchEvent(ev)) return;
-    const hadFocus = this.matches(':focus-within');
+    const hadFocus = keyboardFocusWithin(this);
     this.hidden = true;
-    // The close button just vanished: keep keyboard focus nearby, not on <body>.
+    // The close button just vanished: keep keyboard focus nearby, not on <body> (only keyboard focus, without scrolling).
     if (hadFocus) focusAfter(this);
   }
 

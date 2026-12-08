@@ -11,8 +11,20 @@ const visible = (el: Element) => (typeof el.checkVisibility === 'function' ? el.
 function tryFocus(el: Element): boolean {
   const target = el.matches(FOCUSABLE) ? el : el.shadowRoot?.querySelector(FOCUSABLE);
   if (!(target instanceof HTMLElement) || !visible(target) || !visible(el)) return false;
-  target.focus();
+  target.focus({ preventScroll: true });
   return target.matches(':focus');
+}
+
+/**
+ * Whether the focus inside `host` (crossing shadow roots) is keyboard focus (:focus-visible). A mouse click or a touch
+ * tap on a close button focuses it without :focus-visible: then focus is not moved, so the page doesn't scroll to a far
+ * link and a phone doesn't raise its keyboard for the next text field (review P8).
+ */
+export function keyboardFocusWithin(host: HTMLElement): boolean {
+  if (!host.matches(':focus-within')) return false;
+  let a: Element | null = document.activeElement;
+  while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement;
+  try { return !!a?.matches(':focus-visible'); } catch { return true; }
 }
 
 /** Moves focus to the nearest focusable element after `host` (else before it) in the same document or shadow root. */
