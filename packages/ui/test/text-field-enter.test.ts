@@ -209,6 +209,21 @@ describe('Enter in cm-text-field submits the form (R13)', () => {
     expect(submits.map((s) => s?.id)).toEqual(['img']);
   });
 
+  it('an <input type="image"> in a form inside a shadow root is the default button there too (P57)', async () => {
+    document.body.innerHTML = '<div id="host"></div>';
+    const root = document.getElementById('host')!.attachShadow({ mode: 'open' });
+    root.innerHTML = '<form><cm-text-field name="a" label="A"></cm-text-field><cm-text-field name="b" label="B"></cm-text-field><input type="image" id="img" alt="Go" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="><button id="save">Save</button></form>';
+    const form = root.querySelector('form')!;
+    const submits: (string | undefined)[] = [];
+    form.addEventListener('submit', (e) => { e.preventDefault(); submits.push((e as SubmitEvent).submitter?.id); });
+    const field = root.querySelector('cm-text-field') as CmTextField;
+    await field.updateComplete;
+    const input = field.shadowRoot!.querySelector('input')!;
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true, cancelable: true }));
+    await new Promise((r) => setTimeout(r, 30));
+    expect(submits).toEqual(['img']);
+  });
+
   it('a cm-button type="submit" with href (a link) is skipped; the next submit button is the default (P24)', async () => {
     const { enter, submits } = await setup('<cm-text-field name="a" label="A"></cm-text-field><cm-button type="submit" href="#help" id="help">Help</cm-button><cm-button type="submit" id="save">Save</cm-button>');
     const clicks: string[] = [];

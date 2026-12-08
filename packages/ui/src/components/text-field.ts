@@ -172,6 +172,7 @@ export class CmTextField extends CmLocalizedElement {
     // The default (what form.reset() restores) is taken on the first connect only, like a native field's default:
     // taking it again when the element is moved would make reset() restore the edited value.
     if (!this.hasUpdated) this.#defaultValue = this.value;
+    else this.#watchForm();
   }
 
   get form() { return this.#internals.form; }
@@ -218,10 +219,35 @@ export class CmTextField extends CmLocalizedElement {
   }
 
   updated() {
+    this.#saveValue();
+    this.#watchForm();
+    this.#validate();
+  }
+  /** The value, and the state the browser keeps for Back and session restore (none for a private field). */
+  #saveValue() {
     // A null state: the browser keeps nothing to restore.
     if (this.#private) this.#internals.setFormValue(this.value, null);
     else this.#internals.setFormValue(this.value);
-    this.#validate();
+  }
+  /**
+   * The form's autocomplete decides whether the value is kept (P6): watch it, so turning it on or off after typing
+   * takes effect at once, not at the next keystroke (review P57).
+   */
+  #formWatch: { form: HTMLFormElement; mo: MutationObserver } | null = null;
+  #watchForm() {
+    const form = this.isConnected ? this.#internals.form : null;
+    if (this.#formWatch?.form === form) return;
+    this.#formWatch?.mo.disconnect();
+    this.#formWatch = null;
+    if (!form) return;
+    const mo = new MutationObserver(() => this.#saveValue());
+    mo.observe(form, { attributes: true, attributeFilter: ['autocomplete'] });
+    this.#formWatch = { form, mo };
+  }
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.#formWatch?.mo.disconnect();
+    this.#formWatch = null;
   }
 
   /** Whether the whole value matches `pattern` (like the browser: `v` flag, anchored); a bad pattern never blocks. */
@@ -313,7 +339,8 @@ export class CmTextField extends CmLocalizedElement {
       if (!form || this.#isDisabled || !this.isConnected) return;
       const els = [...form.elements] as HTMLElement[];
       // Image buttons are submit buttons but not in form.elements (review P24): add them, in document order.
-      const images = [...form.ownerDocument.querySelectorAll<HTMLInputElement>('input[type="image" i]')].filter((i) => i.form === form);
+      // Searched where the form is: a form inside a shadow root keeps its image buttons there (review P57).
+      const images = [...(form.getRootNode() as Document | ShadowRoot).querySelectorAll<HTMLInputElement>('input[type="image" i]')].filter((i) => i.form === form);
       const candidates = images.length
         ? [...els, ...images].sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
         : els;

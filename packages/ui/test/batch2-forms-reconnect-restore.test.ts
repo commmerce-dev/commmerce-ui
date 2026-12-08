@@ -109,6 +109,24 @@ describe('P6: private fields are not restored', () => {
     });
   }
 
+  // P57: the form's autocomplete was read only when the value changed.
+  it('a form whose autocomplete="off" is removed (or added) after typing updates the kept state at once (P57)', async () => {
+    const undo = spy();
+    try {
+      document.body.innerHTML = '<form autocomplete="off"><cm-text-field name="p" label="Code"></cm-text-field></form>';
+      const el = document.querySelector('cm-text-field') as any;
+      el.value = 'abc';
+      await el.updateComplete;
+      expect(states.at(-1)).toEqual(['abc', null]);
+      document.querySelector('form')!.removeAttribute('autocomplete');
+      await new Promise((r) => setTimeout(r, 0));
+      expect(states.at(-1)).toEqual(['abc']);
+      document.querySelector('form')!.setAttribute('autocomplete', 'off');
+      await new Promise((r) => setTimeout(r, 0));
+      expect(states.at(-1)).toEqual(['abc', null]);
+    } finally { undo(); }
+  });
+
   it('an ordinary field and one with autocomplete="on" in an off form still restore', async () => {
     document.body.innerHTML = '<form autocomplete="off"><cm-text-field name="a" label="A" autocomplete="on"></cm-text-field></form><form><cm-text-field name="b" label="B"></cm-text-field></form>';
     const [a, b] = [...document.querySelectorAll('cm-text-field')] as any[];
