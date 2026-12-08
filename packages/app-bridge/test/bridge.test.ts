@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { createHost, signSessionToken, verifySessionToken, PROTOCOL, type Host } from '../src/index';
+import { createHost, signSessionToken, verifySessionToken, PROTOCOL, AppBridgeError, isAppPath, type Host } from '../src/index';
 import { frame, win, until, nextReport, errorOf, OTHER, FIXTURE } from './helpers';
 
 let hosts: Host[] = [];
@@ -141,7 +141,34 @@ describe('app and admin in real iframes (same origin)', () => {
     host({ iframe: f, appOrigin: location.origin, handlers: { toast: () => { throw new Error('Toast region missing'); } } });
     const app = win(f).createApp({ hostOrigin: location.origin });
     expect((await errorOf(app.getSessionToken()))?.code).toBe('not-supported');
-    expect(await errorOf(app.toast.show('Hi'))).toMatchObject({ code: 'failed', message: 'Toast region missing' });
+    // review R41: a plain error's message stays in the admin; the app only learns the request failed
+    expect(await errorOf(app.toast.show('Hi'))).toMatchObject({ code: 'failed', message: 'The admin could not complete the request' });
+  });
+
+  it('gives the app an AppBridgeError message, and reports other handler errors to onError only', async () => {
+    const f = await frame();
+    const onError = vi.fn();
+    host({
+      iframe: f, appOrigin: location.origin, onError,
+      handlers: {
+        toast: () => { throw new AppBridgeError('failed', 'Too many toasts'); },
+        recentColors: () => { throw new Error('ECONNREFUSED 10.0.0.12:5432 (db-internal)'); },
+      },
+    });
+    const app = win(f).createApp({ hostOrigin: location.origin });
+    expect(await errorOf(app.toast.show('Hi'))).toMatchObject({ code: 'failed', message: 'Too many toasts' });
+    const e = await errorOf(app.colors.recentColors());
+    expect(e?.message).not.toMatch(/ECONNREFUSED|db-internal/);
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError.mock.calls[0][0].message).toMatch(/ECONNREFUSED/);
+    expect(onError.mock.calls[0][1]).toBe('colors.recent');
+  });
+
+  it('isAppPath refuses dot segments, written out or encoded', () => {
+    for (const p of ['/../../settings', '/a/../b', '/./x', '/..', '/%2e%2e/settings', '/a/%2E%2e/b', '/.%2e/x', '/%2e/x', '/x/..?q=1'])
+      expect(isAppPath(p), p).toBe(false);
+    for (const p of ['/', '/orders/12', '/a..b', '/...', '/file.v2', '/x?next=/../y', '/x#/../y', '/%2e%2ex'])
+      expect(isAppPath(p), p).toBe(true);
   });
 
   it('refuses requests before ready, unknown types and other protocol versions', async () => {
@@ -407,6 +434,6 @@ describe('colours (colors.brand, colors.recent, colors.addRecent; added in 1.16.
     const app = win(f).createApp({ hostOrigin: location.origin });
     const e = await errorOf(app.colors.recentColors());
     expect(e?.code).toBe('failed');
-    expect(e?.message).toBe('Store offline');
+    expect(e?.message).toBe('The admin could not complete the request'); // review R41: not the handler's own text
   });
 });

@@ -73,7 +73,9 @@ Only HS256 is accepted (`none` and every other algorithm are refused). Uses Web 
 ## In the admin (host)
 
 `createHost({ iframe, appOrigin, handlers })` answers requests from one app frame. Payloads are validated before
-a handler runs; a missing handler answers `not-supported`. `createReferenceHost(...)` is a reference
+a handler runs; a missing handler answers `not-supported`. A handler that throws `AppBridgeError('failed', message)` sends that message to the app; any other error is
+reported to `onError` (for your logs) and the app only hears "The admin could not complete the request". `navigate`
+paths must stay inside the app: `.` and `..` segments, also percent-encoded, are refused. `createReferenceHost(...)` is a reference
 implementation built from Commmerce UI components (`cm-modal`, `cm-save-bar`, …).
 
 Colours (added in 1.17.0, still protocol v1): `colors.brand` → `[{ value, name? }]`, `colors.recent` → `string[]`

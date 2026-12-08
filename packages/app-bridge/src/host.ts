@@ -53,6 +53,12 @@ export interface HostConfig {
   apiKey?: string;
   /** Called with the reason whenever a message is ignored. For logging. */
   onReject?: (reason: string, event: MessageEvent) => void;
+  /**
+   * Called with any error a handler throws that is not an `AppBridgeError`, for your logs. The app is only told the
+   * request failed: the error's own message (which may hold internal details) never crosses to the app. Throw an
+   * `AppBridgeError('failed', message)` to give the app a message.
+   */
+  onError?: (error: unknown, type: RequestType) => void;
 }
 
 export interface Host {
@@ -75,6 +81,10 @@ export function isAppPath(v: unknown): v is string {
   if (typeof v !== 'string' || v.length === 0 || v.length > 2000) return false;
   // oxlint-disable-next-line no-control-regex -- rejecting control characters in app paths is the point of this check
   if (!v.startsWith('/') || v.startsWith('//') || v.includes('\\') || /[\u0000-\u001f\u007f]/.test(v)) return false;
+  // No `.` or `..` segments, written out or percent-encoded: a host that joins the path onto its own route (instead of
+  // a hash) must not be walked out of the app's section (`/../../settings`).
+  const path = v.split(/[?#]/)[0];
+  if (path.split('/').some((seg) => /^(?:\.|%2e){1,2}$/i.test(seg))) return false;
   try { return new URL(v, 'https://app-bridge.invalid').origin === 'https://app-bridge.invalid'; } catch { return false; }
 }
 
@@ -178,7 +188,10 @@ export function createHost(config: HostConfig): Host {
       post({ kind: 'response', id, ok: true, ...(result === undefined ? {} : { result }) });
     } catch (e) {
       if (e instanceof AppBridgeError) fail(id, e.code, e.message);
-      else fail(id, 'failed', e instanceof Error ? e.message : 'The admin could not complete the request');
+      else {
+        config.onError?.(e, type);
+        fail(id, 'failed', 'The admin could not complete the request');
+      }
     }
   };
   window.addEventListener('message', onMessage);
