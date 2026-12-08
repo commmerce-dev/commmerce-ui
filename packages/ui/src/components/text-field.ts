@@ -373,8 +373,10 @@ export class CmTextField extends CmLocalizedElement {
   #committed: string | null = null;
   #onFocus() { this.#committed = this.value; this.#edited = false; }
   #onChange() {
-    // native change does not cross the shadow boundary; re-dispatch it (once: Enter may have committed it already)
-    this.#commit();
+    // native change does not cross the shadow boundary; re-dispatch it (once: Enter may have committed it already).
+    // Only for typing not yet committed: Firefox fires its own change after the Enter commit, when a submit or change
+    // listener may already have cleared or trimmed the value, and that app edit is not a change (P39).
+    if (this.#edited) this.#commit();
   }
   #commit() {
     // Cleared before dispatching: a change listener that trims or clears the value sets the new baseline (P39). Also
