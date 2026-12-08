@@ -175,3 +175,44 @@ test('a client-sent CF-Connecting-IP or X-Forwarded-For is not copied to the ori
   assert.equal(h.get('cf-connecting-ip'), null);
   assert.equal(h.get('x-forwarded-for'), null);
 });
+
+test('with PROXY_KEY set, API requests carry the edge-seen visitor IP and the key; docs requests do not', async () => {
+  const env = { PROXY_KEY: 'k_test' };
+  await worker.fetch(req('/commmerceui/api/v1/public/feedback', { method: 'POST', body: '{}', headers: { 'cf-connecting-ip': '203.0.113.7', 'x-forwarded-for': '5.6.7.8' } }), env);
+  const api = calls[0].init.headers;
+  assert.equal(api.get('x-commmerce-client-ip'), '203.0.113.7');
+  assert.equal(api.get('x-commmerce-proxy-key'), 'k_test');
+  assert.equal(api.get('x-forwarded-for'), null);
+  await worker.fetch(req('/commmerceui/app.js', { headers: { 'cf-connecting-ip': '203.0.113.7' } }), env);
+  const docs = calls[1].init.headers;
+  assert.equal(docs.get('x-commmerce-client-ip'), null);
+  assert.equal(docs.get('x-commmerce-proxy-key'), null);
+});
+
+test('a visitor cannot set the client-IP or key headers themselves', async () => {
+  await worker.fetch(req('/commmerceui/api/mcp', { method: 'POST', body: '{}', headers: { 'x-commmerce-client-ip': '9.9.9.9', 'x-commmerce-proxy-key': 'guess' } }));
+  const h = calls[0].init.headers;
+  assert.equal(h.get('x-commmerce-client-ip'), null);
+  assert.equal(h.get('x-commmerce-proxy-key'), null);
+});
+
+test('without PROXY_KEY nothing extra is sent (safe before the secret is added)', async () => {
+  await worker.fetch(req('/commmerceui/api/v1/health', { headers: { 'cf-connecting-ip': '203.0.113.7' } }), {});
+  assert.equal(calls[0].init.headers.get('x-commmerce-client-ip'), null);
+});
+
+test('with PROXY_KEY set, a visitor-sent x-commmerce-client-ip loses to the edge value, and is dropped when there is none', async () => {
+  const env = { PROXY_KEY: 'k_test' };
+  await worker.fetch(req('/commmerceui/api/mcp', { method: 'POST', body: '{}', headers: { 'cf-connecting-ip': '203.0.113.7', 'x-commmerce-client-ip': '9.9.9.9', 'x-commmerce-proxy-key': 'guess' } }), env);
+  assert.equal(calls[0].init.headers.get('x-commmerce-client-ip'), '203.0.113.7');
+  assert.equal(calls[0].init.headers.get('x-commmerce-proxy-key'), 'k_test');
+  await worker.fetch(req('/commmerceui/api/mcp', { method: 'POST', body: '{}', headers: { 'x-commmerce-client-ip': '9.9.9.9' } }), env);
+  assert.equal(calls[1].init.headers.get('x-commmerce-client-ip'), null);
+  assert.equal(calls[1].init.headers.get('x-commmerce-proxy-key'), null);
+});
+
+test('the key never appears in the response the visitor gets', async () => {
+  reply = () => new Response('ok', { status: 200, headers: { 'x-commmerce-proxy-key': 'echoed' } });
+  const res = await worker.fetch(req('/commmerceui/api/v1/health', { headers: { 'cf-connecting-ip': '203.0.113.7' } }), { PROXY_KEY: 'k_test' });
+  assert.equal([...res.headers.values()].some((v) => v.includes('k_test')), false);
+});

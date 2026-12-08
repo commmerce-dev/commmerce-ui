@@ -14,9 +14,14 @@
 // The Review API, the remote MCP server and the docs forms live under the same route, at /commmerceui/api/ (review P2).
 // They are passed through with their method and body, and with the headers an API needs (Authorization, Content-Type,
 // Origin, CORS preflight, MCP session, the docs status page's x-status-token: review P42); cookies still never reach
-// the origin and Set-Cookie never reaches the visitor. Client-IP headers are not copied (review P42): Cloudflare sets
-// CF-Connecting-IP on this same-zone request itself, and a visitor's own CF-Connecting-IP or X-Forwarded-For must not
-// choose the IP the origin's per-IP limits see.
+// the origin and Set-Cookie never reaches the visitor. Client-IP headers are not copied (review P42): a visitor's own
+// X-Forwarded-For must not choose the IP the origin's per-IP limits see.
+// The visitor's IP (8 Dec 2026): on this subrequest Cloudflare sets CF-Connecting-IP to the Worker's own address, so
+// every visitor looked like one IP to the review service's per-IP limits. API requests now carry the visitor's address
+// as Cloudflare saw it at the edge (CF-Connecting-IP on the incoming request: Cloudflare sets it, a visitor can't) in
+// x-commmerce-client-ip, with the shared secret PROXY_KEY in x-commmerce-proxy-key. The service trusts that IP only when
+// the key matches, so without the key that header can't choose an IP. PROXY_KEY is a Worker secret
+// (Settings > Variables and Secrets); without it nothing extra is sent.
 // Tests: scripts/test/cloudflare-proxy.test.mjs.
 const ORIGIN = 'https://blog.commmerce.com';
 const PUBLIC_PREFIX = '/commmerceui';
@@ -42,7 +47,7 @@ function unsafePath(rawPath) {
 }
 
 export default {
-  async fetch(request) {
+  async fetch(request, env = {}) {
     const url = new URL(request.url);
     const api = url.pathname.startsWith(API_PREFIX);
     if (!api && request.method !== 'GET' && request.method !== 'HEAD') {
@@ -58,6 +63,11 @@ export default {
     for (const name of api ? API_HEADERS : FORWARD_HEADERS) {
       const v = request.headers.get(name);
       if (v !== null) headers.set(name, v);
+    }
+    const visitorIp = request.headers.get('cf-connecting-ip');
+    if (api && env.PROXY_KEY && visitorIp) {
+      headers.set('x-commmerce-client-ip', visitorIp);
+      headers.set('x-commmerce-proxy-key', env.PROXY_KEY);
     }
     const hasBody = api && request.method !== 'GET' && request.method !== 'HEAD' && request.body !== null;
     const res = await fetch(target, {
