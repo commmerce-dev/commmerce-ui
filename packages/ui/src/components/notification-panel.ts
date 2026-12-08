@@ -1,5 +1,5 @@
 import { LitElement, html, css, nothing } from 'lit';
-import { define, type Tone } from '../base.js';
+import { define, type Tone, safeHref } from '../base.js';
 import { CmOverlay } from '../overlay.js';
 import { defineStrings } from '../localize.js';
 import './icon.js';
@@ -224,7 +224,7 @@ export class CmNotificationPanel extends CmOverlay {
       ${it.time ? html`<time>${it.time}</time>` : nothing}`;
     const cls = `row${it.unread ? ' unread' : ''}`;
     return it.href
-      ? html`<a class=${cls} part="row" href=${it.href} @click=${(e: Event) => this.#choose(e, it)}>${inner}</a>`
+      ? html`<a class=${cls} part="row" href=${safeHref(it.href) ?? nothing} @click=${(e: Event) => this.#choose(e, it)}>${inner}</a>`
       : html`<button type="button" class=${cls} part="row" @click=${(e: Event) => this.#choose(e, it)}>${inner}</button>`;
   }
 
@@ -257,7 +257,7 @@ export class CmNotificationPanel extends CmOverlay {
       ${this.renderHeader(markAll)}
       ${body}
       <span class="vh" role="status">${this.loading ? this.t('loading') : ''}</span>
-      ${this.moreHref ? html`<a class="more" part="more" href=${this.moreHref}>${this.moreLabel}</a>` : nothing}
+      ${this.moreHref ? html`<a class="more" part="more" href=${safeHref(this.moreHref) ?? nothing}>${this.moreLabel}</a>` : nothing}
       <div class="footer" part="footer" ?hidden=${!this._footer}><slot name="footer" @slotchange=${this.#onFooter}></slot></div>
       <slot hidden></slot>
     </div>`);

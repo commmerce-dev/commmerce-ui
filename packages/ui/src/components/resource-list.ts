@@ -1,5 +1,5 @@
 import { html, css, nothing } from 'lit';
-import { base, define, nextId } from '../base.js';
+import { base, define, nextId, safeHref } from '../base.js';
 import { CmLocalizedElement, defineStrings, pluralCategory } from '../localize.js';
 import { adoptDensity } from '../density.js';
 import './icon.js';
@@ -205,7 +205,7 @@ export class CmResourceItem extends CmLocalizedElement {
 
   render() {
     return html`
-      ${this.href && !this.disabled ? html`<a href=${this.href} part="link"><span class="sr">${this.name}</span></a>` : nothing}
+      ${this.href && !this.disabled ? html`<a href=${safeHref(this.href) ?? nothing} part="link"><span class="sr">${this.name}</span></a>` : nothing}
       <div class=${this._hasActions ? 'row has-actions' : 'row'} part="row" @click=${this.#onRowClick}>
         ${this.selectable
           ? html`<span class="check" part="checkbox"><input type="checkbox" aria-label=${this.t('select', { name: this.name })} .checked=${this.selected}

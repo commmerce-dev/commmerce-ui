@@ -1,5 +1,5 @@
 import { html, css, nothing } from 'lit';
-import { base, define } from '../base.js';
+import { base, define, safeHref } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import './icon.js';
 
@@ -221,7 +221,7 @@ export class CmButton extends CmLocalizedElement {
     const ariaLabel = !this.iconOnly || !name ? nothing : count ? this.t('labelWithCount', { label: name, count }) : this.label || nothing;
     const inner = html`${icon}${text}${counter}`;
     if (this.href && !this.#isDisabled) {
-      return html`<a class="btn" part="control" href=${this.href} target=${this.target ?? nothing}
+      return html`<a class="btn" part="control" href=${safeHref(this.href) ?? nothing} target=${this.target ?? nothing}
         rel=${this.target === '_blank' ? 'noopener noreferrer' : nothing} aria-label=${ariaLabel}>${inner}</a>`;
     }
     return html`<button class="btn" part="control" type="button"

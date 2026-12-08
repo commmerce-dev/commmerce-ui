@@ -1,5 +1,5 @@
 import { html, css, nothing } from 'lit';
-import { base, define } from '../base.js';
+import { base, define, safeHref } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import { type NavItem, readNavItems, watchNavItems, fireNavigate } from './nav-item.js';
 
@@ -156,7 +156,7 @@ export class CmLinkTabs extends CmLocalizedElement {
 
   render() {
     return html`<nav part="nav" aria-label=${this.label || this.t('label')}>
-      <ul part="tabs" class=${`${this._more ? `more-${this._more}` : ''}${this._narrow ? ' narrow' : ''}`}>${this.tabs.map((t) => html`<li><a part="tab" href=${t.href || '#'} aria-current=${t.current ? 'page' : nothing}
+      <ul part="tabs" class=${`${this._more ? `more-${this._more}` : ''}${this._narrow ? ' narrow' : ''}`}>${this.tabs.map((t) => html`<li><a part="tab" href=${safeHref(t.href) ?? '#'} aria-current=${t.current ? 'page' : nothing}
           @click=${(e: Event) => { if (!fireNavigate(this, t)) e.preventDefault(); }}><span class="label" data-text=${t.label}>${t.label}</span>${t.badge
             ? html`<span class="sr">, </span><span class="badge" part="count">${t.badge}</span>` : nothing}</a></li>`)}</ul>
       <slot hidden></slot>

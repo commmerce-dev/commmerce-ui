@@ -1,6 +1,6 @@
 import { html, css, nothing, type PropertyValues } from 'lit';
 import { typeaheadMatch, TypeaheadBuffer } from '../a11y.js';
-import { base, define, nextId, ignoreAlignHint } from '../base.js';
+import { base, define, nextId, ignoreAlignHint, safeHref } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import { type MenuItem, readMenuItems, watchMenuItems } from './menu-item.js';
 import { TopLayer } from '../top-layer.js';
@@ -342,7 +342,7 @@ export class CmActionMenu extends CmLocalizedElement {
       click: (e: Event) => this.#choose(e, it),
     };
     return it.href && !it.disabled
-      ? html`<a class=${cls} part="item" role="menuitem" tabindex="-1" data-i=${i} href=${it.href}
+      ? html`<a class=${cls} part="item" role="menuitem" tabindex="-1" data-i=${i} href=${safeHref(it.href) ?? nothing}
           aria-keyshortcuts=${it.shortcut || nothing} @pointermove=${onRealMove(common.over)} @click=${common.click}>${inner}</a>`
       : html`<button type="button" class=${cls} part="item" role="menuitem" tabindex="-1" data-i=${i}
           aria-disabled=${it.disabled ? 'true' : nothing} aria-keyshortcuts=${it.shortcut || nothing} @pointermove=${onRealMove(common.over)} @click=${common.click}>${inner}</button>`;

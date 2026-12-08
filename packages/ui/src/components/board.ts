@@ -1,6 +1,6 @@
 import { LitElement, html, css, nothing, type PropertyValues } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
-import { base, define, logicalKey, nextId } from '../base.js';
+import { base, define, logicalKey, nextId, safeHref } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import { MoveModel, Announcer, type MovePlace } from '../move-model.js';
 import './button.js';
@@ -214,7 +214,7 @@ export class CmBoardCard extends CmLocalizedElement {
       <div class="content">
         <div class="head">
           <div class="title" part="title"><slot name="heading" @slotchange=${() => this.requestUpdate()}>${this.href
-            ? html`<a href=${this.href} tabindex="-1">${this.heading}</a>` : this.heading}</slot></div>
+            ? html`<a href=${safeHref(this.href) ?? nothing} tabindex="-1">${this.heading}</a>` : this.heading}</slot></div>
           <span class="end ${this._end ? 'has' : ''}"><slot name="avatar" @slotchange=${this.#onEnd}></slot><slot name="actions" @slotchange=${this.#onEnd}></slot></span>
         </div>
         <div class="lines"><slot></slot></div>

@@ -1,5 +1,5 @@
 import { html, css, nothing } from 'lit';
-import { base, define } from '../base.js';
+import { base, define, safeHref } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import './icon.js';
 import './button.js';
@@ -66,7 +66,7 @@ export class CmSmartTip extends CmLocalizedElement {
 
   render() {
     const blank = this.target === '_blank';
-    return html`<a part="tip" href=${this.href || nothing} target=${this.target || nothing} rel=${blank ? 'noopener noreferrer' : nothing}>
+    return html`<a part="tip" href=${safeHref(this.href) ?? nothing} target=${this.target || nothing} rel=${blank ? 'noopener noreferrer' : nothing}>
       <span class="text">
         <span class="title" part="heading">${this.heading}</span>
         <span class="desc" part="description"><slot></slot></span>

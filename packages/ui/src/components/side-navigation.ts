@@ -1,5 +1,5 @@
 import { html, css, nothing } from 'lit';
-import { base, define, nextId, logicalKey } from '../base.js';
+import { base, define, nextId, logicalKey, safeHref } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import { type NavItem, readNavItems, watchNavItems, hasCurrent, fireNavigate, navValue } from './nav-item.js';
 import './icon.js';
@@ -242,7 +242,7 @@ export class CmSideNavigation extends CmLocalizedElement {
   #link(it: NavItem, cls: string, extra: { index?: number; parent?: number } = {}) {
     const inner = html`${this.#icon(it)}${this.#text(it)}`;
     return this.#tip(it, it.href
-      ? html`<a class="item ${cls}" part="item" href=${it.href} aria-current=${it.current ? 'page' : nothing}
+      ? html`<a class="item ${cls}" part="item" href=${safeHref(it.href) ?? nothing} aria-current=${it.current ? 'page' : nothing}
           data-index=${extra.index ?? nothing} data-parent=${extra.parent ?? nothing} @click=${(e: Event) => this.#choose(e, it)}>${inner}</a>`
       : html`<button type="button" class="item ${cls}" part="item" aria-current=${it.current ? 'page' : nothing}
           data-index=${extra.index ?? nothing} data-parent=${extra.parent ?? nothing} @click=${(e: Event) => this.#choose(e, it)}>${inner}</button>`);

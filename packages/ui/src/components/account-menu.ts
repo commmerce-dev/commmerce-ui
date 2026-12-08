@@ -1,5 +1,5 @@
 import { html, css, nothing } from 'lit';
-import { define } from '../base.js';
+import { define, safeHref } from '../base.js';
 import { defineStrings } from '../localize.js';
 import { CmActionMenu } from './action-menu.js';
 import './avatar.js';
@@ -109,7 +109,7 @@ export class CmAccountMenu extends CmActionMenu {
     const row = (href: string, part: string, lead: unknown, title: string, sub: string) => {
       const inner = html`${lead}<span class="who"><strong>${title}</strong>${sub ? html`<span>${sub}</span>` : nothing}</span>${href
         ? html`<cm-icon class="chev" name="chevron-right" size="16"></cm-icon>` : nothing}`;
-      return href ? html`<a class="row" part=${part} href=${href}>${inner}</a>` : html`<div class="row" part=${part}>${inner}</div>`;
+      return href ? html`<a class="row" part=${part} href=${safeHref(href) ?? nothing}>${inner}</a>` : html`<div class="row" part=${part}>${inner}</div>`;
     };
     return html`<div class="acct">
       ${row(this.profileHref, 'profile', html`<span class="ring"><cm-avatar name=${this.name} src=${this.avatarSrc || nothing} decorative></cm-avatar></span>`, this.name, this.meta)}

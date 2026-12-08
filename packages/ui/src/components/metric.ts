@@ -1,5 +1,5 @@
 import { html, css, nothing } from 'lit';
-import { base, define } from '../base.js';
+import { base, define, safeHref } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import './icon.js';
 import './skeleton.js';
@@ -189,7 +189,7 @@ export class CmMetric extends CmLocalizedElement {
     const busy = this.loading ? 'true' : nothing;
     const flat = this.flush || this._inCard ? 'flush' : '';
     return this.href
-      ? html`<a class="tile ${flat}" part="tile" href=${this.href} aria-labelledby="label value" aria-describedby=${hasFoot ? 'foot' : nothing} aria-busy=${busy}>${body}</a>${status}`
+      ? html`<a class="tile ${flat}" part="tile" href=${safeHref(this.href) ?? nothing} aria-labelledby="label value" aria-describedby=${hasFoot ? 'foot' : nothing} aria-busy=${busy}>${body}</a>${status}`
       : html`<div class="tile ${flat}" part="tile" aria-busy=${busy}>${body}</div>${status}`;
   }
 

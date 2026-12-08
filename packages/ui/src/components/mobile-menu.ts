@@ -1,5 +1,5 @@
 import { html, css, nothing } from 'lit';
-import { base, define, nextId } from '../base.js';
+import { base, define, nextId, safeHref } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import { type NavItem, readNavItems, watchNavItems, fireNavigate } from './nav-item.js';
 import './icon.js';
@@ -149,7 +149,7 @@ export class CmMobileMenu extends CmLocalizedElement {
     }
     const inner = html`${icon}<span class="text"><span class="label">${it.label}</span>${badge}</span>${it.href && !sub ? html`<cm-icon class="chev" name="chevron-right" size="16"></cm-icon>` : nothing}`;
     return it.href
-      ? html`<a class="row" part="row" href=${it.href} aria-current=${it.current ? 'page' : nothing} @click=${go}>${inner}</a>`
+      ? html`<a class="row" part="row" href=${safeHref(it.href) ?? nothing} aria-current=${it.current ? 'page' : nothing} @click=${go}>${inner}</a>`
       : html`<button type="button" class="row" part="row" aria-current=${it.current ? 'page' : nothing} @click=${go}>${inner}</button>`;
   }
 

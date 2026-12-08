@@ -1,5 +1,5 @@
 import { html, css, nothing, type PropertyValues } from 'lit';
-import { base, define, focusRing } from '../base.js';
+import { base, define, focusRing, safeHref } from '../base.js';
 import { CmLocalizedElement, defineStrings, formatDate } from '../localize.js';
 import './icon.js';
 import './avatar.js';
@@ -191,7 +191,7 @@ export class CmMessage extends CmLocalizedElement {
     return html`<ul class="files" part="attachments" aria-label=${this.t('attachments')}>${list.map((a) => {
       const inner = html`<cm-icon name=${(a.type ?? '').startsWith('image/') ? 'image' : 'note'} size="16"></cm-icon>
         <span class="fname">${a.name}</span>${typeof a.size === 'number' && a.size >= 0 ? html` <span class="fsize">${fileSize(a.size, (k, v) => this.t(k, v), (n, o) => this.formatNumber(n, o))}</span>` : nothing}`;
-      return html`<li>${a.href ? html`<a class="file" href=${a.href} target="_blank" rel="noopener">${inner}</a>` : html`<span class="file">${inner}</span>`}</li>`;
+      return html`<li>${a.href ? html`<a class="file" href=${safeHref(a.href) ?? nothing} target="_blank" rel="noopener">${inner}</a>` : html`<span class="file">${inner}</span>`}</li>`;
     })}</ul>`;
   }
 

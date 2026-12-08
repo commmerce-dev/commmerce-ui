@@ -1,5 +1,5 @@
 import { LitElement, html, css, nothing, type PropertyValues, type TemplateResult } from 'lit';
-import { base, define, logicalKey, nextId } from '../base.js';
+import { base, define, logicalKey, nextId, safeHref } from '../base.js';
 import { CmLocalizedElement, defineStrings, formatDate } from '../localize.js';
 import { MoveModel, Announcer, type MovePlace } from '../move-model.js';
 import {
@@ -1402,7 +1402,7 @@ export class CmCalendar extends CmLocalizedElement {
     const k = `ev:${ev.key}:${iso}`;
     const role = movable ? this.t('roleDescription') : nothing;
     if (el.href) {
-      return html`<a class=${cls} href=${el.href} style=${extra.style ?? nothing} data-k=${k} data-ev=${ev.key} data-day=${iso} data-i=${i}
+      return html`<a class=${cls} href=${safeHref(el.href) ?? nothing} style=${extra.style ?? nothing} data-k=${k} data-ev=${ev.key} data-day=${iso} data-i=${i}
         data-row=${extra.row ?? nothing} aria-label=${label} aria-describedby=${desc} aria-roledescription=${role}
         @click=${(e: Event) => this.#open(e, ev)}>${body}</a>`;
     }

@@ -1,5 +1,5 @@
 import { LitElement, html, css, nothing } from 'lit';
-import { base, define } from '../base.js';
+import { base, define, safeHref } from '../base.js';
 
 /** A card this wide or narrower gets the phone padding wherever it is (a side panel, a narrow column). */
 const NARROW_CARD = 400;
@@ -183,7 +183,7 @@ export class CmCard extends LitElement {
     const cls = text === nothing ? 'hit cover' : 'hit';
     const name = text === nothing ? this.label || nothing : nothing;
     return this.href
-      ? html`<a class=${cls} part="control" href=${this.href} target=${this.target || nothing} rel=${this.target === '_blank' ? 'noopener noreferrer' : nothing}
+      ? html`<a class=${cls} part="control" href=${safeHref(this.href) ?? nothing} target=${this.target || nothing} rel=${this.target === '_blank' ? 'noopener noreferrer' : nothing}
           aria-current=${this.selected ? 'true' : nothing} aria-label=${name}>${text}</a>`
       : html`<button class=${cls} part="control" type="button" aria-pressed=${this.selected ? 'true' : this.#toggles ? 'false' : nothing} aria-label=${name} @click=${this.#onControl}>${text}</button>`;
   }

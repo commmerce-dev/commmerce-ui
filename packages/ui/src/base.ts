@@ -64,3 +64,20 @@ export function logicalKey(e: KeyboardEvent, el: Element): string {
   if ((k === 'ArrowLeft' || k === 'ArrowRight') && getComputedStyle(el).direction === 'rtl') return k === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft';
   return k;
 }
+
+const SAFE_SCHEMES = new Set(['http:', 'https:', 'mailto:', 'tel:']);
+/**
+ * A link address that is safe to put in `href`, or undefined. Relative, hash, http(s), mailto and tel links pass;
+ * every other scheme (javascript:, data:, vbscript:, blob:, file:) is refused. Checked the way a browser reads it: URL
+ * parsers drop leading C0 controls and spaces and every tab and newline, so `java\tscript:` and `\u0001javascript:`
+ * are javascript: links even though they don't look like one. Used for every href that can come from data (1.28.1).
+ */
+export function safeHref(href: unknown): string | undefined {
+  if (typeof href !== 'string') return undefined;
+  const cleaned = href.replace(/[\t\n\r]/g, '').replace(/^[\u0000- ]+/, '');
+  if (!cleaned) return undefined;
+  const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(cleaned);
+  if (!scheme) return href; // relative, protocol-relative (//host) or #hash: same scheme as the page
+  if (!SAFE_SCHEMES.has(`${scheme[1].toLowerCase()}:`)) return undefined;
+  try { return SAFE_SCHEMES.has(new URL(cleaned).protocol) ? href : undefined; } catch { return undefined; }
+}

@@ -1,5 +1,5 @@
 import { html, css, nothing } from 'lit';
-import { base, define } from '../base.js';
+import { base, define, safeHref } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import { type NavItem, readNavItems, watchNavItems, fireNavigate } from './nav-item.js';
 import './icon.js';
@@ -106,7 +106,7 @@ export class CmBottomNavigation extends CmLocalizedElement {
     const inner = html`<span class="icon">${it.icon ? html`<cm-icon name=${it.icon} size=${it.primary ? 16 : 20}></cm-icon>` : nothing}</span><span class="label">${it.label}</span>`;
     const go = (e: Event) => { if (!fireNavigate(this, it)) e.preventDefault(); };
     return it.href
-      ? html`<a class=${cls} part="item" href=${it.href} aria-current=${it.current ? 'page' : nothing} @click=${go}>${inner}</a>`
+      ? html`<a class=${cls} part="item" href=${safeHref(it.href) ?? nothing} aria-current=${it.current ? 'page' : nothing} @click=${go}>${inner}</a>`
       : html`<button type="button" class=${cls} part="item" aria-current=${it.current ? 'page' : nothing}
           aria-expanded=${isMenu ? String(this.menuOpen) : nothing} @click=${go}>${inner}</button>`;
   }

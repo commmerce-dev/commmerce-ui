@@ -1,5 +1,5 @@
 import { html, css, nothing } from 'lit';
-import { base, define } from '../base.js';
+import { base, define, safeHref } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import './icon.js';
 
@@ -177,12 +177,12 @@ export class CmPageHeader extends CmLocalizedElement {
     return html`<header part="header">
       <div class=${this.description ? 'lead described' : 'lead'}>
         ${parent
-          ? html`<a class=${this.backHref ? 'back always' : 'back'} part="back" href=${parent.href!} aria-label=${parent.label ? this.t('back', { label: parent.label }) : this.t('backOnly')}><cm-icon name="chevron-left" size="20"></cm-icon></a>`
+          ? html`<a class=${this.backHref ? 'back always' : 'back'} part="back" href=${safeHref(parent.href!) ?? nothing} aria-label=${parent.label ? this.t('back', { label: parent.label }) : this.t('backOnly')}><cm-icon name="chevron-left" size="20"></cm-icon></a>`
           : nothing}
         <div class="titles">
           ${crumbs.length
             ? html`<nav aria-label=${this.t('breadcrumbs')} part="breadcrumbs"><ol>
-                ${crumbs.map((c) => html`<li>${c.href ? html`<a href=${c.href}>${c.label}</a>` : c.label}</li>`)}
+                ${crumbs.map((c) => html`<li>${c.href ? html`<a href=${safeHref(c.href) ?? nothing}>${c.label}</a>` : c.label}</li>`)}
                 <li><span aria-current="page">${this.heading}</span></li>
               </ol></nav>`
             : nothing}
