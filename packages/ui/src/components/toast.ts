@@ -380,6 +380,11 @@ export class CmToastRegion extends CmLocalizedElement {
     this.style.setProperty('min-height', `${r0.height + 64}px`, 'important');
     this.style.setProperty('min-width', `${r0.width + 64}px`, 'important');
     const r1 = this.getBoundingClientRect();
+    // Whether its width comes from its toasts (a corner region, `inset-inline: auto 16px`): then the relay must size to
+    // its own toasts too, not keep the width measured now, which add() never re-measures (review P62).
+    if (prev === null) this.removeAttribute('style'); else this.setAttribute('style', prev);
+    this.style.setProperty('width', 'fit-content', 'important');
+    const fits = Math.abs(this.getBoundingClientRect().width - r0.width) < 0.5;
     if (prev === null) this.removeAttribute('style'); else this.setAttribute('style', prev);
     // Where the relay's containing block is (the overlay's dialog may be one): measured with zero insets.
     const probe = (v: 'top' | 'bottom', h: 'left' | 'right') => {
@@ -394,7 +399,8 @@ export class CmToastRegion extends CmLocalizedElement {
     relay.style.bottom = bottom ? `${br.bottom - r0.bottom}px` : 'auto';
     relay.style.left = left ? `${r0.left - tl.left}px` : 'auto';
     relay.style.right = right && !left ? `${br.right - r0.right}px` : 'auto';
-    relay.style.width = `${r0.width}px`;
+    // A stretched or set-width region: the same width. One that fits its toasts: whatever the page set inline (or auto).
+    relay.style.width = fits ? this.style.width : `${r0.width}px`;
     relay.style.boxSizing = 'border-box';
   }
 

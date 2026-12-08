@@ -211,4 +211,50 @@ describe('toasts while a modal overlay is open (R2)', () => {
     expect(relay.classList.contains('mine')).toBe(true);
     expect(relay.style.getPropertyValue('--x').trim()).toBe('1');
   });
+  // P62: the relay took the region's width once, when the overlay opened. A corner region that sizes to its toasts
+  // (inset-inline: auto 16px) was 24px wide while empty, so a toast shown in the modal collapsed to its narrowest wrap,
+  // and a region that held a short toast locked a longer one to that width.
+  const corner = '<cm-toast-region id="r" style="inset-inline: auto 16px; inset-block-end: 16px"></cm-toast-region><cm-modal heading="Edit"></cm-modal>';
+  const LONG = 'Your changes to the product were saved and published';
+  const widthOutside = async (text: string) => {
+    const t = await shown(showToast(text, { duration: 10000 }));
+    const w = t.getBoundingClientRect().width;
+    t.remove(); await tick();
+    return w;
+  };
+  it('a corner region that sizes to its toasts: a toast shown while the modal is open is as wide as outside (P62)', async () => {
+    document.body.insertAdjacentHTML('beforeend', corner);
+    const m = document.querySelector('cm-modal')!;
+    const outside = await widthOutside(LONG);
+    expect(outside).toBeGreaterThan(100);
+    await openModal(m);
+    const t = await shown(showToast(LONG, { duration: 10000 }));
+    expect(dialogOf(m).contains(t)).toBe(true);
+    expect(Math.round(t.getBoundingClientRect().width)).toBe(Math.round(outside));
+    // Still anchored to the region's right edge.
+    expect(Math.round(t.getBoundingClientRect().right)).toBe(Math.round(window.innerWidth - 16));
+    await closeModal(m);
+  });
+
+  it('a corner region that held a short toast when the modal opened does not squeeze a longer one (P62)', async () => {
+    document.body.insertAdjacentHTML('beforeend', corner);
+    const m = document.querySelector('cm-modal')!;
+    const outside = await widthOutside(LONG);
+    await shown(showToast('Saved', { duration: 10000 }));
+    await openModal(m);
+    const t = await shown(showToast(LONG, { duration: 10000 }));
+    expect(Math.round(t.getBoundingClientRect().width)).toBe(Math.round(outside));
+    await closeModal(m);
+  });
+
+  it('a region with a set width keeps that width in the relay, even when empty (P62, guard)', async () => {
+    document.body.insertAdjacentHTML('beforeend', '<cm-toast-region id="r" style="inset-inline: auto 16px; width: 420px"></cm-toast-region><cm-modal heading="Edit"></cm-modal>');
+    const m = document.querySelector('cm-modal')!;
+    await openModal(m);
+    await shown(showToast('Saved', { duration: 10000 }));
+    const relay = dialogOf(m).querySelector('cm-toast-region') as HTMLElement;
+    expect(Math.round(relay.getBoundingClientRect().width)).toBe(420);
+    expect(Math.round(relay.getBoundingClientRect().right)).toBe(Math.round(window.innerWidth - 16));
+    await closeModal(m);
+  });
 });
