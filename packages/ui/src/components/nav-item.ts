@@ -8,7 +8,11 @@ export interface NavItem {
   label: string;
   /** Icon from @commmerce/icons, shown before the label. */
   icon?: IconName | string;
-  /** Where the item goes. Items with children and no `href` are buttons that show and hide the children. */
+  /**
+   * Where the item goes. Items with children and no `href` are buttons that show and hide the children. An item with
+   * children and an `href` stays a link to its own page: side navigation puts a show/hide button beside it, and the
+   * mobile menu starts its sub-page with an "Overview" row to it.
+   */
   href?: string;
   /** Identifies the item in `cm-navigate` handlers. Defaults to the `href`, then the label. */
   value?: string;
@@ -20,7 +24,7 @@ export interface NavItem {
   expanded?: boolean;
   /** Bottom navigation only: draws the icon as a black square, for the one main action (Quick add). */
   primary?: boolean;
-  /** Sub-items. Side navigation shows one level; deeper levels are flattened into it. */
+  /** Sub-items. Side navigation and the mobile menu show one level; deeper levels are flattened into it, indented. */
   items?: NavItem[];
 }
 

@@ -12,6 +12,8 @@ const strings = defineStrings('sideNavigation', {
   collapse: 'Collapse menu',
   /** The built-in collapse button, while only icons are shown. */
   expand: 'Expand menu',
+  /** The button beside a section that is also a page (a parent item with `href`): it shows and hides the sub-items. {label} is the section. */
+  section: '{label}: sub-items',
 });
 declare module '../localize.js' { interface CmStrings { sideNavigation: typeof strings } }
 
@@ -30,6 +32,7 @@ declare module '../localize.js' { interface CmStrings { sideNavigation: typeof s
  * @slot - `cm-nav-item` elements (nest them for sub-items).
  * @slot header - Optional content above the items, such as a store switcher on narrow layouts.
  * @slot footer - Optional content below the items.
+ * @csspart expander - The button beside a section that has its own page (`href` and sub-items) that shows and hides them.
  * @fires cm-navigate - When an item is chosen. `detail: { item, value, href }`. Cancelable: call `preventDefault()` to route in your app instead of following the link.
  * @fires cm-expand - When a section opens or closes. `detail: { item, expanded }`.
  * @fires cm-collapse - When the merchant collapses the menu to icons or expands it again: from the built-in button (`collapsible`), or by choosing a section while collapsed (that expands the menu and opens the section). `detail: { collapsed }`. Cancelable: call `preventDefault()` to keep the current state. Not fired when you set `collapsed` yourself.
@@ -87,6 +90,16 @@ export class CmSideNavigation extends CmLocalizedElement {
       .item[aria-current='page'] { color: var(--cm-text-on-dark); font-weight: 600; }
       .parent.has-current { color: var(--cm-text-on-dark); }
       .label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+      /* A section that is also a page (href): its link, then a separate button that shows and hides the sub-items. */
+      .split { display: flex; align-items: center; gap: var(--cm-space-4); margin: 0 var(--cm-space-8); }
+      .split .item { flex: 1; width: auto; min-width: 0; margin: 0; }
+      .expander {
+        flex: none; display: grid; place-items: center; width: var(--cm-control-height-md); height: var(--cm-control-height-md); padding: 0;
+        color: inherit; background: none; border: 0; border-radius: var(--cm-radius-sm); cursor: pointer;
+      }
+      @media (hover: hover) { .expander:hover { color: var(--cm-text-on-dark); background: var(--cm-nav-active); } }
+      .expander:focus-visible { outline: 2px solid var(--cm-text-on-dark); outline-offset: -2px; color: var(--cm-text-on-dark); }
+      @media (pointer: coarse) { .expander { width: var(--cm-control-height-touch); height: var(--cm-control-height-touch); } }
       .chev { transition: transform var(--cm-duration-fast) var(--cm-easing-standard); }
       [aria-expanded='true'] .chev { transform: rotate(180deg); }
       .badge {
@@ -267,8 +280,18 @@ export class CmSideNavigation extends CmLocalizedElement {
             if (!it.items?.length) return html`<li>${this.#link(it, '', { index: i })}</li>`;
             const open = !rail && this._open.has(this.#key(it, i));
             const sub = `${this.#id}-${i}`;
+            // A section with its own page keeps its link (nav-item: "items with children and no href are buttons");
+            // the sub-items open from the button beside it, or with → / ← on the link as on a section button.
+            const head = it.href && !rail
+              ? html`<div class="split">
+                  <a class="item parent ${hasCurrent(it) ? 'has-current' : ''}" part="item" data-index=${i} href=${safeHref(it.href) ?? nothing}
+                    aria-current=${it.current ? 'page' : nothing} @click=${(e: Event) => this.#choose(e, it)}>${this.#icon(it)}${this.#text(it)}</a>
+                  <button type="button" class="expander" part="expander" aria-expanded=${open ? 'true' : 'false'} aria-controls=${sub}
+                    aria-label=${this.t('section', { label: it.label })} @click=${() => this.toggle(i)}><cm-icon class="chev" name="chevron-down" size="16"></cm-icon></button>
+                </div>`
+              : nothing;
             return html`<li>
-              ${this.#tip(it, html`<button type="button" class="item parent ${hasCurrent(it) ? 'has-current' : ''}" part="item" data-index=${i}
+              ${head !== nothing ? head : this.#tip(it, html`<button type="button" class="item parent ${hasCurrent(it) ? 'has-current' : ''}" part="item" data-index=${i}
                 aria-expanded=${open ? 'true' : 'false'} aria-controls=${sub} @click=${() => (rail ? this.#openFromRail(i) : this.toggle(i))}>
                 ${this.#icon(it)}${this.#text(it)}
                 ${rail ? nothing : html`<cm-icon class="chev" name="chevron-down" size="16"></cm-icon>`}
