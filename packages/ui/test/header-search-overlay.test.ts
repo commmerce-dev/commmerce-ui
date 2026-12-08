@@ -48,4 +48,46 @@ describe('header bar search layer and the overlay stack (P15)', () => {
     bar.remove();
     expect(topOverlayDialog()).toBeNull();
   });
+
+  // P43: widening the bar past the breakpoint while the layer is open dropped the layer's <dialog> from the render
+  // without popping it, so the toast region kept relaying into a detached dialog: the open toast closed as `removed`
+  // and later toasts were never shown.
+  it('widening the bar while the search layer is open hands toasts back to the page, and later toasts show', async () => {
+    document.body.innerHTML = `<div id="w" style="width:390px"><cm-header-bar user-name="Asha"><cm-global-search slot="search" label="Search"></cm-global-search></cm-header-bar></div>`;
+    const bar = document.querySelector('cm-header-bar') as CmHeaderBar;
+    await bar.updateComplete; await tick(60);
+    bar.openSearch(); await bar.updateComplete; await tick();
+    const t = await shown(showToast('Saved', { duration: 10000 }));
+    let reason: string | null = null;
+    t.closed.then((r) => { reason = r; });
+    (document.getElementById('w') as HTMLElement).style.width = '1200px';
+    await tick(100); await bar.updateComplete; await tick();
+    expect(bar.shadowRoot!.querySelector('dialog.layer')).toBeNull();
+    expect(topOverlayDialog()).toBeNull();
+    expect(t.isConnected).toBe(true);
+    expect(reason).toBeNull();
+    const region = document.querySelector('cm-toast-region')!;
+    expect(region.contains(t)).toBe(true);
+    const later = await shown(showToast('Later'));
+    expect(later.isConnected).toBe(true);
+    expect(region.contains(later)).toBe(true);
+    expect(document.documentElement.style.overflow).toBe('');
+  });
+
+  it('a toast added while the relay sits in a detached dialog goes to a connected region (P43)', async () => {
+    document.body.innerHTML = '<cm-modal heading="M" id="m"><p>x</p></cm-modal>';
+    const m = document.getElementById('m') as any;
+    await m.updateComplete;
+    showToast('first');
+    await tick(200);
+    m.open = true; await m.updateComplete; await tick();
+    // Pull the modal's dialog out of the document without closing it or telling the stack (a re-render that drops it).
+    const dialog = m.shadowRoot.querySelector('dialog') as HTMLDialogElement;
+    const parent = dialog.parentNode!;
+    dialog.remove();
+    const later = await shown(showToast('second'));
+    expect(later.isConnected).toBe(true);
+    parent.appendChild(dialog);
+    m.open = false; await m.updateComplete; await tick();
+  });
 });

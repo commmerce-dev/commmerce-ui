@@ -106,7 +106,7 @@ export class CmHeaderBar extends CmLocalizedElement {
     // (its late close event is ignored, since the dialog is open again by then). 1.29.0.
     if (this.hasUpdated && this._searchOpen) {
       const d = this.renderRoot.querySelector<HTMLDialogElement>('dialog.layer');
-      if (d) { if (d.open) d.close(); d.showModal(); pushOverlay(d); }
+      if (d) { if (d.open) d.close(); d.showModal(); pushOverlay(d); this.#layer = d; }
       if (!this.#locked) { lockScroll(); this.#locked = true; }
     }
     this.#resize = new ResizeObserver(([entry]) => {
@@ -123,9 +123,16 @@ export class CmHeaderBar extends CmLocalizedElement {
     super.disconnectedCallback();
     this.#resize?.disconnect();
     if (this.#locked) { unlockScroll(); this.#locked = false; }
-    const d = this.renderRoot?.querySelector<HTMLDialogElement>('dialog.layer');
+    const d = this.#layer ?? this.renderRoot?.querySelector<HTMLDialogElement>('dialog.layer');
     if (d) popOverlay(d);
+    this.#layer = null;
   }
+
+  /**
+   * The layer's <dialog> while it is on the overlay stack. Kept, because widening the bar past the breakpoint closes
+   * the search and stops rendering the dialog in one update: it must still be popped (review P43).
+   */
+  #layer: HTMLDialogElement | null = null;
 
   updated(changed: PropertyValues) {
     if (!changed.has('_searchOpen')) return;
@@ -135,12 +142,15 @@ export class CmHeaderBar extends CmLocalizedElement {
       // On the overlay stack like any modal overlay, so toasts and announce() move into it instead of staying inert
       // behind it (review P15).
       pushOverlay(d);
+      this.#layer = d;
       if (!this.#locked) { lockScroll(); this.#locked = true; }
       this.#searchEl()?.focus();
       this.#fire('cm-search-toggle', { open: true });
     } else if (!this._searchOpen && changed.get('_searchOpen')) {
-      if (d?.open) d.close();
-      if (d) popOverlay(d);
+      const layer = this.#layer ?? d;
+      this.#layer = null;
+      if (layer?.open) layer.close();
+      if (layer) popOverlay(layer);
       if (this.#locked) { unlockScroll(); this.#locked = false; }
       const o = this.#opener ?? this.renderRoot.querySelector<HTMLElement>('.search-btn');
       this.#opener = null;

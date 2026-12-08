@@ -430,6 +430,9 @@ export class CmToastRegion extends CmLocalizedElement {
 
   /** Adds a toast, removing the oldest ones above `max`. */
   add(toast: CmToast) {
+    // The overlay the relay sits in was taken out of the page without leaving the stack (a re-render that drops its
+    // <dialog>): follow again first, or the toast would go into a detached region (review P43).
+    if (this.#relay && !this.#relay.isConnected) this.#follow();
     const at = this.#shown;
     if (at !== this) at.max = this.max;
     at.append(toast);
