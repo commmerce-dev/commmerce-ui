@@ -125,4 +125,46 @@ describe('safeHref extras (P14)', () => {
     expect(safeHref(blob)).toBeUndefined();
     expect(safeHref(blob, { blob: true })).toBe(blob);
   });
+
+  // P50: edges of the P14 fix.
+  it('a long scheme is cut in its warning, and hundreds of schemes give at most 21 warnings (P50)', () => {
+    warn.mockClear();
+    safeHref(`x${'y'.repeat(100_000)}:z`);
+    expect(warn.mock.calls.length).toBeLessThanOrEqual(1);
+    for (const [msg] of warn.mock.calls) expect(String(msg).length).toBeLessThan(400);
+    for (let i = 0; i < 300; i++) safeHref(`s${i}x:z`);
+    expect(warn.mock.calls.length).toBeLessThanOrEqual(21);
+  });
+
+  it('a URL object from another frame is read as its address (P50)', async () => {
+    const f = document.createElement('iframe');
+    document.body.append(f);
+    const OtherURL = (f.contentWindow as unknown as { URL: typeof URL }).URL;
+    const u = new OtherURL('https://example.com/orders');
+    expect(u instanceof URL).toBe(false);
+    expect(safeHref(u)).toBe('https://example.com/orders');
+    expect(safeHref(new OtherURL('javascript:alert(1)'))).toBeUndefined();
+  });
+
+  it('an account menu row with a refused link has no chevron; a mobile menu page with one has no Overview link (P50)', async () => {
+    document.body.innerHTML = '<cm-account-menu name="Asha" open profile-href="javascript:alert(1)" org-name="Shop" org-href="/switch"></cm-account-menu>';
+    const am = document.querySelector('cm-account-menu') as any;
+    await settle(am);
+    const rows = [...am.shadowRoot.querySelectorAll('.row')] as HTMLElement[];
+    const profile = rows.find((r) => r.getAttribute('part') === 'profile')!;
+    expect(profile.querySelector('.chev')).toBeNull();
+    expect(profile.localName).toBe('div');
+    const org = rows.find((r) => r !== profile)!;
+    expect(org.querySelector('.chev')).not.toBeNull();
+    document.body.innerHTML = '<cm-mobile-menu open></cm-mobile-menu>';
+    const mm = document.querySelector('cm-mobile-menu') as any;
+    mm.items = [{ label: 'Store', items: [{ label: 'Products', href: 'javascript:alert(1)', items: [{ label: 'Inventory', href: '/inventory' }] }] }];
+    await settle(mm);
+    mm._page = [0, 0];
+    await settle(mm);
+    const sub = mm.shadowRoot.querySelector('nav.sub');
+    expect(sub).not.toBeNull();
+    expect([...sub.querySelectorAll('li')].map((l: Element) => l.textContent!.trim())).toEqual(['Inventory']);
+    expect(anchors(mm).filter((a) => !a.hasAttribute('href'))).toHaveLength(0);
+  });
 });

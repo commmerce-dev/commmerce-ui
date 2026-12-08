@@ -191,7 +191,7 @@ export class CmMobileMenu extends CmLocalizedElement {
         <button type="button" class="back" part="back" @click=${() => this.back()}><cm-icon name="arrow-left" size="16"></cm-icon>
 ${page.label}</button>
         <ul class="card" aria-label=${page.label}>
-          ${page.href ? html`<li>${this.#row(page, 0, 0, true, false, this.t('overview'))}</li>` : nothing}
+          ${safeHref(page.href) ? html`<li>${this.#row(page, 0, 0, true, false, this.t('overview'))}</li>` : nothing}
           ${this.#flatten(page.items!).map(([it, d]) => html`<li>${this.#row(it, 0, 0, true, d > 0)}</li>`)}</ul>
         <slot hidden></slot>
       </nav>`;

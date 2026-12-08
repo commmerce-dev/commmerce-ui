@@ -67,12 +67,26 @@ export function logicalKey(e: KeyboardEvent, el: Element): string {
 
 const SAFE_SCHEMES = new Set(['http:', 'https:', 'mailto:', 'tel:']);
 const warned = new Set<string>();
-/** Says once per scheme, in the console, that a link was refused: otherwise it just silently isn't a link. */
+/** Schemes warned about one by one; after that, one last warning says more were refused (review P50). */
+const MAX_WARNED = 20;
+/**
+ * Says once per scheme, in the console, that a link was refused: otherwise it just silently isn't a link. At most 20
+ * schemes are named, each cut to 40 characters, so data full of odd schemes can't flood the console.
+ */
 function warnRefused(scheme: string) {
-  if (warned.has(scheme)) return;
+  if (warned.has(scheme) || warned.size > MAX_WARNED) return;
+  if (warned.size === MAX_WARNED) {
+    warned.add('\u0000more');
+    console.warn('Commmerce UI: more links with other schemes were refused; no further warnings.');
+    return;
+  }
   warned.add(scheme);
-  console.warn(`Commmerce UI: a ${scheme} link was refused and is shown as text or a button. Links may be relative, #hash, http(s), mailto or tel (blob: too for message attachments).`);
+  const shown = scheme.length > 40 ? `${scheme.slice(0, 39)}…` : scheme;
+  console.warn(`Commmerce UI: a ${shown} link was refused and is shown as text or a button. Links may be relative, #hash, http(s), mailto or tel (blob: too for message attachments).`);
 }
+/** A URL object, also one from another window or frame (instanceof URL is false for those: review P50). */
+const isUrlObject = (v: unknown): v is URL => v instanceof URL
+  || (typeof v === 'object' && v !== null && Object.prototype.toString.call(v) === '[object URL]' && typeof (v as URL).href === 'string');
 /**
  * A link address that is safe to put in `href`, or undefined. Relative, hash, http(s), mailto and tel links pass;
  * every other scheme (javascript:, data:, vbscript:, blob:, file:) is refused, with one console warning per scheme.
@@ -84,7 +98,7 @@ function warnRefused(scheme: string) {
  * without href (review P14).
  */
 export function safeHref(href: unknown, options: { blob?: boolean } = {}): string | undefined {
-  if (href instanceof URL) href = href.href;
+  if (isUrlObject(href)) href = href.href;
   if (typeof href !== 'string') return undefined;
   // oxlint-disable-next-line no-control-regex -- dropping the control characters a URL parser drops is the point of this check
   const cleaned = href.replace(/[\t\n\r]/g, '').replace(/^[\u0000- ]+/, '');

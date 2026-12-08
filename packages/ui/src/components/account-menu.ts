@@ -114,10 +114,12 @@ export class CmAccountMenu extends CmActionMenu {
    */
   protected menuHeadTemplate() {
     const row = (href: string, part: string, lead: unknown, title: string, sub: string) => {
-      const inner = html`${lead}<span class="who"><strong>${title}</strong>${sub ? html`<span>${sub}</span>` : nothing}</span>${href
+      // The chevron says "opens something": only on a row that is a link (a refused href draws plain text: review P50).
+      const safe = safeHref(href);
+      const inner = html`${lead}<span class="who"><strong>${title}</strong>${sub ? html`<span>${sub}</span>` : nothing}</span>${safe
         ? html`<cm-icon class="chev" name="chevron-right" size="16"></cm-icon>` : nothing}`;
-      return safeHref(href)
-        ? html`<a class="row" part=${part} role="menuitem" tabindex="-1" data-head href=${safeHref(href) ?? nothing} @click=${() => this.hide()}>${inner}</a>`
+      return safe
+        ? html`<a class="row" part=${part} role="menuitem" tabindex="-1" data-head href=${safe} @click=${() => this.hide()}>${inner}</a>`
         : html`<div class="row" part=${part} role="none">${inner}</div>`;
     };
     return html`<div class="acct" role="none">
