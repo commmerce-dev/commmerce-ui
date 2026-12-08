@@ -55,10 +55,15 @@ function args(inner: string): string[] | null {
 }
 
 /**
- * Longest text read as a colour or gradient. Anything longer is refused at once: a 32,000-character swatch value
- * took seconds to refuse (review P23). A colour is under 50 characters; a gradient with a dozen rgb() stops is under 400.
+ * Longest text read as a colour. Anything longer is refused at once: a 32,000-character swatch value took seconds to
+ * refuse (review P23). A colour is under 50 characters.
  */
 export const MAX_COLOR_TEXT = 1000;
+/**
+ * Longest text read as a gradient: about 250 rgba() stops. The parse is linear now, so the cap only bounds the work;
+ * 1,000 refused a valid 33-stop gradient that 1.28.0 accepted (review P49).
+ */
+export const MAX_GRADIENT_TEXT = 8000;
 
 /** Parses hex (3, 4, 6, 8 digits), `rgb()`/`rgba()`, `hsl()`/`hsla()` and `transparent`. Other text -> null. */
 export function parseColor(text: string): Rgba | null {
@@ -160,7 +165,7 @@ const SIDES: Record<string, number> = {
  * spread evenly. Returns null for anything else (repeating gradients, colour hints, two positions per stop).
  */
 export function parseGradient(text: string): Gradient | null {
-  if (typeof text === 'string' && text.length > MAX_COLOR_TEXT) return null;
+  if (typeof text === 'string' && text.length > MAX_GRADIENT_TEXT) return null;
   const m = /^(linear|radial)-gradient\((.*)\)$/i.exec((text ?? '').trim());
   if (!m) return null;
   const type = m[1].toLowerCase() as Gradient['type'];

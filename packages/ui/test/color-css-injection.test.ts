@@ -94,6 +94,22 @@ describe('long colour values are refused at once (P23)', () => {
       expect(performance.now() - t).toBeLessThan(50);
     }
   });
+  it('a 40-stop rgba() gradient (over 1,000 characters) parses, and 8,000 characters parse in milliseconds (P49)', () => {
+    const stops = (n: number) => Array.from({ length: n }, (_, i) => `rgba(${i % 256}, ${(i * 7) % 256}, ${(i * 13) % 256}, 0.${(i % 9) + 1}) ${Math.round((i / (n - 1)) * 100)}%`).join(', ');
+    const forty = `linear-gradient(90deg, ${stops(40)})`;
+    expect(forty.length).toBeGreaterThan(1000);
+    expect(parseGradient(forty)?.stops).toHaveLength(40);
+    expect(isColorValue(forty)).toBe(true);
+    let big = `linear-gradient(90deg, ${stops(240)})`;
+    expect(big.length).toBeLessThanOrEqual(8000);
+    const t = performance.now();
+    expect(parseGradient(big)?.stops).toHaveLength(240);
+    expect(performance.now() - t).toBeLessThan(50);
+    big = `linear-gradient(90deg, ${stops(400)})`;
+    expect(big.length).toBeGreaterThan(8000);
+    expect(parseGradient(big)).toBeNull();
+  });
+
   it('a gradient with many stops under the limit still parses, positions and all', () => {
     const g = parseGradient(`linear-gradient(90deg, ${Array.from({ length: 12 }, (_, i) => `rgb(${i}, ${i}, ${i}) ${Math.round((i / 11) * 100)}%`).join(', ')})`);
     expect(g?.stops).toHaveLength(12);
