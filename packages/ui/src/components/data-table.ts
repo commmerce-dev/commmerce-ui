@@ -589,6 +589,8 @@ export class CmDataTable extends CmLocalizedElement {
     this.#observer.observe(this, { childList: true, subtree: true });
     document.addEventListener('scroll', this.#onAnyScroll, { capture: true, passive: true });
     window.addEventListener('resize', this.#onAnyScroll, { passive: true });
+    // Moved: disconnectedCallback stopped the resize observer; updated() watches the scroll box and table again (1.28.1).
+    if (this.hasUpdated) this.requestUpdate();
   }
   disconnectedCallback() {
     super.disconnectedCallback();

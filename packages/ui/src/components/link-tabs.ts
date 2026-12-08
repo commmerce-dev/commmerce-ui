@@ -100,6 +100,8 @@ export class CmLinkTabs extends CmLocalizedElement {
     this.#hostResize.observe(this);
     this.#read();
     this.#observer = watchNavItems(this, () => this.#read());
+    // Moved (a keyed list reordered, a portal): disconnectedCallback stopped the observers; watch again (1.28.1).
+    if (this.hasUpdated) { this.#resize.observe(this.renderRoot.querySelector('ul')!); this.requestUpdate(); }
   }
   disconnectedCallback() {
     super.disconnectedCallback();

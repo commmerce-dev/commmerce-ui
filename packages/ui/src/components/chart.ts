@@ -199,6 +199,8 @@ export class CmChart extends CmLocalizedElement {
       if (w !== this._w || h !== this._h) { this._w = w; this._h = h; }
     });
     this._observed = null;
+    // Moved: disconnectedCallback stopped watching the plot; updated() watches it again (1.28.1).
+    if (this.hasUpdated) this.requestUpdate();
   }
 
   disconnectedCallback() {

@@ -119,6 +119,8 @@ export class CmAppFrame extends LitElement {
     const w = this.getBoundingClientRect().width;
     if (w > 0) this._wide = w >= WIDE;
     if (this.hasUpdated) this.#syncLock(); // moved back into the page with the menu still open
+    // Moved (a keyed list reordered, a portal): disconnectedCallback stopped the observers; watch again (1.28.1).
+    if (this.hasUpdated && !this.#ro) this.#watch();
   }
 
   disconnectedCallback() {
@@ -133,7 +135,9 @@ export class CmAppFrame extends LitElement {
   /** True while the frame is 1024px wide or more and shows the side navigation instead of the bottom navigation. */
   get wide() { return this._wide; }
 
-  firstUpdated() {
+  firstUpdated() { this.#watch(); }
+
+  #watch() {
     // Watches the frame's width (through a zero-height probe, so the frame's own height changes don't count) and the
     // heights of the header and the bottom bar. Heights are applied at once, before paint: they only change padding
     // and offsets, nothing watched. Crossing 1024px shows and hides watched parts, so that is applied in the next
