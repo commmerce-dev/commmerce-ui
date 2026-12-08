@@ -105,17 +105,26 @@ export class CmAccountMenu extends CmActionMenu {
       <cm-avatar name=${this.name} src=${this.avatarSrc || nothing} decorative></cm-avatar></button>`;
   }
 
-  protected headTemplate() {
+  /** No heading block above the menu: the person and business rows are at the top of the menu itself. */
+  protected headTemplate() { return nothing; }
+
+  /**
+   * The person and business rows sit inside the menu: a row with a link is a menu item, first in the arrow-key order
+   * (↑ from the first choice, or Home, reaches it), so keyboard users can open the profile or switch business.
+   */
+  protected menuHeadTemplate() {
     const row = (href: string, part: string, lead: unknown, title: string, sub: string) => {
       const inner = html`${lead}<span class="who"><strong>${title}</strong>${sub ? html`<span>${sub}</span>` : nothing}</span>${href
         ? html`<cm-icon class="chev" name="chevron-right" size="16"></cm-icon>` : nothing}`;
-      return href ? html`<a class="row" part=${part} href=${safeHref(href) ?? nothing}>${inner}</a>` : html`<div class="row" part=${part}>${inner}</div>`;
+      return href
+        ? html`<a class="row" part=${part} role="menuitem" tabindex="-1" data-head href=${safeHref(href) ?? nothing} @click=${() => this.hide()}>${inner}</a>`
+        : html`<div class="row" part=${part} role="none">${inner}</div>`;
     };
-    return html`<div class="acct">
+    return html`<div class="acct" role="none">
       ${row(this.profileHref, 'profile', html`<span class="ring"><cm-avatar name=${this.name} src=${this.avatarSrc || nothing} decorative></cm-avatar></span>`, this.name, this.meta)}
-      ${this.orgName ? html`<div class="split"></div>
+      ${this.orgName ? html`<div class="split" role="none"></div>
         ${row(this.orgHref, 'org', html`<span class="logo"><slot name="org-logo"><cm-icon name="store" size="20"></cm-icon></slot></span>`, this.orgName, this.orgMeta)}
-        ${this.plan ? html`<div class="plan"><cm-icon name="check-circle" size="16"></cm-icon>${this.plan}</div>` : nothing}` : nothing}
+        ${this.plan ? html`<div class="plan" role="none"><cm-icon name="check-circle" size="16"></cm-icon>${this.plan}</div>` : nothing}` : nothing}
     </div>`;
   }
 }

@@ -301,14 +301,26 @@ export class CmActionMenu extends CmLocalizedElement {
     this.updateComplete.then(() => this.#focusActive());
   }
 
+  /** Links a subclass renders in `menuHeadTemplate()` (role="menuitem", `data-head`): they come first in the arrow-key order. */
+  #heads() { return [...this.renderRoot.querySelectorAll<HTMLElement>('[role="menu"] [data-head]')]; }
+
   #menuKey = (e: KeyboardEvent) => {
     const en = this.#enabled();
-    const pos = en.indexOf(this._active);
+    const heads = this.#heads();
+    // One order: the head links, then the enabled choices. `pos` is where focus is in it (-1: nowhere yet).
+    const total = heads.length + en.length;
+    const hi = heads.indexOf((this.renderRoot as ShadowRoot).activeElement as HTMLElement);
+    const pos = hi >= 0 ? hi : en.includes(this._active) ? heads.length + en.indexOf(this._active) : -1;
+    const go = (p: number) => {
+      if (p < heads.length) { this._active = -1; heads[p].focus(); } else this.#move(en[p - heads.length]);
+    };
+    // Nothing to move to (no enabled choice, or still loading): the keys do nothing rather than lose the highlight.
+    if (!total && ['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) { e.preventDefault(); return; }
     switch (e.key) {
-      case 'ArrowDown': e.preventDefault(); this.#move(en[(pos + 1) % en.length]); break;
-      case 'ArrowUp': e.preventDefault(); this.#move(pos < 0 && this.#noHighlight ? en[en.length - 1] : en[(pos - 1 + en.length) % en.length]); break;
-      case 'Home': e.preventDefault(); this.#move(en[0]); break;
-      case 'End': e.preventDefault(); this.#move(en[en.length - 1]); break;
+      case 'ArrowDown': e.preventDefault(); go((pos + 1) % total); break;
+      case 'ArrowUp': e.preventDefault(); go(pos < 0 ? total - 1 : (pos - 1 + total) % total); break;
+      case 'Home': e.preventDefault(); go(0); break;
+      case 'End': e.preventDefault(); go(total - 1); break;
       case 'Escape': e.preventDefault(); e.stopPropagation(); this.hide(true); break;
       case 'Tab': this.hide(); break;
       default:
@@ -368,6 +380,12 @@ export class CmActionMenu extends CmLocalizedElement {
   protected triggerTemplate(_click: (e: Event) => void, _key: (e: KeyboardEvent) => void): unknown { return undefined; }
   /** @internal A subclass's own content above the choices; undefined keeps the heading/subheading block. */
   protected headTemplate(): unknown { return undefined; }
+  /**
+   * @internal A subclass's own content at the top of the menu itself. Its links must carry role="menuitem",
+   * tabindex="-1" and `data-head`: they join the arrow-key order before the choices (the account menu's profile and
+   * business rows).
+   */
+  protected menuHeadTemplate(): unknown { return nothing; }
 
   render() {
     const items = this.menuItems;
@@ -383,6 +401,7 @@ export class CmActionMenu extends CmLocalizedElement {
       <div class="pop" part="menu" popover="manual" ?hidden=${!this.open}>
         ${this.headTemplate() ?? (this.heading ? html`<div class="head" part="heading"><strong>${this.heading}</strong>${this.subheading ? html`<span>${this.subheading}</span>` : nothing}</div>` : nothing)}
         <div role="menu" id="${this.#id}-m" tabindex=${this.highlightOnOpen === 'keyboard' ? '-1' : nothing} aria-label=${this.heading || this.label} aria-busy=${this.loading ? 'true' : nothing} @keydown=${this.#menuKey}>
+          ${this.menuHeadTemplate()}
           ${this.loading
             ? html`<div class="loading" role="presentation"><cm-spinner size="small" aria-hidden="true"></cm-spinner><span>${this.t('loading')}</span></div>`
             : this.#rows(items)}
