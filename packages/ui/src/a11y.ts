@@ -5,17 +5,27 @@
  * cm-option-group already move with the keyboard). Docs: Foundations > Accessibility, "Helpers for your own parts".
  */
 import { Announcer } from './move-model.js';
+import { topOverlayDialog } from './overlay-stack.js';
 
 // ---------- announce ----------
 
 const announcers = new WeakMap<Document, { polite: Announcer; assertive: Announcer }>();
 
-/** The open modal dialog on top, if any: a live region outside it is inert, so screen readers would not hear it. */
+const isModal = (d: Element) => { try { return d.matches(':modal'); } catch { return false; } };
+
+/**
+ * The open modal dialog on top, if any: a live region outside it is inert, so screen readers would not hear it.
+ * Commmerce UI overlays (cm-modal, cm-side-panel, ...) keep their <dialog> in a shadow root, where a document query
+ * cannot see it, so they are taken from the overlay stack, newest first. A page's own light-DOM <dialog> wins only
+ * when there is no overlay or it sits inside the top overlay (it was opened from it); otherwise the overlay was
+ * opened later and is on top. Among light-DOM dialogs alone, the last in document order is used.
+ */
 function topModal(doc: Document): HTMLElement | null {
-  const open = [...doc.querySelectorAll('dialog[open]')].filter((d) => {
-    try { return d.matches(':modal'); } catch { return false; }
-  });
-  return (open.at(-1) as HTMLElement | undefined) ?? null;
+  const overlay = topOverlayDialog(doc);
+  const host = overlay ? (overlay.getRootNode() as ShadowRoot).host : null;
+  const light = [...doc.querySelectorAll<HTMLDialogElement>('dialog[open]')].filter(isModal)
+    .filter((d) => !host || host.contains(d));
+  return light.at(-1) ?? overlay ?? null;
 }
 
 /**
@@ -71,7 +81,10 @@ export function firstFocusable(root: Element | ShadowRoot): HTMLElement | null {
  */
 export function trapFocus(container: HTMLElement, { initialFocus, returnFocus = true }: { initialFocus?: HTMLElement | null; returnFocus?: boolean } = {}): { release: () => void } {
   const doc = container.ownerDocument;
-  const before = doc.activeElement as HTMLElement | null;
+  // The focused element itself, inside shadow roots: for a cm-button opener that is its inner <button>. The host
+  // (document.activeElement) is not focusable, so focusing it again on release would drop focus to <body>.
+  let before = doc.activeElement as HTMLElement | null;
+  while (before?.shadowRoot?.activeElement) before = before.shadowRoot.activeElement as HTMLElement;
   const made: Element[] = [];
   // Walk up to <body>, crossing shadow roots, and make every sibling on the way inert (unless it already was).
   let node: Element | null = container;

@@ -1,6 +1,6 @@
 import { LitElement, html, css, nothing } from 'lit';
 import { live } from 'lit/directives/live.js';
-import { base, define, nextId } from '../base.js';
+import { base, define, nextId, afterDispatch, safeHref } from '../base.js';
 import { fieldStyles } from '../field.js';
 import { CmLocalizedElement, defineStrings, formatDate } from '../localize.js';
 import { FieldValidity } from '../validation.js';
@@ -36,6 +36,9 @@ const strings = defineStrings('textField', {
   tooLong: 'Enter {max} characters or fewer.',
 });
 declare module '../localize.js' { interface CmStrings { textField: typeof strings } }
+
+/** Input types that block implicit submission (HTML standard): a form with two of them and no submit button doesn't submit on Enter. */
+const TEXT_LIKE = /^(text|search|url|tel|email|password|date|month|week|time|datetime-local|number)$/;
 
 /**
  * Labelled single- or multi-line input. Participates in native forms.
@@ -99,7 +102,7 @@ export class CmTextField extends CmLocalizedElement {
   rows = 4;
   /** Shows a red asterisk and blocks form submission while empty. */
   required = false;
-  /** Blocks interaction. Also set by a disabled `<fieldset>`. */
+  /** Blocks interaction. A disabled `<fieldset>` also disables it without changing this property, as on native inputs; style it with `:disabled`. */
   disabled = false;
   /** Shows the value on the filled background; the value is still submitted. */
   readonly = false;
@@ -166,7 +169,10 @@ export class CmTextField extends CmLocalizedElement {
 
   connectedCallback() {
     super.connectedCallback();
-    this.#defaultValue = this.value;
+    // The default (what form.reset() restores) is taken on the first connect only, like a native field's default:
+    // taking it again when the element is moved would make reset() restore the edited value.
+    if (!this.hasUpdated) this.#defaultValue = this.value;
+    else this.#watchForm();
   }
 
   get form() { return this.#internals.form; }
@@ -175,16 +181,75 @@ export class CmTextField extends CmLocalizedElement {
   checkValidity() { this.#validate(); return this.#internals.checkValidity(); }
   reportValidity() { this.#validate(); return this.#v.report(() => this.#internals.reportValidity()); }
 
+  /** Back/forward and session restore: the value the field had (the browser keeps it as the form state). */
+  formStateRestoreCallback(state: string | File | FormData | null) { if (typeof state === 'string' && !this.#private) this.value = state; }
+  /**
+   * Passwords and `autocomplete="off"` fields (also through their form) are never kept for Back or session restore,
+   * as with a native input (review P6).
+   */
+  get #private() {
+    const ac = (this.autocomplete ?? '').trim().toLowerCase();
+    return this.type === 'password' || ac === 'off' || (!ac && this.#internals.form?.getAttribute('autocomplete')?.trim().toLowerCase() === 'off');
+  }
+
   formResetCallback() {
     this.value = this.#defaultValue;
+    this.#committed = this.value;
+    this.#edited = false;
     this.error = '';
     this.#v.reset();
   }
-  formDisabledCallback(disabled: boolean) { this.disabled = disabled; }
+  // A disabled <fieldset> is kept apart from the author's `disabled` (as on native inputs), so re-enabling the fieldset
+  // re-enables the field. Writing it to `disabled` reflected the attribute, which kept the element disabled for good.
+  #formDisabled = false;
+  get #isDisabled() { return this.disabled || this.#formDisabled; }
+  formDisabledCallback(disabled: boolean) {
+    this.#formDisabled = disabled;
+    this.requestUpdate();
+    // Also called for the element's own `disabled` attribute while Lit reflects it, after render(): an update
+    // requested then is dropped (Lit ignores requests until the update is done), so ask again once it is over.
+    queueMicrotask(() => this.requestUpdate());
+  }
+
+  override willUpdate(changed: Map<PropertyKey, unknown>) {
+    super.willUpdate(changed);
+    // A value the app sets (clearing an add-item field, trimming it in a change listener) is the new baseline, as a
+    // native input's is: typing that text again fires change, and the app's own edit fires none (review P39). Only
+    // while the person has not typed since focus or the last change: an `input` listener (or a React controlled
+    // field) that reformats what they type must not swallow the change their typing owes (review P61).
+    if (changed.has('value') && !this.#edited && this.#committed !== null) this.#committed = this.value;
+  }
 
   updated() {
-    this.#internals.setFormValue(this.value);
+    this.#saveValue();
+    this.#watchForm();
     this.#validate();
+  }
+  /** The value, and the state the browser keeps for Back and session restore (none for a private field). */
+  #saveValue() {
+    // A null state: the browser keeps nothing to restore.
+    if (this.#private) this.#internals.setFormValue(this.value, null);
+    else this.#internals.setFormValue(this.value);
+  }
+  /**
+   * The form's autocomplete decides whether the value is kept (P6): watch it, so turning it on or off after typing
+   * takes effect at once, not at the next keystroke (review P57).
+   */
+  #formWatch: { form: HTMLFormElement; mo: MutationObserver } | null = null;
+  #watchForm() {
+    const form = this.isConnected ? this.#internals.form : null;
+    if (this.#formWatch?.form === form) return;
+    this.#formWatch?.mo.disconnect();
+    this.#formWatch = null;
+    if (!form) return;
+    const mo = new MutationObserver(() => this.#saveValue());
+    mo.observe(form, { attributes: true, attributeFilter: ['autocomplete'] });
+    this.#formWatch = { form, mo };
+  }
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.#formWatch?.mo.disconnect();
+    this.#formWatch = null;
   }
 
   /** Whether the whole value matches `pattern` (like the browser: `v` flag, anchored); a bad pattern never blocks. */
@@ -255,21 +320,85 @@ export class CmTextField extends CmLocalizedElement {
     return { lower: show(lower), upper: show(lower + step) };
   }
 
+  /** The person has typed since focus, the last change or a reset: a change is owed (see willUpdate, review P61). */
+  #edited = false;
   #onInput(e: Event) {
+    this.#edited = true;
     this.value = (e.target as HTMLInputElement).value;
   }
+  /**
+   * Enter in a single-line field submits its form, as in a native <input> (the browser can't see an input inside a
+   * shadow root, so it never did: the README's own form sample didn't submit). Implicit submission as the HTML
+   * standard has it: Enter clicks the form's default (first) submit button, a native one or a cm-button, so its own
+   * click handlers run, and does nothing if that button is disabled; with no submit button, the form submits only when
+   * this is its one text-like field. A keydown handler that calls preventDefault() stops it. Since 1.29.0.
+   */
+  #onKeyDown = (e: KeyboardEvent) => {
+    if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229 || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (!this.#internals.form) return;
+    afterDispatch(e, () => {
+      const form = this.#internals.form;
+      if (!form || this.#isDisabled || !this.isConnected) return;
+      const els = [...form.elements] as HTMLElement[];
+      // Image buttons are submit buttons but not in form.elements (review P24): add them, in document order.
+      // Searched where the form is: a form inside a shadow root keeps its image buttons there (review P57).
+      const images = [...(form.getRootNode() as Document | ShadowRoot).querySelectorAll<HTMLInputElement>('input[type="image" i]')].filter((i) => i.form === form);
+      const candidates = images.length
+        ? [...els, ...images].sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
+        : els;
+      // A cm-button with a (safe) href is a link, not a submit button, whatever its type.
+      const submitter = candidates.find((el) => (el.localName === 'cm-button'
+        ? (el as HTMLElement & { type?: string }).type === 'submit' && !safeHref((el as HTMLElement & { href?: unknown }).href)
+        : el.matches('button:not([type]), button[type="submit" i], input[type="submit" i], input[type="image" i]')));
+      // A native input fires change before implicit submission, so a form that keeps its state on change sees the
+      // typed value when it submits (review P5).
+      this.#commit();
+      if (submitter) { if (!submitter.matches(':disabled')) submitter.click(); return; }
+      const textLike = els.filter((el) => (el instanceof CmTextField && !el.multiline)
+        || (el instanceof HTMLInputElement && TEXT_LIKE.test(el.type)));
+      if (textLike.length <= 1) form.requestSubmit();
+    });
+  };
+
   #onBlur() {
+    // A change the person's typing owes fires on leaving the box, whatever the engine does: WebKit fires no native
+    // change once script has set the value while focused (an input listener that reformats, review P61), and Firefox
+    // none for text that matches its own last change after the app cleared the field (P39). Where the native change
+    // came first (it fires before blur), it was already committed and this does nothing.
+    if (this.#edited) this.#commit();
     // A half-typed date or time doesn't fire input; check it when the merchant leaves the box.
     this.#validate();
   }
+  /** The value when `change` last fired (or when the field was focused): change fires only when it differs. */
+  #committed: string | null = null;
+  #onFocus() { this.#committed = this.value; this.#edited = false; }
   #onChange() {
-    // native change does not cross the shadow boundary; re-dispatch it
+    // native change does not cross the shadow boundary; re-dispatch it (once: Enter may have committed it already).
+    // Only for typing not yet committed: Firefox fires its own change after the Enter commit, when a submit or change
+    // listener may already have cleared or trimmed the value, and that app edit is not a change (P39).
+    if (this.#edited) this.#commit();
+  }
+  #commit() {
+    // Cleared before dispatching: a change listener that trims or clears the value sets the new baseline (P39). Also
+    // when nothing changed (typed and deleted back), so a later app edit still moves the baseline.
+    this.#edited = false;
+    if (this.#committed !== null && this.value === this.#committed) return;
+    this.#committed = this.value;
     this.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
+  }
+
+  // The host's aria-label names the inner control when there is no visible label (1.29.0; it was documented but never
+  // passed on, so the focused control had no name). Watched, so a later change reaches the control too.
+  static override get observedAttributes() { return [...super.observedAttributes, 'aria-label']; }
+  override attributeChangedCallback(name: string, old: string | null, value: string | null) {
+    super.attributeChangedCallback(name, old, value);
+    if (name === 'aria-label' && old !== value) this.requestUpdate();
   }
 
   render() {
     const message = this.#v.message;
     const describedBy = [message && `${this.#id}-err`, this.helpText && `${this.#id}-help`].filter(Boolean).join(' ') || nothing;
+    const ariaLabel = this.label ? nothing : this.getAttribute('aria-label') || nothing;
     const common = {
       id: this.#id,
       invalid: message ? 'true' : nothing,
@@ -281,17 +410,17 @@ export class CmTextField extends CmLocalizedElement {
           .value=${live(this.value)} placeholder=${this.placeholder || nothing}
           inputmode=${this.inputMode || nothing}
           minlength=${minLength} maxlength=${maxLength}
-          ?required=${this.required} ?disabled=${this.disabled} ?readonly=${this.readonly}
-          aria-invalid=${common.invalid} aria-describedby=${describedBy}
-          @input=${this.#onInput} @change=${this.#onChange} @blur=${this.#onBlur}></textarea>`
+          ?required=${this.required} ?disabled=${this.#isDisabled} ?readonly=${this.readonly}
+          aria-invalid=${common.invalid} aria-describedby=${describedBy} aria-label=${ariaLabel}
+          @input=${this.#onInput} @change=${this.#onChange} @focus=${this.#onFocus} @blur=${this.#onBlur}></textarea>`
       : html`<input class="input" part="input" id=${common.id} type=${this.type}
           .value=${live(this.value)} placeholder=${this.placeholder || nothing}
           autocomplete=${this.autocomplete ?? nothing} inputmode=${this.inputMode || nothing}
           min=${this.min || nothing} max=${this.max || nothing} step=${this.step || nothing}
           pattern=${this.pattern || nothing} minlength=${minLength} maxlength=${maxLength}
-          ?required=${this.required} ?disabled=${this.disabled} ?readonly=${this.readonly}
-          aria-invalid=${common.invalid} aria-describedby=${describedBy}
-          @input=${this.#onInput} @change=${this.#onChange} @blur=${this.#onBlur} />`;
+          ?required=${this.required} ?disabled=${this.#isDisabled} ?readonly=${this.readonly}
+          aria-invalid=${common.invalid} aria-describedby=${describedBy} aria-label=${ariaLabel}
+          @input=${this.#onInput} @change=${this.#onChange} @focus=${this.#onFocus} @blur=${this.#onBlur} @keydown=${this.#onKeyDown} />`;
     return html`<div class="field">
       ${this.label
         ? html`<label class="label" for=${this.#id} part="label">${this.label}${this.required ? html`<span class="req" aria-hidden="true">*</span>` : nothing}${this.hint ? html`<span class="hint">[${this.hint}]</span>` : nothing}</label>`

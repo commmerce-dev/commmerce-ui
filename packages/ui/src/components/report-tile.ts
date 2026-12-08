@@ -1,5 +1,5 @@
 import { LitElement, html, css, nothing } from 'lit';
-import { base, define } from '../base.js';
+import { base, define, safeHref } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import type { IconName } from '@commmerce/icons';
 import './icon.js';
@@ -72,8 +72,8 @@ export class CmReportTile extends CmLocalizedElement {
       ${this.pinned ? html`<span class="pin" part="pin"><cm-icon name="pin" size="16"></cm-icon>
 <span class="sr">${this.t('pinned')}</span></span>` : nothing}
     `;
-    return this.href
-      ? html`<a class="tile" part="tile" href=${this.href}>${inner}</a>`
+    return safeHref(this.href)
+      ? html`<a class="tile" part="tile" href=${safeHref(this.href) ?? nothing}>${inner}</a>`
       : html`<button class="tile" part="tile" type="button">${inner}</button>`;
   }
 }

@@ -1,5 +1,5 @@
 import { html, css, nothing } from 'lit';
-import { base, define } from '../base.js';
+import { base, define, safeHref } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import { type NavItem, readNavItems, watchNavItems, fireNavigate } from './nav-item.js';
 
@@ -84,12 +84,12 @@ export class CmLinkTabs extends CmLocalizedElement {
       }
       .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
       /* Scroll affordance, as in Status tabs: the edge with more tabs past it fades out over 32px, so a cut-off row reads
-         as one that scrolls. The mask is a gradient of opacity, so it works on any background and theme. */
-      ul.more-end { mask-image: linear-gradient(to right, #000 calc(100% - var(--cm-space-32)), transparent); }
-      ul.more-start { mask-image: linear-gradient(to left, #000 calc(100% - var(--cm-space-32)), transparent); }
-      ul.more-both { mask-image: linear-gradient(to right, transparent, #000 var(--cm-space-32), #000 calc(100% - var(--cm-space-32)), transparent); }
-      :host(:dir(rtl)) ul.more-end { mask-image: linear-gradient(to left, #000 calc(100% - var(--cm-space-32)), transparent); }
-      :host(:dir(rtl)) ul.more-start { mask-image: linear-gradient(to right, #000 calc(100% - var(--cm-space-32)), transparent); }
+         as one that scrolls. The mask is a gradient of opacity (only the alpha of the opaque surface token counts), so it works on any background and theme; nothing coloured is drawn. */
+      ul.more-end { mask-image: linear-gradient(to right, var(--cm-bg-surface) calc(100% - var(--cm-space-32)), transparent); }
+      ul.more-start { mask-image: linear-gradient(to left, var(--cm-bg-surface) calc(100% - var(--cm-space-32)), transparent); }
+      ul.more-both { mask-image: linear-gradient(to right, transparent, var(--cm-bg-surface) var(--cm-space-32), var(--cm-bg-surface) calc(100% - var(--cm-space-32)), transparent); }
+      :host(:dir(rtl)) ul.more-end { mask-image: linear-gradient(to left, var(--cm-bg-surface) calc(100% - var(--cm-space-32)), transparent); }
+      :host(:dir(rtl)) ul.more-start { mask-image: linear-gradient(to right, var(--cm-bg-surface) calc(100% - var(--cm-space-32)), transparent); }
       ul.narrow { gap: var(--cm-space-16); } /* 640px wide or less (its own width, from a ResizeObserver) */
 
     `,
@@ -100,6 +100,8 @@ export class CmLinkTabs extends CmLocalizedElement {
     this.#hostResize.observe(this);
     this.#read();
     this.#observer = watchNavItems(this, () => this.#read());
+    // Moved (a keyed list reordered, a portal): disconnectedCallback stopped the observers; watch again (1.29.0).
+    if (this.hasUpdated) { this.#resize.observe(this.renderRoot.querySelector('ul')!); this.requestUpdate(); }
   }
   disconnectedCallback() {
     super.disconnectedCallback();
@@ -156,7 +158,7 @@ export class CmLinkTabs extends CmLocalizedElement {
 
   render() {
     return html`<nav part="nav" aria-label=${this.label || this.t('label')}>
-      <ul part="tabs" class=${`${this._more ? `more-${this._more}` : ''}${this._narrow ? ' narrow' : ''}`}>${this.tabs.map((t) => html`<li><a part="tab" href=${t.href || '#'} aria-current=${t.current ? 'page' : nothing}
+      <ul part="tabs" class=${`${this._more ? `more-${this._more}` : ''}${this._narrow ? ' narrow' : ''}`}>${this.tabs.map((t) => html`<li><a part="tab" href=${safeHref(t.href) ?? '#'} aria-current=${t.current ? 'page' : nothing}
           @click=${(e: Event) => { if (!fireNavigate(this, t)) e.preventDefault(); }}><span class="label" data-text=${t.label}>${t.label}</span>${t.badge
             ? html`<span class="sr">, </span><span class="badge" part="count">${t.badge}</span>` : nothing}</a></li>`)}</ul>
       <slot hidden></slot>

@@ -1,5 +1,5 @@
 import { html, css, nothing } from 'lit';
-import { base, define, focusRing } from '../base.js';
+import { base, define, focusRing, safeHref } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import { slotColor, fromJson, num, formatterFor, type ChartFormat } from '../chart-shared.js';
 
@@ -20,8 +20,7 @@ const toItems = (v: unknown): BarListItem[] => (Array.isArray(v) ? v : [])
   .filter((s) => s && typeof s === 'object')
   .map((s: { label?: unknown; value?: unknown; href?: unknown }) => ({ label: String(s.label ?? ''), value: num(s.value), href: typeof s.href === 'string' && s.href ? s.href : undefined }));
 
-/** Only http(s), relative and hash links are followed; anything else (javascript:, data:) is shown as plain text. */
-const safeHref = (h?: string) => (!h || (/^\s*[a-z][a-z0-9+.-]*:/i.test(h) && !/^\s*https?:/i.test(h)) ? undefined : h);
+// Links pass through safeHref() (base.ts): a javascript:, data: or other unsafe link is shown as plain text.
 
 /**
  * A ranked list with a bar behind each name, scaled to the largest value (since 1.27.0): top products, top pages,

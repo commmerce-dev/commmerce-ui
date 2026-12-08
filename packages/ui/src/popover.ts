@@ -1,4 +1,5 @@
 import { css, html, nothing, type TemplateResult } from 'lit';
+import { safeHref } from './base.js';
 
 /**
  * The floating list under a text box, shared by `cm-combobox` and `cm-global-search`: `.pop` sits 10px under its
@@ -135,8 +136,8 @@ export function resultOption(o: {
   onHover: () => void; onChoose: (e: MouseEvent) => void;
 }, content: unknown): TemplateResult {
   const cls = `${o.cls ?? ''}${o.active ? ' active' : ''}`;
-  return o.href
-    ? html`<a role="option" id=${o.id} class=${cls} href=${o.href} tabindex="-1" aria-selected=${o.active ? 'true' : 'false'}
+  return safeHref(o.href)
+    ? html`<a role="option" id=${o.id} class=${cls} href=${safeHref(o.href) ?? nothing} tabindex="-1" aria-selected=${o.active ? 'true' : 'false'}
         aria-keyshortcuts=${o.keyshortcuts || nothing} @pointermove=${onRealMove(o.onHover)} @click=${o.onChoose}>${content}</a>`
     : html`<div role="option" id=${o.id} class=${cls} tabindex="-1" aria-selected=${o.active ? 'true' : 'false'}
         aria-keyshortcuts=${o.keyshortcuts || nothing} @pointermove=${onRealMove(o.onHover)} @click=${o.onChoose}>${content}</div>`;

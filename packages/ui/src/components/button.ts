@@ -1,5 +1,5 @@
 import { html, css, nothing } from 'lit';
-import { base, define } from '../base.js';
+import { base, define, safeHref, afterDispatch } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import './icon.js';
 
@@ -26,6 +26,8 @@ declare module '../localize.js' { interface CmStrings { button: typeof strings }
  * @csspart control - The native `<button>` or `<a>`.
  * @csspart count - The counter shown when `count` is above 0.
  * @fires click - Native click; suppressed while disabled or loading.
+ * @cssprop --cm-button-focus-ring - Colour of the keyboard focus ring. Default `--cm-border-strong`; set it to
+ *   `var(--cm-text-on-dark)` for a button on a dark ground (bg-panel-header, bg-inverse), where black would vanish. Since 1.29.
  */
 export class CmButton extends CmLocalizedElement {
   static formAssociated = true;
@@ -81,6 +83,17 @@ export class CmButton extends CmLocalizedElement {
   tone?: 'critical' | 'success';
 
   #internals = this.attachInternals();
+  // Form-associated, so a disabled <fieldset> disables it too (1.29.0). Kept apart from `disabled` (as on native buttons),
+  // so re-enabling the fieldset re-enables the button.
+  #formDisabled = false;
+  get #isDisabled() { return this.disabled || this.#formDisabled; }
+  formDisabledCallback(d: boolean) {
+    this.#formDisabled = d;
+    this.requestUpdate();
+    // Also called for the element's own `disabled` attribute while Lit reflects it, after render(): an update
+    // requested then is dropped (Lit ignores requests until the update is done), so ask again once it is over.
+    queueMicrotask(() => this.requestUpdate());
+  }
 
   static styles = [
     base,
@@ -104,44 +117,44 @@ export class CmButton extends CmLocalizedElement {
       .btn, :host([variant='secondary']) .btn {
         background: var(--cm-bg-surface); color: var(--cm-text-default); border-color: var(--cm-border-input);
       }
-      @media (hover: hover) { :host(:not([variant='primary']):not([disabled]):not([loading])) .btn:hover { background: var(--cm-bg-hover); } }
+      @media (hover: hover) { :host(:not([variant='primary']):not(:disabled):not([loading])) .btn:hover { background: var(--cm-bg-hover); } }
       /* Tertiary (1.19): transparent until hovered; the label or icon carries it. */
-      :host([variant='tertiary']:not([disabled]):not([loading])) .btn { background: transparent; border-color: transparent; }
-      @media (hover: hover) { :host([variant='tertiary']:not([disabled]):not([loading])) .btn:hover { background: var(--cm-bg-hover); } }
-      :host([variant='tertiary'][disabled]) .btn { background: transparent; border-color: transparent; }
-      :host([disabled]) .btn, :host([loading]) .btn {
+      :host([variant='tertiary']:not(:disabled):not([loading])) .btn { background: transparent; border-color: transparent; }
+      @media (hover: hover) { :host([variant='tertiary']:not(:disabled):not([loading])) .btn:hover { background: var(--cm-bg-hover); } }
+      :host([variant='tertiary']:disabled) .btn { background: transparent; border-color: transparent; }
+      :host(:disabled) .btn, :host([loading]) .btn {
         background: var(--cm-action-disabled); border-color: var(--cm-action-disabled); color: var(--cm-action-disabled-text); cursor: not-allowed;
       }
       /* Tones (1.2). Secondary sits on bg-surface, not bg-hover: text-critical on bg-hover is under 4.5:1 in dark.
          Success has no border token: its outline is text-success (4.8:1 or more on every surface; icon-success is 2.9:1 on bg-page).
          Primary fills with the tone's text colour and takes action-primary-text, like the black primary (5.1:1 or more).
          Hover darkens it towards text-default, which only raises the label's contrast. Pairs: packages/tokens/scripts/contrast.mjs. */
-      :host([tone='critical']:not([variant='primary']):not([disabled]):not([loading])) .btn {
+      :host([tone='critical']:not([variant='primary']):not(:disabled):not([loading])) .btn {
         background: var(--cm-bg-surface); color: var(--cm-text-critical); border-color: var(--cm-border-critical);
       }
-      @media (hover: hover) { :host([tone='critical']:not([variant='primary']):not([disabled]):not([loading])) .btn:hover { background: var(--cm-bg-critical); } }
-      :host([tone='success']:not([variant='primary']):not([disabled]):not([loading])) .btn {
+      @media (hover: hover) { :host([tone='critical']:not([variant='primary']):not(:disabled):not([loading])) .btn:hover { background: var(--cm-bg-critical); } }
+      :host([tone='success']:not([variant='primary']):not(:disabled):not([loading])) .btn {
         background: var(--cm-bg-surface); color: var(--cm-text-success); border-color: var(--cm-text-success);
       }
-      @media (hover: hover) { :host([tone='success']:not([variant='primary']):not([disabled]):not([loading])) .btn:hover {
-        background: linear-gradient(var(--cm-bg-success-soft), var(--cm-bg-success-soft)) var(--cm-bg-surface);
+      @media (hover: hover) { :host([tone='success']:not([variant='primary']):not(:disabled):not([loading])) .btn:hover {
+        background: var(--cm-bg-success-tint, var(--cm-bg-success-soft));
       } }
-      :host([tone='critical'][variant='primary']:not([disabled]):not([loading])) .btn { --_tone: var(--cm-text-critical); }
-      :host([tone='success'][variant='primary']:not([disabled]):not([loading])) .btn { --_tone: var(--cm-text-success); }
-      :host([tone='critical'][variant='primary']:not([disabled]):not([loading])) .btn, :host([tone='success'][variant='primary']:not([disabled]):not([loading])) .btn {
+      :host([tone='critical'][variant='primary']:not(:disabled):not([loading])) .btn { --_tone: var(--cm-text-critical); }
+      :host([tone='success'][variant='primary']:not(:disabled):not([loading])) .btn { --_tone: var(--cm-text-success); }
+      :host([tone='critical'][variant='primary']:not(:disabled):not([loading])) .btn, :host([tone='success'][variant='primary']:not(:disabled):not([loading])) .btn {
         background: var(--_tone); border-color: var(--_tone); color: var(--cm-action-primary-text);
       }
-      @media (hover: hover) { :host([tone='critical'][variant='primary']:not([disabled]):not([loading])) .btn:hover, :host([tone='success'][variant='primary']:not([disabled]):not([loading])) .btn:hover {
+      @media (hover: hover) { :host([tone='critical'][variant='primary']:not(:disabled):not([loading])) .btn:hover, :host([tone='success'][variant='primary']:not(:disabled):not([loading])) .btn:hover {
         background: color-mix(in srgb, var(--_tone) 80%, var(--cm-text-default));
         border-color: color-mix(in srgb, var(--_tone) 80%, var(--cm-text-default));
       } }
       /* Pressed (1.6): a step darker than hover (lighter in dark), so a tap shows before the action lands. */
-      :host(:not([variant='primary']):not([tone]):not([disabled]):not([loading])) .btn:active { background: color-mix(in srgb, var(--cm-bg-hover), var(--cm-text-default) 8%); }
-      :host([variant='primary']:not([tone]):not([disabled]):not([loading])) .btn:active {
+      :host(:not([variant='primary']):not([tone]):not(:disabled):not([loading])) .btn:active { background: color-mix(in srgb, var(--cm-bg-hover), var(--cm-text-default) 8%); }
+      :host([variant='primary']:not([tone]):not(:disabled):not([loading])) .btn:active {
         background: color-mix(in srgb, var(--cm-action-primary-hover), var(--cm-action-primary) 50%); border-color: color-mix(in srgb, var(--cm-action-primary-hover), var(--cm-action-primary) 50%);
       }
-      :host([tone]:not([disabled]):not([loading])) .btn:active { filter: brightness(0.92); }
-      .btn:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; }
+      :host([tone]:not(:disabled):not([loading])) .btn:active { filter: brightness(0.92); }
+      .btn:focus-visible { outline: 2px solid var(--cm-button-focus-ring, var(--cm-border-strong)); outline-offset: 2px; }
       .spinner {
         width: 1em; height: 1em; border-radius: 50%;
         border: 2px solid currentColor; border-right-color: transparent;
@@ -182,15 +195,21 @@ export class CmButton extends CmLocalizedElement {
   }
 
   #onClick = (e: Event) => {
-    if (this.disabled || this.loading) {
+    if (this.#isDisabled || this.loading) {
       e.preventDefault();
       e.stopImmediatePropagation();
       return;
     }
     const form = this.#internals.form;
-    if (!form || this.href) return;
-    if (this.type === 'submit') form.requestSubmit();
-    else if (this.type === 'reset') form.reset();
+    if (!form || safeHref(this.href) || (this.type !== 'submit' && this.type !== 'reset')) return;
+    // Submit or reset only once every other click listener has run, and not if one of them called preventDefault()
+    // (an app's "Discard changes?" that was declined), as a native submit button does. Before 1.29.0 this listener
+    // (capture phase, on the host: before the app's own listeners) submitted at once.
+    afterDispatch(e, () => {
+      if (this.#internals.form !== form) return;
+      if (this.type === 'submit') form.requestSubmit();
+      else form.reset();
+    });
   };
 
   #warned = false;
@@ -215,12 +234,12 @@ export class CmButton extends CmLocalizedElement {
     const name = this.iconOnly ? (this.label || this.textContent?.trim() || '') : '';
     const ariaLabel = !this.iconOnly || !name ? nothing : count ? this.t('labelWithCount', { label: name, count }) : this.label || nothing;
     const inner = html`${icon}${text}${counter}`;
-    if (this.href && !this.disabled) {
-      return html`<a class="btn" part="control" href=${this.href} target=${this.target ?? nothing}
+    if (safeHref(this.href) && !this.#isDisabled) {
+      return html`<a class="btn" part="control" href=${safeHref(this.href) ?? nothing} target=${this.target ?? nothing}
         rel=${this.target === '_blank' ? 'noopener noreferrer' : nothing} aria-label=${ariaLabel}>${inner}</a>`;
     }
     return html`<button class="btn" part="control" type="button"
-      ?disabled=${this.disabled} aria-disabled=${this.loading ? 'true' : nothing}
+      ?disabled=${this.#isDisabled} aria-disabled=${this.loading ? 'true' : nothing}
       aria-busy=${this.loading ? 'true' : nothing} aria-label=${ariaLabel}>${inner}</button>`;
   }
 }

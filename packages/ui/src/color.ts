@@ -54,8 +54,20 @@ function args(inner: string): string[] | null {
   return parts.length === 3 || parts.length === 4 ? parts : null;
 }
 
+/**
+ * Longest text read as a colour. Anything longer is refused at once: a 32,000-character swatch value took seconds to
+ * refuse (review P23). A colour is under 50 characters.
+ */
+export const MAX_COLOR_TEXT = 1000;
+/**
+ * Longest text read as a gradient: about 250 rgba() stops. The parse is linear now, so the cap only bounds the work;
+ * 1,000 refused a valid 33-stop gradient that 1.28.0 accepted (review P49).
+ */
+export const MAX_GRADIENT_TEXT = 8000;
+
 /** Parses hex (3, 4, 6, 8 digits), `rgb()`/`rgba()`, `hsl()`/`hsla()` and `transparent`. Other text -> null. */
 export function parseColor(text: string): Rgba | null {
+  if (typeof text === 'string' && text.length > MAX_COLOR_TEXT) return null;
   const t = (text ?? '').trim().toLowerCase();
   if (!t) return null;
   if (t === 'transparent') return { r: 0, g: 0, b: 0, a: 0 };
@@ -123,18 +135,25 @@ export function formatColor(c: Rgba, format: ColorFormat = 'hex'): string {
   return see ? `${toHex6(c)}${hex2(a * 255)}` : toHex6(c);
 }
 
-/** Splits on commas that aren't inside brackets. */
-function topLevel(s: string): string[] {
+/**
+ * Splits on commas that aren't inside brackets. Null when the brackets don't balance: a `)` before its `(` would
+ * let text after it (`radial-gradient(circle) ; position: fixed ; …`) pass as part of one argument.
+ */
+function topLevel(s: string): string[] | null {
   const out: string[] = [];
   let depth = 0, start = 0;
   for (let i = 0; i < s.length; i++) {
     if (s[i] === '(') depth++;
-    else if (s[i] === ')') depth--;
+    else if (s[i] === ')') { if (--depth < 0) return null; }
     else if (s[i] === ',' && depth === 0) { out.push(s.slice(start, i).trim()); start = i + 1; }
   }
+  if (depth !== 0) return null;
   out.push(s.slice(start).trim());
   return out;
 }
+/** A radial gradient's shape, size and position words (`circle`, `ellipse farthest-corner at 30% 40%`), nothing else. */
+const RADIAL_WORD = /^(?:circle|ellipse|closest-side|closest-corner|farthest-side|farthest-corner|at|center|top|bottom|left|right|-?\d*\.?\d+(?:px|%|em|rem)?)$/;
+const isRadialShape = (text: string) => /^(circle|ellipse|closest|farthest|at )/.test(text) && text.split(' ').every((w) => RADIAL_WORD.test(w));
 const SIDES: Record<string, number> = {
   'to top': 0, 'to top right': 45, 'to right top': 45, 'to right': 90, 'to bottom right': 135, 'to right bottom': 135,
   'to bottom': 180, 'to bottom left': 225, 'to left bottom': 225, 'to left': 270, 'to top left': 315, 'to left top': 315,
@@ -146,20 +165,27 @@ const SIDES: Record<string, number> = {
  * spread evenly. Returns null for anything else (repeating gradients, colour hints, two positions per stop).
  */
 export function parseGradient(text: string): Gradient | null {
+  if (typeof text === 'string' && text.length > MAX_GRADIENT_TEXT) return null;
   const m = /^(linear|radial)-gradient\((.*)\)$/i.exec((text ?? '').trim());
   if (!m) return null;
   const type = m[1].toLowerCase() as Gradient['type'];
   const parts = topLevel(m[2]);
+  if (!parts) return null;
   let angle = 180;
   const first = parts[0]?.toLowerCase().replace(/\s+/g, ' ') ?? '';
   if (type === 'linear') {
     const deg = hueOf(first);
     if (deg !== null && /[a-z]/.test(first)) { angle = deg; parts.shift(); }
     else if (first in SIDES) { angle = SIDES[first]; parts.shift(); }
-  } else if (/^(circle|ellipse|closest|farthest|at )/.test(first) && !parseColor(first.split(' ')[0])) parts.shift();
+  } else if (isRadialShape(first)) parts.shift();
+  // The stop's position is its last word when that is a percentage. Split by hand: the lazy regex this replaces
+  // backtracked over long runs of spaces (quadratic).
   const raw = parts.map((p) => {
-    const sp = /^(.*?)(?:\s+(-?\d*\.?\d+)%)?$/.exec(p)!;
-    return { color: parseColor(sp[1]), position: sp[2] === undefined ? undefined : clamp(parseFloat(sp[2]), 0, 100) };
+    const cut = Math.max(p.lastIndexOf(' '), p.lastIndexOf('\t'), p.lastIndexOf('\n'));
+    const tail = cut >= 0 ? p.slice(cut + 1) : '';
+    const pos = /^-?\d*\.?\d+%$/.test(tail) ? tail.slice(0, -1) : undefined;
+    const color = pos === undefined ? p : p.slice(0, cut);
+    return { color: parseColor(color), position: pos === undefined ? undefined : clamp(parseFloat(pos), 0, 100) };
   });
   if (raw.length < 2 || raw.some((s) => !s.color)) return null;
   const stops = raw.map((s, i) => ({ color: s.color!, position: s.position ?? round((i / (raw.length - 1)) * 100, 1) }));
@@ -193,6 +219,17 @@ export function sameColor(x: string, y: string): boolean {
   if (a && b) return a.r === b.r && a.g === b.g && a.b === b.b && Math.abs(a.a - b.a) < 0.005;
   const ga = parseGradient(x), gb = parseGradient(y);
   return !!ga && !!gb && formatGradient(ga) === formatGradient(gb);
+}
+
+/**
+ * The colour or gradient written out again from what was parsed, for putting in a `style` attribute: never the text
+ * as given, so a stored or typed value can't carry other CSS with it. Null when it is neither.
+ */
+export function cssColor(text: string): string | null {
+  const c = parseColor(text);
+  if (c) return formatColor(c, c.a < 1 ? 'rgb' : 'hex');
+  const g = parseGradient(text);
+  return g ? formatGradient(g, 'rgb') : null;
 }
 
 /** True for any value the picker can show: a colour or a gradient this file parses. */

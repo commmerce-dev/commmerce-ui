@@ -21,6 +21,14 @@ const SECRET = process.env.COMMMERCE_APP_SECRET || (DEV ? 'dev-secret-change-me'
 // In development the fake admin is this server under the name "localhost", and the app is the same server under
 // "127.0.0.1", so they are different origins, as in production.
 const ADMIN_ORIGIN = process.env.COMMMERCE_ADMIN_ORIGIN || (DEV ? `http://localhost:${PORT}` : '');
+// Development mode mints session tokens for whoever asks (/dev/token trusts the Origin header, which any program can
+// send), so it never runs with a real secret or key, and it only listens on this computer (loopback).
+if (DEV && (process.env.COMMMERCE_APP_SECRET || process.env.COMMMERCE_API_KEY)) {
+  console.error('Development mode refuses real settings: unset COMMMERCE_APP_SECRET and COMMMERCE_API_KEY, or run without --dev.');
+  process.exit(1);
+}
+// Production listens where HOST says (default: every interface, as a server behind a proxy usually needs).
+const HOSTS = DEV ? ['127.0.0.1', '::1'] : [process.env.HOST || undefined];
 if (!API_KEY || !SECRET || !ADMIN_ORIGIN) {
   console.error('Set COMMMERCE_API_KEY, COMMMERCE_APP_SECRET and COMMMERCE_ADMIN_ORIGIN (e.g. https://*.commmerce.com).');
   process.exit(1);
@@ -75,15 +83,32 @@ async function serveFile(res, path) {
   catch { send(res, 404, { error: 'Not found' }); }
 }
 
-createServer((req, res) => {
+const onRequest = (req, res) => {
   handle(req, res).catch((e) => {
     console.error(e);
     if (!res.headersSent) send(res, 500, { error: 'Server error' }); else res.end();
   });
-}).listen(PORT, () => {
-  console.log(`App on http://127.0.0.1:${PORT}/`);
-  if (DEV) console.log(`Development mode. Try it inside a stand-in admin: http://localhost:${PORT}/dev-admin`);
-});
+};
+// In development "localhost" (the stand-in admin) may resolve to ::1 or 127.0.0.1, so listen on both loopbacks; a
+// computer without IPv6 just skips ::1.
+let listening = 0;
+for (const [i, host] of HOSTS.entries()) {
+  const srv = createServer(onRequest);
+  srv.on('error', (e) => {
+    if (i > 0 && DEV) return; // the optional ::1 listener
+    console.error(e.message);
+    process.exit(1);
+  });
+  srv.listen(PORT, host, () => {
+    if (listening++) return;
+    console.log(`App on http://127.0.0.1:${PORT}/`);
+    if (DEV) console.log(`Development mode (this computer only). Try it inside a stand-in admin: http://localhost:${PORT}/dev-admin`);
+  });
+}
+
+// A value for an inline <script>: JSON, with <, >, & and the JavaScript line separators escaped, so no setting can end
+// the script element or break the line.
+const scriptValue = (v) => JSON.stringify(v).replace(/[<>&\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
 
 async function handle(req, res) {
   const p = new URL(req.url, 'http://app.invalid').pathname; // a fixed base: never trust the Host header
@@ -106,7 +131,7 @@ async function handle(req, res) {
   // --- The app page and its files.
   if (p === '/') {
     const page = (await readFile(join(ROOT, 'public/index.html'), 'utf8'))
-      .replace('%ADMIN_ORIGIN%', JSON.stringify(ADMIN_ORIGIN)).replace('%API_KEY%', JSON.stringify(API_KEY));
+      .replace('%ADMIN_ORIGIN%', () => scriptValue(ADMIN_ORIGIN)).replace('%API_KEY%', () => scriptValue(API_KEY)); // functions: no $& patterns
     return send(res, 200, page, TYPES['.html']);
   }
   if (p.startsWith('/public/') || p.startsWith('/vendor/')) return serveFile(res, p.slice(1));

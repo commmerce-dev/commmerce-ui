@@ -123,7 +123,7 @@ export class CmCombobox extends CmLocalizedElement {
   loadingText!: string;
   /** The form will not submit until something is chosen. */
   required = false;
-  /** Blocks interaction. Also set by a disabled `<fieldset>`. */
+  /** Blocks interaction. A disabled `<fieldset>` also disables it without changing this property, as on native inputs; style it with `:disabled`. */
   disabled = false;
   /** Whether the list is showing. */
   open = false;
@@ -179,7 +179,7 @@ export class CmCombobox extends CmLocalizedElement {
         background: var(--cm-bg-surface); border: var(--cm-border-1) solid var(--cm-border-input); border-radius: var(--cm-radius-sm); cursor: text;
       }
       /* Hover (1.6): the outline darkens; focus adds the 2px ring. */
-      @media (hover: hover) { :host(:not([disabled])) .box:hover { border-color: var(--cm-border-strong); } }
+      @media (hover: hover) { :host(:not(:disabled)) .box:hover { border-color: var(--cm-border-strong); } }
       .box:focus-within { border-color: var(--cm-border-strong); box-shadow: 0 0 0 1px var(--cm-border-strong); }
       /* Tags and the text box wrap in rows; the chevron stays at the end, centred. */
       .chips { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--cm-space-4); }
@@ -195,8 +195,8 @@ export class CmCombobox extends CmLocalizedElement {
       .chev { flex: none; color: var(--cm-icon-selected); transition: transform var(--cm-duration-fast) var(--cm-easing-standard); }
       :host([open]) .chev { transform: rotate(180deg); }
       :host([error]:not([error=''])) .box, :host([data-cm-invalid]) .box { border-color: var(--cm-border-critical); }
-      :host([disabled]) .box { background: var(--cm-bg-input-filled); border-color: var(--cm-border-subtle); cursor: not-allowed; }
-      :host([disabled]) input { color: var(--cm-text-secondary); cursor: not-allowed; }
+      :host(:disabled) .box { background: var(--cm-bg-input-filled); border-color: var(--cm-border-subtle); cursor: not-allowed; }
+      :host(:disabled) input { color: var(--cm-text-secondary); cursor: not-allowed; }
       [role='listbox'][hidden] { display: none; }
       [role='option'] { gap: var(--cm-space-8); }
       [role='option'] .check { flex: none; visibility: hidden; }
@@ -238,7 +238,18 @@ export class CmCombobox extends CmLocalizedElement {
     this._query = ''; this._typing = false; this.open = false;
     this.#v.reset();
   }
-  formDisabledCallback(d: boolean) { this.disabled = d; if (d) this.open = false; }
+  // A disabled <fieldset> is kept apart from the author's `disabled` (as on native inputs), so re-enabling the fieldset
+  // re-enables the field. Writing it to `disabled` reflected the attribute, which kept the element disabled for good.
+  #formDisabled = false;
+  get #isDisabled() { return this.disabled || this.#formDisabled; }
+  formDisabledCallback(d: boolean) {
+    this.#formDisabled = d;
+    if (d) this.open = false;
+    this.requestUpdate();
+    // Also called for the element's own `disabled` attribute while Lit reflects it, after render(): an update
+    // requested then is dropped (Lit ignores requests until the update is done), so ask again once it is over.
+    queueMicrotask(() => (d ? this.requestUpdate('open', true) : this.requestUpdate()));
+  }
   formStateRestoreCallback(state: string | FormData) {
     if (typeof state === 'string') { if (this.multiple) this.values = state ? state.split('\n') : []; else this.value = state; }
   }
@@ -355,7 +366,7 @@ export class CmCombobox extends CmLocalizedElement {
     this.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
   }
 
-  #show() { if (!this.disabled) this.open = true; }
+  #show() { if (!this.#isDisabled) this.open = true; }
   #hide() { this.open = false; this._active = -1; }
 
   #enabled(rows = this.#rows()) { return rows.flatMap((o, i) => (o.disabled ? [] : [i])); }
@@ -434,7 +445,7 @@ export class CmCombobox extends CmLocalizedElement {
     else if (k === 'Home') { e.preventDefault(); this.#focusTag(0); }
     else if (k === 'End') { e.preventDefault(); this.#focusTag(last); }
     else if (k === 'Escape') { e.preventDefault(); e.stopPropagation(); this.#focusInput(); }
-    else if ((k === 'Backspace' || k === 'Delete') && !this.disabled) {
+    else if ((k === 'Backspace' || k === 'Delete') && !this.#isDisabled) {
       e.preventDefault();
       this.removeValue(this.values[i]);
       // Backspace goes to the tag before (or the new first one); Delete to the one that moved into its place.
@@ -453,7 +464,7 @@ export class CmCombobox extends CmLocalizedElement {
   };
 
   #onKeyDown = (e: KeyboardEvent) => {
-    if (this.disabled) return;
+    if (this.#isDisabled) return;
     const k = e.key;
     switch (k) {
       case 'ArrowDown':
@@ -523,7 +534,7 @@ export class CmCombobox extends CmLocalizedElement {
   #tags() {
     const limit = this.maxTags > 0 && !this._focusIn && !this.open && this.values.length > this.maxTags ? this.maxTags : this.values.length;
     const hidden = this.values.length - limit;
-    return html`${this.values.slice(0, limit).map((v, i) => html`<cm-tag removable tabindex="-1" data-i=${i} part="tag" ?disabled=${this.disabled}
+    return html`${this.values.slice(0, limit).map((v, i) => html`<cm-tag removable tabindex="-1" data-i=${i} part="tag" ?disabled=${this.#isDisabled}
         remove-label=${this.t('remove', { label: this.#displayOf(v) })}
         @keydown=${(e: KeyboardEvent) => this.#onTagKey(e, i)}
         @cm-remove=${() => { this.removeValue(v); this.#focusInput(); }}>${this.#displayOf(v)}</cm-tag>`)}${hidden
@@ -560,7 +571,7 @@ export class CmCombobox extends CmLocalizedElement {
             aria-autocomplete="list" aria-expanded=${this.open ? 'true' : 'false'} aria-controls="${this.#id}-list"
             aria-activedescendant=${this.open && this._active >= 0 ? `${this.#id}-o${this._active}` : nothing}
             aria-invalid=${message ? 'true' : nothing} aria-describedby=${described || nothing}
-            aria-required=${this.required ? 'true' : nothing} ?disabled=${this.disabled}
+            aria-required=${this.required ? 'true' : nothing} ?disabled=${this.#isDisabled}
             @input=${this.#onInput} @keydown=${this.#onKeyDown} @blur=${this.#onBlur}
             @click=${() => { if (!this.open) this.#show(); }} @change=${(e: Event) => e.stopPropagation()} />
           </div>

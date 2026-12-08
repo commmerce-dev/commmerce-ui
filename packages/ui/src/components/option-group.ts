@@ -53,7 +53,7 @@ export class CmOptionGroup extends CmLocalizedElement {
   options: Array<string | OptionGroupOption> = [];
   /** The form will not submit until an option is chosen. */
   required = false;
-  /** Blocks every option. Also set by a disabled `<fieldset>`. */
+  /** Blocks every option. A disabled `<fieldset>` also disables it without changing this property, as on native inputs; style it with `:disabled`. */
   disabled = false;
 
   _slotted: OptionGroupOption[] = [];
@@ -89,9 +89,9 @@ export class CmOptionGroup extends CmLocalizedElement {
          filled with the tone's text colour under action-primary-text; hover darkens it towards text-default. Selected
          and unselected differ by fill, not only hue; disabled options look like any disabled option. */
       button.tone-critical:not(:disabled) { --_tone: var(--cm-text-critical); --_edge: var(--cm-border-critical); --_tint: var(--cm-bg-critical); }
-      button.tone-success:not(:disabled) { --_tone: var(--cm-text-success); --_edge: var(--cm-text-success); --_tint: var(--cm-bg-success-soft); }
+      button.tone-success:not(:disabled) { --_tone: var(--cm-text-success); --_edge: var(--cm-text-success); --_tint: var(--cm-bg-success-tint, var(--cm-bg-success-soft)); }
       button[class^='tone-']:not(:disabled) { background: var(--cm-bg-surface); color: var(--_tone); border-color: var(--_edge); }
-      @media (hover: hover) { button[class^='tone-']:not(:disabled):hover { background: linear-gradient(var(--_tint), var(--_tint)) var(--cm-bg-surface); } }
+      @media (hover: hover) { button[class^='tone-']:not(:disabled):hover { background: var(--_tint); } }
       button[class^='tone-'][aria-checked='true']:not(:disabled) { background: var(--_tone); border-color: var(--_tone); color: var(--cm-action-primary-text); }
       @media (hover: hover) { button[class^='tone-'][aria-checked='true']:not(:disabled):hover {
         background: color-mix(in srgb, var(--_tone) 80%, var(--cm-text-default)); border-color: color-mix(in srgb, var(--_tone) 80%, var(--cm-text-default));
@@ -119,7 +119,17 @@ export class CmOptionGroup extends CmLocalizedElement {
   checkValidity() { return this.#internals.checkValidity(); }
   reportValidity() { return this.#v.report(() => this.#internals.reportValidity()); }
   formResetCallback() { this.value = this.#defaultValue; this.#v.reset(); }
-  formDisabledCallback(d: boolean) { this.disabled = d; }
+  // A disabled <fieldset> is kept apart from the author's `disabled` (as on native inputs), so re-enabling the fieldset
+  // re-enables the field. Writing it to `disabled` reflected the attribute, which kept the element disabled for good.
+  #formDisabled = false;
+  get #isDisabled() { return this.disabled || this.#formDisabled; }
+  formDisabledCallback(d: boolean) {
+    this.#formDisabled = d;
+    this.requestUpdate();
+    // Also called for the element's own `disabled` attribute while Lit reflects it, after render(): an update
+    // requested then is dropped (Lit ignores requests until the update is done), so ask again once it is over.
+    queueMicrotask(() => this.requestUpdate());
+  }
   formStateRestoreCallback(state: string) { this.value = state; }
 
   /** Focuses the selected option, or the first one. */
@@ -159,7 +169,7 @@ export class CmOptionGroup extends CmLocalizedElement {
 
   #select(i: number) {
     const o = this.items[i];
-    if (!o || o.disabled || this.disabled) return;
+    if (!o || o.disabled || this.#isDisabled) return;
     this.updateComplete.then(() => this.renderRoot.querySelectorAll('button')[i]?.focus());
     if (o.value === this.value) return;
     this.value = o.value;
@@ -194,7 +204,7 @@ export class CmOptionGroup extends CmLocalizedElement {
         aria-required=${this.required ? 'true' : nothing} aria-invalid=${message ? 'true' : nothing}
         aria-describedby=${message ? `${this.#id}-err` : nothing}>
         ${items.map((o, i) => html`<button type="button" role="radio" part="option" class=${o.tone === 'critical' || o.tone === 'success' ? `tone-${o.tone}` : nothing} aria-checked=${o.value === this.value ? 'true' : 'false'}
-            tabindex=${i === stop ? '0' : '-1'} ?disabled=${this.disabled || !!o.disabled}
+            tabindex=${i === stop ? '0' : '-1'} ?disabled=${this.#isDisabled || !!o.disabled}
             @click=${() => this.#select(i)} @keydown=${(e: KeyboardEvent) => this.#onKeyDown(e, i)}>${o.label}</button>`)}
       </div>
       ${message ? html`<p class="error" id="${this.#id}-err" role="alert">${message}</p>` : nothing}

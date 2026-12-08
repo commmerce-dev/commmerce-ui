@@ -7,6 +7,9 @@ on:
   push: { branches: [main] }
   pull_request:
   workflow_dispatch:
+# Read-only token for every job (review R39): CI checks code, it never writes to the repository.
+permissions:
+  contents: read
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -38,8 +41,12 @@ jobs:
       - run: node scripts/check-scale.mjs
       - run: node scripts/sync-side-effects.mjs --check
       - run: node scripts/gen-autoload.mjs --check
+      # The Flutter package's generated tokens and icons match tokens.source.json and the icon sources (review R35).
+      - run: node scripts/build-flutter.mjs --check
       # The Colour API reference server (examples/color-api): node:test, no dependencies, under a second.
       - run: node --test examples/color-api/test/*.test.mjs
+      # The repo scripts that run outside CI: the deploy script, the Cloudflare Worker and the CI plan (node:test, seconds).
+      - run: node --test $(ls scripts/test/*.test.mjs | grep -v react-types)
       # @commmerce/icons: icon data checks and its build (node:test, no dependencies, under a second).
       - run: npm test
         working-directory: packages/icons
@@ -52,6 +59,8 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm run typecheck
+      # Needs TypeScript from npm ci, so it runs here and not in the dependency-free lint job.
+      - run: node --test scripts/test/react-types.test.mjs
 
   # The full build, the docs build and the packed packages (npm pack, installed into a fresh app, checked in
   # Chromium and WebKit).

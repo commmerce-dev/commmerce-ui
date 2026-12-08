@@ -4,7 +4,7 @@ import { base, define, nextId } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import {
   type ColorFormat, type Gradient, type Hsva, type Rgba,
-  colorAt, formatColor, formatGradient, hsvToRgb, parseColor, parseGradient, rgbToHsl, rgbToHsv, sameColor, toHex6, hslToRgb,
+  colorAt, cssColor, formatColor, formatGradient, hsvToRgb, parseColor, parseGradient, rgbToHsl, rgbToHsv, sameColor, toHex6, hslToRgb,
 } from '../color.js';
 import { type ColorSource, type ColorSwatch, localColorSource, pushRecent, MAX_RECENT } from '../color-source.js';
 import './icon.js';
@@ -499,6 +499,23 @@ export class CmColorPicker extends CmLocalizedElement {
     const stops = this._grad.stops.map((s, j) => (j === i ? { ...s, position: Math.min(100, Math.max(0, position)) } : s));
     this.#setGrad({ stops }, commit);
   }
+  /**
+   * Adds a stop by keyboard or button (the bar takes a click anywhere): halfway between the chosen stop and the next
+   * one along (the previous one for the last stop), in the colour the gradient already has there.
+   */
+  #addStop() {
+    if (!this._grad) return;
+    const sorted = [...this._grad.stops].sort((a, b) => a.position - b.position);
+    const cur = this._grad.stops[this._stop] ?? sorted[0];
+    const k = sorted.indexOf(cur);
+    const other = sorted[k + 1] ?? sorted[k - 1];
+    const pos = Math.round(other ? (cur.position + other.position) / 2 : Math.min(100, cur.position + 10));
+    const stops = [...this._grad.stops, { color: colorAt(this._grad, pos), position: pos }];
+    this._grad = { ...this._grad, stops };
+    this.#selectStop(stops.length - 1);
+    this.#write(true);
+    this.updateComplete.then(() => this.renderRoot.querySelectorAll<HTMLElement>('.handle')[stops.length - 1]?.focus());
+  }
   #removeStop(i: number) {
     if (!this._grad || this._grad.stops.length <= 2) return;
     const stops = this._grad.stops.filter((_, j) => j !== i);
@@ -517,6 +534,7 @@ export class CmColorPicker extends CmLocalizedElement {
     else if (e.key === 'Home') this.#moveStop(i, 0, true);
     else if (e.key === 'End') this.#moveStop(i, 100, true);
     else if (e.key === 'Delete' || e.key === 'Backspace') this.#removeStop(i);
+    else if (e.key === 'Insert' || e.key === '+') { this.#selectStop(i); this.#addStop(); }
     else return;
     e.preventDefault();
   }
@@ -547,7 +565,7 @@ export class CmColorPicker extends CmLocalizedElement {
         const label = s.name ? this.t('swatch', { name: s.name, value: s.value }) : s.value;
         const on = !!this.value && sameColor(s.value, this.value);
         return html`<button type="button" class="sw checker" part="swatch" aria-pressed=${on ? 'true' : 'false'} aria-label=${label} title=${s.name || s.value}
-          @click=${() => this.#pickSwatch(s.value)}><span style="background:${s.value}"></span></button>`;
+          @click=${() => this.#pickSwatch(s.value)}><span style="background:${cssColor(s.value) ?? 'transparent'}"></span></button>`;
       })}</div>
     </div>`;
   }
@@ -577,7 +595,9 @@ export class CmColorPicker extends CmLocalizedElement {
     const rtl = this.matches(':dir(rtl)');
     const hasDropper = this.eyedropper && typeof window !== 'undefined' && 'EyeDropper' in window;
     const gradCss = g ? formatGradient({ ...g, type: 'linear', angle: rtl ? 270 : 90 }) : '';
-    return html`<div class="panel" role="group" aria-label=${this.getAttribute('aria-label') || this.t('label')}>
+    // inert, not only the dimmed look and pointer-events: none, so a disabled picker is out of the tab order and keys
+    // can't change it.
+    return html`<div class="panel" role="group" aria-label=${this.getAttribute('aria-label') || this.t('label')} aria-disabled=${this.disabled ? 'true' : nothing} ?inert=${this.disabled}>
       ${this.gradient
         ? html`<div class="tabs" role="radiogroup" aria-label=${this.t('label')}>
             <button type="button" role="radio" aria-checked=${g ? 'false' : 'true'} tabindex=${g ? '-1' : '0'} @click=${() => this.#setMode(false)}
@@ -596,6 +616,8 @@ export class CmColorPicker extends CmLocalizedElement {
                     @input=${(e: Event) => { e.stopPropagation(); this._drafts = { ...this._drafts, angle: (e.target as HTMLInputElement).value }; }}
                     @change=${(e: Event) => { e.stopPropagation(); const n = parseFloat((e.target as HTMLInputElement).value); this._drafts = {}; if (Number.isFinite(n)) this.#setGrad({ angle: ((Math.round(n) % 360) + 360) % 360 }); }} />`
                 : nothing}
+              <button type="button" class="icon-btn" aria-label=${this.t('addStop')} title=${this.t('addStop')}
+                @click=${() => this.#addStop()}><cm-icon name="plus" size="16"></cm-icon></button>
               <button type="button" class="icon-btn" aria-label=${this.t('removeStop')} title=${this.t('removeStop')} ?disabled=${g.stops.length <= 2}
                 @click=${() => this.#removeStop(this._stop)}><cm-icon name="trash" size="16"></cm-icon></button>
             </div>

@@ -1,5 +1,5 @@
 import { html, css, nothing } from 'lit';
-import { base, define, nextId } from '../base.js';
+import { base, define, nextId, safeHref } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import { type NavItem, readNavItems, watchNavItems, fireNavigate } from './nav-item.js';
 import './icon.js';
@@ -10,6 +10,8 @@ const strings = defineStrings('mobileMenu', {
   /** Heading of the store and user card, and the line above the store name. */
   profile: 'Profile',
   store: 'Logged in to store',
+  /** First row of a sub-page whose row is also a page (`href` and sub-items): it goes to that page. */
+  overview: 'Overview',
 });
 declare module '../localize.js' { interface CmStrings { mobileMenu: typeof strings } }
 
@@ -20,6 +22,9 @@ declare module '../localize.js' { interface CmStrings { mobileMenu: typeof strin
  *
  * Top-level `cm-nav-item`s are sections (their `label` is the heading; leave it empty for a card without
  * one). Their children are rows. A child marked `primary` is the section's action, e.g. "Add channel".
+ * A row with sub-items opens a second screen. If that row also has an `href`, the second screen starts with an
+ * "Overview" row to its page. Deeper levels are listed on the same second screen, indented under their parent
+ * (as in `cm-side-navigation`).
  * @element cm-mobile-menu
  * @slot - `cm-nav-item` sections, each holding row items.
  * @fires cm-navigate - When a row is chosen. `detail: { item, value, href }`. Cancelable: call `preventDefault()` to route in your app.
@@ -105,6 +110,7 @@ export class CmMobileMenu extends CmLocalizedElement {
       }
       .back:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; }
       .sub .row { font-size: var(--cm-font-size-14); line-height: var(--cm-line-height-14); }
+      .sub .row.deep { padding-inline-start: calc(var(--cm-space-4) + var(--cm-space-16)); }
     `,
   ];
 
@@ -138,19 +144,25 @@ export class CmMobileMenu extends CmLocalizedElement {
 
   #fire(name: string) { this.dispatchEvent(new CustomEvent(name, { bubbles: true, composed: true })); }
 
-  #row(it: NavItem, s: number, r: number, sub = false) {
+  /** A sub-page's rows: the items and, indented under each, their own sub-items (every level, none dropped). */
+  #flatten(items: NavItem[], depth = 0): Array<[NavItem, number]> {
+    return items.flatMap((it) => [[it, depth] as [NavItem, number], ...this.#flatten(it.items ?? [], depth + 1)]);
+  }
+
+  #row(it: NavItem, s: number, r: number, sub = false, deep = false, label = it.label) {
     const go = (e: Event) => { if (!fireNavigate(this, it)) e.preventDefault(); };
     if (it.primary && !sub) return html`<button type="button" class="row action" part="row" @click=${go}>${it.label}</button>`;
     const icon = it.icon && !sub ? html`<cm-icon class="icon" name=${it.icon} size="20"></cm-icon>` : nothing;
-    const badge = it.badge ? html`<span class="badge">${it.badge}</span>` : nothing;
+    const badge = it.badge && label === it.label ? html`<span class="badge">${it.badge}</span>` : nothing;
     if (it.items?.length && !sub) {
       return html`<button type="button" class="row" part="row" data-row="${s}-${r}"
           @click=${() => this.#open(s, r)}>${icon}<span class="text"><span class="label">${it.label}</span>${badge}</span><cm-icon class="chev" name="chevron-right" size="16"></cm-icon></button>`;
     }
-    const inner = html`${icon}<span class="text"><span class="label">${it.label}</span>${badge}</span>${it.href && !sub ? html`<cm-icon class="chev" name="chevron-right" size="16"></cm-icon>` : nothing}`;
-    return it.href
-      ? html`<a class="row" part="row" href=${it.href} aria-current=${it.current ? 'page' : nothing} @click=${go}>${inner}</a>`
-      : html`<button type="button" class="row" part="row" aria-current=${it.current ? 'page' : nothing} @click=${go}>${inner}</button>`;
+    const inner = html`${icon}<span class="text"><span class="label">${label}</span>${badge}</span>${safeHref(it.href) && !sub ? html`<cm-icon class="chev" name="chevron-right" size="16"></cm-icon>` : nothing}`;
+    const cls = `row${deep ? ' deep' : ''}`;
+    return safeHref(it.href)
+      ? html`<a class=${cls} part="row" href=${safeHref(it.href) ?? nothing} aria-current=${it.current ? 'page' : nothing} @click=${go}>${inner}</a>`
+      : html`<button type="button" class=${cls} part="row" aria-current=${it.current ? 'page' : nothing} @click=${go}>${inner}</button>`;
   }
 
   #profile() {
@@ -178,7 +190,9 @@ export class CmMobileMenu extends CmLocalizedElement {
           @keydown=${(e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); this.back(); } }}>
         <button type="button" class="back" part="back" @click=${() => this.back()}><cm-icon name="arrow-left" size="16"></cm-icon>
 ${page.label}</button>
-        <ul class="card" aria-label=${page.label}>${page.items!.map((it) => html`<li>${this.#row(it, 0, 0, true)}</li>`)}</ul>
+        <ul class="card" aria-label=${page.label}>
+          ${safeHref(page.href) ? html`<li>${this.#row(page, 0, 0, true, false, this.t('overview'))}</li>` : nothing}
+          ${this.#flatten(page.items!).map(([it, d]) => html`<li>${this.#row(it, 0, 0, true, d > 0)}</li>`)}</ul>
         <slot hidden></slot>
       </nav>`;
     }

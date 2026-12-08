@@ -81,6 +81,8 @@ class CmColors {
     required this.overlay,
     required this.bgInformationSoft,
     required this.bgSuccessSoft,
+    required this.bgInformationTint,
+    required this.bgSuccessTint,
     required this.bgAttentionSoft,
     required this.accent,
     required this.accentSoft,
@@ -238,6 +240,10 @@ class CmColors {
   final Color bgInformationSoft;
   /// Success status pill fill ("Accepted"). Text: text-success.
   final Color bgSuccessSoft;
+  /// Solid information fill (since 1.29): bg-information-soft laid over bg-surface, for badges and calendar events that must not show what is behind them. Text: text-information or text-default. Replaces the layered-gradient tint of 1.28.
+  final Color bgInformationTint;
+  /// Solid success fill (since 1.29): bg-success-soft laid over bg-surface, for badges, calendar events, the success button and option hover. Text: text-success or text-default. Replaces the layered-gradient tint of 1.28.
+  final Color bgSuccessTint;
   /// Attention icon tile in notifications.
   final Color bgAttentionSoft;
   /// Commmerce neon green (brand accent, since 1.11). A highlight beside black: count badges, the selected tab line, status dots. Never text on white and never a button fill with white text. Text on it: text-on-accent.
@@ -345,6 +351,8 @@ class CmColors {
     overlay: Color.fromRGBO(0, 0, 0, 0.4),
     bgInformationSoft: Color.fromRGBO(241, 169, 83, 0.16),
     bgSuccessSoft: Color.fromRGBO(129, 187, 71, 0.16),
+    bgInformationTint: Color(0xFFFDF1E3),
+    bgSuccessTint: Color(0xFFEBF4E2),
     bgAttentionSoft: Color(0xFFE8EBF5),
     accent: Color(0xFF1EC81A),
     accentSoft: Color(0xFFE4F7E3),
@@ -434,6 +442,8 @@ class CmColors {
     overlay: Color.fromRGBO(0, 0, 0, 0.6),
     bgInformationSoft: Color.fromRGBO(241, 169, 83, 0.16),
     bgSuccessSoft: Color.fromRGBO(129, 187, 71, 0.16),
+    bgInformationTint: Color(0xFF3D3224),
+    bgSuccessTint: Color(0xFF2B3522),
     bgAttentionSoft: Color(0xFF232838),
     accent: Color(0xFF1EC81A),
     accentSoft: Color(0xFF15301A),
@@ -524,6 +534,8 @@ class CmColors {
       overlay: Color.lerp(overlay, other.overlay, t)!,
       bgInformationSoft: Color.lerp(bgInformationSoft, other.bgInformationSoft, t)!,
       bgSuccessSoft: Color.lerp(bgSuccessSoft, other.bgSuccessSoft, t)!,
+      bgInformationTint: Color.lerp(bgInformationTint, other.bgInformationTint, t)!,
+      bgSuccessTint: Color.lerp(bgSuccessTint, other.bgSuccessTint, t)!,
       bgAttentionSoft: Color.lerp(bgAttentionSoft, other.bgAttentionSoft, t)!,
       accent: Color.lerp(accent, other.accent, t)!,
       accentSoft: Color.lerp(accentSoft, other.accentSoft, t)!,
@@ -546,7 +558,7 @@ class CmColors {
       );
 
   /// A copy with the same values (override fields with named arguments as needed).
-  CmColors copy() => CmColors(bgPage: bgPage, bgSurface: bgSurface, bgFlashBar: bgFlashBar, bgDashboard: bgDashboard, bgAttention: bgAttention, bgInformation: bgInformation, bgSuccess: bgSuccess, bgCritical: bgCritical, bgTag: bgTag, bgIcon: bgIcon, bgHover: bgHover, bgErrorBar: bgErrorBar, bgOfferCard: bgOfferCard, bgInset: bgInset, bgInputFilled: bgInputFilled, iconDefault: iconDefault, iconHover: iconHover, iconSelected: iconSelected, iconResponsiveMenu: iconResponsiveMenu, iconSuccess: iconSuccess, iconCritical: iconCritical, iconRating: iconRating, textDefault: textDefault, textSecondary: textSecondary, textTertiary: textTertiary, textInformation: textInformation, textCritical: textCritical, textSuccess: textSuccess, textAttention: textAttention, textOnDark: textOnDark, textOnDarkSecondary: textOnDarkSecondary, textSpeciality: textSpeciality, textCounter: textCounter, borderDefault: borderDefault, borderStrong: borderStrong, borderInput: borderInput, actionPrimary: actionPrimary, actionPrimaryHover: actionPrimaryHover, actionPrimaryText: actionPrimaryText, actionDisabled: actionDisabled, actionDisabledText: actionDisabledText, textSpecialityOnDark: textSpecialityOnDark, borderCritical: borderCritical, borderCard: borderCard, gray1000: gray1000, gray700: gray700, gray600: gray600, gray500: gray500, gray400: gray400, gray300: gray300, gray100: gray100, gray50: gray50, gray900: gray900, gray800: gray800, bgPanelHeader: bgPanelHeader, borderSubtle: borderSubtle, toggleOn: toggleOn, toggleOff: toggleOff, avatarBg: avatarBg, navActive: navActive, navDivider: navDivider, navBadge: navBadge, navBadgeSoft: navBadgeSoft, thumbBg: thumbBg, overlay: overlay, bgInformationSoft: bgInformationSoft, bgSuccessSoft: bgSuccessSoft, bgAttentionSoft: bgAttentionSoft, accent: accent, accentSoft: accentSoft, accentText: accentText, textOnAccent: textOnAccent, countBg: countBg, countText: countText, tabIndicator: tabIndicator, bgSelected: bgSelected, accountRing: accountRing, chart1: chart1, chart2: chart2, chart3: chart3, chart4: chart4, chart5: chart5, chart6: chart6, chart7: chart7, chart8: chart8, chartOther: chartOther);
+  CmColors copy() => CmColors(bgPage: bgPage, bgSurface: bgSurface, bgFlashBar: bgFlashBar, bgDashboard: bgDashboard, bgAttention: bgAttention, bgInformation: bgInformation, bgSuccess: bgSuccess, bgCritical: bgCritical, bgTag: bgTag, bgIcon: bgIcon, bgHover: bgHover, bgErrorBar: bgErrorBar, bgOfferCard: bgOfferCard, bgInset: bgInset, bgInputFilled: bgInputFilled, iconDefault: iconDefault, iconHover: iconHover, iconSelected: iconSelected, iconResponsiveMenu: iconResponsiveMenu, iconSuccess: iconSuccess, iconCritical: iconCritical, iconRating: iconRating, textDefault: textDefault, textSecondary: textSecondary, textTertiary: textTertiary, textInformation: textInformation, textCritical: textCritical, textSuccess: textSuccess, textAttention: textAttention, textOnDark: textOnDark, textOnDarkSecondary: textOnDarkSecondary, textSpeciality: textSpeciality, textCounter: textCounter, borderDefault: borderDefault, borderStrong: borderStrong, borderInput: borderInput, actionPrimary: actionPrimary, actionPrimaryHover: actionPrimaryHover, actionPrimaryText: actionPrimaryText, actionDisabled: actionDisabled, actionDisabledText: actionDisabledText, textSpecialityOnDark: textSpecialityOnDark, borderCritical: borderCritical, borderCard: borderCard, gray1000: gray1000, gray700: gray700, gray600: gray600, gray500: gray500, gray400: gray400, gray300: gray300, gray100: gray100, gray50: gray50, gray900: gray900, gray800: gray800, bgPanelHeader: bgPanelHeader, borderSubtle: borderSubtle, toggleOn: toggleOn, toggleOff: toggleOff, avatarBg: avatarBg, navActive: navActive, navDivider: navDivider, navBadge: navBadge, navBadgeSoft: navBadgeSoft, thumbBg: thumbBg, overlay: overlay, bgInformationSoft: bgInformationSoft, bgSuccessSoft: bgSuccessSoft, bgInformationTint: bgInformationTint, bgSuccessTint: bgSuccessTint, bgAttentionSoft: bgAttentionSoft, accent: accent, accentSoft: accentSoft, accentText: accentText, textOnAccent: textOnAccent, countBg: countBg, countText: countText, tabIndicator: tabIndicator, bgSelected: bgSelected, accountRing: accountRing, chart1: chart1, chart2: chart2, chart3: chart3, chart4: chart4, chart5: chart5, chart6: chart6, chart7: chart7, chart8: chart8, chartOther: chartOther);
 }
 
 /// Spacing on the 4px grid (docs Foundations > Scale): s4 to s64. s10, s15, s22 and s30 are deprecated since 1.5.

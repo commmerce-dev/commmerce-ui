@@ -115,7 +115,7 @@ class _CmButtonState extends State<CmButton> {
       if (_pressed) bg = border = Color.lerp(toneColor, c.textDefault, 0.3)!;
     } else if (toneColor != null) {
       // On bg-surface, not bg-hover: text-critical on bg-hover is under 4.5:1 in dark. Success has no border token.
-      final hoverBg = widget.tone == CmButtonTone.critical ? Color.alphaBlend(c.bgCritical, c.bgSurface) : Color.alphaBlend(c.bgSuccessSoft, c.bgSurface);
+      final hoverBg = widget.tone == CmButtonTone.critical ? Color.alphaBlend(c.bgCritical, c.bgSurface) : c.bgSuccessTint;
       bg = _hover || _pressed ? hoverBg : c.bgSurface; fg = toneColor; border = widget.tone == CmButtonTone.critical ? c.borderCritical : c.textSuccess;
       if (_pressed) bg = Color.lerp(bg, c.textDefault, 0.08)!;
     } else if (primary) {
@@ -131,8 +131,8 @@ class _CmButtonState extends State<CmButton> {
     Widget? counter;
     if (count > 0) {
       counter = Container(
-        constraints: const BoxConstraints(minWidth: 16),
-        height: 16,
+        // At least 16 tall, growing with the text scale instead of clipping the count (review R49).
+        constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
         padding: const EdgeInsets.symmetric(horizontal: CmSpace.s4),
         decoration: BoxDecoration(
           color: c.navBadge,
@@ -168,9 +168,12 @@ class _CmButtonState extends State<CmButton> {
     // and the hit area reaches 44 (an invisible 2px margin, like the web's ::after inset -2px).
     final side = cmButtonHeight(context, height);
     final slop = cmTouchSlop(context);
+    // A button with text has a minimum height, not a fixed one: at a large text scale it grows instead of clipping its
+    // label (review R49). An icon-only button stays a fixed square: its icon doesn't scale and its count sits outside.
     Widget box = Container(
-      height: side,
+      height: widget.iconOnly ? side : null,
       width: widget.iconOnly ? side : null,
+      constraints: widget.iconOnly ? null : BoxConstraints(minHeight: side),
       padding: widget.iconOnly ? EdgeInsets.zero : EdgeInsets.symmetric(horizontal: pad),
       decoration: BoxDecoration(
         color: bg,

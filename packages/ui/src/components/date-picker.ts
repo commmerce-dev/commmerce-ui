@@ -136,7 +136,7 @@ export class CmDatePicker extends CmLocalizedElement {
   isDateDisabled?: (date: string) => boolean;
   /** The form will not submit until a date is set. */
   required = false;
-  /** Blocks interaction. Also set by a disabled `<fieldset>`. */
+  /** Blocks interaction. A disabled `<fieldset>` also disables it without changing this property, as on native inputs; style it with `:disabled`. */
   disabled = false;
   /** Whether the calendar is showing. */
   open = false;
@@ -198,6 +198,8 @@ export class CmDatePicker extends CmLocalizedElement {
     super.connectedCallback();
     if (this.#defaultValue === null) this.#defaultValue = this.value;
     document.addEventListener('pointerdown', this.#onOutside, true);
+    // Moved while open: disconnecting closed the popup's top layer but `open` stayed true. Show it again (1.29.0).
+    if (this.hasUpdated && this.open) this.requestUpdate();
   }
   disconnectedCallback() {
     super.disconnectedCallback();
@@ -220,11 +222,36 @@ export class CmDatePicker extends CmLocalizedElement {
     this._text = this.#format(this.#dateValue);
     this.open = false;
   }
-  formDisabledCallback(d: boolean) { this.disabled = d; if (d) this.open = false; }
-  formStateRestoreCallback(state: string) { this.value = state ?? ''; }
+  // A disabled <fieldset> is kept apart from the author's `disabled` (as on native inputs), so re-enabling the fieldset
+  // re-enables the field. Writing it to `disabled` reflected the attribute, which kept the element disabled for good.
+  #formDisabled = false;
+  get #isDisabled() { return this.disabled || this.#formDisabled; }
+  formDisabledCallback(d: boolean) {
+    this.#formDisabled = d;
+    if (d) this.open = false;
+    this.requestUpdate();
+    // Also called for the element's own `disabled` attribute while Lit reflects it, after render(): an update
+    // requested then is dropped (Lit ignores requests until the update is done), so ask again once it is over.
+    queueMicrotask(() => (d ? this.requestUpdate('open', true) : this.requestUpdate()));
+  }
+  /**
+   * Back/forward and session restore. The saved state is the ISO value (1.29.0; before, the display text, such as
+   * "15/11/2026", which was then written to `value` and broke it), or, while no date is chosen, the text as typed.
+   */
+  formStateRestoreCallback(state: unknown) {
+    const s = typeof state === 'string' ? state : '';
+    if (!s || (this.time ? fromISODateTime(s) : fromISO(s))) { this.value = s; return; }
+    // Display text saved by 1.28.0 and earlier, or text typed in this field's format.
+    const iso = this.time ? null : parseDate(s, this.#fmt);
+    if (iso) { this.value = iso; return; }
+    // Not a date: show it as typed again, invalid (badInput) as it was, and submit nothing.
+    this.#keepText = true;
+    this.value = '';
+    this._text = s;
+  }
 
   /** Opens the calendar. */
-  show() { if (!this.disabled) { this.#prepareFocus(); this.open = true; } }
+  show() { if (!this.#isDisabled) { this.#prepareFocus(); this.open = true; } }
   /** Closes the calendar. */
   close() { this.open = false; }
 
@@ -329,7 +356,7 @@ export class CmDatePicker extends CmLocalizedElement {
     else if (!this.open && this.#layer.active) this.#layer.close();
     else if (this.open) this.#layer.place();
 
-    this.#internals.setFormValue(this.value || null, this.time ? this.value : this._text);
+    this.#internals.setFormValue(this.value || null, this.value || this._text);
     this.#validate();
     if (this.open && this.#focusGrid) {
       this.#focusGrid = false;
@@ -423,7 +450,7 @@ export class CmDatePicker extends CmLocalizedElement {
   #focusTrigger() { this.renderRoot.querySelector<HTMLElement>('.trigger')?.focus(); }
 
   #toggle = () => {
-    if (this.disabled) return;
+    if (this.#isDisabled) return;
     if (this.open) this.open = false;
     else { this.#commitText(); this.show(); }
   };
@@ -479,11 +506,11 @@ export class CmDatePicker extends CmLocalizedElement {
           <input id="${this.#id}-in" part="input" type="text" autocomplete="off" spellcheck="false"
             .value=${live(this._text)} placeholder=${this.placeholder || this.#pattern}
             aria-label=${!this.label && hostLabel ? hostLabel : nothing}
-            ?required=${this.required} ?disabled=${this.disabled}
+            ?required=${this.required} ?disabled=${this.#isDisabled}
             aria-invalid=${err ? 'true' : nothing} aria-describedby=${described || nothing}
             @input=${(e: Event) => { e.stopPropagation(); this._text = (e.target as HTMLInputElement).value; }}
             @change=${() => this.#commitText()} @keydown=${this.#onInputKey} />
-          <button type="button" class="trigger" part="trigger" ?disabled=${this.disabled}
+          <button type="button" class="trigger" part="trigger" ?disabled=${this.#isDisabled}
             aria-label=${value ? this.t(name ? 'changeFor' : 'change', { label: name, date: fmt.long(value) }) : this.t(name ? 'chooseFor' : 'choose', { label: name })}
             aria-haspopup="dialog" aria-expanded=${this.open ? 'true' : 'false'} aria-controls="${this.#id}-pop"
             @click=${this.#toggle}><cm-icon name="calendar" size="16"></cm-icon></button>
@@ -492,7 +519,7 @@ export class CmDatePicker extends CmLocalizedElement {
           <input class="time-in" id="${this.#id}-time" part="time-input" type="text" autocomplete="off" spellcheck="false"
             .value=${live(this.#timeText)} placeholder=${this.#timePattern}
             aria-label=${this.t(name ? 'timeFor' : 'time', { label: name })}
-            ?required=${this.required} ?disabled=${this.disabled}
+            ?required=${this.required} ?disabled=${this.#isDisabled}
             aria-invalid=${err ? 'true' : nothing} aria-describedby=${described || nothing}
             @input=${(e: Event) => { e.stopPropagation(); this.#timeText = (e.target as HTMLInputElement).value; }}
             @change=${() => this.#commitTime()} @keydown=${this.#onTimeKey} />

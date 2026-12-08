@@ -161,6 +161,8 @@ export class CmTimelineItem extends CmLocalizedElement {
   connectedCallback() {
     super.connectedCallback();
     tick(this, true);
+    // Moved (a keyed list reordered, a portal): disconnectedCallback stopped the observers; watch again (1.29.0).
+    if (this.hasUpdated && !this.#resize) { this.#watchBody(); this.#measure(); }
   }
 
   disconnectedCallback() {
@@ -170,7 +172,9 @@ export class CmTimelineItem extends CmLocalizedElement {
     this.#resize = undefined;
   }
 
-  firstUpdated() {
+  firstUpdated() { this.#watchBody(); }
+
+  #watchBody() {
     const body = this.renderRoot.querySelector('.body');
     if (body && typeof ResizeObserver !== 'undefined') {
       this.#resize = new ResizeObserver(() => this.#measure());

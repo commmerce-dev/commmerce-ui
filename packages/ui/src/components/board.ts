@@ -1,6 +1,6 @@
 import { LitElement, html, css, nothing, type PropertyValues } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
-import { base, define, logicalKey, nextId } from '../base.js';
+import { base, define, logicalKey, nextId, safeHref } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import { MoveModel, Announcer, type MovePlace } from '../move-model.js';
 import './button.js';
@@ -177,7 +177,7 @@ export class CmBoardCard extends CmLocalizedElement {
 
   /** The link or button that opens the record: the `href` title, or the first link or button in the `heading` slot. */
   get opener(): HTMLElement | null {
-    if (this.href) return this.renderRoot?.querySelector<HTMLElement>('.title a') ?? null;
+    if (safeHref(this.href)) return this.renderRoot?.querySelector<HTMLElement>('.title a') ?? null;
     const h = this.querySelector(':scope > [slot="heading"]');
     if (!h) return null;
     return (h.matches('a[href], button, cm-button') ? h : h.querySelector('a[href], button, cm-button')) as HTMLElement | null;
@@ -186,8 +186,12 @@ export class CmBoardCard extends CmLocalizedElement {
   /** Focuses the card's handle (its single Tab stop), even when a control inside the card has focus. */
   focusHandle(options?: FocusOptions) {
     const h = this.renderRoot?.querySelector<HTMLElement>('.handle');
-    if (h) h.focus(options); else this.focus(options);
+    // A locked card has no handle: its tab stop is the title link or the heading's link or button, when it has one.
+    if (h) h.focus(options); else (this.opener ?? this).focus(options);
   }
+
+  /** @internal The card can take keyboard focus: it has a handle (not locked) or something to open it with. */
+  get focusable(): boolean { return !this.locked || !!this.opener; }
 
   /** Opens the record: clicks the `href` title or the link or button in the `heading` slot. Returns false when there is none. */
   open(): boolean {
@@ -204,7 +208,7 @@ export class CmBoardCard extends CmLocalizedElement {
   }
 
   render() {
-    const openable = !!(this.href || this.querySelector(':scope > [slot="heading"] a[href], :scope > [slot="heading"] button, :scope > a[slot="heading"][href], :scope > button[slot="heading"]'));
+    const openable = !!(safeHref(this.href) || this.querySelector(':scope > [slot="heading"] a[href], :scope > [slot="heading"] button, :scope > a[slot="heading"][href], :scope > button[slot="heading"]'));
     const busy = this.pending;
     return html`<div class="card" part="card">
       ${this.locked
@@ -213,8 +217,8 @@ export class CmBoardCard extends CmLocalizedElement {
             aria-label=${busy ? `${this.name}, ${this.t('saving')}` : this.name} aria-describedby="${this.#id}-help"></div>`}
       <div class="content">
         <div class="head">
-          <div class="title" part="title"><slot name="heading" @slotchange=${() => this.requestUpdate()}>${this.href
-            ? html`<a href=${this.href} tabindex="-1">${this.heading}</a>` : this.heading}</slot></div>
+          <div class="title" part="title"><slot name="heading" @slotchange=${() => this.requestUpdate()}>${safeHref(this.href)
+            ? html`<a href=${safeHref(this.href) ?? nothing} tabindex=${this.locked ? nothing : '-1'}>${this.heading}</a>` : this.heading}</slot></div>
           <span class="end ${this._end ? 'has' : ''}"><slot name="avatar" @slotchange=${this.#onEnd}></slot><slot name="actions" @slotchange=${this.#onEnd}></slot></span>
         </div>
         <div class="lines"><slot></slot></div>
@@ -676,6 +680,12 @@ export class CmBoard extends CmLocalizedElement {
     return card && this.#place(card) ? card : null;
   }
 
+  /** The locked card whose tab stop (its opener link or button) the key came from. */
+  #lockedStopOf(path: EventTarget[]): CmBoardCard | null {
+    const card = path.find((n) => (n as Element).localName === 'cm-board-card') as CmBoardCard | undefined;
+    return card?.locked && path[0] === card.opener && this.#place(card) ? card : null;
+  }
+
   #onKey = (e: KeyboardEvent) => {
     if (this.#drag?.started && e.key === 'Escape') { e.preventDefault(); this.cancelMove(); return; }
     const key = logicalKey(e, this);
@@ -683,8 +693,17 @@ export class CmBoard extends CmLocalizedElement {
       if (this.#model.handleKey(e, key)) { e.preventDefault(); e.stopPropagation(); }
       return;
     }
-    const card = this.#handleOf(e.composedPath());
-    if (!card || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const path = e.composedPath();
+    const locked = this.#lockedStopOf(path);
+    // A locked card can't be picked up, and its link opens itself: only the arrow keys move on from it.
+    if (locked) {
+      const next = key.startsWith('Arrow') ? this.#neighbour(locked, key) : null;
+      if (next) { e.preventDefault(); next.focusHandle(); }
+      return;
+    }
+    const card = this.#handleOf(path);
+    if (!card) return;
     if (e.key === ' ') {
       e.preventDefault();
       this.pickUp(card);
@@ -700,13 +719,17 @@ export class CmBoard extends CmLocalizedElement {
   #neighbour(card: CmBoardCard, key: string): CmBoardCard | null {
     const at = this.#place(card);
     if (!at) return null;
+    // Cards that can't take focus (locked, with nothing to open) are skipped, so the key isn't swallowed.
     const cards = at.column.cards;
-    if (key === 'ArrowDown') return cards[at.index + 1] ?? null;
-    if (key === 'ArrowUp') return cards[at.index - 1] ?? null;
+    if (key === 'ArrowDown' || key === 'ArrowUp') {
+      const step = key === 'ArrowDown' ? 1 : -1;
+      for (let i = at.index + step; i >= 0 && i < cards.length; i += step) if (cards[i].focusable) return cards[i];
+      return null;
+    }
     const dir = key === 'ArrowRight' ? 1 : -1;
     const columns = this.columns;
     for (let g = at.group + dir; g >= 0 && g < columns.length; g += dir) {
-      const list = columns[g].cards;
+      const list = columns[g].cards.filter((c) => c.focusable);
       if (list.length) return list[Math.min(at.index, list.length - 1)];
     }
     return null;

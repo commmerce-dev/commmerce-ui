@@ -101,6 +101,22 @@ export class CmInfoPanel extends LitElement {
 define('cm-info-panel', CmInfoPanel);
 
 /**
+ * A link anywhere inside an info item's value (inside a <span> or a list too, which ::slotted can't reach: review P56)
+ * gets the same colour and underline as a direct one. Added once to each document or shadow root that has an info item,
+ * with zero specificity, so any rule an app writes wins.
+ */
+const LINK_CSS = `:where(cm-info-item a[href]) { color: var(--cm-text-default); text-decoration: underline; text-underline-offset: 0.2em; }
+:where(cm-info-item a[href]:focus-visible) { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; }`;
+let linkSheet: CSSStyleSheet | null = null;
+const linkRoots = new WeakSet<Document | ShadowRoot>();
+function addLinkStyles(root: Node) {
+  if (!(root instanceof Document || root instanceof ShadowRoot) || linkRoots.has(root) || typeof CSSStyleSheet === 'undefined') return;
+  linkRoots.add(root);
+  if (!linkSheet) { linkSheet = new CSSStyleSheet(); linkSheet.replaceSync(LINK_CSS); }
+  root.adoptedStyleSheets = [...root.adoptedStyleSheets, linkSheet];
+}
+
+/**
  * One fact in an info panel: a label (13px) and its value (14px): text, a link, a badge or tags.
  * With `editable` (since 1.9.1) a light pencil button follows the value, centred on its first line, for editing one
  * field in place on a record page; it fires `cm-edit`. Use it instead of an outlined button beside each value.
@@ -137,6 +153,15 @@ export class CmInfoItem extends CmLocalizedElement {
         margin-top: var(--_cm-info-value-gap, var(--cm-space-4)); font-size: var(--cm-font-size-14); line-height: var(--cm-line-height-14); font-weight: 500; overflow-wrap: anywhere;
 
       }
+      /* A link as the value (an email, a phone number, a record): the default text colour, underlined, not the
+         browser's blue, and a 24px target. A link deeper in the value gets the colour and underline
+         from LINK_CSS below. */
+      ::slotted(a) {
+        display: inline-flex; align-items: center; min-block-size: 24px; color: var(--cm-text-default);
+        text-decoration: underline; text-underline-offset: 0.2em; border-radius: var(--cm-radius-xs);
+      }
+      @media (hover: hover) { ::slotted(a:hover) { text-decoration-thickness: 2px; } }
+      ::slotted(a:focus-visible) { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; }
       /* Editable (1.9.1): the value and a 28px pencil on one row, the pencil centred on the value's first 20px line. */
       .row { display: flex; align-items: flex-start; gap: var(--cm-space-4); margin-top: var(--_cm-info-value-gap, var(--cm-space-4)); }
       .row .value { margin-top: 0; min-width: 0; }
@@ -153,6 +178,7 @@ export class CmInfoItem extends CmLocalizedElement {
   connectedCallback() {
     super.connectedCallback();
     if (!this.hasAttribute('role')) this.setAttribute('role', 'listitem');
+    addLinkStyles(this.getRootNode());
   }
 
   render() {

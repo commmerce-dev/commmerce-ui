@@ -1,5 +1,5 @@
 import { LitElement, html, css, nothing, type PropertyValues, type TemplateResult } from 'lit';
-import { base, define, logicalKey, nextId } from '../base.js';
+import { base, define, logicalKey, nextId, safeHref } from '../base.js';
 import { CmLocalizedElement, defineStrings, formatDate } from '../localize.js';
 import { MoveModel, Announcer, type MovePlace } from '../move-model.js';
 import {
@@ -200,13 +200,17 @@ type Ev = {
   min: number;
   /** Length in minutes (timed). */
   dur: number;
-  /** ISO days it shows on: its start day, or every day of an all-day event. */
+  /** ISO days it shows on: every day it touches (a timed event past midnight shows on the next day too). */
   days: string[];
 };
+/** The part of a timed event drawn in one day's column. */
+type Seg = { ev: Ev; min: number; len: number };
 type Held = { ev: Ev; origin: string; mode: 'day' | 'time'; from: MovePlace };
 type Drag = Held & {
   pointerId: number; type: string; x0: number; y0: number; x: number; y: number; started: boolean;
   grab: number; to: MovePlace; timer?: ReturnType<typeof setTimeout>; raf?: number;
+  /** The grabbed chip is a later day's part of an event that started the day before (review P41). */
+  cont: boolean;
 };
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -338,7 +342,7 @@ export class CmCalendar extends CmLocalizedElement {
     super();
     this.#model = new MoveModel({
       groupCount: () => this.#days().length,
-      slotCount: () => (!this.#held ? 0 : this.#held.mode === 'day' ? 1 : this.#slots(this.#held.ev.dur)),
+      slotCount: () => (!this.#held ? 0 : this.#held.mode === 'day' ? 1 : this.#slots()),
       navigate: (key, at) => this.#moveKey(key, at),
       onTarget: (at) => this.#showTarget(at),
       onDrop: (from, to) => this.#keyboardDrop(from, to),
@@ -393,7 +397,7 @@ export class CmCalendar extends CmLocalizedElement {
       .chip {
         position: relative; display: flex; align-items: center; gap: 4px; width: 100%; min-width: 0; min-height: 24px; padding: 2px var(--cm-space-4);
         border: 0; border-inline-start: 3px solid var(--bar); border-radius: var(--cm-radius-xs);
-        background: linear-gradient(var(--fill), var(--fill)), var(--cm-bg-surface); color: var(--cm-text-default);
+        background: var(--fill); color: var(--cm-text-default);
         font-size: 12px; line-height: 16px; text-align: start; text-decoration: none; white-space: nowrap; overflow: hidden;
         cursor: grab; touch-action: manipulation; -webkit-touch-callout: none;
       }
@@ -406,8 +410,8 @@ export class CmCalendar extends CmLocalizedElement {
       .chip .tm { font-variant-numeric: tabular-nums; }
       .tone-neutral { --fill: var(--cm-bg-tag); --bar: var(--cm-text-tertiary); }
       .tone-attention { --fill: var(--cm-bg-attention); --bar: var(--cm-text-attention); }
-      .tone-information { --fill: var(--cm-bg-information-soft); --bar: var(--cm-text-information); }
-      .tone-success { --fill: var(--cm-bg-success-soft); --bar: var(--cm-text-success); }
+      .tone-information { --fill: var(--cm-bg-information-tint, var(--cm-bg-information-soft)); --bar: var(--cm-text-information); }
+      .tone-success { --fill: var(--cm-bg-success-tint, var(--cm-bg-success-soft)); --bar: var(--cm-text-success); }
       .tone-critical { --fill: var(--cm-bg-critical); --bar: var(--cm-text-critical); }
       .chip.moving { outline: 2px dashed var(--cm-border-strong); outline-offset: -2px; background: var(--cm-bg-page); }
       .chip.pending { background: var(--cm-bg-page); cursor: progress; }
@@ -619,7 +623,11 @@ export class CmCalendar extends CmLocalizedElement {
     let e = fromISODateTime(el.end);
     if (!e || e <= s) e = new Date(s.getTime() + 30 * 60000);
     const dur = Math.max(1, Math.round((e.getTime() - s.getTime()) / 60000));
-    return { el, key: el.key, name, text, allDay, start: s, end: e, min: s.getHours() * 60 + s.getMinutes(), dur, days: [toISO(s)] };
+    // Every day it touches: an event ending exactly at midnight stays on its own day.
+    const lastDay = new Date(e.getTime() - 1);
+    const n = Math.min(Math.max(0, dayDiff(s, lastDay)), 366);
+    const days = Array.from({ length: n + 1 }, (_, i) => toISO(addDays(s, i)));
+    return { el, key: el.key, name, text, allDay, start: s, end: e, min: s.getHours() * 60 + s.getMinutes(), dur, days };
   }
 
   #parsed(): Ev[] {
@@ -961,7 +969,11 @@ export class CmCalendar extends CmLocalizedElement {
 
   /* ---------- Moving with the keyboard ---------- */
 
-  #slots(dur: number) { return Math.floor((1440 - Math.min(dur, 1440)) / this.#step) + 1; }
+  /** Start times a timed event can be moved to in a day. It may run past midnight: it then shows on the next day too. */
+  #slots() { return Math.ceil(1440 / this.#step); }
+
+  /** Minutes from midnight a held event starts at a place: its own minute while it keeps its slot (a day-only move). */
+  #minAt(h: Held, at: MovePlace) { return at.index === h.from.index ? h.ev.min : at.index * this.#step; }
 
   #moveKey(key: string, at: MovePlace): MovePlace | null {
     const h = this.#held;
@@ -980,7 +992,7 @@ export class CmCalendar extends CmLocalizedElement {
         default: return null;
       }
     }
-    const last = this.#slots(h.ev.dur) - 1;
+    const last = this.#slots() - 1;
     const hour = Math.max(1, Math.round(60 / this.#step));
     const i = (x: number) => Math.max(0, Math.min(last, x));
     switch (key) {
@@ -1001,7 +1013,7 @@ export class CmCalendar extends CmLocalizedElement {
     const { ev } = h;
     if (h.mode === 'time') {
       const day = this.#days()[at.group] ?? fromISO(h.origin)!;
-      const start = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, at.index * this.#step);
+      const start = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, this.#minAt(h, at));
       return { start, end: new Date(start.getTime() + ev.dur * 60000) };
     }
     const delta = at.group - h.from.group;
@@ -1011,10 +1023,17 @@ export class CmCalendar extends CmLocalizedElement {
 
   #holdFor(ev: Ev, origin: string): Held | null {
     const days = this.#days().map(toISO);
-    const group = days.indexOf(origin);
+    let group = days.indexOf(origin);
     if (group < 0) return null;
-    const mode = this.#timeView && !ev.allDay ? 'time' : 'day';
-    const index = mode === 'time' ? Math.min(Math.floor(ev.min / this.#step), this.#slots(ev.dur) - 1) : 0;
+    let mode: Held['mode'] = this.#timeView && !ev.allDay ? 'time' : 'day';
+    let index = 0;
+    if (mode === 'time') {
+      // Times are counted from the start day's column (an event past midnight can be picked up on its second day).
+      // When that day isn't shown, the event moves by whole days and keeps its time.
+      const first = days.indexOf(toISO(ev.start));
+      if (first < 0) mode = 'day';
+      else { group = first; index = Math.floor(ev.min / this.#step); }
+    }
     return { ev, origin, mode, from: { group, index } };
   }
 
@@ -1067,7 +1086,7 @@ export class CmCalendar extends CmLocalizedElement {
     if (!h || !at) { this._target = null; return; }
     const iso = toISO(this.#days()[at.group] ?? fromISO(h.origin)!);
     const same = at.group === h.from.group && at.index === h.from.index;
-    this._target = same ? null : { iso, min: h.mode === 'time' ? at.index * this.#step : undefined };
+    this._target = same ? null : { iso, min: h.mode === 'time' ? this.#minAt(h, at) : undefined };
   }
 
   #keyboardDrop(from: MovePlace, to: MovePlace) {
@@ -1222,11 +1241,16 @@ export class CmCalendar extends CmLocalizedElement {
     let grab = 0;
     if (held.mode === 'time') {
       const at = this.#timeAt(e.clientX, e.clientY);
-      if (at && chip.classList.contains('time')) grab = Math.max(0, Math.min(ev.dur, at.min - ev.min));
+      const day = at && this.#days()[at.group];
+      if (at && day && chip.classList.contains('time')) {
+        const t = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, at.min);
+        grab = Math.max(0, Math.min(ev.dur, Math.round((t.getTime() - ev.start.getTime()) / 60000)));
+      }
     }
     this.#drag = {
       ...held, pointerId: e.pointerId, type: e.pointerType, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY,
       started: false, grab, to: { ...held.from },
+      cont: held.mode === 'time' && !!chip.dataset.day && chip.dataset.day !== toISO(ev.start),
     };
     if (e.pointerType !== 'mouse') {
       // Touch and pen: press and hold to pick up, so a swipe still scrolls.
@@ -1298,8 +1322,21 @@ export class CmCalendar extends CmLocalizedElement {
     if (d.mode === 'time') {
       const at = this.#timeAt(d.x, d.y);
       if (at) {
-        const last = this.#slots(d.ev.dur) - 1;
-        to = { group: at.group, index: Math.max(0, Math.min(last, Math.round((at.min - d.grab) / this.#step))) };
+        const last = this.#slots() - 1;
+        // The start is the pointer's time less the grab offset, which may fall on an earlier day: an overnight event
+        // grabbed on its second day starts the day before (review P9). Clamped to the days shown. Only a grabbed
+        // continuation part may start on an earlier day; any other chip stops at 00:00 of the day under the pointer,
+        // as in 1.28.0 (review P41).
+        const days = this.#days();
+        const day = days[at.group];
+        const start = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, at.min - d.grab);
+        const g = days.findIndex((x) => toISO(x) === toISO(start));
+        if (!d.cont && start < day) to = { group: at.group, index: 0 };
+        else if (g >= 0) {
+          const min = start.getHours() * 60 + start.getMinutes();
+          to = { group: g, index: Math.max(0, Math.min(last, Math.round(min / this.#step))) };
+        } else if (start < days[0]) to = { group: 0, index: 0 };
+        else to = { group: at.group, index: Math.max(0, Math.min(last, Math.round((at.min - d.grab) / this.#step))) };
       }
     } else {
       const g = this.#dayAt(d.x, d.y);
@@ -1401,8 +1438,8 @@ export class CmCalendar extends CmLocalizedElement {
     const desc = movable ? `${this.#id}-mv` : `${this.#id}-op`;
     const k = `ev:${ev.key}:${iso}`;
     const role = movable ? this.t('roleDescription') : nothing;
-    if (el.href) {
-      return html`<a class=${cls} href=${el.href} style=${extra.style ?? nothing} data-k=${k} data-ev=${ev.key} data-day=${iso} data-i=${i}
+    if (safeHref(el.href)) {
+      return html`<a class=${cls} href=${safeHref(el.href) ?? nothing} style=${extra.style ?? nothing} data-k=${k} data-ev=${ev.key} data-day=${iso} data-i=${i}
         data-row=${extra.row ?? nothing} aria-label=${label} aria-describedby=${desc} aria-roledescription=${role}
         @click=${(e: Event) => this.#open(e, ev)}>${body}</a>`;
     }
@@ -1466,7 +1503,7 @@ export class CmCalendar extends CmLocalizedElement {
       if (list.length > max) {
         shown = list.slice(0, max - 1);
         const mine = active && list.find((e) => e.key === active.key);
-        if (mine && !shown.includes(mine)) shown = [...list.slice(0, max - 2), mine];
+        if (mine && !shown.includes(mine)) shown = [...list.slice(0, Math.max(0, max - 2)), mine];
         hidden = list.length - shown.length;
       }
       const ro = this.readonly;
@@ -1513,16 +1550,30 @@ export class CmCalendar extends CmLocalizedElement {
       </section>`;
   }
 
-  /** Side-by-side lanes for overlapping timed events in a day. */
-  #lanes(list: Ev[]): Map<Ev, { lane: number; lanes: number }> {
+  /**
+   * The part of a timed span that falls on one day: minutes from that day's midnight and length in minutes, or null.
+   * An event past midnight is drawn as one segment per day.
+   */
+  #segment(start: Date, dur: number, iso: string): { min: number; len: number } | null {
+    const day = fromISO(iso)!;
+    const from = Math.max(start.getTime(), day.getTime());
+    const to = Math.min(start.getTime() + dur * 60000, addDays(day, 1).getTime());
+    if (to <= from) return null;
+    const s = new Date(from);
+    return { min: toISO(s) === iso ? s.getHours() * 60 + s.getMinutes() : 0, len: Math.max(1, Math.round((to - from) / 60000)) };
+  }
+
+  /** Side-by-side lanes for overlapping timed segments in a day. */
+  #lanes(segs: Seg[]): Map<Ev, { lane: number; lanes: number }> {
     const out = new Map<Ev, { lane: number; lanes: number }>();
-    const timed = list.filter((e) => !e.allDay).sort((a, b) => a.min - b.min || b.dur - a.dur);
+    const timed = [...segs].sort((a, b) => a.min - b.min || b.len - a.len);
     let cluster: Ev[] = [], ends: number[] = [], clusterEnd = -1;
     const close = () => { for (const e of cluster) out.get(e)!.lanes = ends.length; cluster = []; ends = []; };
-    for (const e of timed) {
-      const end = Math.min(1440, e.min + Math.max(e.dur, 20));
-      if (e.min >= clusterEnd) { close(); clusterEnd = -1; }
-      let lane = ends.findIndex((x) => x <= e.min);
+    for (const sg of timed) {
+      const e = sg.ev;
+      const end = Math.min(1440, sg.min + Math.max(sg.len, 20));
+      if (sg.min >= clusterEnd) { close(); clusterEnd = -1; }
+      let lane = ends.findIndex((x) => x <= sg.min);
       if (lane < 0) { lane = ends.length; ends.push(end); } else ends[lane] = end;
       out.set(e, { lane, lanes: 1 });
       cluster.push(e);
@@ -1538,10 +1589,17 @@ export class CmCalendar extends CmLocalizedElement {
     const active = this.#activeEv();
     const target = this._target;
     const ro = this.readonly;
+    const phDay = active && !active.allDay && target?.min !== undefined ? fromISO(target.iso) : null;
+    const phStart = phDay && new Date(phDay.getFullYear(), phDay.getMonth(), phDay.getDate(), 0, target!.min);
     const cols = days.map((d) => {
       const iso = toISO(d);
       const list = byDay.get(iso) ?? [];
-      return { d, iso, text: this.#dayText(d), allDay: list.filter((e) => e.allDay), timed: list.filter((e) => !e.allDay), lanes: this.#lanes(list) };
+      const timed = list.filter((e) => !e.allDay)
+        .map((ev) => { const sg = this.#segment(ev.start, ev.dur, iso); return sg && { ev, ...sg }; })
+        .filter((x): x is Seg => !!x);
+      // The drop placeholder, also split at midnight.
+      const ph = phStart ? this.#segment(phStart, active!.dur, iso) : null;
+      return { d, iso, text: this.#dayText(d), allDay: list.filter((e) => e.allDay), timed, lanes: this.#lanes(timed), ph };
     });
     const hours = Array.from({ length: 24 }, (_, h) => h);
     return html`<div class="tg" part="grid" role="grid" aria-labelledby="${this.#id}-t" aria-describedby="${this.#id}-gh" aria-busy=${this.loading ? 'true' : 'false'}
@@ -1567,17 +1625,16 @@ export class CmCalendar extends CmLocalizedElement {
         ${hours.map((h) => html`<div class="row hr" role="row">
           <div class="axis" role="rowheader"><span>${this.#hourLabel(h)}</span></div>
           ${cols.map((c, i) => {
-            const here = c.timed.filter((e) => Math.floor(e.min / 60) === h);
-            const ph = active && !active.allDay && target?.iso === c.iso && target.min !== undefined && Math.floor(target.min / 60) === h;
+            const here = c.timed.filter((sg) => Math.floor(sg.min / 60) === h);
+            const ph = c.ph && Math.floor(c.ph.min / 60) === h ? c.ph : null;
             return html`<div class="tcell" role="gridcell" data-i=${i} data-row=${h} data-day=${c.iso}>
               ${ro ? nothing : html`<button type="button" class="slot item" data-k="slot:${c.iso}:${h}" data-i=${i} data-row=${h} data-day=${c.iso}
                 aria-label=${this.t('addAt', { time: this.#timeText(h * 60), date: c.text })} @click=${(e: MouseEvent) => this.#slotClick(e, c.iso, h)}></button>`}
-              ${here.map((ev) => {
-                const l = c.lanes.get(ev) ?? { lane: 0, lanes: 1 };
-                const len = Math.min(ev.dur, 1440 - ev.min) / 60;
-                return this.#chip(ev, c.iso, i, 'time', true, { row: String(h), style: `--top:${(ev.min - h * 60) / 60};--len:${len};--lane:${l.lane};--lanes:${l.lanes}` });
+              ${here.map((sg) => {
+                const l = c.lanes.get(sg.ev) ?? { lane: 0, lanes: 1 };
+                return this.#chip(sg.ev, c.iso, i, 'time', true, { row: String(h), style: `--top:${(sg.min - h * 60) / 60};--len:${sg.len / 60};--lane:${l.lane};--lanes:${l.lanes}` });
               })}
-              ${ph ? this.#placeholder(active!, 'time', `--top:${(target!.min! - h * 60) / 60};--len:${Math.min(active!.dur, 1440 - target!.min!) / 60}`) : nothing}
+              ${ph ? this.#placeholder(active!, 'time', `--top:${(ph.min - h * 60) / 60};--len:${ph.len / 60}`) : nothing}
             </div>`;
           })}
         </div>`)}

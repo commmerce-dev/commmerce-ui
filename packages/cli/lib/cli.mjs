@@ -3,10 +3,10 @@
 // 3 timed out waiting. Output: text; --json prints the command's data as before; --envelope prints one JSON object
 // { apiVersion, type, ok, data, error: { code, message } | null, meta } on stdout, also for errors.
 import { parseArgs } from 'node:util';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, statSync } from 'node:fs';
 import { createClient, waitFor, KEY_HELP, ApiError, keyFormAnswer } from './api.mjs';
 import { checkPage, formatCheck } from './check.mjs';
-import { prepareSubmission, DEMO_DATA_RULE } from './submit.mjs';
+import { prepareSubmission, DEMO_DATA_RULE, SOURCE_EXTS } from './submit.mjs';
 import { mask } from './shoot.mjs';
 import { SetupError } from './browser.mjs';
 import { createMcp, serveStdio } from './mcp-protocol.mjs';
@@ -16,6 +16,7 @@ import { docsTopic } from './docs.mjs';
 import { runDoctor, formatDoctor } from './doctor.mjs';
 import { runUpgrade, formatUpgrade } from './upgrade.mjs';
 import { CliError, ERROR_CODES, EXIT_CODES, codeForStatus } from './errors.mjs';
+import { readableFile } from './project.mjs';
 import { UI_VERSION, components } from './components.mjs';
 import { search } from './components-index.mjs';
 import { runAdd, listTemplates } from './templates.mjs';
@@ -42,20 +43,21 @@ export const COMMANDS = [
   { name: 'manifest', summary: 'Describe every command, MCP tool, error code and exit code as JSON.', args: [], options: {}, local: true, mcp: [] },
   { name: 'mcp', summary: 'Run the MCP server on stdio.', args: [], options: {}, local: true, mcp: [] },
   { name: 'check', summary: 'Check a running page locally. Exits 1 on blockers.', args: ['url'], options: { strict: opt('boolean'), widths: opt('string'), out: opt('string') }, local: true, mcp: ['check_page'] },
-  { name: 'submit', summary: 'Take screenshots locally and send them privately for review (needs a key).', args: ['url'], options: { screen: opt('string', { multiple: true }), images: opt('string', { multiple: true }), app: opt('string'), question: opt('string', { multiple: true }), source: opt('string', { multiple: true }), 'resubmission-of': opt('string'), yes: opt('boolean'), wait: opt('boolean'), timeout: opt('string') }, mcp: ['submit_review'] },
+  { name: 'submit', summary: 'Take screenshots locally and send them privately for review (needs a key).', args: ['url'], options: { screen: opt('string', { multiple: true }), images: opt('string', { multiple: true }), app: opt('string'), question: opt('string', { multiple: true }), source: opt('string', { multiple: true }), 'allow-file': opt('string', { multiple: true }), 'resubmission-of': opt('string'), yes: opt('boolean'), wait: opt('boolean'), timeout: opt('string') }, mcp: ['submit_review'] },
   { name: 'status', summary: 'Show a review, component request or feedback item (needs a key).', args: ['id'], options: {}, mcp: ['get_review'] },
   { name: 'wait', summary: 'Poll an item until it is done (needs a key).', args: ['id'], options: { timeout: opt('string') }, mcp: ['get_review'] },
   { name: 'key', summary: 'Print the review key form link, details filled in (`key request`).', args: ['request'], options: { email: opt('string'), name: opt('string'), team: opt('string'), kind: opt('string') }, mcp: ['request_key'] },
-  { name: 'request-component', summary: 'Ask for a component Commmerce UI does not have (needs a key).', args: [], options: { name: opt('string'), need: opt('string'), app: opt('string'), example: opt('string') }, mcp: ['request_component'] },
-  { name: 'feedback', summary: 'Report a bug, suggest a refinement or ask a question (needs a key).', args: [], options: { kind: opt('string'), title: opt('string'), body: opt('string'), app: opt('string') }, mcp: ['send_feedback'] },
+  { name: 'request-component', summary: 'Ask for a component Commmerce UI does not have (needs a key).', args: [], options: { name: opt('string'), need: opt('string'), 'need-file': opt('string'), app: opt('string'), example: opt('string'), 'example-file': opt('string') }, mcp: ['request_component'] },
+  { name: 'feedback', summary: 'Report a bug, suggest a refinement or ask a question (needs a key).', args: [], options: { kind: opt('string'), title: opt('string'), body: opt('string'), 'body-file': opt('string'), app: opt('string') }, mcp: ['send_feedback'] },
 ];
 const options = (name) => ({ ...OUTPUT, ...COMMANDS.find((c) => c.name === name)?.options });
 
 /** @param {string} [prog] */
 export const help = (prog = PROG) => `${prog} ${VERSION}: set up, look up, check and review what you build with Commmerce UI, from your coding agent or CI.
 
-PRIVATE BY DEFAULT: everything you send (here, through the MCP server, or the feedback form) is seen only
-by Commmerce and your team, never published. Replies come back only to you: \`${prog} status <id>\` / get_review,
+PRIVATE BY DEFAULT: everything you send to Commmerce's review service (here, through the MCP server, or the
+feedback form) is seen only by Commmerce and your team, never published. (COMMMERCE_REVIEW_URL points the CLI at
+another service; then that service's owner decides, and the CLI says so on every run.) Replies come back only to you: \`${prog} status <id>\` / get_review,
 or the form's private status link. Screenshots and source are deleted 30 days after a review is done. Send demo data only.
 Public GitHub issues are optional, only if you want to report a library bug in public.
 
@@ -110,6 +112,7 @@ Reviews and feedback (private; need a key)
       --app <name>            your app or product (required)
       --question <text>       what to look at; repeat
       --source <file>         include the screen's markup/code; repeat (200 KB total)
+      --allow-file <file>     send this --source file though its name looks like a secrets file (you checked it)
       --resubmission-of <id>  previous review of the same screens
       --yes                   send even though emails/phone numbers are visible (you confirm they are demo data)
       --wait                  wait for the result (like \`wait\`)
@@ -120,9 +123,9 @@ Reviews and feedback (private; need a key)
       [--email <work email>]  anti-spam check); Commmerce emails the key with the command to add it.
       [--name <name>] [--team <team or app>]
   request-component           Ask for a component Commmerce UI doesn't have.
-      --name <n> --need <text> --app <name> [--example <text or @file>]
+      --name <n> --need <text> | --need-file <path> --app <name> [--example <text> | --example-file <path>]
   feedback                    Report a bug, suggest a refinement or ask a question.
-      --kind bug|refinement|question --title <t> --body <text or @file> [--app <name>]
+      --kind bug|refinement|question --title <t> --body <text> | --body-file <path> [--app <name>]
 
 Output (every command)
   --json                      the command's result as JSON
@@ -140,7 +143,24 @@ Docs: https://commmerce.com/commmerceui/#start--ai
 Feedback form (no key needed): https://commmerce.com/commmerceui/#apps--feedback`;
 
 /** @param {string | undefined} v */
-const fileOrText = (v) => (v?.startsWith('@') ? readFileSync(v.slice(1), 'utf8') : v);
+// Text options that can come from a file (review R26). --<name>-file <path> reads a file (Markdown, text or source; the
+// same refusals as `submit --source`: no hidden files, no links, 64 KB). The older `--<name> @path` form still reads
+// path, but only when it is an existing file; any other text that starts with @ ("@commmerce/ui 1.28.0: …") is sent
+// as typed.
+const TEXT_FILE_EXTS = ['.md', '.markdown', '.txt', ...SOURCE_EXTS];
+/** @param {Record<string, unknown>} v @param {string} name @returns {string | undefined} */
+export function textOption(v, name) {
+  const text = v[name], file = v[`${name}-file`];
+  if (text !== undefined && file !== undefined) throw new CliError('ERR_USAGE', `use --${name} or --${name}-file, not both`);
+  const read = (/** @type {string} */ p) => readFileSync(readableFile(p, { exts: TEXT_FILE_EXTS, maxBytes: 64 * 1024 }), 'utf8');
+  if (file !== undefined) return read(String(file));
+  if (typeof text === 'string' && text.length > 1 && text.startsWith('@')) {
+    let isFile = false;
+    try { isFile = statSync(text.slice(1)).isFile(); } catch { /* not a file: plain text */ }
+    if (isFile) return read(text.slice(1));
+  }
+  return text === undefined ? undefined : String(text);
+}
 const out = (/** @type {string} */ s) => process.stdout.write(`${s}\n`);
 const err = (/** @type {string} */ s) => process.stderr.write(`${s}\n`);
 
@@ -183,7 +203,7 @@ const exitFor = (item) => (item.status === 'done' && item.verdict !== 'changes-n
 function classify(e) {
   if (e instanceof CliError) return { code: e.code, message: e.message };
   if (e instanceof SetupError) return { code: 'ERR_SETUP', message: e.message };
-  if (e instanceof ApiError) return { code: codeForStatus(e.status), message: e.message };
+  if (e instanceof ApiError) return { code: e.code === 'insecure_base' || e.code === 'redirect' ? 'ERR_INSECURE_URL' : codeForStatus(e.status), message: e.message };
   if (e instanceof Error && /** @type {any} */ (e).code?.startsWith?.('ERR_PARSE_ARGS')) return { code: 'ERR_USAGE', message: e.message };
   return { code: 'ERR_INTERNAL', message: e instanceof Error ? e.message : String(e) };
 }
@@ -287,11 +307,11 @@ export async function main(argv, opts = {}) {
         if (!client.hasKey) fail('ERR_NO_KEY', KEY_HELP);
         const screens = (v.screen ?? []).map((/** @type {string} */ x) => { const i = x.indexOf('='); if (i < 1) fail('ERR_USAGE', `--screen ${x}: use name=/path`); return { name: x.slice(0, i), path: x.slice(i + 1) }; });
         err(images ? `Reading ${images.length} image(s)...` : `Taking screenshots of ${screens.length || 1} screen(s) at 390, 768 and 1280px...`);
-        const prep = await prepareSubmission({ app: String(v.app), url: base, screens, images, questions: v.question, sourceFiles: v.source, resubmissionOf: v['resubmission-of'] });
+        const prep = await prepareSubmission({ app: String(v.app), url: base, screens, images, questions: v.question, sourceFiles: v.source, allowFiles: v['allow-file'], resubmissionOf: v['resubmission-of'] });
         const { emails, phones } = prep.personal;
-        if (prep.fromFiles) err(`Reminder: ${DEMO_DATA_RULE} (image files can't be scanned.)`);
+        if (prep.fromFiles) err(`Reminder: ${DEMO_DATA_RULE} (the text inside image files isn't checked; source files are.)`);
         if (emails.length || phones.length) {
-          err(`Warning: ${DEMO_DATA_RULE}\nVisible on the page: ${[...emails, ...phones].slice(0, 10).map(mask).join(', ')}`);
+          err(`Warning: ${DEMO_DATA_RULE}\nFound in ${prep.personal.where.join(', ') || 'the submission'}: ${[...emails, ...phones].slice(0, 10).map(mask).join(', ')}`);
           if (!v.yes) fail('ERR_USAGE', 'Not sent. Replace them with demo data (e.g. name@example.com), or re-run with --yes if they are fake.');
         }
         for (const x of prep.summary) err(`  ${x}`);
@@ -320,14 +340,16 @@ export async function main(argv, opts = {}) {
       }
       case 'request-component': {
         const { values: v } = parse('request-component');
-        if (!v.name || !v.need || !v.app) fail('ERR_USAGE', `usage: ${PROG} request-component --name <name> --need <text> --app <app> [--example <text or @file>]`);
-        const res = await createClient().requestComponent({ name: String(v.name), need: String(fileOrText(String(v.need))), app: String(v.app), ...(v.example ? { example: fileOrText(String(v.example)) } : {}) });
+        const need = textOption(v, 'need'), example = textOption(v, 'example');
+        if (!v.name || !need || !v.app) fail('ERR_USAGE', `usage: ${PROG} request-component --name <name> --need <text> | --need-file <path> --app <app> [--example <text> | --example-file <path>]`);
+        const res = await createClient().requestComponent({ name: String(v.name), need, app: String(v.app), ...(example ? { example } : {}) });
         return show(v, 'request-component', res, `Requested privately: ${res.id}. The reply comes back here: ${PROG} status ${res.id}`);
       }
       case 'feedback': {
         const { values: v } = parse('feedback');
-        if (!v.kind || !v.title || !v.body) fail('ERR_USAGE', `usage: ${PROG} feedback --kind bug|refinement|question --title <title> --body <text or @file> [--app <app>]`);
-        const res = await createClient().sendFeedback({ kind: String(v.kind), title: String(v.title), body: String(fileOrText(String(v.body))), ...(v.app ? { app: String(v.app) } : {}) });
+        const body = textOption(v, 'body');
+        if (!v.kind || !v.title || !body) fail('ERR_USAGE', `usage: ${PROG} feedback --kind bug|refinement|question --title <title> --body <text> | --body-file <path> [--app <app>]`);
+        const res = await createClient().sendFeedback({ kind: String(v.kind), title: String(v.title), body, ...(v.app ? { app: String(v.app) } : {}) });
         return show(v, 'feedback', res, `Sent privately: ${res.id}. The reply comes back here: ${PROG} status ${res.id}`);
       }
       default:

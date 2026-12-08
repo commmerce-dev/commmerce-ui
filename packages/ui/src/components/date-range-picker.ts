@@ -214,7 +214,9 @@ export class CmDateRangePicker extends CmLocalizedElement {
   isDateDisabled?: (date: string) => boolean;
   /**
    * Preset ranges shown beside the calendar: keys (`today`, `yesterday`, `last-7-days`, `last-30-days`, `last-90-days`,
-   * `this-month`, `last-month`) or `{ label, start, end }` objects. In HTML, a space-separated list of keys.
+   * `this-month`, `last-month`) or `{ label, start, end }` objects. In HTML, a space-separated list of keys. An object with
+   * both dates empty (`{ label: 'All time', start: '', end: '' }`) clears the range; one with a missing, invalid or
+   * reversed date is not listed.
    */
   presets: Array<DateRangePresetKey | DateRangePreset> = [];
   /**
@@ -244,7 +246,7 @@ export class CmDateRangePicker extends CmLocalizedElement {
   endLabel!: string;
   /** The form will not submit until both dates are set. */
   required = false;
-  /** Blocks interaction. Also set by a disabled `<fieldset>`. */
+  /** Blocks interaction. A disabled `<fieldset>` also disables it without changing this property, as on native inputs; style it with `:disabled`. */
   disabled = false;
   /** Whether the calendar is showing. */
   open = false;
@@ -328,7 +330,7 @@ export class CmDateRangePicker extends CmLocalizedElement {
       @media (hover: hover) { .summary:hover { border-color: var(--cm-border-strong); background: var(--cm-bg-surface); } }
       .summary:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 0; }
       :host([data-cm-invalid]) .summary, :host([error]:not([error=''])) .summary { border-color: var(--cm-border-critical); }
-      :host([disabled]) .summary { background: var(--cm-bg-input-filled); border-color: var(--cm-border-subtle); color: var(--cm-text-secondary); cursor: not-allowed; }
+      :host(:disabled) .summary { background: var(--cm-bg-input-filled); border-color: var(--cm-border-subtle); color: var(--cm-text-secondary); cursor: not-allowed; }
       .chip {
         flex: none; padding: 2px var(--cm-space-8); border-radius: var(--cm-radius-xs); background: var(--cm-bg-tag);
         font-size: var(--cm-font-size-12); line-height: var(--cm-line-height-12, 16px); font-weight: 500; white-space: nowrap;
@@ -354,7 +356,7 @@ export class CmDateRangePicker extends CmLocalizedElement {
       .r-presets .preset[aria-pressed='true'] .p-span { color: var(--cm-action-primary-text); }
       .r-main { display: flex; flex-direction: column; min-height: 0; width: 312px; padding: var(--cm-space-16) var(--cm-space-16) 0; }
       .r-inputs { display: flex; align-items: flex-end; gap: var(--cm-space-8); }
-      .r-in { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--cm-space-4); font-size: var(--cm-font-size-12); line-height: var(--cm-line-height-12, 16px); color: var(--cm-text-secondary); }
+      .r-in { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--cm-space-4); font-size: var(--cm-font-size-12); line-height: var(--cm-line-height-12, 16px); color: var(--cm-text-tertiary); }
       .r-in input {
         flex: none; width: 100%; height: var(--cm-control-height-md, 36px); padding: 0 var(--cm-space-8); border: var(--cm-border-1) solid var(--cm-border-input);
         border-radius: var(--cm-radius-sm); background: var(--cm-bg-surface); font-size: var(--cm-font-size-14); font-variant-numeric: tabular-nums;
@@ -408,6 +410,8 @@ export class CmDateRangePicker extends CmLocalizedElement {
     super.connectedCallback();
     if (!this.#default) this.#default = [this.start, this.end, this.preset];
     document.addEventListener('pointerdown', this.#onOutside, true);
+    // Moved while open: disconnecting closed the popup's top layer but `open` stayed true. Show it again (1.29.0).
+    if (this.hasUpdated && this.open) this.requestUpdate();
   }
   disconnectedCallback() {
     super.disconnectedCallback();
@@ -416,24 +420,39 @@ export class CmDateRangePicker extends CmLocalizedElement {
   }
 
   get form() { return this.#internals.form; }
-  get validity() { return this.#internals.validity; }
-  get validationMessage() { return this.#internals.validationMessage; }
-  checkValidity() { return this.#internals.checkValidity(); }
-  reportValidity() { return this.#v.report(() => this.#internals.reportValidity()); }
+  get validity() { this.#flush(); return this.#internals.validity; }
+  get validationMessage() { this.#flush(); return this.#internals.validationMessage; }
+  // Validity is worked out in updated(): run a pending update first, so checkValidity() right after setting a value
+  // answers for that value, not the previous one.
+  #flush() { if (this.isUpdatePending) this.performUpdate(); }
+  checkValidity() { this.#flush(); return this.#internals.checkValidity(); }
+  reportValidity() { this.#flush(); return this.#v.report(() => this.#internals.reportValidity()); }
   formResetCallback() {
     [this.start, this.end, this.preset] = this.#default ?? ['', '', ''];
     this._startText = this.#format(this.start); this._endText = this.#format(this.end); this.open = false;
     this.#v.reset();
   }
-  formDisabledCallback(d: boolean) { this.disabled = d; if (d) this.open = false; }
+  // A disabled <fieldset> is kept apart from the author's `disabled` (as on native inputs), so re-enabling the fieldset
+  // re-enables the field. Writing it to `disabled` reflected the attribute, which kept the element disabled for good.
+  #formDisabled = false;
+  get #isDisabled() { return this.disabled || this.#formDisabled; }
+  formDisabledCallback(d: boolean) {
+    this.#formDisabled = d;
+    if (d) this.open = false;
+    this.requestUpdate();
+    // Also called for the element's own `disabled` attribute while Lit reflects it, after render(): an update
+    // requested then is dropped (Lit ignores requests until the update is done), so ask again once it is over.
+    queueMicrotask(() => (d ? this.requestUpdate('open', true) : this.requestUpdate()));
+  }
   formStateRestoreCallback(state: string) { [this.start = '', this.end = ''] = (state ?? '').split('/'); }
 
   /** Opens the calendar. */
   show() {
-    if (this.disabled) return;
+    if (this.#isDisabled) return;
     this._draftStart = fromISO(this.start) ? this.start : '';
     this._draftEnd = fromISO(this.end) ? this.end : '';
     this._draftPreset = this.preset;
+    this.#draftClear = false;
     this._hover = null;
     this.#custom = false;
     const t = new Date();
@@ -473,10 +492,17 @@ export class CmDateRangePicker extends CmLocalizedElement {
     const list = asList(this.presets);
     return list.length || !this.#report ? list : REPORT_PRESETS;
   }
+  /**
+   * Presets as listed. An object preset with both dates empty (`{label: 'All time', start: '', end: ''}`) clears the
+   * range. One with a missing, invalid or reversed date is left out rather than breaking the popup.
+   */
   get #listed(): ListedPreset[] {
     return this.#presetList.flatMap((p) => {
       const r = resolvePreset(p, new Date(), (k) => this.t(k), this.#firstDay);
-      return r ? [{ ...r, key: typeof p === 'string' ? p : '' }] : [];
+      if (!r) return [];
+      const clear = !r.start && !r.end;
+      if (!clear && !(fromISO(r.start) && fromISO(r.end) && r.start <= r.end)) return [];
+      return [{ ...r, start: clear ? '' : r.start, end: clear ? '' : r.end, key: typeof p === 'string' ? p : '' }];
     });
   }
   get #hasCustom() { return this.#presetList.includes('custom'); }
@@ -612,11 +638,14 @@ export class CmDateRangePicker extends CmLocalizedElement {
     if (this.#confirming) {
       // A draft: shown in the calendar and the footer until Apply.
       this._draftStart = p.start; this._draftEnd = p.end; this._draftPreset = p.key; this.#custom = false;
+      this.#draftClear = !p.start;
       this.#picking = 'start';
-      const end = fromISO(p.end)!;
-      this._focus = clamp(end, fromISO(this.min), fromISO(this.max));
-      this.#show(fromISO(p.start)!); this.#show(end);
-      this.#scrollMonths = true;
+      const end = fromISO(p.end);
+      if (end) {
+        this._focus = clamp(end, fromISO(this.min), fromISO(this.max));
+        this.#show(fromISO(p.start)!); this.#show(end);
+        this.#scrollMonths = true;
+      }
       this.#syncDraftText();
       return;
     }
@@ -634,9 +663,14 @@ export class CmDateRangePicker extends CmLocalizedElement {
     this.requestUpdate();
   }
 
+  /** With `confirm`: the draft is a preset that clears the range (both dates empty), so Apply is allowed without dates. */
+  get #draftClear() { return !this.#custom && !this._draftStart && !this._draftEnd && this._draftClearPreset; }
+  set #draftClear(v: boolean) { this._draftClearPreset = v; }
+  private _draftClearPreset = false;
+
   /** With `confirm`: Apply makes the draft the range. */
   #apply() {
-    if (!this._draftStart || !this._draftEnd) return;
+    if ((!this._draftStart || !this._draftEnd) && !this.#draftClear) return;
     this.open = false;
     this.#setRange(this._draftStart, this._draftEnd, this.#custom ? '' : this._draftPreset || undefined);
     this.#focusTrigger();
@@ -675,7 +709,7 @@ export class CmDateRangePicker extends CmLocalizedElement {
   #focusTrigger() { this.renderRoot.querySelector<HTMLElement>('.trigger')?.focus(); }
 
   #toggle = () => {
-    if (this.disabled) return;
+    if (this.#isDisabled) return;
     if (this.open) this.open = false;
     else { if (!this.#report) { this.#commitText('start'); this.#commitText('end'); } this.show(); }
   };
@@ -687,6 +721,8 @@ export class CmDateRangePicker extends CmLocalizedElement {
   };
 
   #onGridKey = (e: KeyboardEvent) => {
+    // The keyboard takes over the end-date preview from the pointer.
+    this._hover = null;
     const next = gridKey(logicalKey(e, this), e, this._focus, this.#firstDay);
     if (next) {
       e.preventDefault();
@@ -702,6 +738,9 @@ export class CmDateRangePicker extends CmLocalizedElement {
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.open = false; this.#focusTrigger(); return; }
     trapTab(e, e.currentTarget as HTMLElement);
   };
+
+  /** The pointer left the calendar: the end-date preview goes back to the focused day, not the last day hovered. */
+  #leaveGrid = () => { this._hover = null; };
 
   #onOutside = (e: Event) => {
     if (this.open && !e.composedPath().includes(this)) this.open = false;
@@ -770,10 +809,10 @@ export class CmDateRangePicker extends CmLocalizedElement {
     };
     const presetItem = (p: ListedPreset) => html`<li>
       <button type="button" class="preset" data-preset=${p.key || nothing} aria-pressed=${pressed(p) ? 'true' : 'false'} @click=${() => this.#applyPreset(p)}>
-        <span class="p-label">${p.label}</span><span class="p-span">${this.#span(p.start, p.end, fromISO(p.start)!.getFullYear() !== thisYear || fromISO(p.end)!.getFullYear() !== thisYear)}</span>
+        <span class="p-label">${p.label}</span><span class="p-span">${p.start ? this.#span(p.start, p.end, fromISO(p.start)!.getFullYear() !== thisYear || fromISO(p.end)!.getFullYear() !== thisYear) : ''}</span>
       </button></li>`;
     return html`<div class="wrap">
-        <button type="button" class="trigger summary" part="trigger" ?disabled=${this.disabled}
+        <button type="button" class="trigger summary" part="trigger" ?disabled=${this.#isDisabled}
           aria-label=${presetLabel ? `${presetLabel}, ${triggerName}` : triggerName} aria-describedby=${described || nothing}
           aria-invalid=${message ? 'true' : nothing}
           aria-haspopup="dialog" aria-expanded=${this.open ? 'true' : 'false'} aria-controls="${this.#id}-pop" @click=${this.#toggle}>
@@ -791,7 +830,7 @@ export class CmDateRangePicker extends CmLocalizedElement {
             </ul>
             <div class="r-main">
               <div class="r-inputs">${box('start')}<span class="sep" aria-hidden="true">–</span>${box('end')}</div>
-              <div class="r-months" part="months">
+              <div class="r-months" part="months" @pointerleave=${this.#leaveGrid}>
                 <div class="r-week" aria-hidden="true">${order.map((d) => html`<span>${fmt.weekdaysShort[d]}</span>`)}</div>
                 ${this.#reportMonths.map((m) => { const k = toISO(m).slice(0, 7); return html`<div class="r-month" data-month=${k}>${renderGrid({
                   id: `${this.#id}-${k}`, fmt, firstDay: this.#firstDay, month: m, focus: this._focus, head: 'title',
@@ -810,7 +849,7 @@ export class CmDateRangePicker extends CmLocalizedElement {
           <div class="foot r-foot" part="footer">
             <span class="draft">${ds && de ? html`${this.#span(rs, re, true)} <span class="count">· ${this.t('dayCount', { count: days })}</span>` : ds ? `${this.#span(rs, '', true)} –` : this.t('noRange')}</span>
             <button type="button" class="act" @click=${() => this.#cancel()}>${this.t('cancel')}</button>
-            <button type="button" class="act primary" ?disabled=${!ds || !de || this.#draftBad('start') || this.#draftBad('end')} @click=${() => this.#apply()}>${this.t('apply')}</button>
+            <button type="button" class="act primary" ?disabled=${(!this.#draftClear && (!ds || !de)) || this.#draftBad('start') || this.#draftBad('end')} @click=${() => this.#apply()}>${this.t('apply')}</button>
           </div>` : nothing}
         </div>
       </div>`;
@@ -855,7 +894,7 @@ export class CmDateRangePicker extends CmLocalizedElement {
       return html`<input id="${this.#id}-${which}" type="text" autocomplete="off" spellcheck="false"
         style="--_chars:${Math.max(1, (text || this.#pattern).length)}" .value=${live(text)} placeholder=${this.#pattern}
         aria-label=${which === 'start' ? this.startLabel || this.t('start') : this.endLabel || this.t('end')}
-        ?required=${this.required} ?disabled=${this.disabled}
+        ?required=${this.required} ?disabled=${this.#isDisabled}
         aria-invalid=${message ? 'true' : nothing} aria-describedby=${described || nothing}
         @input=${(ev: Event) => { ev.stopPropagation(); const v = (ev.target as HTMLInputElement).value; if (which === 'start') this._startText = v; else this._endText = v; }}
         @change=${() => this.#commitText(which)} @keydown=${this.#onInputKey(which)} />`;
@@ -867,7 +906,7 @@ export class CmDateRangePicker extends CmLocalizedElement {
       ${this.#report ? this.#renderReport(name, message, described) : html`<div class="wrap">
         <div class="box" part="box">
           ${input('start')}<span class="sep" aria-hidden="true">–</span>${input('end')}
-          <button type="button" class="trigger" part="trigger" ?disabled=${this.disabled}
+          <button type="button" class="trigger" part="trigger" ?disabled=${this.#isDisabled}
             aria-label=${s && e ? this.t(name ? 'changeFor' : 'change', { label: name, start: fmt.long(s), end: fmt.long(e) }) : this.t(name ? 'chooseFor' : 'choose', { label: name })}
             aria-haspopup="dialog" aria-expanded=${this.open ? 'true' : 'false'} aria-controls="${this.#id}-pop"
             @click=${this.#toggle}><cm-icon name="calendar" size="16"></cm-icon></button>
@@ -881,12 +920,12 @@ export class CmDateRangePicker extends CmLocalizedElement {
               <button type="button" class="preset" data-preset="custom" aria-pressed=${customPressed ? 'true' : 'false'}
                 @click=${() => this.#pickCustom()}>${this.t('custom')}</button></li>` : nothing}</ul>` : nothing}
             <div>
-              <div class="cals">${Array.from({ length: months }, (_, i) => html`<div class="cal">${grid(i)}</div>`)}</div>
+              <div class="cals" @pointerleave=${this.#leaveGrid}>${Array.from({ length: months }, (_, i) => html`<div class="cal">${grid(i)}</div>`)}</div>
               <p class="status" aria-live="polite">${status}</p>
               ${this.#confirming && !this.#report ? html`<div class="foot" part="footer">
                 <span class="draft">${ds && de ? `${fmt.medium(ds)} – ${fmt.medium(de)}` : ds ? `${fmt.medium(ds)} –` : this.t('noRange')}</span>
                 <button type="button" class="act" @click=${() => this.#cancel()}>${this.t('cancel')}</button>
-                <button type="button" class="act primary" ?disabled=${!ds || !de} @click=${() => this.#apply()}>${this.t('apply')}</button>
+                <button type="button" class="act primary" ?disabled=${!this.#draftClear && (!ds || !de)} @click=${() => this.#apply()}>${this.t('apply')}</button>
               </div>` : nothing}
             </div>
           </div>` : nothing}

@@ -122,12 +122,12 @@ export class CmStatusTabs extends CmLocalizedElement {
       :host([size='small']) button { min-block-size: var(--cm-control-height-sm); gap: var(--cm-space-4); }
       slot { display: none; }
       /* Scroll affordance (1.6): the edge with more tabs past it fades out over 32px, so a cut-off row reads as one that
-         scrolls. The mask is a gradient of opacity, not a colour, so it works on any background and theme. */
-      .tabs.more-end { mask-image: linear-gradient(to right, #000 calc(100% - var(--cm-space-32)), transparent); }
-      .tabs.more-start { mask-image: linear-gradient(to left, #000 calc(100% - var(--cm-space-32)), transparent); }
-      .tabs.more-both { mask-image: linear-gradient(to right, transparent, #000 var(--cm-space-32), #000 calc(100% - var(--cm-space-32)), transparent); }
-      :host(:dir(rtl)) .tabs.more-end { mask-image: linear-gradient(to left, #000 calc(100% - var(--cm-space-32)), transparent); }
-      :host(:dir(rtl)) .tabs.more-start { mask-image: linear-gradient(to right, #000 calc(100% - var(--cm-space-32)), transparent); }
+         scrolls. The mask is a gradient of opacity (only the alpha of the opaque surface token counts), not a colour, so it works on any background and theme. */
+      .tabs.more-end { mask-image: linear-gradient(to right, var(--cm-bg-surface) calc(100% - var(--cm-space-32)), transparent); }
+      .tabs.more-start { mask-image: linear-gradient(to left, var(--cm-bg-surface) calc(100% - var(--cm-space-32)), transparent); }
+      .tabs.more-both { mask-image: linear-gradient(to right, transparent, var(--cm-bg-surface) var(--cm-space-32), var(--cm-bg-surface) calc(100% - var(--cm-space-32)), transparent); }
+      :host(:dir(rtl)) .tabs.more-end { mask-image: linear-gradient(to left, var(--cm-bg-surface) calc(100% - var(--cm-space-32)), transparent); }
+      :host(:dir(rtl)) .tabs.more-start { mask-image: linear-gradient(to right, var(--cm-bg-surface) calc(100% - var(--cm-space-32)), transparent); }
       .pick { display: none; position: relative; }
       .pick select {
         appearance: none; box-sizing: border-box; width: 100%; height: var(--cm-control-height-lg); padding-block: 0;
@@ -151,6 +151,8 @@ export class CmStatusTabs extends CmLocalizedElement {
     this.#hostResize.observe(this);
     this.#readChildren();
     this.#observer.observe(this, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['value', 'label', 'count', 'disabled', 'selected'] });
+    // Moved (a keyed list reordered, a portal): disconnectedCallback stopped the observers; watch again (1.29.0).
+    if (this.hasUpdated) { this.#resize.observe(this.renderRoot.querySelector('.tabs')!); this.requestUpdate(); }
   }
   disconnectedCallback() {
     super.disconnectedCallback();
@@ -206,6 +208,16 @@ export class CmStatusTabs extends CmLocalizedElement {
       return { value: o.value, label: o.label || o.textContent!.trim(), count: c === null || c === '' ? undefined : Number(c), disabled: o.disabled };
     });
     if (!this.hasUpdated && !this.value) this.value = opts.find((o) => o.hasAttribute('selected'))?.value ?? '';
+  }
+
+  willUpdate() {
+    // "Defaults to the first tab": with no value chosen, `value` is the tab shown as chosen (the first enabled one),
+    // as a native <select> reports its first option. No change event: nothing was picked. A value that matches no
+    // tab yet (tabs still loading) is left alone.
+    if (!this.value) {
+      const items = this.items, cur = this.#current(items);
+      if (cur >= 0 && items[cur].value) this.value = items[cur].value;
+    }
   }
 
   #current(items: StatusTab[]) {

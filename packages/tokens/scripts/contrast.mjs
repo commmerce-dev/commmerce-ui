@@ -62,7 +62,7 @@ const PAIRS = [
   ['border-strong', ['bg-surface', 'bg-page', 'bg-tag'], UI],
   ['border-critical', ['bg-surface'], UI],
   ['border-strong', ['bg-error-bar'], UI],                       // focus ring on critical toast buttons
-  ['action-primary', ['bg-inset', 'bg-surface', 'bg-page'], UI], // progress bar fill on its track and page
+  ['action-primary', ['toggle-off', 'bg-surface', 'bg-page'], UI], // progress bar fill on its track (toggle-off) and page
   // Button tones (1.2): secondary text on its fill and hover fill; outlines on the surfaces buttons sit on;
   // primary fills the button with the tone's text colour under action-primary-text.
   ['border-critical', ['bg-page'], UI],
@@ -84,6 +84,15 @@ const PAIRS = [
   ['text-attention', ['bg-attention-soft', 'bg-attention-soft@bg-page'], TEXT],
   ['text-critical', ['bg-critical@bg-page', 'bg-error-bar@bg-page'], TEXT],
   ['text-tertiary', ['bg-attention', 'bg-critical'], TEXT],         // secondary lines in tinted banners
+  // Review R30/R31: enabled text never uses text-secondary (disabled text only). The range picker's Start/End labels and a
+  // hidden series' legend button are text-tertiary on the popup and the chart card; the Smart Tips tour button's focus
+  // ring is text-on-dark on the panel header.
+  ['text-tertiary', ['bg-surface', 'bg-page', 'bg-hover'], TEXT],
+  ['text-on-dark', ['bg-panel-header'], UI],
+  // Review R48: the solid tints that replaced layered-gradient fills (badges, calendar events, success button/option hover).
+  ['text-information', ['bg-information-tint'], TEXT],
+  ['text-success', ['bg-success-tint'], TEXT],
+  ['text-default', ['bg-information-tint', 'bg-success-tint'], TEXT],
 ];
 
 let failed = 0;

@@ -62,6 +62,10 @@ const claims = await verifySessionToken(token, process.env.COMMMERCE_APP_SECRET,
 // Never take the store from the request itself.
 ```
 
+A token that is malformed in any way (bad base64, a header or claims that aren't JSON objects, a fractional `exp`)
+throws `SessionTokenError`. A wrong call throws `TypeError`: no secret or audience, or an `issuer` key that is
+empty or `undefined` (an unset environment variable), so a missing setting can't silently turn the issuer check off.
+
 Tokens are HS256 JWTs signed with your app secret and live 60 seconds. Claims: `iss` (admin origin), `dest` (store
 origin), `aud` (your API key), `sub` (staff member id), `sid` (admin session), `iat`, `nbf`, `exp`, `jti`.
 Only HS256 is accepted (`none` and every other algorithm are refused). Uses Web Crypto: Node 18+, Deno, Bun, edge runtimes.
@@ -69,7 +73,9 @@ Only HS256 is accepted (`none` and every other algorithm are refused). Uses Web 
 ## In the admin (host)
 
 `createHost({ iframe, appOrigin, handlers })` answers requests from one app frame. Payloads are validated before
-a handler runs; a missing handler answers `not-supported`. `createReferenceHost(...)` is a reference
+a handler runs; a missing handler answers `not-supported`. A handler that throws `AppBridgeError('failed', message)` sends that message to the app; any other error is
+reported to `onError` (for your logs) and the app only hears "The admin could not complete the request". `navigate`
+paths must stay inside the app: `.` and `..` segments, also percent-encoded, are refused. `createReferenceHost(...)` is a reference
 implementation built from Commmerce UI components (`cm-modal`, `cm-save-bar`, …).
 
 Colours (added in 1.17.0, still protocol v1): `colors.brand` → `[{ value, name? }]`, `colors.recent` → `string[]`

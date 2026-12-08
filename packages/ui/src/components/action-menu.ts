@@ -1,6 +1,6 @@
 import { html, css, nothing, type PropertyValues } from 'lit';
 import { typeaheadMatch, TypeaheadBuffer } from '../a11y.js';
-import { base, define, nextId, ignoreAlignHint } from '../base.js';
+import { base, define, nextId, ignoreAlignHint, safeHref } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import { type MenuItem, readMenuItems, watchMenuItems } from './menu-item.js';
 import { TopLayer } from '../top-layer.js';
@@ -181,6 +181,18 @@ export class CmActionMenu extends CmLocalizedElement {
     this.#read();
     this.#observer = watchMenuItems(this, () => this.#read());
     document.addEventListener('pointerdown', this.#outside, true);
+    // Moved while open: the move took the popup out of the top layer. Mark `open` as changed so the next update shows
+    // it again, instead of staying open with nothing on screen (review P20).
+    if (this.hasUpdated && this.open) {
+      this.requestUpdate('open', false);
+      // The move also dropped focus to <body>, so arrows and Esc reached nothing: put it back, unless something else
+      // has taken focus since (review P51).
+      this.updateComplete.then(() => {
+        const a = document.activeElement;
+        if (!this.open || (a && a !== document.body && a !== document.documentElement)) return;
+        if (this._active >= 0) this.#focusActive(); else this.#focusMenu();
+      });
+    }
   }
   disconnectedCallback() {
     super.disconnectedCallback();
@@ -259,7 +271,9 @@ export class CmActionMenu extends CmLocalizedElement {
         const set = (k: string, v: string) => { if (t.getAttribute(k) !== v) t.setAttribute(k, v); };
         set('aria-haspopup', 'menu');
         set('aria-expanded', String(this.open));
-        set('aria-controls', `${this.#id}-m`);
+        // No aria-controls: an id can't reach the menu inside this shadow root, so it would point at nothing (and
+        // element reflection only reaches ancestors' trees). Drop one an earlier version wrote.
+        if (t.getAttribute('aria-controls') === `${this.#id}-m`) t.removeAttribute('aria-controls');
       }
     }
     if ((changed.has('open') || changed.has('loading')) && this.open && this._active < 0 && this.#noHighlight) {
@@ -301,14 +315,26 @@ export class CmActionMenu extends CmLocalizedElement {
     this.updateComplete.then(() => this.#focusActive());
   }
 
+  /** Links a subclass renders in `menuHeadTemplate()` (role="menuitem", `data-head`): they come first in the arrow-key order. */
+  #heads() { return [...this.renderRoot.querySelectorAll<HTMLElement>('[role="menu"] [data-head]')]; }
+
   #menuKey = (e: KeyboardEvent) => {
     const en = this.#enabled();
-    const pos = en.indexOf(this._active);
+    const heads = this.#heads();
+    // One order: the head links, then the enabled choices. `pos` is where focus is in it (-1: nowhere yet).
+    const total = heads.length + en.length;
+    const hi = heads.indexOf((this.renderRoot as ShadowRoot).activeElement as HTMLElement);
+    const pos = hi >= 0 ? hi : en.includes(this._active) ? heads.length + en.indexOf(this._active) : -1;
+    const go = (p: number) => {
+      if (p < heads.length) { this._active = -1; heads[p].focus(); } else this.#move(en[p - heads.length]);
+    };
+    // Nothing to move to (no enabled choice, or still loading): the keys do nothing rather than lose the highlight.
+    if (!total && ['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) { e.preventDefault(); return; }
     switch (e.key) {
-      case 'ArrowDown': e.preventDefault(); this.#move(en[(pos + 1) % en.length]); break;
-      case 'ArrowUp': e.preventDefault(); this.#move(pos < 0 && this.#noHighlight ? en[en.length - 1] : en[(pos - 1 + en.length) % en.length]); break;
-      case 'Home': e.preventDefault(); this.#move(en[0]); break;
-      case 'End': e.preventDefault(); this.#move(en[en.length - 1]); break;
+      case 'ArrowDown': e.preventDefault(); go((pos + 1) % total); break;
+      case 'ArrowUp': e.preventDefault(); go(pos < 0 ? total - 1 : (pos - 1 + total) % total); break;
+      case 'Home': e.preventDefault(); go(0); break;
+      case 'End': e.preventDefault(); go(total - 1); break;
       case 'Escape': e.preventDefault(); e.stopPropagation(); this.hide(true); break;
       case 'Tab': this.hide(); break;
       default:
@@ -328,7 +354,7 @@ export class CmActionMenu extends CmLocalizedElement {
       detail: { value: it.value ?? it.label, item: it }, bubbles: true, composed: true, cancelable: true,
     }));
     if (!ok) e.preventDefault();
-    this.hide(!it.href || !ok);
+    this.hide(!safeHref(it.href) || !ok);
   }
 
   #item(it: MenuItem, i: number) {
@@ -341,8 +367,8 @@ export class CmActionMenu extends CmLocalizedElement {
       over: () => { if (!it.disabled) this._active = i; },
       click: (e: Event) => this.#choose(e, it),
     };
-    return it.href && !it.disabled
-      ? html`<a class=${cls} part="item" role="menuitem" tabindex="-1" data-i=${i} href=${it.href}
+    return safeHref(it.href) && !it.disabled
+      ? html`<a class=${cls} part="item" role="menuitem" tabindex="-1" data-i=${i} href=${safeHref(it.href) ?? nothing}
           aria-keyshortcuts=${it.shortcut || nothing} @pointermove=${onRealMove(common.over)} @click=${common.click}>${inner}</a>`
       : html`<button type="button" class=${cls} part="item" role="menuitem" tabindex="-1" data-i=${i}
           aria-disabled=${it.disabled ? 'true' : nothing} aria-keyshortcuts=${it.shortcut || nothing} @pointermove=${onRealMove(common.over)} @click=${common.click}>${inner}</button>`;
@@ -368,6 +394,12 @@ export class CmActionMenu extends CmLocalizedElement {
   protected triggerTemplate(_click: (e: Event) => void, _key: (e: KeyboardEvent) => void): unknown { return undefined; }
   /** @internal A subclass's own content above the choices; undefined keeps the heading/subheading block. */
   protected headTemplate(): unknown { return undefined; }
+  /**
+   * @internal A subclass's own content at the top of the menu itself. Its links must carry role="menuitem",
+   * tabindex="-1" and `data-head`: they join the arrow-key order before the choices (the account menu's profile and
+   * business rows).
+   */
+  protected menuHeadTemplate(): unknown { return nothing; }
 
   render() {
     const items = this.menuItems;
@@ -383,6 +415,7 @@ export class CmActionMenu extends CmLocalizedElement {
       <div class="pop" part="menu" popover="manual" ?hidden=${!this.open}>
         ${this.headTemplate() ?? (this.heading ? html`<div class="head" part="heading"><strong>${this.heading}</strong>${this.subheading ? html`<span>${this.subheading}</span>` : nothing}</div>` : nothing)}
         <div role="menu" id="${this.#id}-m" tabindex=${this.highlightOnOpen === 'keyboard' ? '-1' : nothing} aria-label=${this.heading || this.label} aria-busy=${this.loading ? 'true' : nothing} @keydown=${this.#menuKey}>
+          ${this.menuHeadTemplate()}
           ${this.loading
             ? html`<div class="loading" role="presentation"><cm-spinner size="small" aria-hidden="true"></cm-spinner><span>${this.t('loading')}</span></div>`
             : this.#rows(items)}

@@ -109,7 +109,8 @@ export class CmDonutChart extends CmLocalizedElement {
     const n = this._parts.length;
     if (!n) return;
     const a = this._active;
-    const next = { ArrowRight: a + 1, ArrowDown: a + 1, ArrowLeft: a - 1, ArrowUp: a - 1, Home: 0, End: n - 1 }[e.key];
+    // Nothing active yet (-1): forward keys start at the first part, back keys at the last.
+    const next = { ArrowRight: a + 1, ArrowDown: a + 1, ArrowLeft: a < 0 ? n - 1 : a - 1, ArrowUp: a < 0 ? n - 1 : a - 1, Home: 0, End: n - 1 }[e.key];
     if (e.key === 'Escape') { if (a >= 0) { this._active = -1; e.stopPropagation(); } return; }
     if (next === undefined) return;
     e.preventDefault();

@@ -1,5 +1,6 @@
 import { html, css, nothing, svg, type PropertyValues } from 'lit';
 import { base, define, nextId, focusRing } from '../base.js';
+import { focusAfter, keyboardFocusWithin } from '../focus-after.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import './icon.js';
 
@@ -161,6 +162,7 @@ export class CmSetupGuide extends CmLocalizedElement {
     description: {},
     collapsed: { type: Boolean, reflect: true },
     dismissible: { type: Boolean, reflect: true },
+    compact: { type: Boolean, reflect: true },
     headingLevel: { type: Number, attribute: 'heading-level' },
     _done: { state: true },
     _total: { state: true },
@@ -175,6 +177,11 @@ export class CmSetupGuide extends CmLocalizedElement {
   collapsed = false;
   /** Shows a close button that hides the guide (`cm-dismiss`). Offer it when the steps are optional. */
   dismissible = false;
+  /**
+   * 16px edges instead of 24px, so the title and steps line up with `compact` cards and metric tiles on a dashboard.
+   * Since 1.29.0.
+   */
+  compact = false;
   /** Heading level of the title. Steps get the next level. Default 2. */
   headingLevel: 2 | 3 | 4 | 5 | 6 = 2;
 
@@ -213,6 +220,8 @@ export class CmSetupGuide extends CmLocalizedElement {
       .steps[hidden] { display: none; }
       .sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
       @container (max-width: 560px) { .top { padding-inline-start: var(--cm-space-16); } .steps { padding-inline: var(--cm-space-8); } }
+      :host([compact]) .top { padding-inline-start: var(--cm-space-16); }
+      :host([compact]) .steps { padding-inline: var(--cm-space-8); }
       @media (pointer: coarse) { .tool { inline-size: 44px; block-size: 44px; } }
       @media (prefers-reduced-motion: reduce) { .ring .fill, .chev { transition: none; } }
     `,
@@ -272,7 +281,11 @@ export class CmSetupGuide extends CmLocalizedElement {
   }
 
   #dismiss() {
-    if (this.dispatchEvent(new CustomEvent('cm-dismiss', { bubbles: true, composed: true, cancelable: true }))) this.hidden = true;
+    if (!this.dispatchEvent(new CustomEvent('cm-dismiss', { bubbles: true, composed: true, cancelable: true }))) return;
+    const hadFocus = keyboardFocusWithin(this);
+    this.hidden = true;
+    // The dismiss button just vanished: keep keyboard focus nearby, not on <body> (only keyboard focus, without scrolling).
+    if (hadFocus) focusAfter(this);
   }
 
   render() {

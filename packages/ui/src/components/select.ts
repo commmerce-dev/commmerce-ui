@@ -84,7 +84,7 @@ export class CmSelect extends CmLocalizedElement {
   options: Array<string | SelectOption> = [];
   /** The form will not submit until an option is chosen. */
   required = false;
-  /** Blocks interaction. Also set by a disabled `<fieldset>`. */
+  /** Blocks interaction. A disabled `<fieldset>` also disables it without changing this property, as on native inputs; style it with `:disabled`. */
   disabled = false;
   /** Whether the list is showing. */
   open = false;
@@ -133,7 +133,7 @@ export class CmSelect extends CmLocalizedElement {
         border: var(--cm-border-1) solid var(--cm-border-input); border-radius: var(--cm-radius-sm); outline: none; user-select: none;
       }
       /* Hover (1.6): the outline darkens; focus adds the 2px ring. */
-      @media (hover: hover) { :host(:not([disabled])) .box:hover { border-color: var(--cm-border-strong); } }
+      @media (hover: hover) { :host(:not(:disabled)) .box:hover { border-color: var(--cm-border-strong); } }
       .box:focus-visible, :host([open]) .box { border-color: var(--cm-border-strong); box-shadow: 0 0 0 1px var(--cm-border-strong); }
       .text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .placeholder { color: var(--cm-text-tertiary); }
@@ -142,9 +142,9 @@ export class CmSelect extends CmLocalizedElement {
       .chev { flex: none; color: var(--cm-icon-selected); transition: transform var(--cm-duration-fast) var(--cm-easing-standard); }
       :host([open]) .chev { transform: rotate(180deg); }
       :host([error]:not([error=''])) .box, :host([data-cm-invalid]) .box { border-color: var(--cm-border-critical); }
-      :host([disabled]) .box { background: var(--cm-bg-input-filled); color: var(--cm-text-secondary); border-color: var(--cm-border-subtle); cursor: not-allowed; }
+      :host(:disabled) .box { background: var(--cm-bg-input-filled); color: var(--cm-text-secondary); border-color: var(--cm-border-subtle); cursor: not-allowed; }
       /* The chevron greys with the value: a full-black chevron read as still usable. */
-      :host([disabled]) .chev { color: var(--cm-text-secondary); }
+      :host(:disabled) .chev { color: var(--cm-text-secondary); }
       [role='listbox'] {
         position: absolute; z-index: 20; top: calc(100% + var(--cm-space-4)); inset-inline: 0; min-width: max-content;
         background: var(--cm-bg-surface); border: var(--cm-border-1) solid var(--cm-border-subtle);
@@ -166,6 +166,9 @@ export class CmSelect extends CmLocalizedElement {
     this.#readChildren();
     this.#observer.observe(this, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['value', 'label', 'disabled', 'selected'] });
     document.addEventListener('pointerdown', this.#onOutside, true);
+    // Moved while open: the move took the popup out of the top layer. Mark `open` as changed so the next update shows
+    // it again, instead of staying open with nothing on screen (review P20).
+    if (this.hasUpdated && this.open) this.requestUpdate('open', false);
   }
   disconnectedCallback() {
     super.disconnectedCallback();
@@ -180,7 +183,18 @@ export class CmSelect extends CmLocalizedElement {
   checkValidity() { return this.#internals.checkValidity(); }
   reportValidity() { return this.#v.report(() => this.#internals.reportValidity()); }
   formResetCallback() { this.value = this.#defaultValue; this.open = false; this.#v.reset(); }
-  formDisabledCallback(d: boolean) { this.disabled = d; if (d) this.open = false; }
+  // A disabled <fieldset> is kept apart from the author's `disabled` (as on native inputs), so re-enabling the fieldset
+  // re-enables the field. Writing it to `disabled` reflected the attribute, which kept the element disabled for good.
+  #formDisabled = false;
+  get #isDisabled() { return this.disabled || this.#formDisabled; }
+  formDisabledCallback(d: boolean) {
+    this.#formDisabled = d;
+    if (d) this.open = false;
+    this.requestUpdate();
+    // Also called for the element's own `disabled` attribute while Lit reflects it, after render(): an update
+    // requested then is dropped (Lit ignores requests until the update is done), so ask again once it is over.
+    queueMicrotask(() => (d ? this.requestUpdate('open', true) : this.requestUpdate()));
+  }
   formStateRestoreCallback(state: string) { this.value = state; }
 
   /** The options in use, normalised, in the order shown (options of a group together). */
@@ -216,7 +230,7 @@ export class CmSelect extends CmLocalizedElement {
     if (changed.has('open')) {
       if (this.open) this.#layer.open(this.renderRoot.querySelector<HTMLElement>('[role=listbox]'), this.renderRoot.querySelector<HTMLElement>('.box'), { align: 'stretch' });
       else this.#layer.close();
-    } else if (this.open && changed.has('items')) this.#layer.place();
+    } else if (this.open && (changed.has('options') || changed.has('_slotted') || changed.has('loading'))) this.#layer.place(); // `items` is a getter: never in `changed`
     if ((changed.has('_active') || changed.has('open')) && this.open) {
       this.renderRoot.querySelector(`#${this.#id}-o${this._active}`)?.scrollIntoView({ block: 'nearest' });
     }
@@ -230,7 +244,7 @@ export class CmSelect extends CmLocalizedElement {
   #enabledIndexes() { return this.items.flatMap((o, i) => (o.disabled ? [] : [i])); }
 
   #show(active?: number) {
-    if (this.disabled || this.loading) return;
+    if (this.#isDisabled || this.loading) return;
     const sel = this.items.findIndex((o) => o.value === this.value);
     this.open = true;
     this._active = active ?? (sel >= 0 ? sel : this.#enabledIndexes()[0] ?? -1);
@@ -263,7 +277,7 @@ export class CmSelect extends CmLocalizedElement {
   }
 
   #onKeyDown = (e: KeyboardEvent) => {
-    if (this.disabled) return;
+    if (this.#isDisabled) return;
     const k = e.key;
     if (!this.open) {
       if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(k)) { e.preventDefault(); this.#show(); return; }
@@ -302,7 +316,7 @@ export class CmSelect extends CmLocalizedElement {
   };
 
   #onBoxClick = () => {
-    if (this.disabled) return;
+    if (this.#isDisabled) return;
     if (this.open) this.#hide(); else this.#show();
   };
 
@@ -326,13 +340,13 @@ export class CmSelect extends CmLocalizedElement {
         ? html`<span class="label" id="${this.#id}-l" part="label" @click=${this.#focusBox}>${this.label}${this.required ? html`<span class="req" aria-hidden="true">*</span>` : nothing}</span>`
         : nothing}
       <div class="wrap">
-        <div class="box" part="box" role="combobox" tabindex=${this.disabled ? '-1' : '0'}
+        <div class="box" part="box" role="combobox" tabindex=${this.#isDisabled ? '-1' : '0'}
           aria-labelledby=${this.label ? `${this.#id}-l` : nothing}
           aria-label=${!this.label && hostLabel ? hostLabel : nothing}
           aria-haspopup="listbox" aria-expanded=${this.open ? 'true' : 'false'} aria-controls="${this.#id}-list"
           aria-activedescendant=${this.open && this._active >= 0 ? `${this.#id}-o${this._active}` : nothing}
           aria-required=${this.required ? 'true' : nothing} aria-invalid=${message ? 'true' : nothing}
-          aria-disabled=${this.disabled ? 'true' : nothing} aria-describedby=${described || nothing} aria-busy=${this.loading ? 'true' : nothing}
+          aria-disabled=${this.#isDisabled ? 'true' : nothing} aria-describedby=${described || nothing} aria-busy=${this.loading ? 'true' : nothing}
           @click=${this.#onBoxClick} @keydown=${this.#onKeyDown} @blur=${() => this.#hide()}>
           <span class="text ${current ? '' : 'placeholder'}" id="${this.#id}-v">${current ? this.#display(current) : this.placeholder}</span>
           ${this.loading

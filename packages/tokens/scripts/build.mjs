@@ -37,6 +37,8 @@ for (const fam of simpleFamilies) {
   for (const tok of src[fam].tokens) {
     const value = typeof tok.value === 'object' ? tok.value[primary] : tok.value;
     byTheme[primary][v(tok.name)] = value;
+    // A per-theme value (e.g. a dark shadow) goes into that theme's block; without one the primary value is shared.
+    if (typeof tok.value === 'object') for (const t of themes.slice(1)) if (tok.value[t] !== undefined) byTheme[t][v(tok.name)] = tok.value[t];
     flat.push({ name: tok.name, family: fam, cssVar: v(tok.name), value, usage: tok.usage, ...(tok.deprecated && { deprecated: true }) });
   }
 }
@@ -84,7 +86,9 @@ for (const look of src.looks ?? []) {
   const sel = `[data-cm-look="${look.id}"]`;
   const darkVars = { ...any, ...back, ...dark };
   css += `\n/* look: ${look.id} */\n`;
-  css += block(`${sel}, ${sel} [data-cm-theme="light"]`, { ...any, ...light });
+  // A nested data-cm-theme="auto" inside the look is light in OS-light: it gets the look's light values too, or the
+  // base `[data-cm-theme]` block would put the default look back there (review R50).
+  css += block(`${sel}, ${sel} [data-cm-theme="light"], ${sel} [data-cm-theme="auto"]`, { ...any, ...light });
   css += block(`${sel}[data-cm-theme="dark"], ${sel} [data-cm-theme="dark"]`, darkVars);
   css += `@media (prefers-color-scheme: dark) {\n${block(`  ${sel}[data-cm-theme="auto"], ${sel} [data-cm-theme="auto"]`, darkVars)}}\n`;
   flat.push({ name: `look-${look.id}`, family: 'look', value: look.values, usage: look.usage });

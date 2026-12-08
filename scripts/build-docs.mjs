@@ -30,20 +30,17 @@ copy('THIRD_PARTY_NOTICES.txt', 'THIRD_PARTY_NOTICES.txt');
 copy('packages/icons/dist/index.js', 'icons/index.js');
 copy('packages/icons/dist/svg', 'icons/svg');
 // The app starter, so developers outside this (private) repo can download it from the docs.
-for (const f of ['README.md', 'package.json', 'server.mjs', 'fetch-vendor.mjs', 'dev-admin.html', 'public/index.html', 'test/server.test.mjs', 'test/pattern.test.mjs', '.gitignore']) {
-  copy(`examples/app-starter/${f}`, `app-starter/${f}`);
-}
+// docs/starters.js lists its files (and the PHP starter's) for both this copy and the docs tables.
+const { FRAMEWORK_STARTERS, STARTER_FILES, STARTER_PHP_FILES } = await import('../docs/starters.js');
+for (const [f] of STARTER_FILES) copy(`examples/app-starter/${f}`, `app-starter/${f}`);
 // The React starter: source files only (no node_modules/ or dist/). package-lock.json keeps `npm ci` reproducible.
 for (const f of ['README.md', 'package.json', 'package-lock.json', 'index.html', 'vite.config.mjs', 'playwright.config.js', '.gitignore',
   'src/main.jsx', 'src/App.jsx', 'src/ProductPanel.jsx', 'src/notify.js', 'src/data.js', 'src/app.css', 'tests/app.spec.js']) {
   copy(`examples/react-starter/${f}`, `react-starter/${f}`);
 }
 // The Vue, Angular, Svelte and Next.js starters, the same way. docs/starters.js lists their files (the docs link them).
-const { FRAMEWORK_STARTERS } = await import('../docs/starters.js');
 for (const s of FRAMEWORK_STARTERS) for (const [f] of s.files) copy(`examples/${s.dir}/${f}`, `${s.dir}/${f}`);
-for (const f of ['README.md', 'index.php', 'lib/SessionToken.php', 'public/index.html', 'public/dev-admin.html', 'fetch-vendor.php', 'tests/run.php', '.htaccess', '.gitignore']) {
-  copy(`examples/app-starter-php/${f}`, `app-starter-php/${f}`);
-}
+for (const [f] of STARTER_PHP_FILES) copy(`examples/app-starter-php/${f}`, `app-starter-php/${f}`);
 // One version for every published package, and the newest release note must be for that version.
 // This is what keeps the hosted build's /v/<version>/ addresses moving forward with each release.
 const pkgs = ['tokens', 'icons', 'ui', 'ui-react', 'app-bridge', 'cli', 'review'].map((n) => JSON.parse(readFileSync(`packages/${n}/package.json`, 'utf8')));

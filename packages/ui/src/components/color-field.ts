@@ -5,7 +5,7 @@ import { base, define, nextId, logicalKey } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import { FieldValidity } from '../validation.js';
 import { TopLayer, topLayerStyles } from '../top-layer.js';
-import { normalizeHex, isColorValue, parseColor, parseGradient, type ColorFormat } from '../color.js';
+import { normalizeHex, isColorValue, parseColor, parseGradient, cssColor, type ColorFormat, type Rgba } from '../color.js';
 import type { ColorSource, ColorSwatch } from '../color-source.js';
 import './icon.js';
 import './color-picker.js';
@@ -74,19 +74,24 @@ const pickerConverter = {
   toAttribute: (v: unknown) => (v === 'native' ? 'native' : v ? '' : null),
 };
 
-const luminance = (hex: string) => {
-  const n = parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
-    .map((v) => v / 255)
-    .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
-    .reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
-};
+const luminance = ({ r, g, b }: { r: number; g: number; b: number }) => [r, g, b]
+  .map((v) => v / 255)
+  .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+  .reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+/** A see-through colour as it shows over a white swatch ground. */
+const overWhite = (c: Rgba) => ({ r: c.r * c.a + 255 * (1 - c.a), g: c.g * c.a + 255 * (1 - c.a), b: c.b * c.a + 255 * (1 - c.a) });
 /**
- * Black or white, whichever contrasts more with the swatch (always 4.5:1 or more). The swatch colour is data, not
- * a theme colour, so this pairs it with plain black or white rather than a token that changes with the theme.
+ * Black or white, whichever contrasts more with the swatch (always 4.5:1 or more for an opaque colour). Takes any value
+ * the field accepts: hex, `rgb()`, `hsl()`, a see-through colour (judged over white) or a gradient (judged by the
+ * average lightness of its stops). The swatch colour is data, not a theme colour, so this pairs it with plain black
+ * or white rather than a token that changes with the theme.
  */
-export function checkColor(hex: string): '#000000' | '#ffffff' {
-  const l = luminance(hex);
+export function checkColor(value: string): '#000000' | '#ffffff' {
+  const c = parseColor(value);
+  const g = c ? null : parseGradient(value);
+  const stops = c ? [c] : g ? g.stops.map((st) => st.color) : [];
+  if (!stops.length) return '#000000';
+  const l = stops.reduce((sum, st) => sum + luminance(overWhite(st)), 0) / stops.length;
   return (l + 0.05) / 0.05 >= 1.05 / (l + 0.05) ? '#000000' : '#ffffff';
 }
 
@@ -174,7 +179,7 @@ export class CmColorField extends CmLocalizedElement {
   _open = false;
   /** Shows a red asterisk and blocks form submission until a colour is chosen. */
   required = false;
-  /** Blocks interaction. Also set by a disabled `<fieldset>`. */
+  /** Blocks interaction. A disabled `<fieldset>` also disables it without changing this property, as on native inputs; style it with `:disabled`. */
   disabled = false;
 
   /** Text in the hex box while it differs from `value`. */
@@ -231,7 +236,7 @@ export class CmColorField extends CmLocalizedElement {
       .input:focus { border-color: var(--cm-border-strong); box-shadow: 0 0 0 1px var(--cm-border-strong); }
       .input[aria-invalid='true'] { border-color: var(--cm-border-critical); }
       .input:disabled { background: var(--cm-bg-input-filled); color: var(--cm-text-secondary); border-color: var(--cm-border-subtle); cursor: not-allowed; }
-      :host([disabled]) .pick { cursor: not-allowed; opacity: 0.4; }
+      :host(:disabled) .pick { cursor: not-allowed; opacity: 0.4; }
       button.pick { padding: 0; overflow: visible; }
       .checker-bg {
         background-color: var(--cm-bg-surface);
@@ -247,13 +252,15 @@ export class CmColorField extends CmLocalizedElement {
       }
       .pop:not(:popover-open):not([data-open]) { display: none; }
       .anchor { position: relative; }
-      :host([disabled]) .preview { opacity: 0.4; }
+      :host(:disabled) .preview { opacity: 0.4; }
     `,
   ];
 
   connectedCallback() {
     super.connectedCallback();
-    this.#defaultValue = this.#normalize(this.value) ?? this.value;
+    // The default (what form.reset() restores) is taken on the first connect only, like a native field's default:
+    // taking it again when the element is moved would make reset() restore the edited value.
+    if (!this.hasUpdated) this.#defaultValue = this.#normalize(this.value) ?? this.value;
     document.addEventListener('pointerdown', this.#onOutside, true);
   }
 
@@ -277,7 +284,7 @@ export class CmColorField extends CmLocalizedElement {
     return c && (this.alpha || c.a === 1) ? t : null;
   }
   /** Opens or closes the picker panel. */
-  show() { if (!this.disabled && this.picker && this.picker !== 'native') this._open = true; }
+  show() { if (!this.#isDisabled && this.picker && this.picker !== 'native') this._open = true; }
   close() { this._open = false; }
   #onOutside = (e: PointerEvent) => {
     if (this._open && !e.composedPath().includes(this)) this._open = false;
@@ -294,7 +301,17 @@ export class CmColorField extends CmLocalizedElement {
     this._draft = undefined;
     this._invalid = false;
   }
-  formDisabledCallback(d: boolean) { this.disabled = d; }
+  // A disabled <fieldset> is kept apart from the author's `disabled` (as on native inputs), so re-enabling the fieldset
+  // re-enables the field. Writing it to `disabled` reflected the attribute, which kept the element disabled for good.
+  #formDisabled = false;
+  get #isDisabled() { return this.disabled || this.#formDisabled; }
+  formDisabledCallback(d: boolean) {
+    this.#formDisabled = d;
+    this.requestUpdate();
+    // Also called for the element's own `disabled` attribute while Lit reflects it, after render(): an update
+    // requested then is dropped (Lit ignores requests until the update is done), so ask again once it is over.
+    queueMicrotask(() => this.requestUpdate());
+  }
   formStateRestoreCallback(state: string) { this.value = state; }
 
   /** The swatches in use, normalised, with their names. Invalid colours are left out. */
@@ -308,6 +325,9 @@ export class CmColorField extends CmLocalizedElement {
   }
 
   willUpdate(changed: Map<string, unknown>) {
+    // Disabled (itself or by its fieldset) while the popup is open: close it, or the picker in it stays usable from the
+    // keyboard (review P18).
+    if (this._open && this.#isDisabled) this._open = false;
     if (changed.has('value')) {
       const n = this.#normalize(this.value ?? '');
       if (n && n !== this.value) this.value = n;
@@ -345,7 +365,7 @@ export class CmColorField extends CmLocalizedElement {
 
   #pick(i: number) {
     const s = this.items[i];
-    if (!s || this.disabled) return;
+    if (!s || this.#isDisabled) return;
     this.updateComplete.then(() => this.renderRoot.querySelectorAll<HTMLElement>('.swatch')[i]?.focus());
     this._draft = undefined;
     this._invalid = false;
@@ -454,7 +474,9 @@ export class CmColorField extends CmLocalizedElement {
     const wide = this.#wide;
     const message = this.error || (this._invalid || (this.value && !current) ? this.t(wide ? 'invalidAny' : 'invalid') : '') || this.#v.message;
     const hex6 = current ? normalizeHex(current) : null;
-    const fill = current ? `background:${current}` : nothing;
+    // Written out from the parsed colour, never the raw text, so a value can't carry other CSS into style=.
+    const fillColor = current ? cssColor(current) : null;
+    const fill = fillColor ? `background:${fillColor}` : nothing;
     const describedBy = [message && `${this.#id}-err`, this.helpText && `${this.#id}-help`].filter(Boolean).join(' ') || nothing;
     const hostLabel = this.getAttribute('aria-label');
     const named = this.label || hostLabel || '';
@@ -469,15 +491,15 @@ export class CmColorField extends CmLocalizedElement {
             ${items.map((s, i) => {
               const name = s.name ? this.t('swatch', { name: s.name, hex: s.value }) : s.value;
               return html`<button type="button" class="swatch" part="swatch" role="radio" aria-checked=${i === sel ? 'true' : 'false'}
-                aria-label=${name} title=${s.name || s.value} tabindex=${i === (sel >= 0 ? sel : 0) ? '0' : '-1'} ?disabled=${this.disabled}
-                style="background-color:${s.value};color:${checkColor(s.value)}"
+                aria-label=${name} title=${s.name || s.value} tabindex=${i === (sel >= 0 ? sel : 0) ? '0' : '-1'} ?disabled=${this.#isDisabled}
+                style="background:${cssColor(s.value) ?? 'transparent'};color:${checkColor(s.value)}"
                 @click=${() => this.#pick(i)} @keydown=${(e: KeyboardEvent) => this.#onSwatchKey(e, i)}><cm-icon name="check" size="16"></cm-icon></button>`;
             })}
           </div>`
         : nothing}
       <div class="row">
         ${this.picker && this.picker !== 'native'
-          ? html`<span class="anchor"><button type="button" class="pick checker-bg" part="picker" ?disabled=${this.disabled}
+          ? html`<span class="anchor"><button type="button" class="pick checker-bg" part="picker" ?disabled=${this.#isDisabled}
                 aria-haspopup="dialog" aria-expanded=${this._open ? 'true' : 'false'} aria-controls="${this.#id}-pop"
                 aria-label=${named ? this.t('pickerNamed', { label: named }) : this.t('picker')}
                 @click=${() => { this._open = !this._open; }}>
@@ -487,7 +509,7 @@ export class CmColorField extends CmLocalizedElement {
               <div class="pop" id="${this.#id}-pop" role="dialog" aria-label=${named ? this.t('pickerNamed', { label: named }) : this.t('picker')}
                 @keydown=${this.#onPopKey}>
                 ${this._open
-                  ? html`<cm-color-picker .value=${this.value} .format=${this.#formatOf()} .formats=${this.formats} .alpha=${this.alpha}
+                  ? html`<cm-color-picker .value=${this.value} .format=${this.#formatOf()} .formats=${this.formats} .alpha=${this.alpha} ?disabled=${this.#isDisabled}
                       .gradient=${this.gradient} .swatches=${this.swatches ? this.items : undefined} .brandColors=${this.brandColors}
                       .recentColors=${this.recentColors} .source=${this.source} .recentKey=${this.recentKey}
                       @input=${this.#onPanelInput} @change=${this.#onPanelChange}></cm-color-picker>`
@@ -495,7 +517,7 @@ export class CmColorField extends CmLocalizedElement {
               </div></span>`
           : this.picker
           ? html`<label class="pick" part="picker" style=${hex6 ? `background-color:${hex6}` : nothing}>
-              <input type="color" .value=${live(hex6 ?? '#000000')} ?disabled=${this.disabled}
+              <input type="color" .value=${live(hex6 ?? '#000000')} ?disabled=${this.#isDisabled}
                 aria-label=${named ? this.t('pickerNamed', { label: named }) : this.t('picker')}
                 @input=${this.#onPickerInput} @change=${this.#onPickerChange} />
               <cm-icon name="edit" size="12" aria-hidden="true"></cm-icon>
@@ -504,7 +526,7 @@ export class CmColorField extends CmLocalizedElement {
         <input part="input" id=${this.#id} type="text" inputmode="text" autocomplete="off" spellcheck="false"
           maxlength=${wide ? 200 : 7} class="input ${wide ? 'wide' : ''}" .value=${live(this._draft ?? this.value ?? '')} placeholder=${this.t('placeholder')}
           aria-label=${wide ? (named ? this.t('valueNamed', { label: named }) : this.t('value')) : named ? this.t('hexNamed', { label: named }) : this.t('hex')}
-          ?required=${this.required} ?disabled=${this.disabled}
+          ?required=${this.required} ?disabled=${this.#isDisabled}
           aria-invalid=${message ? 'true' : nothing} aria-describedby=${describedBy}
           @input=${this.#onHexInput} @change=${this.#onHexChange} @keydown=${this.#onHexKey} />
       </div>

@@ -126,7 +126,9 @@ describe('cm-button tone (1.2)', () => {
     expect(getComputedStyle(inner(el)).backgroundColor).toBe(token('bg-critical'));
     const s = await mount<CmButton>('<cm-button tone="success">Sale closed</cm-button>');
     await userEvent.hover(inner(s));
-    expect(getComputedStyle(inner(s)).backgroundImage).toContain('gradient');
+    // R48 (1.29): a solid tint token, not a layered gradient, with the same colour
+    expect(getComputedStyle(inner(s)).backgroundColor).toBe(token('bg-success-tint'));
+    expect(getComputedStyle(inner(s)).backgroundImage).toBe('none');
     await userEvent.unhover(inner(s));
   });
   it('disabled and loading look the same with or without a tone', async () => {

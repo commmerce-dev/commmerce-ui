@@ -27,15 +27,36 @@ const decimals = (n: number) => {
   return i < 0 ? 0 : s.length - i - 1;
 };
 
-/** Text the merchant typed in a number box, as a number: grouping and spaces ignored, Arabic-Indic digits read. */
-function parseTyped(text: string): number {
-  const ascii = text.trim()
+/**
+ * Text the merchant typed in a number box, as a number, read in the page's locale: its group separators and spaces are
+ * ignored and its decimal separator is the decimal point, so "1,5" is 1.5 in German and "1,500" is 1500 in English.
+ * In a comma-decimal locale a single "." that isn't followed by exactly three digits ("1.5") is still read as a decimal
+ * point, since that is how people type decimals on many keyboards. Arabic-Indic digits are read, and so are the
+ * Unicode minus (U+2212) and the direction marks some locales put before it.
+ */
+function parseTyped(text: string, locale?: string): number {
+  let decimal = '.', group = ',';
+  try {
+    for (const p of new Intl.NumberFormat(locale).formatToParts(12345.6)) {
+      if (p.type === 'decimal') decimal = p.value;
+      else if (p.type === 'group') group = p.value;
+    }
+  } catch { /* an unknown locale: English separators */ }
+  let t = text.trim()
     .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
     .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06F0))
     .replace(/٫/g, '.')
-    .replace(/[\s,٬  ]/g, '');
-  if (!/^-?(\d+\.?\d*|\.\d+)$/.test(ascii)) return NaN;
-  return Number(ascii);
+    .replace(/[\s٬\u00a0\u202f]/g, '')
+    // The box shows negatives with the locale's own minus (review P40): U+2212 in sv, nb, fi; a direction mark before
+    // it in ar, he, fa, ur. Read both, and any other minus look-alike, as "-".
+    .replace(/[\u200e\u200f\u061c]/g, '')
+    .replace(/[\u2212\u2012\u2013\ufe63\uff0d]/g, '-');
+  if (decimal === ',' && !t.includes(',') && /^-?\d+\.(\d{1,2}|\d{4,})$/.test(t)) return Number(t);
+  if (/\s/.test(group) || group === '\u00a0' || group === '\u202f') group = '';
+  if (group) t = t.split(group).join('');
+  if (decimal !== '.') t = t.replace(decimal, '.');
+  if (!/^-?(\d+\.?\d*|\.\d+)$/.test(t)) return NaN;
+  return Number(t);
 }
 
 /**
@@ -109,7 +130,7 @@ export class CmSlider extends CmLocalizedElement {
   start?: number;
   /** `range`: the upper value. Default `max`. It can't pass `start`. */
   end?: number;
-  /** Blocks interaction. Also set by a disabled `<fieldset>`. */
+  /** Blocks interaction. A disabled `<fieldset>` also disables it without changing this property, as on native inputs; style it with `:disabled`. */
   disabled = false;
   /** Writes the value, or the range, at the end of the label row, formatted with `currency` or `unit`. */
   showValue = false;
@@ -167,9 +188,9 @@ export class CmSlider extends CmLocalizedElement {
       .thumb.active { cursor: grabbing; z-index: 1; }
       .thumb:focus { z-index: 2; }
       @media (hover: hover) { .thumb:hover { background: var(--cm-bg-hover); } }
-      :host([disabled]) .control { cursor: not-allowed; }
-      :host([disabled]) .fill { background: var(--cm-border-input); }
-      :host([disabled]) .thumb { border-color: var(--cm-border-input); box-shadow: none; cursor: not-allowed; background: var(--cm-bg-input-filled); }
+      :host(:disabled) .control { cursor: not-allowed; }
+      :host(:disabled) .fill { background: var(--cm-border-input); }
+      :host(:disabled) .thumb { border-color: var(--cm-border-input); box-shadow: none; cursor: not-allowed; background: var(--cm-bg-input-filled); }
       :host([error]:not([error=''])) .thumb, :host([data-cm-invalid]) .thumb { border-color: var(--cm-border-critical); }
       .boxes { display: flex; align-items: flex-end; gap: var(--cm-space-8); }
       .box { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: var(--cm-space-4); }
@@ -185,8 +206,8 @@ export class CmSlider extends CmLocalizedElement {
         flex: 1; min-width: 0; inline-size: 100%; padding: 0; border: 0; outline: none; background: none;
         font: inherit; font-size: var(--_cm-field-font); color: var(--cm-text-default); font-variant-numeric: tabular-nums;
       }
-      :host([disabled]) .wrap { background: var(--cm-bg-input-filled); border-color: var(--cm-border-subtle); }
-      :host([disabled]) .wrap input { color: var(--cm-text-secondary); cursor: not-allowed; }
+      :host(:disabled) .wrap { background: var(--cm-bg-input-filled); border-color: var(--cm-border-subtle); }
+      :host(:disabled) .wrap input { color: var(--cm-text-secondary); cursor: not-allowed; }
       .dash { flex: none; block-size: var(--_cm-field-h); display: inline-flex; align-items: center; color: var(--cm-text-tertiary); }
       @media (pointer: coarse) { .control { block-size: 44px; } }
     `,
@@ -198,13 +219,32 @@ export class CmSlider extends CmLocalizedElement {
   checkValidity() { return this.#internals.checkValidity(); }
   reportValidity() { return this.#v.report(() => this.#internals.reportValidity()); }
 
+  /** Back/forward and session restore: the saved state is the value, or `start/end` with `range`. */
+  formStateRestoreCallback(state: string | File | FormData | null) {
+    if (typeof state !== 'string') return;
+    if (this.range) {
+      const [s, e] = state.split('/').map(Number);
+      if (Number.isFinite(s) && Number.isFinite(e)) { this.start = s; this.end = e; }
+    } else if (state !== '' && Number.isFinite(Number(state))) this.value = Number(state);
+  }
+
   formResetCallback() {
     const d = this.#defaults ?? {};
     this.value = d.value; this.start = d.start; this.end = d.end;
     this.error = '';
     this.#v.reset();
   }
-  formDisabledCallback(disabled: boolean) { this.disabled = disabled; }
+  // A disabled <fieldset> is kept apart from the author's `disabled` (as on native inputs), so re-enabling the fieldset
+  // re-enables the field. Writing it to `disabled` reflected the attribute, which kept the element disabled for good.
+  #formDisabled = false;
+  get #isDisabled() { return this.disabled || this.#formDisabled; }
+  formDisabledCallback(disabled: boolean) {
+    this.#formDisabled = disabled;
+    this.requestUpdate();
+    // Also called for the element's own `disabled` attribute while Lit reflects it, after render(): an update
+    // requested then is dropped (Lit ignores requests until the update is done), so ask again once it is over.
+    queueMicrotask(() => this.requestUpdate());
+  }
 
   get #lo() { return Number.isFinite(this.min) ? Number(this.min) : 0; }
   get #hi() { const m = Number(this.max); return Number.isFinite(m) ? Math.max(this.#lo, m) : this.#lo + 100; }
@@ -311,14 +351,18 @@ export class CmSlider extends CmLocalizedElement {
   #thumbEl(t: Thumb) { return this.renderRoot.querySelector<HTMLElement>(`[data-thumb="${t}"]`); }
 
   #onPointerDown = (e: PointerEvent) => {
-    if (this.disabled || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (this.#isDisabled || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
     const v = this.#valueAt(e.clientX);
     let t: Thumb = 'value';
+    let together = false;
     if (this.range) {
       const s = this.start ?? this.#lo, en = this.end ?? this.#hi;
       const own = (e.target as HTMLElement).closest?.('[data-thumb]')?.getAttribute('data-thumb') as Thumb | null;
       // On a thumb: that thumb. On the track: the nearer one; when they sit together, the side the pointer is on.
       t = own ?? (s === en ? (v > en ? 'end' : 'start') : Math.abs(v - s) <= Math.abs(v - en) ? 'start' : 'end');
+      // Pressed on two thumbs that sit together: the thumb on top could only move one way, so the first move decides
+      // (left takes the start thumb, right the end thumb).
+      if (own && s === en) together = true;
     }
     e.preventDefault();
     const control = e.currentTarget as HTMLElement;
@@ -326,7 +370,19 @@ export class CmSlider extends CmLocalizedElement {
     this._active = t;
     this.#thumbEl(t)?.focus({ preventScroll: true });
     this.#set(t, v);
-    const move = (ev: PointerEvent) => { if (ev.pointerId === e.pointerId) this.#set(t, this.#valueAt(ev.clientX)); };
+    const move = (ev: PointerEvent) => {
+      if (ev.pointerId !== e.pointerId) return;
+      const at = this.#valueAt(ev.clientX);
+      if (together) {
+        const s = this.start ?? this.#lo;
+        const dir = this.#snap(at, this.#lo, this.#hi) - s;
+        if (!dir) return;
+        together = false;
+        const pick: Thumb = dir < 0 ? 'start' : 'end';
+        if (pick !== t) { t = pick; this._active = t; this.#thumbEl(t)?.focus({ preventScroll: true }); }
+      }
+      this.#set(t, at);
+    };
     const end = (ev: PointerEvent) => {
       if (ev.pointerId !== e.pointerId) return;
       control.removeEventListener('pointermove', move);
@@ -341,22 +397,32 @@ export class CmSlider extends CmLocalizedElement {
   };
 
   #onKey(e: KeyboardEvent, t: Thumb) {
-    if (this.disabled || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (this.#isDisabled || e.altKey || e.ctrlKey || e.metaKey) return;
     const step = this.#step;
     const page = Math.max(step, Math.round((this.#hi - this.#lo) / 10 / step) * step);
     const [lo, hi] = this.#bounds(t);
     const cur = this.#get(t);
+    const together = this.range && t !== 'value' && this.start !== undefined && this.start === this.end;
     let next: number;
     switch (logicalKey(e, this)) {
       case 'ArrowRight': case 'ArrowUp': next = cur + step; break;
       case 'ArrowLeft': case 'ArrowDown': next = cur - step; break;
       case 'PageUp': next = cur + page; break;
       case 'PageDown': next = cur - page; break;
-      case 'Home': next = lo; break;
-      case 'End': next = hi; break;
+      case 'Home': next = together ? this.#lo : lo; break;
+      case 'End': next = together ? this.#hi : hi; break;
       default: return;
     }
     e.preventDefault();
+    // Thumbs that sit together: a key that pushes the focused thumb into the other moves the other one instead (and
+    // focuses it), so both directions work from either thumb.
+    if (together) {
+      const other: Thumb = t === 'start' ? 'end' : 'start';
+      if ((t === 'start' && next > cur) || (t === 'end' && next < cur)) {
+        t = other;
+        this.#thumbEl(t)?.focus();
+      }
+    }
     this.#set(t, next);
     this.#commit();
   }
@@ -365,11 +431,11 @@ export class CmSlider extends CmLocalizedElement {
   #onBox(e: Event, t: Thumb) {
     e.stopPropagation();
     const input = e.target as HTMLInputElement;
-    const n = parseTyped(input.value);
+    const n = parseTyped(input.value, this.locale);
     if (Number.isFinite(n)) this.#set(t, n);
     this.#commit();
     // Text that isn't a number, or a value that was corrected, shows the slider's value again.
-    input.value = String(this.#get(t));
+    input.value = this.#boxText(this.#get(t));
     this.requestUpdate();
   }
 
@@ -377,11 +443,19 @@ export class CmSlider extends CmLocalizedElement {
     const v = this.#get(t);
     const [lo, hi] = this.#bounds(t);
     return html`<div class="thumb ${this._active === t ? 'active' : ''}" part="thumb" data-thumb=${t} role="slider"
-      tabindex=${this.disabled ? '-1' : '0'} style="inset-inline-start:${this.#pct(v)}%"
+      tabindex=${this.#isDisabled ? '-1' : '0'} style="inset-inline-start:${this.#pct(v)}%"
       aria-label=${name} aria-labelledby=${labelledBy} aria-describedby=${describedBy}
       aria-valuemin=${lo} aria-valuemax=${hi} aria-valuenow=${v} aria-valuetext=${this.format(v)}
-      aria-orientation="horizontal" aria-disabled=${this.disabled ? 'true' : nothing} aria-invalid=${invalid ? 'true' : nothing}
+      aria-orientation="horizontal" aria-disabled=${this.#isDisabled ? 'true' : nothing} aria-invalid=${invalid ? 'true' : nothing}
       @keydown=${(e: KeyboardEvent) => this.#onKey(e, t)}></div>`;
+  }
+
+  /**
+   * The number box's text: the value with the locale's decimal separator and no grouping, so reading it back gives the
+   * same number ("1,234" in German for 1.234, which "1.234" would have read as 1234: review P11).
+   */
+  #boxText(v: number) {
+    try { return new Intl.NumberFormat(this.locale, { useGrouping: false, maximumFractionDigits: 20, numberingSystem: 'latn' }).format(v); } catch { return String(v); }
   }
 
   #box(t: Thumb, label: string, own: boolean) {
@@ -390,7 +464,7 @@ export class CmSlider extends CmLocalizedElement {
     return html`<div class="box">
       ${own ? html`<label class="box-label" for=${id}>${label}</label>` : nothing}
       <span class="wrap">${pre ? html`<span class="affix" aria-hidden="true">${pre}</span>` : nothing}<input id=${id} type="text" inputmode="decimal" autocomplete="off"
-        .value=${live(String(this.#get(t)))} ?disabled=${this.disabled} aria-label=${own ? nothing : label}
+        .value=${live(this.#boxText(this.#get(t)))} ?disabled=${this.#isDisabled} aria-label=${own ? nothing : label}
         @input=${(e: Event) => e.stopPropagation()} @change=${(e: Event) => this.#onBox(e, t)}
         @keydown=${(e: KeyboardEvent) => { if (e.key === 'Enter') this.#onBox(e, t); }} />${post ? html`<span class="affix" aria-hidden="true">${post}</span>` : nothing}</span>
     </div>`;

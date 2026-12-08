@@ -6,8 +6,10 @@ import { checkPage } from './check.mjs';
 import { prepareSubmission, DEMO_DATA_RULE } from './submit.mjs';
 import { mask } from './shoot.mjs';
 import { docsTopic, DETAILS } from './docs.mjs';
+import { mcpPointers } from './docs-text.mjs';
 import { renderTemplate, listTemplates, TEMPLATE_STACKS } from './templates.mjs';
 import { bundle } from './components.mjs';
+import { projectRoot } from './project.mjs';
 
 export const INSTRUCTIONS = `Commmerce UI review tools. Commmerce UI is the design system for apps in the Commmerce admin (web components named cm-*).
 Workflow:
@@ -16,7 +18,7 @@ Workflow:
 2. When a screen is done, run check_page on its URL (localhost works) and fix every blocker.
 3. Then call submit_review (screenshots are taken locally at 390, 768 and 1280px; demo data only) and poll get_review until the status is done. Apply each finding's fix (the Commmerce UI way, with the docs link) and resubmit with resubmission_of.
 4. Missing a component? request_component. Found a bug or have a suggestion? send_feedback.
-PRIVATE: everything sent through these tools (or the feedback form, https://commmerce.com/commmerceui/#apps--feedback) is seen only by Commmerce and your team, never published; replies come back only to you (get_review, or the form's private status link). Screenshots and source are deleted 30 days after the item is done. Public GitHub issues are optional, only for someone who wants to report a library bug in public. A teammate needs a key? Give them the key form link (request_key returns it): Commmerce emails the key with the command to add it.`;
+PRIVATE: everything sent through these tools to Commmerce's review service (or the feedback form, https://commmerce.com/commmerceui/#apps--feedback) is seen only by Commmerce and your team, never published; replies come back only to you (get_review, or the form's private status link). Screenshots and source are deleted 30 days after the item is done. Public GitHub issues are optional, only for someone who wants to report a library bug in public. A teammate needs a key? Give them the key form link (request_key returns it): Commmerce emails the key with the command to add it.`;
 
 export const ANON_TOOLS = ['search_components', 'get_component', 'get_docs', 'get_template', 'check_page', 'request_key'];
 export const ANON_INSTRUCTIONS = `Commmerce UI review tools, running without a key (COMMMERCE_REVIEW_KEY is not set). Commmerce UI is the design system for apps in the Commmerce admin (web components named cm-*).
@@ -51,12 +53,12 @@ export function localTools(client) {
     {
       name: 'get_docs',
       title: 'Read a Commmerce UI docs page',
-      description: 'The docs as plain text, the same as the docs site for this version. topic: a pattern (e.g. "confirm-delete", "record-page", "search-filter-sort"), a foundation ("scale", "tokens", "colors", "typography", "spacing", "content", "accessibility", "localisation"), a guide ("install", "app-bridge", "guidelines", "stability"), a component (same as get_component, as text), or a list: "pages", "patterns", "foundations", "start", "apps", "releases", "components". "rules" gives the short rules for agents. Long pages are cut unless detail is "full".',
+      description: 'The docs as plain text, the same as the docs site for this version. topic: a pattern (e.g. "confirm-delete", "record-page", "search-filter-sort"), a foundation ("scale", "tokens", "colors", "typography", "spacing", "content", "accessibility", "localisation"), a guide ("install", "app-bridge", "guidelines", "stability"), a component (same as get_component, as text), or a list: "pages", "patterns", "foundations", "start", "apps", "releases", "components" (a list names its pages; the release notes themselves are "/releases"). "rules" gives the short rules for agents. Long pages are cut unless detail is "full".',
       inputSchema: { type: 'object', properties: { topic: { type: 'string', description: 'Page, component or list name.' }, detail: { type: 'string', enum: DETAILS, description: 'brief (default) or full.' } }, required: ['topic'] },
       annotations: { readOnlyHint: true, openWorldHint: false },
       handler: async (/** @type {any} */ { topic, detail }) => {
         const r = docsTopic(topic, { detail: detail ?? 'brief' });
-        return { topic: r.topic, kind: r.kind, text: r.text };
+        return { topic: r.topic, kind: r.kind, text: mcpPointers(r.text) };
       },
     },
     {
@@ -96,19 +98,25 @@ export function localTools(client) {
           images: { type: 'array', maxItems: 12, items: { type: 'string' }, description: 'Instead of url: image files, as "name@width=path" or a path.' },
           questions: { type: 'array', items: { type: 'string' }, description: 'What you want the reviewer to look at.' },
           source_files: { type: 'array', items: { type: 'string' }, description: 'Paths of the screens\' markup/code to include (200 KB max in total).' },
+          allow_files: { type: 'array', items: { type: 'string' }, description: 'Source files to send although their name looks like a secrets file (secrets.*, credentials.*): only ones the user checked and confirmed hold no secrets.' },
           resubmission_of: { type: 'string', description: 'Id of the previous review of the same screens.' },
           confirm_demo_data: { type: 'boolean', description: 'Set true only when the user confirmed the emails/phone numbers shown are fake.' },
+          confirm_remote_url: { type: 'boolean', description: 'Needed when url is not on this machine (localhost): set true only when the user confirmed it is their own app.' },
         },
         required: ['app'],
       },
       handler: async (/** @type {any} */ a) => {
-        const prep = await prepareSubmission({ app: a.app, url: a.url, screens: a.screens, images: a.images, questions: a.questions, sourceFiles: a.source_files, resubmissionOf: a.resubmission_of });
+        // An agent can be steered by page text it read: it may only send the project's own files (R7, 1.29.0).
+        const prep = await prepareSubmission({ app: a.app, url: a.url, screens: a.screens, images: a.images, questions: a.questions, sourceFiles: a.source_files, allowFiles: a.allow_files, resubmissionOf: a.resubmission_of, root: projectRoot(),
+          localOnly: true, confirmRemoteUrl: a.confirm_remote_url === true });
         const { emails, phones } = prep.personal;
         if ((emails.length || phones.length) && a.confirm_demo_data !== true) {
-          throw new Error(`Not sent. ${DEMO_DATA_RULE} Visible on the page: ${[...emails, ...phones].slice(0, 8).map(mask).join(', ')}. Replace them with demo data (e.g. name@example.com), or ask the user to confirm they are fake and call again with confirm_demo_data: true.`);
+          throw new Error(`Not sent. ${DEMO_DATA_RULE} Found in ${prep.personal.where.join(', ') || 'the submission'}: ${[...emails, ...phones].slice(0, 8).map(mask).join(', ')}. Replace them with demo data (e.g. name@example.com), or ask the user to confirm they are fake and call again with confirm_demo_data: true.`);
         }
         const res = await client.submitReview(prep.body);
-        return { ...res, images: prep.summary, next: `Call get_review with id ${res.id} after ${res.poll_after_s}s.` };
+        // What was sent, so the user can see it in the tool result (review P28).
+        const sent = (prep.body.source_files ?? []).map((/** @type {{ path: string }} */ f) => f.path);
+        return { ...res, images: prep.summary, source_files_sent: sent, next: `Call get_review with id ${res.id} after ${res.poll_after_s}s.` };
       },
     },
     {

@@ -1,0 +1,27 @@
+{
+  "1.28.0": {
+    "tokens.css": "7616ca229ded9be97103841cd5adf06653e6db688cc43ed1bc3ed16288170fa9",
+    "fonts.css": "783477c669e52c656afea0e1702d343f3757e775638660968fe7aaf381754948",
+    "cdn.js": "f2ada73f2db2f77323435d4a110875d23911a7f4a4ce9e82fb1e2f7109b1721c",
+    "app-bridge.js": "6fc53b189ad0b13e00b51170c90b733f2b4bd6755127951c7a5a9e477ccf0ba0",
+    "fonts/OFL-DancingScript.txt": "c02c0002d3bbd41a16933c162888c400469c7029f1362ca9d60d5ed20ea7d157",
+    "fonts/OFL-Inter.txt": "3b0a5fca3d17942cde889069889dedbbbd075e9b599968c82a95f4d944e9b345",
+    "fonts/OFL.txt": "6be04893d770899a015649c7aa3b582f871b272f8747a92b78b17c3e5c8b2573",
+    "fonts/dancing-script-latin-400-normal.woff2": "570e4265bbcb453353ce2fdf63d179332d8daa92691d567547b8a383f3b46c3b",
+    "fonts/inter-latin-400-normal.woff2": "8909904ab6c872eb994093482a88a28eca2cd95912d7b6fecd72103b0dc07edc",
+    "fonts/inter-latin-500-normal.woff2": "f3779f1efccc4bdcdf9c0a02ab95bf6bd092ed09c48c08cedc725889edd1d19f",
+    "fonts/inter-latin-600-normal.woff2": "f9a06e79cd3a2a20951c0f0e28f66dd0e6d3fda73911d640a2125c8fcb78f21a",
+    "fonts/inter-latin-ext-400-normal.woff2": "6744a7f509ebc6ab220a6cd4ea77e898adf014f03d88dcda5d45d8a9feefb4e9",
+    "fonts/inter-latin-ext-500-normal.woff2": "2c6fbc42d315528beb06c1096df45487bf4186c4b78b8111d12c9c951f8acca2",
+    "fonts/inter-latin-ext-600-normal.woff2": "e4bdf67b0cd15ca9e184509275be95db942195d3cc2b17f6a0452f2adf75d0bf",
+    "fonts/poppins-devanagari-400-normal.woff2": "6b986471df6084ba6f89749100b2731200a722d3de0e00f48e1967f21eb2adc0",
+    "fonts/poppins-devanagari-500-normal.woff2": "f018c9ad67dc6c2ca9743ba407d879a251e778bfb3f1cced9dd59a9214ea0350",
+    "fonts/poppins-devanagari-600-normal.woff2": "58dba357cb1e89bf36e83f19227293f35d5d7de91215d0fcf394e705634837b5",
+    "fonts/poppins-latin-400-normal.woff2": "7d93459d86585bfcdbb7e0376056226adb25821ee54b96236fe2123e9560929f",
+    "fonts/poppins-latin-500-normal.woff2": "cd36de204aca2d5fa263a731f7c20009b5e3d754ba1f1e03c33e93a48f3e7446",
+    "fonts/poppins-latin-600-normal.woff2": "f4e80d9dfd374d02989b87a27b5ed4cb78fbb177c27f1478e9a8b0afb7513149",
+    "fonts/poppins-latin-ext-400-normal.woff2": "0b1fcab42c18b69bcfe9ce4799fcbff5af1621c53ffcfdc4723c6f5ec4ee3ffb",
+    "fonts/poppins-latin-ext-500-normal.woff2": "af5fda16a19169e029a132374616728e1bf326d90bef5a552395c5053e21cd0f",
+    "fonts/poppins-latin-ext-600-normal.woff2": "bb1f2d582e7fba586ab70c91ef062d3becaf78b887654953863521b73665d171"
+  }
+}

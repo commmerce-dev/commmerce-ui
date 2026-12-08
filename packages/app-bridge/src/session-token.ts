@@ -34,7 +34,9 @@ export interface VerifyOptions {
   /**
    * The admin's origin from your app settings; the token's `iss` must match. An exact origin
    * (`https://admin.example.com`, compared exactly) or a pattern (`https://*.commmerce.com`: any admin on a
-   * subdomain, see `matchesOriginPattern`). Optional for compatibility, but always pass it.
+   * subdomain, see `matchesOriginPattern`). Always pass it. Leaving the key out skips the check (for compatibility);
+   * passing it empty or `undefined` (`issuer: process.env.ADMIN_ORIGIN` with the variable unset) throws `TypeError`
+   * instead of silently skipping it.
    */
   issuer?: string;
   /** Allowed clock difference, in seconds. Default 5. */
@@ -53,8 +55,22 @@ function b64url(bytes: Uint8Array): string {
 }
 function fromB64url(s: string): Uint8Array {
   if (!/^[A-Za-z0-9_-]*$/.test(s)) throw new SessionTokenError('malformed', 'Token is not base64url');
-  const bin = atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (s.length % 4)) % 4));
+  let bin: string;
+  // atob throws a DOMException on an impossible length (one character over a multiple of four).
+  try { bin = atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (s.length % 4)) % 4)); } catch {
+    throw new SessionTokenError('malformed', 'Token is not base64url');
+  }
   return Uint8Array.from(bin, (c) => c.charCodeAt(0));
+}
+// A token part that must be a JSON object (not null, an array, a string or a number).
+function jsonObject(part: string, what: string): Record<string, unknown> {
+  let v: unknown;
+  try { v = JSON.parse(dec.decode(fromB64url(part))); } catch (e) {
+    if (e instanceof SessionTokenError) throw e;
+    throw new SessionTokenError('malformed', `Token ${what} is not JSON`);
+  }
+  if (v === null || typeof v !== 'object' || Array.isArray(v)) throw new SessionTokenError('malformed', `Token ${what} is not a JSON object`);
+  return v as Record<string, unknown>;
 }
 const key = (secret: string, usage: KeyUsage) =>
   crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, [usage]);
@@ -88,32 +104,37 @@ export async function signSessionToken(
 export function decodeClaims(token: string): Partial<SessionTokenClaims> {
   const parts = String(token).split('.');
   if (parts.length !== 3) throw new SessionTokenError('malformed', 'Token must have three parts');
-  try { return JSON.parse(dec.decode(fromB64url(parts[1]))); } catch (e) {
-    if (e instanceof SessionTokenError) throw e;
-    throw new SessionTokenError('malformed', 'Token claims are not JSON');
-  }
+  return jsonObject(parts[1], 'claims') as Partial<SessionTokenClaims>;
 }
 
 /**
  * Verifies a session token on your backend: HS256 only (other algorithms, including `none`, are refused),
- * the signature, `exp`, `nbf`, `aud` and optionally `iss`. Returns the claims, or throws `SessionTokenError`.
+ * the signature, `exp`, `nbf`, `aud` and `iss` (when `issuer` is given). Returns the claims. Anything wrong with the
+ * token itself throws `SessionTokenError` (answer 401); a wrong call (no secret, audience or a usable issuer) throws
+ * `TypeError`. `exp` and `nbf` are whole seconds (safe integers), as in the PHP port: a token with a fractional,
+ * missing or out-of-range `exp` is refused as expired, and one with such an `nbf` as not yet valid.
  */
 export async function verifySessionToken(token: string, secret: string, options: VerifyOptions): Promise<SessionTokenClaims> {
   if (!secret) throw new TypeError('verifySessionToken: secret is required');
   if (!options?.audience) throw new TypeError('verifySessionToken: options.audience (your API key) is required');
+  if ('issuer' in options && (typeof options.issuer !== 'string' || !options.issuer)) {
+    throw new TypeError('verifySessionToken: options.issuer is empty; pass the admin origin (or leave the key out)');
+  }
   if (options.issuer && isOriginPattern(options.issuer)) parseOriginPattern(options.issuer, 'verifySessionToken: options.issuer'); // a bad setting throws TypeError, not a 401
   const parts = String(token).split('.');
   if (parts.length !== 3) throw new SessionTokenError('malformed', 'Token must have three parts');
-  let header: { alg?: string };
-  try { header = JSON.parse(dec.decode(fromB64url(parts[0]))); } catch { throw new SessionTokenError('malformed', 'Token header is not JSON'); }
-  if (header.alg !== 'HS256') throw new SessionTokenError('algorithm', `Algorithm ${header.alg} is not allowed`);
+  // Same order as the PHP port: header and claims must be JSON objects, then the algorithm, then the signature.
+  const header = jsonObject(parts[0], 'header');
+  const c = jsonObject(parts[1], 'claims') as unknown as SessionTokenClaims;
+  if (header.alg !== 'HS256') throw new SessionTokenError('algorithm', `Algorithm ${JSON.stringify(header.alg ?? null)} is not allowed`);
   const ok = await crypto.subtle.verify('HMAC', await key(secret, 'verify'), fromB64url(parts[2]), enc.encode(`${parts[0]}.${parts[1]}`));
   if (!ok) throw new SessionTokenError('signature', 'Signature does not match');
-  const c = decodeClaims(token) as SessionTokenClaims;
   const now = options.now ?? Math.floor(Date.now() / 1000);
   const tol = options.clockTolerance ?? 5;
-  if (typeof c.exp !== 'number' || now - tol >= c.exp) throw new SessionTokenError('expired', 'Token has expired');
-  if (typeof c.nbf === 'number' && now + tol < c.nbf) throw new SessionTokenError('not-yet-valid', 'Token is not valid yet');
+  // Whole seconds within the safe-integer range, as the PHP port reads them: 1e20 parses as an integer here but as a
+  // float in PHP, so both refuse it (review P25). A present `nbf` that isn't one is refused too.
+  if (!Number.isSafeInteger(c.exp) || now - tol >= c.exp) throw new SessionTokenError('expired', 'Token has expired');
+  if ('nbf' in c && (!Number.isSafeInteger(c.nbf) || now + tol < c.nbf)) throw new SessionTokenError('not-yet-valid', 'Token is not valid yet');
   if (c.aud !== options.audience) throw new SessionTokenError('audience', 'Token is for another app');
   if (options.issuer && !matchesOrigin(options.issuer, c.iss)) throw new SessionTokenError('issuer', 'Token was issued by someone else');
   return c;

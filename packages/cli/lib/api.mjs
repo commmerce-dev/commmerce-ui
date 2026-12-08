@@ -25,29 +25,69 @@ export const keyFormAnswer = (/** @type {{ email?: unknown, name?: unknown, team
   message: 'Open the key form, check your details and send it (it has an anti-spam check, so only you can send it). Commmerce then emails the key with the one command that adds it.',
 });
 
+/**
+ * Null when `base` may receive the review key and submissions: https, or plain http only on this computer (a local
+ * copy of the service). Otherwise the reason it is refused. COMMMERCE_REVIEW_URL pointing anywhere else would hand
+ * the Bearer key and the screens to whoever answers. @param {string} base
+ */
+export function refuseBase(base) {
+  let u;
+  try { u = new URL(base); } catch { return `COMMMERCE_REVIEW_URL is not a valid address: ${base}`; }
+  if (u.protocol === 'https:') return null;
+  if (u.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(u.hostname)) return null;
+  return `COMMMERCE_REVIEW_URL must be an https address (plain http only for localhost); got ${u.protocol}//${u.host}. Nothing was sent.`;
+}
+
+/**
+ * A notice when `base` is not Commmerce's own review service (review R36): the privacy promise (seen only by Commmerce
+ * and your team, deleted after 30 days) is about that service, and whoever runs another address decides what happens
+ * there. Null for the default address. @param {string} base
+ */
+export function otherServiceNotice(base) {
+  if (base.replace(/\/+$/, '') === DEFAULT_BASE) return null;
+  let host = base;
+  try { host = new URL(base).host; } catch { /* refuseBase reports it */ }
+  return `Note: sending to ${host} (COMMMERCE_REVIEW_URL), not Commmerce's review service. Commmerce's privacy promise covers its own service only.`;
+}
+
 export class ApiError extends Error {
   /** @param {number} status @param {string} code @param {string} message */
   constructor(status, code, message) { super(message); this.status = status; this.code = code; }
 }
 
-/** @param {{ key?: string, base?: string, fetch?: typeof fetch }} [opts] */
+/** @param {{ key?: string, base?: string, fetch?: typeof fetch, warn?: (message: string) => void }} [opts] */
 export function createClient(opts = {}) {
   const key = opts.key ?? process.env.COMMMERCE_REVIEW_KEY;
   const base = (opts.base ?? process.env.COMMMERCE_REVIEW_URL ?? DEFAULT_BASE).replace(/\/+$/, '');
   const f = opts.fetch ?? fetch;
+  const warn = opts.warn ?? ((/** @type {string} */ m) => { process.stderr.write(`${m}\n`); });
+  let warned = false;
 
   /** @param {string} method @param {string} path @param {unknown} [body] @returns {Promise<any>} */
   async function call(method, path, body) {
     if (!key) throw new ApiError(0, 'no_key', KEY_HELP);
+    const refused = refuseBase(base);
+    if (refused) throw new ApiError(0, 'insecure_base', refused);
+    const notice = otherServiceNotice(base);
+    if (notice && !warned) { warned = true; warn(notice); } // stderr: stdout stays the MCP protocol / --json output
     let res;
     try {
       res = await f(base + path, {
         method,
         headers: { authorization: `Bearer ${key}`, accept: 'application/json', ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
         body: body === undefined ? undefined : JSON.stringify(body),
+        // Never follow a redirect: fetch drops the key on another origin but re-sends the body (source files,
+        // screenshots), even to plain http (review P27).
+        redirect: 'error',
       });
     } catch (e) {
+      if (e instanceof Error && /redirect/i.test(`${e.message} ${/** @type {any} */ (e).cause?.message ?? ''}`)) {
+        throw new ApiError(0, 'redirect', `${base} answered with a redirect; nothing was sent there. Check COMMMERCE_REVIEW_URL.`);
+      }
       throw new ApiError(0, 'network', `Could not reach ${base}: ${e instanceof Error ? e.message : e}`);
+    }
+    if (res.type === 'opaqueredirect' || (res.status >= 300 && res.status < 400)) {
+      throw new ApiError(res.status, 'redirect', `${base} answered with a redirect; nothing was sent there. Check COMMMERCE_REVIEW_URL.`);
     }
     const text = await res.text();
     let data = null;
@@ -56,12 +96,16 @@ export function createClient(opts = {}) {
       const msg = data?.error?.message ?? `HTTP ${res.status}`;
       throw new ApiError(res.status, data?.error?.code ?? 'http', res.status === 401 ? `${msg} ${KEY_HELP}` : msg);
     }
+    // The notice also travels in the result: an MCP client never shows the server's stderr (review P27).
+    if (notice && data && typeof data === 'object' && !Array.isArray(data)) return { ...data, service_notice: notice };
     return data;
   }
 
   return {
     base,
     hasKey: !!key,
+    /** The notice when `base` is not Commmerce's own service, else null (also added to every result as service_notice). */
+    notice: otherServiceNotice(base),
     /** @param {object} body */
     submitReview: (body) => call('POST', '/reviews', body),
     /** @param {string} id */

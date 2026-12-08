@@ -8,7 +8,7 @@
 // it bundles, or packages/ui) and `a11y` ("true" when the accessibility audit can be reached: the components, tokens,
 // icons or anything under docs/, where the examples it audits live) to $GITHUB_OUTPUT.
 // Locally: node scripts/ci-plan.mjs [base-ref]  (prints the plan for the diff against base-ref).
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 
 export const STARTERS = ['react-starter', 'vue-starter', 'svelte-starter', 'angular-starter', 'next-starter'];
@@ -47,11 +47,21 @@ export function plan({ event, changed }) {
   return { tests, starters, review, a11y, reason: `pull request: ${changed.length} files changed` };
 }
 
+// The files a pull request changes. `base` comes from the environment (GITHUB_BASE_REF is a branch name, which anyone
+// opening a pull request against a branch they named can shape), so it is checked as a ref and passed as an argument,
+// never through a shell (review R39).
+export function changedFiles(base, run = execFileSync) {
+  if (typeof base !== 'string' || !/^[A-Za-z0-9][\w./-]*$/.test(base) || base.includes('..')) {
+    throw new Error(`ci-plan: not a usable base ref: ${JSON.stringify(base)}`);
+  }
+  return run('git', ['diff', '--name-only', `${base}...HEAD`]).toString().split('\n').filter(Boolean);
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const event = process.env.GITHUB_EVENT_NAME ?? (process.argv[2] ? 'pull_request' : 'push');
   const base = process.env.GITHUB_BASE_REF ? `origin/${process.env.GITHUB_BASE_REF}` : process.argv[2];
   const changed = event === 'pull_request'
-    ? execSync(`git diff --name-only ${base}...HEAD`).toString().split('\n').filter(Boolean)
+    ? changedFiles(base)
     : [];
   const p = plan({ event, changed });
   console.log(p.reason);

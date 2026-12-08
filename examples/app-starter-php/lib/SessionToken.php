@@ -41,10 +41,10 @@ final class SessionToken
         if (count($parts) !== 3) {
             throw new SessionTokenError('malformed', 'Token must have three parts');
         }
-        $header = json_decode(self::decode($parts[0]), true);
-        $claims = json_decode(self::decode($parts[1]), true);
-        if (!is_array($header) || !is_array($claims)) {
-            throw new SessionTokenError('malformed', 'Token header or claims are not JSON');
+        $header = self::jsonObject(self::decode($parts[0]));
+        $claims = self::jsonObject(self::decode($parts[1]));
+        if ($header === null || $claims === null) {
+            throw new SessionTokenError('malformed', 'Token header or claims are not JSON objects');
         }
         if (($header['alg'] ?? null) !== 'HS256') {
             throw new SessionTokenError('algorithm', 'Algorithm ' . json_encode($header['alg'] ?? null) . ' is not allowed');
@@ -54,10 +54,10 @@ final class SessionToken
             throw new SessionTokenError('signature', 'Signature does not match');
         }
         $now = $now ?? time();
-        if (!is_int($claims['exp'] ?? null) || $now - $clockTolerance >= $claims['exp']) {
+        if (!self::wholeSeconds($claims['exp'] ?? null) || $now - $clockTolerance >= $claims['exp']) {
             throw new SessionTokenError('expired', 'Token has expired');
         }
-        if (is_int($claims['nbf'] ?? null) && $now + $clockTolerance < $claims['nbf']) {
+        if (array_key_exists('nbf', $claims) && (!self::wholeSeconds($claims['nbf']) || $now + $clockTolerance < $claims['nbf'])) {
             throw new SessionTokenError('not-yet-valid', 'Token is not valid yet');
         }
         if (($claims['aud'] ?? null) !== $audience) {
@@ -170,9 +170,26 @@ final class SessionToken
         return rtrim(strtr(base64_encode($bytes), '+/', '-_'), '=');
     }
 
+    /**
+     * Whole seconds as the JavaScript port reads them: an integer, or a float with no fraction (1060.0), within the
+     * safe-integer range (1e20 is refused by both ports).
+     */
+    private static function wholeSeconds($v): bool
+    {
+        if (is_int($v)) return abs($v) <= 9007199254740991;
+        return is_float($v) && is_finite($v) && floor($v) === $v && abs($v) <= 9007199254740991;
+    }
+
+    /** A JSON object as an array; null for anything else (null, a list, a string, a number, bad JSON). */
+    private static function jsonObject(string $json): ?array
+    {
+        return is_object(json_decode($json)) ? json_decode($json, true) : null;
+    }
+
     private static function decode(string $part): string
     {
-        if (!preg_match('/^[A-Za-z0-9_-]*$/', $part)) {
+        // D: $ is the very end, not before a trailing newline (which the JavaScript port refuses too).
+        if (!preg_match('/^[A-Za-z0-9_-]*$/D', $part)) {
             throw new SessionTokenError('malformed', 'Token is not base64url');
         }
         $bytes = base64_decode(strtr($part, '-_', '+/') . str_repeat('=', (4 - strlen($part) % 4) % 4), true);

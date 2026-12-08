@@ -1,5 +1,5 @@
 import { html, css, nothing } from 'lit';
-import { base, define } from '../base.js';
+import { base, define, safeHref } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import './icon.js';
 
@@ -102,6 +102,9 @@ export class CmPageHeader extends CmLocalizedElement {
         display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--cm-space-12) var(--cm-space-20);
         min-height: 64px; padding: var(--cm-space-12) var(--cm-space-24);
         background: var(--cm-page-header-background, var(--cm-bg-surface)); border-bottom: var(--cm-border-1) solid var(--cm-border-subtle);
+        /* In a cm-page with a narrower content width (detail, form), the title and actions start and end where the
+           content does; the background still runs edge to edge. */
+        padding-inline: max(var(--cm-space-24), calc((100% - var(--_cm-page-max, 100%)) / 2));
       }
       /* flex-basis auto: the title row breaks only when the title itself and the actions don't fit side by side (a fixed
          280px basis wrapped a wide action group although both fitted). The breadcrumbs and description don't count
@@ -173,16 +176,16 @@ export class CmPageHeader extends CmLocalizedElement {
 
   render() {
     const crumbs = Array.isArray(this.breadcrumbs) ? this.breadcrumbs : [];
-    const parent = this.backHref ? { href: this.backHref, label: this.backLabel } : [...crumbs].reverse().find((c) => c.href);
+    const parent = safeHref(this.backHref) ? { href: this.backHref, label: this.backLabel } : [...crumbs].reverse().find((c) => safeHref(c.href));
     return html`<header part="header">
       <div class=${this.description ? 'lead described' : 'lead'}>
         ${parent
-          ? html`<a class=${this.backHref ? 'back always' : 'back'} part="back" href=${parent.href!} aria-label=${parent.label ? this.t('back', { label: parent.label }) : this.t('backOnly')}><cm-icon name="chevron-left" size="20"></cm-icon></a>`
+          ? html`<a class=${this.backHref ? 'back always' : 'back'} part="back" href=${safeHref(parent.href!) ?? nothing} aria-label=${parent.label ? this.t('back', { label: parent.label }) : this.t('backOnly')}><cm-icon name="chevron-left" size="20"></cm-icon></a>`
           : nothing}
         <div class="titles">
           ${crumbs.length
             ? html`<nav aria-label=${this.t('breadcrumbs')} part="breadcrumbs"><ol>
-                ${crumbs.map((c) => html`<li>${c.href ? html`<a href=${c.href}>${c.label}</a>` : c.label}</li>`)}
+                ${crumbs.map((c) => html`<li>${safeHref(c.href) ? html`<a href=${safeHref(c.href) ?? nothing}>${c.label}</a>` : c.label}</li>`)}
                 <li><span aria-current="page">${this.heading}</span></li>
               </ol></nav>`
             : nothing}

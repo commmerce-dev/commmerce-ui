@@ -26,7 +26,7 @@ code.nobr { white-space: nowrap; }
 .skip { position: absolute; left: -999px; top: var(--cm-space-8); z-index: 50; background: var(--cm-action-primary); color: var(--cm-action-primary-text); padding: var(--cm-space-8) var(--cm-space-16); border-radius: var(--cm-radius-md); font-size: var(--cm-font-size-14); }
 .skip:focus { left: var(--cm-space-8); }
 
-.brand { display: inline-flex; align-items: center; gap: var(--cm-space-8); text-decoration: none; color: inherit; flex: none; }
+.brand { display: inline-flex; align-items: center; gap: var(--cm-space-8); min-block-size: 24px; text-decoration: none; color: inherit; flex: none; } /* a 24px target (WCAG 2.5.8), also with the 8px phone logo */
 .logo { height: var(--cm-space-12); width: auto; display: block; }
 .logo--dark { display: none; }
 /* The wordmark follows the site theme from the theme attribute itself (set before any script runs), and the is-dark
@@ -98,6 +98,7 @@ p, li { max-width: 72ch; }
 .section-head h2, .why h2, .today h2 { margin: 0 0 var(--cm-space-4); }
 .section-head p { margin: 0; }
 .more { font-weight: 500; white-space: nowrap; }
+a.more { display: inline-flex; align-items: center; min-block-size: 24px; } /* a 24px target (WCAG 2.5.8) */
 /* Home page: the orders screen in the real admin frame (an iframe as wide as the column). */
 .home-frame iframe { display: block; width: 100%; height: 720px; border: 1px solid var(--cm-border-subtle); border-radius: var(--cm-radius-lg); background: var(--cm-bg-page); }
 @media (max-width: 600px) { .home-frame iframe { height: 640px; } }
@@ -129,17 +130,18 @@ p, li { max-width: 72ch; }
 .ccard { position: relative; display: flex; flex-direction: column; border: 1px solid var(--cm-border-subtle); border-radius: var(--cm-radius-lg); overflow: hidden; color: inherit; text-decoration: none; transition: border-color var(--cm-duration-fast) var(--cm-easing-standard); }
 @media (hover: hover) { .ccard:hover { border-color: var(--cm-border-strong); } }
 .ccard .thumb { height: 140px; min-width: 0; display: grid; place-items: center; padding: var(--cm-space-16); background: var(--cm-bg-page); border-bottom: 1px solid var(--cm-border-subtle); pointer-events: none; overflow: hidden; }
-.ccard .meta { padding: var(--cm-space-12) var(--cm-space-16) var(--cm-space-16); }
+.ccard .meta { position: relative; padding: var(--cm-space-12) var(--cm-space-16) var(--cm-space-16); background: var(--cm-bg-page); } /* painted over any preview that reaches past its box, so the text keeps its contrast */
 .ccard strong { display: block; font-size: var(--cm-font-size-14); line-height: var(--cm-line-height-14); font-weight: 600; }
 .ccard span { font-size: var(--cm-font-size-13); line-height: var(--cm-line-height-13); color: var(--cm-text-tertiary); }
 .ccard.soon .thumb { color: var(--cm-text-tertiary); font-size: var(--cm-font-size-12); background: var(--cm-bg-inset); }
-.ccard-link { color: inherit; text-decoration: none; }
+.ccard-link { display: flex; flex-direction: column; justify-content: center; min-block-size: 24px; color: inherit; text-decoration: none; }
 .ccard-link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
 .ccard-link:focus-visible { outline: none; }
 .ccard:has(.ccard-link:focus-visible) { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; }
 /* Previews never get wider than the card: a component then adapts as it would in a narrow column (a button group
    folds into More) instead of being cut off on both sides. */
-.ccard .thumb > * { max-width: 100%; } /* block-level previews also get width: 100% (fitThumbs in app.js) */
+.ccard .thumb > * { max-width: 100%; max-height: 100%; overflow: clip; } /* a tall preview (side navigation) stays inside its box instead of reaching under the card's text */
+.ccard .thumb > :not([style*='--cm-app-frame-height']) { min-height: 0; } /* block-level previews also get width: 100% (fitThumbs in app.js) */
 /* The App frame example is a tall box: show its top (header bar) in the catalogue card. */
 .ccard .thumb > [style*='--cm-app-frame-height'] { align-self: start; width: 100%; }
 .catalog-tools .sel { display: inline-flex; align-items: center; gap: var(--cm-space-8); font-size: var(--cm-font-size-13); color: var(--cm-text-tertiary); }
@@ -317,6 +319,7 @@ th[scope='row'] { font-size: var(--cm-font-size-14); line-height: var(--cm-line-
 /* Callouts and misc */
 .note { padding: var(--cm-space-12) var(--cm-space-16); border-radius: var(--cm-radius-lg); background: var(--cm-bg-attention); margin: var(--cm-space-16) 0; font-size: var(--cm-font-size-14); line-height: var(--cm-line-height-14); }
 .note.warn { background: var(--cm-bg-critical); }
+.note a { padding-block: 2px; } /* 24px link targets inside the 14px note text, without moving the lines */
 .steps { counter-reset: s; list-style: none; padding: 0; }
 .steps > li { counter-increment: s; position: relative; padding-left: var(--cm-space-40); margin: 0 0 var(--cm-space-24); }
 .steps > li::before { content: counter(s); position: absolute; left: 0; top: 0; width: var(--cm-space-24); height: var(--cm-space-24); border-radius: 50%; background: var(--cm-bg-tag); color: var(--cm-text-default); display: grid; place-items: center; font-size: var(--cm-font-size-12); line-height: var(--cm-line-height-12); font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -335,7 +338,7 @@ th[scope='row'] { font-size: var(--cm-font-size-14); line-height: var(--cm-line-
 .pager a.next { text-align: right; margin-left: auto; }
 .toast { position: fixed; bottom: var(--cm-space-24); left: 50%; transform: translateX(-50%); z-index: 60; padding: var(--cm-space-8) var(--cm-space-16); border-radius: var(--cm-radius-md); background: var(--cm-action-primary); color: var(--cm-action-primary-text); font-size: var(--cm-font-size-14); }
 .footer { margin-top: var(--cm-space-64); padding-top: var(--cm-space-24); border-top: 1px solid var(--cm-border-subtle); font-size: var(--cm-font-size-13); line-height: var(--cm-line-height-14); color: var(--cm-text-tertiary); }
-.footer a { color: inherit; }
+.footer a { color: inherit; padding-block: 4px; } /* 24px targets in the 13px footer text, without moving the lines */
 .status-line { display: flex; align-items: center; gap: var(--cm-space-8); flex-wrap: wrap; margin: 0 0 var(--cm-space-12); font-size: var(--cm-font-size-13); line-height: var(--cm-line-height-14); }
 h1 cm-badge { vertical-align: middle; margin-left: var(--cm-space-8); }
 
@@ -473,6 +476,9 @@ h1 cm-badge { vertical-align: middle; margin-left: var(--cm-space-8); }
   .page.has-toc .toc--side { display: block; position: sticky; top: calc(calc(var(--cm-space-48) + var(--cm-space-8)) + var(--cm-space-32) + env(safe-area-inset-top, 0px)); align-self: start; max-height: calc(100vh - calc(var(--cm-space-48) + var(--cm-space-8)) - var(--cm-space-64)); overflow: auto; padding-top: var(--cm-space-32); border-left: 1px solid var(--cm-border-subtle); }
   .page.has-toc .toc--side a { margin-left: -1px; }
   .toc--top { display: none; }
+  /* Component pages: the example viewer spans the TOC column, so the sticky list only starts below it. The collapsed
+     "On this page" list under the lead stays, so the sections are reachable from the top of the page (review P13). */
+  .page.has-toc > .page-head > .toc--top { display: block; margin-top: 0; }
 }
 .to-top { position: fixed; right: var(--cm-space-16); bottom: var(--cm-space-16); z-index: 15; display: inline-flex; align-items: center; gap: var(--cm-space-4); height: var(--cm-control-height-md); padding: 0 var(--cm-space-12) 0 var(--cm-space-8); border: 1px solid var(--cm-border-subtle); border-radius: var(--cm-radius-full); background: var(--cm-bg-surface); color: var(--cm-text-default); font: inherit; font-size: var(--cm-font-size-13); font-weight: 500; cursor: pointer; box-shadow: var(--cm-shadow-md); }
 @media (hover: hover) { .to-top:hover { border-color: var(--cm-border-strong); } }

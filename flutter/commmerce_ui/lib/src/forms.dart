@@ -140,6 +140,8 @@ class CmCheckbox extends StatelessWidget {
     return MergeSemantics(
       child: InkWell(
         onTap: enabled ? toggle : null,
+        // The box (Material Checkbox) is the one focus stop; the label only widens the click target (review R49).
+        canRequestFocus: false,
         borderRadius: BorderRadius.circular(CmRadius.xs),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
           Padding(
@@ -252,7 +254,7 @@ List<Widget> _gap(List<Widget> items, double gap, bool vertical) => [
     ];
 
 /// A 38×20 switch for settings that apply at once. Mirrors `<cm-toggle>`.
-class CmToggle extends StatelessWidget {
+class CmToggle extends StatefulWidget {
   const CmToggle({super.key, required this.value, required this.onChanged, this.label, this.semanticLabel, this.description});
   final bool value;
   final ValueChanged<bool>? onChanged;
@@ -267,45 +269,55 @@ class CmToggle extends StatelessWidget {
   final String? semanticLabel;
 
   @override
+  State<CmToggle> createState() => _CmToggleState();
+}
+
+class _CmToggleState extends State<CmToggle> {
+  bool _focus = false;
+
+  @override
   Widget build(BuildContext context) {
     final c = CmTheme.colorsOf(context);
-    final enabled = onChanged != null;
+    final enabled = widget.onChanged != null;
     final track = AnimatedContainer(
       duration: cmDuration(context, CmMotion.fast),
       curve: CmMotion.standard,
       width: 36, height: 20,
       padding: const EdgeInsets.all(1),
       decoration: BoxDecoration(
-        color: value ? c.toggleOn : c.toggleOff,
+        color: widget.value ? c.toggleOn : c.toggleOff,
         border: Border.all(color: c.borderInput),
         borderRadius: BorderRadius.circular(CmRadius.full),
+        // Keyboard focus: the ring every Cm control draws (surface gap, then border-strong), review R49.
+        boxShadow: _focus ? [BoxShadow(color: c.bgSurface, spreadRadius: 2), BoxShadow(color: c.borderStrong, spreadRadius: 4)] : null,
       ),
-      alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+      alignment: widget.value ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(width: 16, height: 16, decoration: BoxDecoration(color: c.bgSurface, shape: BoxShape.circle, border: Border.all(color: c.borderInput))),
     );
     return Semantics(
-      toggled: value,
+      toggled: widget.value,
       enabled: enabled,
-      label: semanticLabel ?? label,
-      hint: description,
-      excludeSemantics: true, onTap: enabled ? () => onChanged!(!value) : null,
+      label: widget.semanticLabel ?? widget.label,
+      hint: widget.description,
+      excludeSemantics: true, onTap: enabled ? () => widget.onChanged!(!widget.value) : null,
       child: FocusableActionDetector(
+        onShowFocusHighlight: (v) => setState(() => _focus = v),
         enabled: enabled,
         mouseCursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
-        actions: {ActivateIntent: CallbackAction<ActivateIntent>(onInvoke: (_) { onChanged?.call(!value); return null; })},
+        actions: {ActivateIntent: CallbackAction<ActivateIntent>(onInvoke: (_) { widget.onChanged?.call(!widget.value); return null; })},
         child: GestureDetector(
-          onTap: enabled ? () => onChanged!(!value) : null,
+          onTap: enabled ? () => widget.onChanged!(!widget.value) : null,
           child: Opacity(
             opacity: enabled ? 1 : 0.5,
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
               track,
-              if (label != null || description != null) ...[
+              if (widget.label != null || widget.description != null) ...[
                 const SizedBox(width: CmSpace.s8),
                 Flexible(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                    if (label != null) Text(label!, style: CmType.bodyMd.copyWith(color: c.textDefault)),
-                    if (description != null)
-                      Padding(padding: const EdgeInsets.only(top: 2), child: Text(description!, style: CmType.bodyXs.copyWith(color: c.textTertiary))),
+                    if (widget.label != null) Text(widget.label!, style: CmType.bodyMd.copyWith(color: c.textDefault)),
+                    if (widget.description != null)
+                      Padding(padding: const EdgeInsets.only(top: 2), child: Text(widget.description!, style: CmType.bodyXs.copyWith(color: c.textTertiary))),
                   ]),
                 ),
               ],

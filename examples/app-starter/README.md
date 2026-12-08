@@ -17,7 +17,8 @@ npm test         # checks the backend's token rules (exact origin, and the https
 | `public/index.html` | The app page. Commmerce UI components, `createApp()`, theme following, `autoResize()`, the admin save bar, toasts, a modal and the resource picker. |
 | `server.mjs` | Serves the page and verifies the session token on every `/api/*` request: signature, expiry, your API key (`aud`) and the admin (`iss`). Then it looks the store (`dest`) up among the stores that installed the app, and answers 403 for any other. Sends `Content-Security-Policy: frame-ancestors <admin>` so only the admin can frame the app. |
 | `dev-admin.html` | Development only: plays the admin with App Bridge's reference host, on a different origin from the app (`localhost` vs `127.0.0.1`), as in production. |
-| `fetch-vendor.mjs` | Downloads `tokens.css`, `fonts.css` (with the self-hosted Poppins files in `fonts/`), `cdn.js` and `app-bridge.js` for one version. Pinned files never change; raise the version after reading the release notes. |
+| `fetch-vendor.mjs` | Downloads `tokens.css`, `fonts.css` (with the self-hosted Poppins files in `fonts/`), `cdn.js` and `app-bridge.js` for one version. Pinned files never change; raise the version after reading the release notes. Each file must match its SHA-256 in `vendor-integrity.json` before anything is written; a mismatch or an unlisted version stops it. |
+| `vendor-integrity.json` | SHA-256 of every hosted file, per version. A new version is listed when the starter moves to it. |
 
 ## Settings
 
@@ -26,7 +27,7 @@ npm test         # checks the backend's token rules (exact origin, and the https
 | `COMMMERCE_API_KEY` | Your app's API key. Public: the page sends it to the admin. |
 | `COMMMERCE_APP_SECRET` | Your app secret. Server only: never send it to the browser or commit it. |
 | `COMMMERCE_ADMIN_ORIGIN` | `https://*.commmerce.com` (recommended: any Commmerce admin, see below) or one exact origin. The page only talks to an admin it matches, and tokens must be issued by one. |
-| `--dev` (or `COMMMERCE_DEV=1`) | Development mode: the stand-in admin, its token endpoint, a demo store and throwaway settings. Off unless asked for; never use it on a real server. Without it, the server refuses to start until the three settings above are set. |
+| `--dev` (or `COMMMERCE_DEV=1`) | Development mode: the stand-in admin, its token endpoint, a demo store and throwaway settings. Off unless asked for; never use it on a real server. It listens on this computer only (127.0.0.1 and ::1) and refuses to start if `COMMMERCE_APP_SECRET` or `COMMMERCE_API_KEY` is set, because its token endpoint signs tokens for anyone who asks. Without it, the server refuses to start until the three settings above are set. |
 | `PORT` | Default 4700. |
 
 In development mode the server uses throwaway values for all three (the admin is `http://localhost:4700`), so `npm run dev` works at once.

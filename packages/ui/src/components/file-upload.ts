@@ -114,7 +114,7 @@ export class CmFileUpload extends CmLocalizedElement {
   maxFiles = 0;
   /** The form will not submit without a file. */
   required = false;
-  /** Blocks interaction. Also set by a disabled `<fieldset>`. */
+  /** Blocks interaction. A disabled `<fieldset>` also disables it without changing this property, as on native inputs; style it with `:disabled`. */
   disabled = false;
   /** Error message from your own validation; announced and linked to the input. */
   error = '';
@@ -205,8 +205,8 @@ export class CmFileUpload extends CmLocalizedElement {
       }
       .remove:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; }
       .msg { margin: var(--cm-space-8) 0 0; font-size: 12px; color: var(--cm-text-critical); }
-      :host([disabled]) .zone { cursor: not-allowed; background: var(--cm-bg-input-filled); color: var(--cm-text-secondary); border-color: var(--cm-border-subtle); }
-      :host([disabled]) .remove { display: none; }
+      :host(:disabled) .zone { cursor: not-allowed; background: var(--cm-bg-input-filled); color: var(--cm-text-secondary); border-color: var(--cm-border-subtle); }
+      :host(:disabled) .remove { display: none; }
       /* variant="photo" (1.3) */
       /* Empty, the tile is 4:3 up to 120px tall (1.6): max-height turns into a 160px max-width through the aspect ratio,
          so it is 160 x 120 in a wider column (lay several out on fixed 160px tracks, not 1fr). */
@@ -256,7 +256,17 @@ export class CmFileUpload extends CmLocalizedElement {
   checkValidity() { return this.#internals.checkValidity(); }
   reportValidity() { return this.#v.report(() => this.#internals.reportValidity()); }
   formResetCallback() { this.#v.reset(); this.files = []; this._rejected = ''; this._progress = new Map(); this._fileErrors = new Map(); }
-  formDisabledCallback(d: boolean) { this.disabled = d; }
+  // A disabled <fieldset> is kept apart from the author's `disabled` (as on native inputs), so re-enabling the fieldset
+  // re-enables the field. Writing it to `disabled` reflected the attribute, which kept the element disabled for good.
+  #formDisabled = false;
+  get #isDisabled() { return this.disabled || this.#formDisabled; }
+  formDisabledCallback(d: boolean) {
+    this.#formDisabled = d;
+    this.requestUpdate();
+    // Also called for the element's own `disabled` attribute while Lit reflects it, after render(): an update
+    // requested then is dropped (Lit ignores requests until the update is done), so ask again once it is over.
+    queueMicrotask(() => this.requestUpdate());
+  }
 
   disconnectedCallback() {
     super.disconnectedCallback();
@@ -273,9 +283,10 @@ export class CmFileUpload extends CmLocalizedElement {
     this.#internals.setFormValue(this.files.length ? data : null);
     // The photo tile keeps a hidden input for Retake; with a photo shown, point validation at the Retake button.
     const input = (this.#photo && this.files.length ? this.renderRoot.querySelector<HTMLElement>('.retake') : this.renderRoot.querySelector('input')) ?? undefined;
-    const msg = this.error || this._rejected;
-    if (msg) this.#internals.setValidity({ customError: true }, msg, input);
-    else if (this.required && !this.files.length) this.#internals.setValidity({ valueMissing: true }, this.t('required'), input);
+    // A refused file is a notice, not a validity error: the files that were accepted still submit. A required field
+    // left with no file (every file refused) is valueMissing, with the refusal as its message.
+    if (this.error) this.#internals.setValidity({ customError: true }, this.error, input);
+    else if (this.required && !this.files.length) this.#internals.setValidity({ valueMissing: true }, this._rejected || this.t('required'), input);
     else this.#internals.setValidity({});
     this.#v.sync();
   }
@@ -375,7 +386,7 @@ export class CmFileUpload extends CmLocalizedElement {
           : html`<div class="doc"><cm-icon name="book" size="24"></cm-icon><span class="name">${f.name}</span><span class="size">${this.#size(f.size)}</span></div>`}
         ${busy ? html`<div class="bar" part="progress" role="progressbar" aria-label=${this.t('uploading', { name: f.name })}
             aria-valuemin="0" aria-valuemax="100" aria-valuenow=${Math.round(pct)}><span style="inline-size:${pct}%"></span></div>` : nothing}
-        ${this.disabled ? nothing : busy
+        ${this.#isDisabled ? nothing : busy
           ? html`<button type="button" class="remove" aria-label=${this.t('cancel', { name: f.name })} @click=${() => this.#cancel(f)}><cm-icon name="close" size="12"></cm-icon></button>`
           : html`<button type="button" class="remove" aria-label=${this.t('remove', { name: f.name })} aria-describedby=${err ? errId : nothing}
               @click=${() => this.removeFile(f)}><cm-icon name="close" size="12"></cm-icon></button>`}
@@ -387,7 +398,7 @@ export class CmFileUpload extends CmLocalizedElement {
     const described = [this.hint && `${this.#id}-hint`, msg && `${this.#id}-msg`].filter(Boolean).join(' ');
     return html`<label class="zone ${tile ? 'tile' : 'row'} ${msg && !tile ? 'invalid' : ''}" part="zone"
         @dragenter=${() => this.#setOver(true)} @dragleave=${() => this.#setOver(false)} @drop=${() => this.#setOver(false)}>
-      <input type="file" id=${this.#id} accept=${this.accept || nothing} capture=${this.capture || nothing} ?multiple=${this.multiple} ?disabled=${this.disabled}
+      <input type="file" id=${this.#id} accept=${this.accept || nothing} capture=${this.capture || nothing} ?multiple=${this.multiple} ?disabled=${this.#isDisabled}
         ?required=${this.required && !this.files.length}
         aria-labelledby=${[this.label && `${this.#id}-l`, `${this.#id}-p`].filter(Boolean).join(' ')}
         aria-describedby=${described || nothing} aria-invalid=${msg ? 'true' : nothing}
@@ -410,7 +421,7 @@ export class CmFileUpload extends CmLocalizedElement {
     const name = this.label || this.t('photo');
     const described = [this.hint && `${this.#id}-hint`, msg && `${this.#id}-msg`].filter(Boolean).join(' ');
     const input = (hidden: boolean) => html`<input type="file" id=${this.#id} accept=${this.#accept} capture=${this.capture || nothing}
-      ?disabled=${this.disabled} ?required=${this.required && !f} tabindex=${hidden ? '-1' : nothing} aria-hidden=${hidden ? 'true' : nothing}
+      ?disabled=${this.#isDisabled} ?required=${this.required && !f} tabindex=${hidden ? '-1' : nothing} aria-hidden=${hidden ? 'true' : nothing}
       ?hidden=${hidden} aria-labelledby=${hidden ? nothing : `${this.#id}-p`} aria-describedby=${(!hidden && described) || nothing} aria-invalid=${msg ? 'true' : nothing}
       @change=${this.#onInputChange} @cancel=${(e: Event) => e.stopPropagation()} />`;
     const hint = this.hint ? html`<span class="hint" id="${this.#id}-hint">${this.hint}</span>` : nothing;
@@ -425,7 +436,7 @@ export class CmFileUpload extends CmLocalizedElement {
             </div>
             <p class="caption" aria-hidden="true">${this.label}</p>
             ${input(true)}
-            ${this.disabled ? nothing : busy ? html`<div class="actions" part="actions">
+            ${this.#isDisabled ? nothing : busy ? html`<div class="actions" part="actions">
               <button type="button" class="action" aria-label=${this.t('cancel', { name })} @click=${() => this.#cancel(f)}><cm-icon name="close" size="16"></cm-icon>${this.t('cancelShort')}</button>
             </div>` : html`<div class="actions" part="actions">
               <button type="button" class="action retake" aria-label=${this.t('retakeName', { name })} aria-describedby=${msg ? `${this.#id}-msg` : nothing} @click=${this.#retake}><cm-icon name="camera" size="16"></cm-icon>${this.t('retake')}</button>

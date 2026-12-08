@@ -171,7 +171,7 @@ export class CmChart extends CmLocalizedElement {
       }
       span.item { cursor: default; }
       @media (hover: hover) { .item:hover { color: var(--cm-text-default); } }
-      .item[aria-pressed='false'] { color: var(--cm-text-secondary); }
+      .item[aria-pressed='false'] { color: var(--cm-text-tertiary); }
       .item[aria-pressed='false'] .key { opacity: 0.3; }
       .item:focus-visible, .view:focus-visible { ${focusRing} }
       .view {
@@ -199,6 +199,8 @@ export class CmChart extends CmLocalizedElement {
       if (w !== this._w || h !== this._h) { this._w = w; this._h = h; }
     });
     this._observed = null;
+    // Moved: disconnectedCallback stopped watching the plot; updated() watches it again (1.29.0).
+    if (this.hasUpdated) this.requestUpdate();
   }
 
   disconnectedCallback() {
@@ -439,7 +441,8 @@ export class CmChart extends CmLocalizedElement {
     const g = this._layout();
     const hasData = g.n > 0 && g.all.some((s) => s.values.length);
     if (!hasData) {
-      return html`<div part="plot" class="plot ${this.loading ? 'placeholder' : ''}" role="img" aria-label=${this.label} aria-busy=${this.loading ? 'true' : 'false'}>
+      // A named group, not role="img": an image's content is never read, and the "no data" text must be.
+      return html`<div part="plot" class="plot ${this.loading ? 'placeholder' : ''}" role="group" aria-label=${this.label} aria-busy=${this.loading ? 'true' : 'false'}>
         ${this.loading ? nothing : html`<svg width=${g.W} height=${g.H} aria-hidden="true"><line class="zero" x1="0" x2=${g.W} y1=${g.H - g.B + 0.5} y2=${g.H - g.B + 0.5}></line></svg><div class="empty">${this.t('empty')}</div>`}
       </div>`;
     }

@@ -1,5 +1,6 @@
 import { html, css, nothing } from 'lit';
 import { base, define } from '../base.js';
+import { focusAfter, keyboardFocusWithin } from '../focus-after.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import './icon.js';
 
@@ -63,7 +64,11 @@ export class CmFlashOfferBar extends CmLocalizedElement {
 
   #dismiss() {
     const ok = this.dispatchEvent(new CustomEvent('cm-dismiss', { bubbles: true, composed: true, cancelable: true }));
-    if (ok) this.hidden = true;
+    if (!ok) return;
+    const hadFocus = keyboardFocusWithin(this);
+    this.hidden = true;
+    // The close button just vanished: keep keyboard focus nearby, not on <body> (only keyboard focus, without scrolling).
+    if (hadFocus) focusAfter(this);
   }
 
   render() {

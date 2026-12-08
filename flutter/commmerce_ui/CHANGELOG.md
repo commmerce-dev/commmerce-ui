@@ -3,6 +3,18 @@
 The Flutter package shares its version number with the Commmerce UI web packages. Full release notes:
 https://commmerce.com/blog/commmerceui/#releases
 
+## 1.29.0
+
+* Theme: in dark, `onError` and `onSecondary` are black (as the web's primary buttons), reaching AA on the error and
+  secondary colours; they were white at about 3.5:1 and 3.2:1. Light is unchanged.
+* CmToggle shows a focus ring on keyboard focus (it is now a StatefulWidget; same constructor).
+* CmCheckbox is one Tab stop (the label no longer takes focus; clicking it still toggles).
+* CmButton with text grows with a large text scale instead of clipping (minimum height); icon-only buttons stay square.
+* A dragged CmBoard card uses CmShadow.lg.
+* Tokens: new `bgInformationTint` and `bgSuccessTint` (solid fills, same colours as the soft fills over the surface).
+  CmBadge, calendar events, the success CmButton hover and the success option hover use them, as on the web.
+* 1.28.1 was never published; its fixes are web-only.
+
 ## 1.28.0
 
 * cm-data-table column picker: leave out actions columns: Flutter widget added.

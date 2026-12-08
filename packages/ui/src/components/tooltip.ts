@@ -1,11 +1,14 @@
 import { LitElement, html, css } from 'lit';
 import { base, define, nextId } from '../base.js';
+import { topLayerStyles } from '../top-layer.js';
 
 const FOCUSABLE = 'button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"]), [part="control"]';
 
 /**
  * Short text that names or explains a control, shown on hover (after 400ms) and at once on keyboard focus; it hides
- * as soon as the pointer leaves or focus moves on. 12px text on a dark surface, 8 x 12px padding, 6px corners, at
+ * as soon as the pointer leaves or focus moves on. Focus by a mouse click or tap doesn't show it, and pressing the
+ * control hides it, so it never stays over what the control opened. The bubble is drawn in the top layer (since 1.29),
+ * so a transformed or clipping ancestor (a side panel sliding in) can't move or cover it. 12px text on a dark surface, 8 x 12px padding, 6px corners, at
  * most 240px wide (owner standard, 1.6). A tooltip is never the only way to get information: whatever it says must
  * also be in the page, the control's label or its help text, because touch screens never show it.
  * Wrap exactly one focusable element. The text becomes that element's accessible description, so screen readers
@@ -56,10 +59,11 @@ export class CmTooltip extends LitElement {
 
   static styles = [
     base,
+    topLayerStyles,
     css`
       :host { display: inline-block; position: relative; }
       .tip {
-        position: fixed; top: 0; left: 0; z-index: 1100; box-sizing: border-box;
+        position: fixed; inset: 0 auto auto 0; z-index: 1100; box-sizing: border-box;
         max-width: min(240px, calc(100vw - 16px)); width: max-content;
         padding: var(--cm-space-8) var(--cm-space-12); border-radius: var(--cm-radius-sm);
         background: var(--cm-bg-panel-header); color: var(--cm-text-on-dark);
@@ -71,7 +75,10 @@ export class CmTooltip extends LitElement {
          element's shadow tree, and this strip bridges the gap. */
       .tip::before { content: ''; position: absolute; inset: calc(-1 * var(--cm-space-8)); }
       :host([open]) .tip { opacity: 1; visibility: visible; transition: opacity var(--cm-duration-fast) var(--cm-easing-standard); }
-      @media (prefers-reduced-motion: reduce) { .tip { transition: none; } }
+      /* Shown as a popover it goes from display: none: fade in from transparent all the same. */
+      @starting-style { :host([open]) .tip { opacity: 0; } }
+      /* As specific as the rule it switches off (a bare .tip lost to :host([open]) .tip). */
+      @media (prefers-reduced-motion: reduce) { :host([open]) .tip { transition: none; } }
       @media (forced-colors: active) { .tip { border: 1px solid CanvasText; } }
     `,
   ];
@@ -83,6 +90,7 @@ export class CmTooltip extends LitElement {
     this.addEventListener('focusin', this.#onFocusIn);
     this.addEventListener('focusout', this.#onFocusOut);
     this.addEventListener('keydown', this.#onKey);
+    this.addEventListener('pointerdown', this.#onPress);
     // Moved in the page: slotchange won't fire again, so link here.
     if (this.hasUpdated) this.#link();
   }
@@ -101,6 +109,13 @@ export class CmTooltip extends LitElement {
     if (this.open || !this.content) return;
     this.open = true;
     document.addEventListener('keydown', this.#onKey, true);
+    this.updateComplete.then(() => {
+      const tip = this.#tip();
+      // The top layer: nothing transformed or clipping around the control can move or cover the bubble.
+      if (this.open && tip && typeof tip.showPopover === 'function' && !tip.matches(':popover-open')) {
+        try { tip.showPopover(); } catch { /* not connected: drawn in place */ }
+      }
+    });
     addEventListener('scroll', this.#place, true);
     addEventListener('resize', this.#place);
     this.updateComplete.then(this.#place);
@@ -113,6 +128,8 @@ export class CmTooltip extends LitElement {
     if (!this.open) return;
     this.open = false;
     this.#stopTracking();
+    const tip = this.#tip();
+    if (tip?.matches(':popover-open')) tip.hidePopover();
     this.dispatchEvent(new CustomEvent('cm-hide', { bubbles: true, composed: true }));
   }
 
@@ -132,14 +149,31 @@ export class CmTooltip extends LitElement {
     clearTimeout(this.#timer);
     if (!this.#focused) this.hide();
   };
-  #onFocusIn = () => { this.#focused = true; this.show(); };
+  #tip() { return this.renderRoot?.querySelector<HTMLElement>('.tip') ?? null; }
+
+  // Only keyboard focus (:focus-visible) shows the tooltip at once. Focus from a click or tap doesn't count as
+  // "focused", so the bubble goes as soon as the pointer leaves, instead of staying over the menu or dialog it opened.
+  #onFocusIn = (e: FocusEvent) => {
+    const el = e.composedPath()[0] as Element | undefined;
+    let visible = true;
+    try { visible = !el?.matches || el.matches(':focus-visible'); } catch { /* no :focus-visible: treat focus as keyboard */ }
+    this.#focused = visible;
+    if (visible) this.show();
+  };
+  // Pressing the control is using it: hide, and don't show on a pending hover timer.
+  #onPress = () => { clearTimeout(this.#timer); this.hide(); };
   #onFocusOut = (e: FocusEvent) => {
     if (e.relatedTarget && this.contains(e.relatedTarget as Node)) return;
     this.#focused = false;
     if (!this.#hovered) this.hide();
   };
+  // Esc that hides a tooltip is used up: without this, the same key press also closed the cm-modal (or side panel)
+  // around it, and what was typed there could be lost (1.29.0). Only when there was a tooltip to hide.
   #onKey = (e: KeyboardEvent) => {
-    if (e.key === 'Escape' && this.open) { this.hide(); }
+    if (e.key === 'Escape' && this.open && !e.defaultPrevented) { e.preventDefault(); e.stopPropagation(); this.hide(); }
+    // Enter or Space presses the control, as a click does: hide, so the menu or dialog it opens isn't covered and a
+    // later Esc closes that, not the tooltip (review P21).
+    else if ((e.key === 'Enter' || e.key === ' ') && !e.isComposing && e.composedPath().includes(this)) { this.#focused = false; this.#onPress(); }
   };
 
   /** Finds the element that takes focus: the trigger itself, or the control inside its shadow root. */
@@ -248,7 +282,7 @@ export class CmTooltip extends LitElement {
 
   render() {
     // The bubble repeats the description visually; screen readers get it from the trigger's description.
-    return html`<slot @slotchange=${this.#link}></slot><div class="tip" part="tooltip" role="tooltip" aria-hidden="true"
+    return html`<slot @slotchange=${this.#link}></slot><div class="tip" part="tooltip" role="tooltip" aria-hidden="true" popover="manual"
       data-side=${this._side}>${this.content}</div>`;
   }
 }

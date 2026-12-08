@@ -128,6 +128,9 @@ describe('showToast()', () => {
     const onAction = vi.fn();
     const toasts = ['One', 'Two', 'Three', 'Four'].map((m, i) => showToast(m, i === 3 ? { action: { label: 'Undo', onAction } } : {}));
     const region = document.querySelector('cm-toast-region')!;
+    // A new region waits 150ms to register as a live region; the four queue behind it in order (R37: the first used
+    // to arrive last and push out "Two").
+    await new Promise((r) => setTimeout(r, 200));
     expect([...region.querySelectorAll('cm-toast')].map((t) => (t as CmToast).message)).toEqual(['Two', 'Three', 'Four']);
     await toasts[3].updateComplete;
     (shadow(toasts[3], '.action') as HTMLButtonElement).click();

@@ -244,6 +244,8 @@ export function parseDate(text: string, fmt: DateFormat): string | null {
     if (!m || nums.some((n) => !/^\d+$/.test(n))) return null;
     const yi = nums.findIndex((n) => n.length === 4);
     const yIndex = yi >= 0 ? yi : 1;
+    // A year is two digits (20xx) or four; a day at most two ("15 Nov 202" is not a date).
+    if (nums[yIndex].length === 3 || nums[yIndex].length > 4 || nums[1 - yIndex].length > 2) return null;
     y = +nums[yIndex]; d = +nums[1 - yIndex];
     if (nums[yIndex].length <= 2) y += 2000;
   } else {
@@ -411,7 +413,7 @@ export const dateFieldStyles = css`
     background: var(--cm-bg-surface); border: var(--cm-border-1) solid var(--cm-border-input); border-radius: var(--cm-radius-sm);
   }
   /* Hover (1.6): the outline darkens; focus adds the 2px ring. */
-  @media (hover: hover) { :host(:not([disabled])) .box:hover { border-color: var(--cm-border-strong); } }
+  @media (hover: hover) { :host(:not(:disabled)) .box:hover { border-color: var(--cm-border-strong); } }
   .box:focus-within { border-color: var(--cm-border-strong); box-shadow: 0 0 0 1px var(--cm-border-strong); }
   input {
     flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: none; background: none;
@@ -427,9 +429,9 @@ export const dateFieldStyles = css`
   @media (hover: hover) { .trigger:hover { background: var(--cm-bg-hover); } }
   .trigger:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 0; }
   :host([error]:not([error=''])) .box, .box.invalid { border-color: var(--cm-border-critical); }
-  :host([disabled]) .box { background: var(--cm-bg-input-filled); border-color: var(--cm-border-subtle); }
-  :host([disabled]) input, :host([disabled]) .trigger { color: var(--cm-text-secondary); cursor: not-allowed; }
-  @media (hover: hover) { :host([disabled]) .trigger:hover { background: none; } }
+  :host(:disabled) .box { background: var(--cm-bg-input-filled); border-color: var(--cm-border-subtle); }
+  :host(:disabled) input, :host(:disabled) .trigger { color: var(--cm-text-secondary); cursor: not-allowed; }
+  @media (hover: hover) { :host(:disabled) .trigger:hover { background: none; } }
   /* cm-date-picker with \`time\`: the date box and a time box side by side, wrapping onto two rows when narrow. */
   .wrap.timed { display: flex; flex-wrap: wrap; gap: var(--cm-space-8); }
   .wrap.timed .box { width: auto; min-inline-size: 0; flex: 2 1 10.5rem; }
@@ -439,6 +441,6 @@ export const dateFieldStyles = css`
   .clock { flex: none; display: grid; place-items: center; width: 28px; height: 28px; color: var(--cm-icon-selected); cursor: text; }
   :host([size='small']) .clock { width: 24px; height: 24px; }
   @media (pointer: coarse) { .clock, :host([size='small']) .clock { width: 36px; height: 36px; } }
-  :host([disabled]) .clock { color: var(--cm-text-secondary); cursor: not-allowed; }
+  :host(:disabled) .clock { color: var(--cm-text-secondary); cursor: not-allowed; }
 `;
 

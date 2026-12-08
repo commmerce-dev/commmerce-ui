@@ -2,6 +2,7 @@ import { html, css, nothing } from 'lit';
 import { base, define } from '../base.js';
 import { CmLocalizedElement, defineStrings, translate } from '../localize.js';
 import './icon.js';
+import { onOverlayStackChange, topOverlayDialog } from '../overlay-stack.js';
 
 export type ToastTone = 'default' | 'critical';
 export type ToastDismissReason = 'timeout' | 'close' | 'action';
@@ -154,13 +155,15 @@ export class CmToast extends CmLocalizedElement {
     this.addEventListener('pointerleave', this.#onLeave);
     this.addEventListener('focusin', this.#onFocusIn);
     this.addEventListener('focusout', this.#onFocusOut);
+    // Moved (its region follows an open modal): carry on with the time it had left.
+    if (this.hasUpdated && this.open && (this._inRegion || this._primed)) this.#resume();
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
     // Taken off the page while showing (not just moved): whoever waits on `closed` hears about it.
     if (this.open && this.#settle) queueMicrotask(() => { if (!this.isConnected && this.open) this.#finish('removed'); });
-    clearTimeout(this.#timer);
+    this.#pause();
     clearTimeout(this.#primeTimer);
     this.removeEventListener('pointerenter', this.#onEnter);
     this.removeEventListener('pointerleave', this.#onLeave);
@@ -171,7 +174,12 @@ export class CmToast extends CmLocalizedElement {
   updated(changed: Map<string, unknown>) {
     if (changed.has('open') && changed.get('open') !== undefined) {
       if (this.open) this.#reason = undefined;
-      else if (this.#settle) this.#finish('close');
+      // Closed by `open = false` (dismiss() has already set its reason): settle `closed` now, or for whoever asks
+      // later, and let the region drop the toast as it does a dismissed one.
+      else if (this.#reason === undefined) {
+        this.#finish('close');
+        this.dispatchEvent(new Event('cm-toast-closed', { bubbles: true }));
+      }
     }
     if (changed.has('open') || changed.has('duration') || changed.has('actionLabel') || changed.has('_primed') || changed.has('_inRegion')) {
       clearTimeout(this.#timer);
@@ -239,9 +247,16 @@ export class CmToast extends CmLocalizedElement {
 }
 define('cm-toast', CmToast);
 
+/** The page's connected toast regions (not the relays inside overlays), so showToast() finds the one at `root`. */
+const regions = new Set<CmToastRegion>();
+
 /**
  * The page's toast area: bottom centre, above everything, a polite live region so new toasts are announced.
- * `showToast()` creates one when needed; add it yourself only to change where toasts appear.
+ * `showToast()` creates one when needed; add it yourself only to change where toasts appear. While a modal overlay
+ * (cm-modal, cm-side-panel, ...) is open its toasts show inside that overlay, so they stay usable and are announced; the
+ * region itself stays where the page put it. There the toasts keep the region's place, class, inline style and layout;
+ * page `cm-toast::part()` rules don't reach them, and they are not the region's children (use `toast.dismiss()`, not
+ * `region.removeChild()`).
  * Keyboard: F6 (or Shift+F6) moves focus to the newest toast with an action (else the newest toast) and, pressed
  * again, back to where it was; Esc closes the focused toast. When a focused toast closes, focus goes back too.
  * @element cm-toast-region
@@ -271,17 +286,141 @@ export class CmToastRegion extends CmLocalizedElement {
     this.setAttribute('aria-atomic', 'false');
     if (!this.hasAttribute('aria-label')) { this.setAttribute('aria-label', this.t('label')); this.#ownLabel = true; }
     this.addEventListener('cm-dismiss', this.#onDismiss);
+    this.addEventListener('cm-toast-closed', this.#onDismiss);
     this.addEventListener('focusin', this.#onFocusIn);
     this.addEventListener('keydown', this.#onKeyDown);
     document.addEventListener('keydown', this.#onDocKeyDown);
+    if (!this._owner) {
+      regions.add(this);
+      this.#unfollow ??= onOverlayStackChange(this.#follow);
+      queueMicrotask(this.#follow);
+    }
   }
   disconnectedCallback() {
     super.disconnectedCallback();
     this.removeEventListener('cm-dismiss', this.#onDismiss);
+    this.removeEventListener('cm-toast-closed', this.#onDismiss);
     this.removeEventListener('focusin', this.#onFocusIn);
     this.removeEventListener('keydown', this.#onKeyDown);
     document.removeEventListener('keydown', this.#onDocKeyDown);
+    if (!this._owner) {
+      regions.delete(this);
+      this.#unfollow?.();
+      this.#unfollow = undefined;
+      // The page took its region away: its toasts go with it, wherever they are shown.
+      const relay = this.#relay;
+      this.#relay = null;
+      this.#stopResize();
+      if (relay) { relay.remove(); this.append(...relay.children); }
+    }
   }
+
+  // While a modal overlay (cm-modal, cm-side-panel, cm-bottom-sheet, ...) is open, everything outside its dialog is
+  // inert: toasts there could not be clicked, focused or heard. So while one is open the region shows its toasts in a
+  // relay region inside the top overlay's <dialog>, which follows overlays as they stack and close; the toasts come
+  // back when none is open. The region itself never moves (review P4): the page (or React, Vue) still finds it where
+  // it put it, and an overlay taken off the page while open hands the toasts back instead of taking them with it.
+  /** @internal The page's region this one relays for, inside an open overlay. */
+  _owner: CmToastRegion | null = null;
+  #relay: CmToastRegion | null = null;
+  #unfollow?: () => void;
+  /** @internal Where the page put this region. */
+  get _home(): Node | null { return this.parentNode; }
+  /** Where this region's toasts are showing: in its relay while an overlay is open, else in itself. */
+  get #shown(): CmToastRegion { return this.#relay ?? this; }
+
+  #follow = () => {
+    if (!this.isConnected) return;
+    const top = topOverlayDialog(this.ownerDocument);
+    // The page placed the region inside the overlay's own content: it is already usable there.
+    const usable = !top || top.contains(this) || !!(top.getRootNode() as ShadowRoot).host?.contains(this);
+    if (!usable) {
+      let relay = this.#relay;
+      if (!relay) {
+        relay = document.createElement('cm-toast-region') as CmToastRegion;
+        relay._owner = this;
+        relay.max = this.max;
+        relay.setAttribute('aria-label', this.getAttribute('aria-label') ?? this.t('label'));
+        this.#relay = relay;
+      }
+      if (relay.parentNode !== top) CmToastRegion.#moveInto(top!, relay);
+      this.#place(relay);
+      CmToastRegion.#moveToasts(this, relay);
+      if (!this.#onResize) { this.#onResize = () => { if (this.#relay?.isConnected) this.#place(this.#relay); }; window.addEventListener('resize', this.#onResize); }
+    } else if (this.#relay) {
+      const relay = this.#relay;
+      this.#relay = null;
+      this.#stopResize();
+      CmToastRegion.#moveToasts(relay, this);
+      relay.remove();
+    }
+  };
+
+  #onResize: (() => void) | null = null;
+  #stopResize() { if (this.#onResize) window.removeEventListener('resize', this.#onResize); this.#onResize = null; }
+
+  /**
+   * Puts the relay where the page put this region (review P45): its class and inline style are copied, and, since page
+   * CSS does not reach into the overlay's shadow root, so are its computed placement and layout. The overlay's dialog
+   * may be the containing block, so the insets are measured against it. Page `cm-toast::part()` rules still do not
+   * reach the relay: see the toast docs.
+   */
+  #place(relay: CmToastRegion) {
+    const cls = this.getAttribute('class');
+    if (cls) relay.setAttribute('class', cls); else relay.removeAttribute('class');
+    const own = this.getAttribute('style');
+    if (own) relay.setAttribute('style', own); else relay.removeAttribute('style');
+    const cs = getComputedStyle(this);
+    for (const p of ['align-items', 'justify-content', 'flex-direction', 'gap', 'padding-top', 'padding-right', 'padding-bottom',
+      'padding-left', 'max-width', 'z-index']) relay.style.setProperty(p, cs.getPropertyValue(p));
+    if (cs.position !== 'fixed') return;
+    // Which edges the page anchored it by: grow it for a moment (no paint happens in between) and see which edges stay.
+    const r0 = this.getBoundingClientRect();
+    const prev = this.getAttribute('style');
+    this.style.setProperty('min-height', `${r0.height + 64}px`, 'important');
+    this.style.setProperty('min-width', `${r0.width + 64}px`, 'important');
+    const r1 = this.getBoundingClientRect();
+    // Whether its width comes from its toasts (a corner region, `inset-inline: auto 16px`): then the relay must size to
+    // its own toasts too, not keep the width measured now, which add() never re-measures (review P62).
+    if (prev === null) this.removeAttribute('style'); else this.setAttribute('style', prev);
+    this.style.setProperty('width', 'fit-content', 'important');
+    const fits = Math.abs(this.getBoundingClientRect().width - r0.width) < 0.5;
+    if (prev === null) this.removeAttribute('style'); else this.setAttribute('style', prev);
+    // Where the relay's containing block is (the overlay's dialog may be one): measured with zero insets.
+    const probe = (v: 'top' | 'bottom', h: 'left' | 'right') => {
+      relay.style.top = relay.style.bottom = relay.style.left = relay.style.right = 'auto';
+      relay.style.setProperty(v, '0px'); relay.style.setProperty(h, '0px');
+      return relay.getBoundingClientRect();
+    };
+    const tl = probe('top', 'left'), br = probe('bottom', 'right');
+    const top = r1.top === r0.top, bottom = r1.bottom === r0.bottom || !top;
+    const left = r1.left === r0.left, right = r1.right === r0.right || !left;
+    relay.style.top = top ? `${r0.top - tl.top}px` : 'auto';
+    relay.style.bottom = bottom ? `${br.bottom - r0.bottom}px` : 'auto';
+    relay.style.left = left ? `${r0.left - tl.left}px` : 'auto';
+    relay.style.right = right && !left ? `${br.right - r0.right}px` : 'auto';
+    // A stretched or set-width region: the same width. One that fits its toasts: whatever the page set inline (or auto).
+    relay.style.width = fits ? this.style.width : `${r0.width}px`;
+    relay.style.boxSizing = 'border-box';
+  }
+
+  /** Moves `el` into `parent`, keeping focus where it was inside it. */
+  static #moveInto(parent: Node, el: Element) {
+    const focused = el.isConnected && el.matches(':focus-within') ? deepActive() : null;
+    parent.appendChild(el);
+    focused?.focus();
+  }
+
+  /** Moves every toast from one region to another, in order, keeping focus on the one that had it. */
+  static #moveToasts(from: CmToastRegion, to: CmToastRegion) {
+    const toasts = [...from.querySelectorAll<CmToast>(':scope > cm-toast')];
+    if (!toasts.length) return;
+    const focused = from.isConnected && from.matches(':focus-within') ? deepActive() : null;
+    to.append(...toasts);
+    if (focused?.isConnected) focused.focus();
+    to.#returnTo ??= from.#returnTo;
+  }
+
   /** Where focus was before it moved into a toast, to go back to. */
   #returnTo: HTMLElement | null = null;
   /** The region names itself (unless the page set `aria-label`): keep that name in the current language. */
@@ -311,7 +450,7 @@ export class CmToastRegion extends CmLocalizedElement {
   };
 
   #onDocKeyDown = (e: KeyboardEvent) => {
-    if (e.key !== 'F6' || e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented) return;
+    if (e.key !== 'F6' || e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented || this.#relay) return;
     const moved = this.matches(':focus-within') ? this.#giveFocusBack() : this.focusToast();
     if (moved) e.preventDefault();
   };
@@ -332,6 +471,7 @@ export class CmToastRegion extends CmLocalizedElement {
    * F6 does this; call it to offer another shortcut. Returns false when there is no toast to focus.
    */
   focusToast(): boolean {
+    if (this.#relay) return this.#relay.focusToast();
     const open = [...this.querySelectorAll<CmToast>(':scope > cm-toast[open]')].reverse();
     const t = open.find((x) => x.actionLabel) ?? open[0];
     const target = t?.shadowRoot?.querySelector<HTMLElement>('.action') ?? t?.shadowRoot?.querySelector<HTMLElement>('.close');
@@ -344,12 +484,17 @@ export class CmToastRegion extends CmLocalizedElement {
 
   /** Adds a toast, removing the oldest ones above `max`. */
   add(toast: CmToast) {
-    this.append(toast);
-    const all = [...this.querySelectorAll(':scope > cm-toast')];
+    // The overlay the relay sits in was taken out of the page without leaving the stack (a re-render that drops its
+    // <dialog>): follow again first, or the toast would go into a detached region (review P43).
+    if (this.#relay && !this.#relay.isConnected) this.#follow();
+    const at = this.#shown;
+    if (at !== this) at.max = this.max;
+    at.append(toast);
+    const all = [...at.querySelectorAll(':scope > cm-toast')];
     const gone = all.slice(0, Math.max(0, all.length - Math.max(1, this.max)));
     const hadFocus = gone.some((t) => t.matches(':focus-within'));
     gone.forEach((t) => t.remove());
-    if (hadFocus) this.#giveFocusBack();
+    if (hadFocus) at.#giveFocusBack();
     return toast;
   }
 
@@ -375,7 +520,7 @@ export interface ShowToastOptions {
  */
 export function showToast(message: string, options: ShowToastOptions = {}): CmToast {
   const root = options.root ?? document.body;
-  let region = root.querySelector<CmToastRegion>(':scope > cm-toast-region');
+  let region = [...regions].find((r) => r.parentNode === root) ?? root.querySelector<CmToastRegion>(':scope > cm-toast-region');
   const fresh = !region;
   if (!region) { region = document.createElement('cm-toast-region') as CmToastRegion; root.append(region); }
   const toast = document.createElement('cm-toast') as CmToast;
@@ -388,9 +533,20 @@ export function showToast(message: string, options: ShowToastOptions = {}): CmTo
     toast.addEventListener('cm-action', () => run());
   }
   // A live region added in the same moment as its text is not announced: give a new region time to register.
-  if (fresh) { const r = region; setTimeout(() => r.add(toast), LIVE_REGION_DELAY); return toast; }
+  // Later calls in that moment queue behind it, so toasts always appear in the order they were shown.
+  const queue = waiting.get(region);
+  if (queue) { queue.push(toast); return toast; }
+  if (fresh) {
+    const r = region, q = [toast];
+    waiting.set(r, q);
+    setTimeout(() => { waiting.delete(r); q.forEach((t) => r.add(t)); }, LIVE_REGION_DELAY);
+    return toast;
+  }
   return region.add(toast);
 }
+
+/** Toasts waiting for a just-created region to register as a live region, in call order. */
+const waiting = new WeakMap<CmToastRegion, CmToast[]>();
 
 export interface UndoableOptions extends Omit<ShowToastOptions, 'action'> {
   /** What just happened, in the past tense: "Lead archived". */

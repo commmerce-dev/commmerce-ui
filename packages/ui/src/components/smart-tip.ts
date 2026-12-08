@@ -1,5 +1,5 @@
 import { html, css, nothing } from 'lit';
-import { base, define } from '../base.js';
+import { base, define, safeHref } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import './icon.js';
 import './button.js';
@@ -39,7 +39,7 @@ export class CmSmartTip extends CmLocalizedElement {
     base,
     css`
       :host { display: block; }
-      a {
+      a, div.tip {
         display: flex; align-items: flex-start; gap: var(--cm-space-8); padding: var(--cm-space-16);
         min-height: 88px; background: var(--cm-bg-surface); color: var(--cm-text-default); text-decoration: none;
         border: var(--cm-border-1) solid var(--cm-border-subtle); border-radius: var(--cm-radius-md);
@@ -66,12 +66,15 @@ export class CmSmartTip extends CmLocalizedElement {
 
   render() {
     const blank = this.target === '_blank';
-    return html`<a part="tip" href=${this.href || nothing} target=${this.target || nothing} rel=${blank ? 'noopener noreferrer' : nothing}>
-      <span class="text">
+    const text = html`<span class="text">
         <span class="title" part="heading">${this.heading}</span>
         <span class="desc" part="description"><slot></slot></span>
         ${blank ? html`<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">${this.t('newTab')}</span>` : nothing}
-      </span>
+      </span>`;
+    // A refused (or missing) link draws the tip as text, not as an <a> without href (review P14).
+    if (!safeHref(this.href)) return html`<div class="tip" part="tip">${text}</div>`;
+    return html`<a part="tip" href=${safeHref(this.href)!} target=${this.target || nothing} rel=${blank ? 'noopener noreferrer' : nothing}>
+      ${text}
       <span class="go" aria-hidden="true"><cm-icon name="arrow-up-right" size="16"></cm-icon></span>
     </a>`;
   }
@@ -113,6 +116,8 @@ export class CmSmartTips extends CmLocalizedElement {
            page the light grey line is lost against white, so the banner looks as before. */
         border: var(--cm-border-1) solid var(--cm-border-subtle);
       }
+      /* The tour button sits on the black banner: its focus ring is white, as on every other dark ground. */
+      .tour cm-button { --cm-button-focus-ring: var(--cm-text-on-dark); }
       .tour-icon {
         flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px;
         border-radius: var(--cm-radius-full); background: var(--cm-nav-active); color: var(--cm-text-on-dark);

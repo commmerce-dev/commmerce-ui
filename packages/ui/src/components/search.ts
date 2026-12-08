@@ -60,7 +60,7 @@ export class CmSearch extends CmLocalizedElement {
    * `large` 40px (page-level search; the same as the default since 1.6, kept for compatibility). On touch screens every size is 44px.
    */
   size: 'default' | 'small' | 'large' = 'default';
-  /** Blocks interaction. Also set by a disabled `<fieldset>`. */
+  /** Blocks interaction. A disabled `<fieldset>` also disables it without changing this property, as on native inputs; style it with `:disabled`. */
   disabled = false;
 
   #internals = this.attachInternals();
@@ -80,7 +80,7 @@ export class CmSearch extends CmLocalizedElement {
         border: var(--cm-border-1) solid var(--cm-border-input); border-radius: var(--cm-radius-sm);
       }
       /* Hover (1.6): the outline darkens; focus adds the 2px ring. */
-      @media (hover: hover) { :host(:not([disabled])) .box:hover { border-color: var(--cm-border-strong); } }
+      @media (hover: hover) { :host(:not(:disabled)) .box:hover { border-color: var(--cm-border-strong); } }
       .box:focus-within { border-color: var(--cm-border-strong); box-shadow: 0 0 0 1px var(--cm-border-strong); }
       .icon { flex: none; color: var(--cm-text-tertiary); }
       input {
@@ -104,20 +104,32 @@ export class CmSearch extends CmLocalizedElement {
         background: var(--cm-count-bg); color: var(--cm-count-text); text-align: center;
         font-size: var(--cm-font-size-12); line-height: 16px; font-weight: 500; font-variant-numeric: tabular-nums;
       }
-      :host([disabled]) .box { background: var(--cm-bg-input-filled); border-color: var(--cm-border-subtle); }
-      :host([disabled]) input { color: var(--cm-text-secondary); cursor: not-allowed; }
-      :host([disabled]) button { cursor: not-allowed; }
+      :host(:disabled) .box { background: var(--cm-bg-input-filled); border-color: var(--cm-border-subtle); }
+      :host(:disabled) input { color: var(--cm-text-secondary); cursor: not-allowed; }
+      :host(:disabled) button { cursor: not-allowed; }
     `,
   ];
 
   connectedCallback() {
     super.connectedCallback();
-    this.#defaultValue = this.value;
+    // The default (what form.reset() restores) is taken on the first connect only, like a native field's default:
+    // taking it again when the element is moved would make reset() restore the edited value.
+    if (!this.hasUpdated) this.#defaultValue = this.value;
   }
   get form() { return this.#internals.form; }
   checkValidity() { return this.#internals.checkValidity(); }
   formResetCallback() { this.value = this.#defaultValue; }
-  formDisabledCallback(d: boolean) { this.disabled = d; }
+  // A disabled <fieldset> is kept apart from the author's `disabled` (as on native inputs), so re-enabling the fieldset
+  // re-enables the field. Writing it to `disabled` reflected the attribute, which kept the element disabled for good.
+  #formDisabled = false;
+  get #isDisabled() { return this.disabled || this.#formDisabled; }
+  formDisabledCallback(d: boolean) {
+    this.#formDisabled = d;
+    this.requestUpdate();
+    // Also called for the element's own `disabled` attribute while Lit reflects it, after render(): an update
+    // requested then is dropped (Lit ignores requests until the update is done), so ask again once it is over.
+    queueMicrotask(() => this.requestUpdate());
+  }
   formStateRestoreCallback(state: string) { this.value = state; }
 
   updated() { this.#internals.setFormValue(this.value); }
@@ -144,13 +156,13 @@ export class CmSearch extends CmLocalizedElement {
     return html`<div class="box" part="box">
       <cm-icon class="icon" name="search" size="16"></cm-icon>
       <input id=${this.#id} part="input" type="search" enterkeyhint="search" autocomplete="off"
-        aria-label=${this.label} .value=${live(this.value)} placeholder=${this.placeholder || nothing} ?disabled=${this.disabled}
+        aria-label=${this.label} .value=${live(this.value)} placeholder=${this.placeholder || nothing} ?disabled=${this.#isDisabled}
         @input=${this.#onInput} @change=${() => this.#fire('change')} @keydown=${this.#onKeyDown} />
-      ${this.value && !this.disabled
+      ${this.value && !this.#isDisabled
         ? html`<button type="button" class="clear" part="clear" aria-label=${this.t('clear')} @click=${this.#clear}><cm-icon name="close" size="16"></cm-icon></button>`
         : nothing}
       ${this.filter
-        ? html`<button type="button" class=${this.filterCount > 0 ? 'filter counted' : 'filter'} part="filter" ?disabled=${this.disabled}
+        ? html`<button type="button" class=${this.filterCount > 0 ? 'filter counted' : 'filter'} part="filter" ?disabled=${this.#isDisabled}
             aria-label=${this.filterCount > 0 ? this.t('filterApplied', { label: this.filterLabel, count: this.filterCount }) : this.filterLabel}
             @click=${() => this.#fire('cm-filter')}><cm-icon name="filter" size="16"></cm-icon>${this.filterCount > 0 ? html`<span class="count" aria-hidden="true">${this.filterCount}</span>` : nothing}</button>`
         : nothing}

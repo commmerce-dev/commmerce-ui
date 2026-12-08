@@ -1,7 +1,8 @@
 // Reading and writing a user's project safely, for init, doctor and upgrade: nothing outside the project folder, never
 // through a symbolic link, skipping dependencies and build output, with limits on file count and size.
 import { readFileSync, writeFileSync, readdirSync, lstatSync, existsSync, realpathSync } from 'node:fs';
-import { join, resolve, relative, isAbsolute, extname, sep } from 'node:path';
+import { join, resolve, relative, isAbsolute, extname, sep, parse } from 'node:path';
+import { homedir } from 'node:os';
 import { CliError } from './errors.mjs';
 
 export const MAX_FILE_BYTES = 1024 * 1024;
@@ -91,6 +92,80 @@ export function writableTarget(root, file) {
   if (st && !st.isFile()) throw new CliError('ERR_NOT_A_FILE', `${file} is not a regular file.`);
   if (st && st.size > MAX_FILE_BYTES) throw new CliError('ERR_TOO_LARGE', `${file} is larger than 1 MB; the CLI won't rewrite it.`);
   return { full, rel: r, exists: !!st };
+}
+
+/**
+ * Checks that a file may be read and sent somewhere (review source files and images): a regular file under 1 MB (or
+ * `maxBytes`) with one of `exts`, reached without a symbolic link and without any hidden part (`.env`, `.aws/…`,
+ * `.git/…`). With `root`, it must also be inside that folder: the MCP server passes the project root, so an agent can
+ * only send the project's own files. `allow`: paths the person said to send though their name looks like a secret.
+ * @param {string} file @param {{ root?: string, exts: string[], maxBytes?: number, allow?: string[] }} opts
+ * @returns {string} the full path
+ */
+export function readableFile(file, { root, exts, maxBytes = MAX_FILE_BYTES, allow = [] }) {
+  const name = String(file ?? '');
+  // A server started in the home folder (or /) would treat everything under it as "the project" (review P28).
+  if (root && tooWideRoot(root)) {
+    throw new CliError('ERR_OUTSIDE_PROJECT', `${name}: the project folder is ${root}, which is your home folder or the top of the disk. Start the MCP server (or run the command) in the project's own folder to send files.`);
+  }
+  const base = root ?? realpathSync(process.cwd());
+  const full = resolve(base, name);
+  const r = relative(base, full);
+  const inside = r !== '' && !r.startsWith('..') && !isAbsolute(r);
+  if (root && !inside) throw new CliError('ERR_OUTSIDE_PROJECT', `${name}: only files inside the project folder can be sent.`);
+  // Hidden parts are judged on the path as given from the base, so a project that itself lives in a hidden folder works.
+  if (r.split(sep).some((p) => p.startsWith('.') && p !== '..')) throw new CliError('ERR_REFUSED_FILE', `${name}: hidden files and folders (such as .env) are never sent.`);
+  if (!exts.includes(extname(full).toLowerCase())) throw new CliError('ERR_REFUSED_FILE', `${name}: only ${exts.join(', ')} files can be sent.`);
+  // Screenshots are pictures of a screen, not configuration: their names are not judged (review P48).
+  const allowed = allow.some((a) => resolve(base, String(a)) === full);
+  if (!IMAGE_NAME.test(full) && !allowed && secretLooking(r)) {
+    throw new CliError('ERR_REFUSED_FILE', `${name}: looks like a configuration or secrets file (wp-config.php, secrets.*, credentials.*, a secrets/ folder), so it is not sent. If it is not one, pass it with --allow-file ${name} (MCP: allow_files).`);
+  }
+  // Inside the base every folder on the way must be a real folder; outside it (a path a person typed), the file itself.
+  const steps = inside ? r.split(sep).map((_, i, a) => join(base, ...a.slice(0, i + 1))) : [full];
+  let st;
+  for (const p of steps) {
+    try { st = lstatSync(p); } catch { throw new CliError('ERR_NOT_A_FILE', `${name}: no such file.`); }
+    if (st.isSymbolicLink()) throw new CliError('ERR_SYMLINK', `${name}: ${relative(base, p) || p} is a symbolic link; files are not sent through links.`);
+  }
+  if (!st?.isFile()) throw new CliError('ERR_NOT_A_FILE', `${name} is not a regular file.`);
+  if (st.size > maxBytes) throw new CliError('ERR_TOO_LARGE', `${name} is over ${Math.round(maxBytes / 1024)} KB.`);
+  return full;
+}
+
+/** The home folder or a filesystem root: too wide to be "the project". @param {string} root */
+export function tooWideRoot(root) {
+  const r = resolve(root);
+  if (r === parse(r).root) return true;
+  // An empty or unset HOME is "no home folder", not the current folder (review P48: HOME="" refused every project).
+  const h = homedir();
+  if (!h) return false;
+  let home = '';
+  try { home = realpathSync(h); } catch { home = resolve(h); }
+  return r === home || r === resolve(h);
+}
+
+const IMAGE_NAME = /\.(png|jpe?g|webp|gif)$/i;
+const SECRET_NAME = /^(wp-config|secrets?|credentials?|private[-_]?keys?|service[-_]?account)$/;
+const SECRET_SUFFIX = /[-_](secrets?|credentials?)$/;
+const SECRET_DOTTED = /^(settings\.local|local\.settings|config\.secrets?|database\.secrets?)(\.|$)/;
+const COMPONENT_FILE = /^[A-Z][^.]*\.(vue|svelte|astro|tsx|jsx)$/;
+/**
+ * Source files that usually hold credentials, though they have a code extension: wp-config.php, secrets.ts,
+ * secrets.prod.ts, aws-credentials.js, settings.local.php, and anything in a secrets/ or credentials/ folder (review
+ * P28). The name is judged by its first dot-part (review P48), so a variant like wp-config.local.php is caught. A
+ * component file named for its screen (Secrets.vue, Credentials.tsx) is a screen, not a secret, and a private/ folder
+ * is ordinary. `--allow-file` (MCP `allow_files`) sends a file this refuses anyway.
+ * @param {string} path relative path
+ */
+export function secretLooking(path) {
+  const parts = String(path).split(/[\\/]/);
+  const file = parts.at(-1) ?? '';
+  if (parts.slice(0, -1).some((d) => /^(secrets?|credentials?)$/i.test(d))) return true;
+  if (COMPONENT_FILE.test(file)) return false;
+  const lower = file.toLowerCase();
+  const first = lower.split('.')[0];
+  return SECRET_DOTTED.test(lower) || SECRET_NAME.test(first) || SECRET_SUFFIX.test(first);
 }
 
 /** Writes files that were all checked first (so a refusal leaves everything untouched). @param {{ full: string, text: string }[]} planned */

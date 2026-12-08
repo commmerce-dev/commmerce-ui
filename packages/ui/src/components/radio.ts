@@ -126,7 +126,7 @@ export class CmRadioGroup extends CmLocalizedElement {
   orientation: 'vertical' | 'horizontal' = 'vertical';
   /** The form will not submit until an option is chosen. */
   required = false;
-  /** Blocks every option. Also set by a disabled `<fieldset>`. */
+  /** Blocks every option. A disabled `<fieldset>` also disables it without changing this property, as on native inputs; style it with `:disabled`. */
   disabled = false;
 
   #internals = this.attachInternals();
@@ -181,7 +181,17 @@ export class CmRadioGroup extends CmLocalizedElement {
   checkValidity() { return this.#internals.checkValidity(); }
   reportValidity() { return this.#v.report(() => this.#internals.reportValidity()); }
   formResetCallback() { this.value = this.#defaultValue; this.#v.reset(); }
-  formDisabledCallback(d: boolean) { this.disabled = d; }
+  // A disabled <fieldset> is kept apart from the author's `disabled` (as on native inputs), so re-enabling the fieldset
+  // re-enables the group. Writing it to `disabled` reflected the attribute, which kept the group disabled for good.
+  #formDisabled = false;
+  get #isDisabled() { return this.disabled || this.#formDisabled; }
+  formDisabledCallback(d: boolean) {
+    this.#formDisabled = d;
+    this.requestUpdate();
+    // Also called for the element's own `disabled` attribute while Lit reflects it, after render(): an update
+    // requested then is dropped (Lit ignores requests until the update is done), so ask again once it is over.
+    queueMicrotask(() => this.requestUpdate());
+  }
   formStateRestoreCallback(state: string) { this.value = state; }
 
   /** Focuses the selected option, or the first one. */
@@ -190,7 +200,7 @@ export class CmRadioGroup extends CmLocalizedElement {
   }
 
   #radios(): CmRadio[] { return [...this.querySelectorAll<CmRadio>('cm-radio')]; }
-  #enabled() { return this.#radios().filter((r) => !r.disabled && !this.disabled); }
+  #enabled() { return this.#radios().filter((r) => !r.disabled && !this.#isDisabled); }
 
   #sync = () => {
     const radios = this.#radios();
@@ -198,11 +208,11 @@ export class CmRadioGroup extends CmLocalizedElement {
     for (const r of radios) {
       r.checked = !!this.value && r.value === this.value && !found;
       if (r.checked) found = true;
-      r.groupDisabled = this.disabled;
+      r.groupDisabled = this.#isDisabled;
       r.groupInvalid = this.hasAttribute('data-cm-invalid');
     }
     const stop = radios.find((r) => r.checked && !r.disabled) ?? this.#enabled()[0];
-    for (const r of radios) r._tabbable = r === stop && !this.disabled;
+    for (const r of radios) r._tabbable = r === stop && !this.#isDisabled;
   };
 
   updated(changed: Map<string, unknown>) {
@@ -229,13 +239,13 @@ export class CmRadioGroup extends CmLocalizedElement {
 
   #onClick = (e: MouseEvent) => {
     const r = (e.target as Element).closest?.('cm-radio') as CmRadio | null;
-    if (!r || r.disabled || this.disabled || !this.contains(r)) return;
+    if (!r || r.disabled || this.#isDisabled || !this.contains(r)) return;
     this.#select(r, true);
   };
 
   #onKeyDown = (e: KeyboardEvent) => {
     const r = (e.target as Element).closest?.('cm-radio') as CmRadio | null;
-    if (!r || this.disabled) return;
+    if (!r || this.#isDisabled) return;
     const list = this.#enabled();
     const i = list.indexOf(r);
     const key = logicalKey(e, this);
@@ -257,7 +267,7 @@ export class CmRadioGroup extends CmLocalizedElement {
         aria-labelledby=${this.#hasLabel() ? `${this.#id}-l` : nothing} aria-label=${this.#hasLabel() ? nothing : this.getAttribute('aria-label') ?? nothing}
         aria-describedby=${described || nothing}
         aria-required=${this.required ? 'true' : nothing} aria-invalid=${message ? 'true' : nothing}
-        aria-disabled=${this.disabled ? 'true' : nothing}>
+        aria-disabled=${this.#isDisabled ? 'true' : nothing}>
       <span class="label" id="${this.#id}-l" part="label" ?hidden=${!this.#hasLabel()}>${this.label}<slot name="label"></slot>${this.required ? html`<span class="req" aria-hidden="true">*</span>` : nothing}</span>
       ${this.helpText ? html`<p class="help" id="${this.#id}-help">${this.helpText}</p>` : nothing}
       <div class="options" part="options"><slot @slotchange=${this.#onSlotChange}></slot></div>

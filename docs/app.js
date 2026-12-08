@@ -5,7 +5,7 @@ import { LOADER_KB, CDN_KB } from './vendor/version.js';
 const framesOf = (p) => (p.frames === true ? { html: appFrameHtml, script: appFrameScript, react: appFrameReact, label: 'admin frame' } : p.frames);
 import { releaseNotes } from './releases.js';
 import { templates } from './templates.js';
-import { FRAMEWORK_STARTERS } from './starters.js';
+import { FRAMEWORK_STARTERS, STARTER_FILES, STARTER_PHP_FILES } from './starters.js';
 import { iconNames, illustrationNames } from './vendor/icons/index.js';
 import { getDefaultStrings } from './vendor/commmerce-ui.js';
 
@@ -585,7 +585,7 @@ const FLUTTER_WIDGET_COUNT = FLUTTER_WIDGETS.filter(([g]) => g !== 'Foundations'
 /** Rows: [setup, status, notes, short name for the component pages' Frameworks row (web elements only)]. */
 const FRAMEWORKS = [
   ['Plain HTML and server-rendered pages (EJS, PHP)', 'ready', 'Use the elements directly. These docs and their tests run this way.', 'plain HTML and server-rendered pages'],
-  ['React 18 and 19', 'ready', 'Use the `@commmerce/ui-react` wrappers (`npm install @commmerce/ui-react`). They are generated from the components, and the same wrapper test suite runs with React 18.3.1 and with React 19.3.1, in Chromium, Firefox and WebKit, on every change: every wrapper\'s props and events, children, refs, controlled values, attributes versus properties, and adding and removing props and handlers. React 17 is allowed by the package but not tested.', 'React 18 and 19'],
+  ['React 18 and 19', 'ready', 'Use the `@commmerce/ui-react` wrappers (`npm install @commmerce/ui-react`). They are generated from the components, and the same wrapper test suite runs with React 18.3.1 and with React 19.3.1, in Chromium, Firefox and WebKit, on every change: every wrapper\'s props and events, children, refs, controlled values, attributes versus properties, and adding and removing props and handlers. React 17 is allowed by the package but not tested. Its TypeScript types need TypeScript 5.0 or later.', 'React 18 and 19'],
   ['Vue 3', 'ready', 'Use the elements in templates: set `isCustomElement` for `cm-` tags and import `@commmerce/ui` before mounting. `v-model` works on `cm-text-field`; bind `:checked` and `@change` on `cm-checkbox`; listen with `@cm-close` on overlays. Tested with Vue 3.5.44: the [[Vue starter|/start/frameworks?s=vue]]\'s browser tests run in Chromium on every change.', 'Vue 3'],
   ['Angular', 'ready', 'Standalone components with `CUSTOM_ELEMENTS_SCHEMA`; `[prop]` and `(event)` bindings. `ngModel` works on `cm-text-field` and `cm-select` with `ngDefaultControl`. Importing `FormsModule` adds `novalidate` to forms, so use `<form ngNoForm>` to keep `required`. Bindings on cm-* elements are not type-checked. Tested with Angular 22.2.4: the [[Angular starter|/start/frameworks?s=angular]]\'s browser tests run in Chromium on every change.', 'Angular 22'],
   ['Svelte 5', 'ready', 'Use the elements in markup and import `@commmerce/ui` before `mount()`. `value` with `oninput` (`bind:value` is for native inputs only), `oncm-close` for overlays. Svelte\'s a11y check warns about click handlers on `cm-button`; filter those warnings. Tested with Svelte 5.57.3: the [[Svelte starter|/start/frameworks?s=svelte]]\'s browser tests run in Chromium on every change.', 'Svelte 5'],
@@ -1096,6 +1096,8 @@ args = ["-y", "@commmerce/cli", "mcp"]` }])}
     ['<code>ERR_NO_FOLDER</code>', 'A folder in the file\'s path does not exist, or is not a folder (the CLI never creates folders).'],
     ['<code>ERR_UNKNOWN_TEMPLATE</code>', 'No page template with that name. Run <code>commmerce add</code> to list them.'],
     ['<code>ERR_EXISTS</code>', 'The file already exists; <code>add</code> replaces it only with <code>--force</code>.'],
+    ['<code>ERR_REFUSED_FILE</code>', 'A file that is never sent for review: hidden (such as <code>.env</code>), or not markup, code or an image.'],
+    ['<code>ERR_INSECURE_URL</code>', 'An address is not http(s), a screen leaves the url\'s origin, or <code>COMMMERCE_REVIEW_URL</code> is not https.'],
   ].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`))}
   ${h2('Where agents read Commmerce UI', 'sources')}
   ${table(['Source', 'What it has'], [
@@ -1489,6 +1491,7 @@ app.on('path.change', ({ path }) => {      // Back or Forward in the admin
     <li><strong>Only the admin may frame your app.</strong> Send <code>Content-Security-Policy: frame-ancestors https://*.commmerce.com</code> on every page. Don't use <code>frame-ancestors *</code>, and don't send <code>X-Frame-Options: DENY</code> or <code>SAMEORIGIN</code>: they stop the admin showing your app.</li>
     <li><strong>Don't rely on cookies for sign-in.</strong> Inside the admin your app is a third-party frame, where many browsers block or partition cookies (Safari does by default). Use the session token on every request instead.</li>
     <li><strong>Show text as text.</strong> Product names, reviews and customer details can contain markup. Set <code>textContent</code> or component properties; never insert them as HTML.</li>
+    <li><strong>Links from data are checked.</strong> Every component <code>href</code> (buttons, cards, tiles, menus, navigation, lists, message attachments) takes relative, <code>#</code>, http(s), <code>mailto:</code> and <code>tel:</code> addresses only; a <code>javascript:</code>, <code>data:</code> or other link is shown as text or a plain button, with one console warning. Message attachments also take the <code>blob:</code> addresses your page created.</li>
     <li><strong>Serve everything over HTTPS.</strong></li>
   </ul>
   ${codeBlock([{ label: 'nginx', lang: 'sh', code: `add_header Content-Security-Policy "frame-ancestors https://*.commmerce.com" always;` },
@@ -1681,27 +1684,6 @@ const ERROR_CODES = [
 ];
 const rowsMd = (rows) => rows.map((r) => `<tr>${r.map((c) => `<td>${md(c)}</td>`).join('')}</tr>`);
 
-const STARTER_FILES = [
-  ['README.md', 'How to run it, the settings, and what to change first.'],
-  ['package.json', 'Scripts: `vendor`, `start`, `test`. No dependencies.'],
-  ['server.mjs', 'Serves the page; verifies the session token (API key and issuer) on every `/api/*` request; serves only installed stores; `frame-ancestors` limited to the admin.'],
-  ['public/index.html', 'The app page: Commmerce UI components and App Bridge (theme, `autoResize`, save bar, toast, modal, resource picker).'],
-  ['dev-admin.html', 'Development only: a stand-in admin on another origin, running the reference host.'],
-  ['fetch-vendor.mjs', 'Downloads one pinned version of the hosted build into `vendor/`.'],
-  ['test/server.test.mjs', 'Backend tests: 401 for bad tokens, 403 for stores that did not install the app, the CSP header.'],
-  ['test/pattern.test.mjs', 'Backend tests with `COMMMERCE_ADMIN_ORIGIN=https://*.commmerce.com`: any admin subdomain accepted, look-alikes refused. Skipped with an App Bridge build that has no patterns.'],
-  ['.gitignore', 'Keeps `vendor/` out of git.'],
-];
-const STARTER_PHP_FILES = [
-  ['README.md', 'How to run it, the settings, and nginx and Apache set-up.'],
-  ['index.php', 'Front controller: serves the page; verifies the session token (API key and issuer) on every `/api/*` request; serves only installed stores; `frame-ancestors` limited to the admin.'],
-  ['lib/SessionToken.php', '`SessionToken::verify()`: the same checks as `verifySessionToken`. Copy it into any PHP app.'],
-  ['public/index.html', 'The app page (the same as the Node starter\'s).'],
-  ['public/dev-admin.html', 'Development only: a stand-in admin on another origin.'],
-  ['fetch-vendor.php', 'Downloads one pinned version of the hosted build into `vendor/`.'],
-  ['tests/run.php', 'Session-token tests: wrong secret, app, issuer (exact and `https://*.commmerce.com` patterns, look-alikes included), expired, `alg: none`, malformed.'],
-  ['.htaccess', 'Apache: routes every request to `index.php` and passes the `Authorization` header to PHP.'],
-];
 const REACT_STARTER_FILES = [
   ['README.md', 'How to run, build and test it, what the screen shows, and where to change things.'],
   ['package.json', 'Scripts: `dev`, `build`, `preview`, `test`. The Commmerce packages pinned to one version, React 19.3.1, Vite 6.'],
@@ -1969,8 +1951,8 @@ pages['/apps/key'] = (params) => {
   </form>
   ${h2('About keys', 'about')}
   <ul>
-    <li>Work addresses at commmerce.com or outdoinc.com get an internal key for the team you name, so your team's reviews stay together. Any other address gets a third-party key for your company (on personal mail such as Gmail, for you alone), with 10 submissions a day.</li>
-    <li>Disposable addresses are refused. You can ask 3 times a day; asking again for the same team replaces a key not yet sent.</li>
+    <li>Work addresses at commmerce.com or outdoinc.com get an internal key for the team you name, so your team's reviews stay together. Any other address gets a third-party key for your company (on personal mail such as Gmail, for you alone), with a daily submission limit (10 a day at the time of writing; the review service sets it and may change it).</li>
+    <li>Disposable addresses are refused. The review service limits how often you can ask (3 times a day at the time of writing); asking again for the same team replaces a key not yet sent.</li>
     <li>The key is never shown on this page. Keep it secret, like a password.</li>
     <li>Looking up components and docs, and checking a page on your machine, need no key.</li>
   </ul>
@@ -2194,7 +2176,7 @@ app.use('/api', async (req, res, next) => {
     res.sendStatus(401);
   }
 });` }])}
-  <p><code>verifySessionToken</code> refuses every algorithm except HS256 (including <code>none</code>), a wrong signature, an expired or not-yet-valid token (5 seconds of clock tolerance), a token for another app and, when you pass <code>issuer</code> (always do), a token from anyone but the admin. <code>issuer</code> takes an exact origin (compared exactly) or a pattern such as <code>https://*.commmerce.com</code>, with the rules in <a href="#/apps/app-bridge?s=admin-origin">Admin origin</a>; an invalid pattern throws a <code>TypeError</code> rather than refusing tokens. It uses Web Crypto, so it runs in Node 18+, Deno, Bun and edge runtimes. In other languages, use any JWT library with the same checks.</p>
+  <p><code>verifySessionToken</code> refuses every algorithm except HS256 (including <code>none</code>), a wrong signature, an expired or not-yet-valid token (5 seconds of clock tolerance), a token for another app and, when you pass <code>issuer</code> (always do), a token from anyone but the admin. <code>issuer</code> takes an exact origin (compared exactly) or a pattern such as <code>https://*.commmerce.com</code>, with the rules in <a href="#/apps/app-bridge?s=admin-origin">Admin origin</a>; an invalid pattern throws a <code>TypeError</code> rather than refusing tokens, and so does an <code>issuer</code> key that is present but empty or unset (<code>issuer: process.env.X</code> with no <code>X</code>): a setting mistake, not a bad token, so map only <code>SessionTokenError</code> to 401. <code>exp</code> and <code>nbf</code> must be whole seconds; a fractional or out-of-range one is refused. It uses Web Crypto, so it runs in Node 18+, Deno, Bun and edge runtimes. In other languages, use any JWT library with the same checks.</p>
   ${h2('Security')}
   <ul>
     <li>Your app gives <code>hostOrigin</code> (an exact origin, or a pattern that is resolved to one exact origin when the app starts), and the admin knows your app's exact origin. Each side posts only to that one origin and ignores messages from any other origin, and from any window other than the one it expects; <code>*</code> is refused.</li>
@@ -2209,7 +2191,7 @@ app.use('/api', async (req, res, next) => {
     <li>Response, admin to app: <code>{ kind: 'response', id, ok, result }</code> or <code>{ …, ok: false, error: { code, message } }</code>.</li>
     <li>Event, admin to app: <code>{ kind: 'event', type, payload }</code>.</li>
   </ul>
-  <p>Request types: <code>ready</code>, <code>toast.show</code>, <code>modal.open</code>, <code>navigate</code>, <code>saveBar.show</code>, <code>saveBar.hide</code>, <code>resourcePicker.open</code>, <code>loading.start</code>, <code>loading.stop</code>, <code>sessionToken.get</code>, <code>frame.resize</code> (<code>{ height }</code>, from <code>autoResize</code>; the admin sets the frame's height unless it passes a <code>resize</code> handler). The admin side is <code>createHost({ iframe, appOrigin, handlers })</code>; <code>createReferenceHost</code> is the reference implementation this page runs.</p>
+  <p>Request types: <code>ready</code>, <code>toast.show</code>, <code>modal.open</code>, <code>navigate</code>, <code>saveBar.show</code>, <code>saveBar.hide</code>, <code>resourcePicker.open</code>, <code>loading.start</code>, <code>loading.stop</code>, <code>sessionToken.get</code>, <code>frame.resize</code> (<code>{ height }</code>, from <code>autoResize</code>; the admin sets the frame's height unless it passes a <code>resize</code> handler). The admin side is <code>createHost({ iframe, appOrigin, handlers, onError, onReject })</code>; <code>createReferenceHost</code> is the reference implementation this page runs. A handler that throws an <code>AppBridgeError</code> sends its code and message to the app; any other error answers the app <code>failed</code> with a generic message (internal details never cross), and is then passed to <code>onError(error, type)</code> for your logs, or to <code>console.error</code> without one. An <code>onError</code> that throws can't leave the app waiting; it may be <code>async</code>, and one that rejects is logged with <code>console.error</code>. <code>onReject(reason, event)</code> hears about messages that are ignored (another origin or sender, not App Bridge).</p>
   ${h2('How it is tested')}
   <p>125 browser tests with real frames: same-origin and cross-origin, refused origins and senders, invalid payloads, versions, time-outs, the reference host's components, frame auto-resize, session token signing and verification, and admin origin patterns (a stand-in admin on <code>admin.localhost</code> and <code>a.b.localhost</code> against <code>http://*.localhost:&lt;port&gt;</code>, the bare domain, other ports and schemes, IP addresses, and look-alike origins). The same 125 tests run in Chromium, Firefox and WebKit 18.2 (Playwright's builds, on Linux) on every change, none skipped. Firefox has no <code>location.ancestorOrigins</code>, so there the origin-pattern tests go through the <code>document.referrer</code> fallback with real frames.</p>`,
   after(main) { runDemoApp(main, 'demo-reviews-app', (a) => DEMO_APP(a.bridge, a.font, a.css, a.ui, a.hostOrigin)); } });
@@ -3173,12 +3155,13 @@ function renderNav(section, path) {
       ? { ...pageItem(s.pages[0], path), label: s.title, icon: SECTION_ICONS[s.id] }
       : { label: s.nav ?? s.title, icon: SECTION_ICONS[s.id], value: `section:${s.id}`, expanded: s === section || undefined, items: s.pages.map((p) => pageItem(p, path)) }),
   ];
-  // Phones: the four places people go most, then More for everything (components open on a second screen, by group).
+  // Phones: the three places people go most, then More for everything (components open on a second screen, by group).
   const tab = (id, label) => { const s = SECTIONS.find((x) => x.id === id); return { label: label ?? s.title, icon: SECTION_ICONS[id], href: `#${s.pages[0].path}`, value: s.pages[0].path, current: s === section || undefined }; };
   const inMore = !!section && !['start', 'components', 'patterns'].includes(section.id);
+  // Four tabs with short labels: five tabs at 320px left about 56px each, so "Get started", "Components" and
+  // "Patterns" were cut off (P13). Home is the logo in the header bar.
   bottomNav.items = [
-    { label: 'Home', icon: 'home', href: '#/', value: '/', current: path === '/' || undefined },
-    tab('start'), tab('components'), tab('patterns'),
+    tab('start', 'Start'), tab('components', 'Library'), tab('patterns'),
     { label: 'More', icon: 'menu', value: 'more', current: inMore || undefined },
   ];
   mobileMenu.items = SECTIONS.map((s) => {
@@ -3361,6 +3344,11 @@ function markWideTables() {
 }
 let resizeQueued = null;
 window.addEventListener('resize', () => { clearTimeout(resizeQueued); resizeQueued = setTimeout(() => { markWideTables(); onScroll(); }, 150); });
+// Poppins arriving makes text wider: a table that only scrolls with it must become a focusable region then too, not
+// only after the next resize (review P36: axe found it on one run and not the next).
+// (Optional calls throughout: the CLI loads this file in Node with stand-ins to render the guide pages as text.)
+document.fonts?.ready?.then?.(() => markWideTables());
+document.fonts?.addEventListener?.('loadingdone', () => remark());
 
 // Copy buttons anywhere in the page
 document.addEventListener('click', (e) => {

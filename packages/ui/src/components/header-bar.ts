@@ -2,6 +2,7 @@ import { html, css, nothing, type PropertyValues } from 'lit';
 import { base, define } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import { lockScroll, unlockScroll, deepActiveElement } from '../overlay.js';
+import { pushOverlay, popOverlay } from '../overlay-stack.js';
 import './icon.js';
 import './avatar.js';
 
@@ -101,6 +102,13 @@ export class CmHeaderBar extends CmLocalizedElement {
 
   connectedCallback() {
     super.connectedCallback();
+    // Moved while the search layer was open: the move took its <dialog> out of the top layer. Show it as a modal again
+    // (its late close event is ignored, since the dialog is open again by then). 1.29.0.
+    if (this.hasUpdated && this._searchOpen) {
+      const d = this.renderRoot.querySelector<HTMLDialogElement>('dialog.layer');
+      if (d) { if (d.open) d.close(); d.showModal(); pushOverlay(d); this.#layer = d; }
+      if (!this.#locked) { lockScroll(); this.#locked = true; }
+    }
     this.#resize = new ResizeObserver(([entry]) => {
       const narrow = entry.contentRect.width <= 900;
       if (narrow !== this._narrow) {
@@ -115,18 +123,34 @@ export class CmHeaderBar extends CmLocalizedElement {
     super.disconnectedCallback();
     this.#resize?.disconnect();
     if (this.#locked) { unlockScroll(); this.#locked = false; }
+    const d = this.#layer ?? this.renderRoot?.querySelector<HTMLDialogElement>('dialog.layer');
+    if (d) popOverlay(d);
+    this.#layer = null;
   }
+
+  /**
+   * The layer's <dialog> while it is on the overlay stack. Kept, because widening the bar past the breakpoint closes
+   * the search and stops rendering the dialog in one update: it must still be popped (review P43).
+   */
+  #layer: HTMLDialogElement | null = null;
 
   updated(changed: PropertyValues) {
     if (!changed.has('_searchOpen')) return;
     const d = this.renderRoot.querySelector<HTMLDialogElement>('dialog.layer');
     if (this._searchOpen && d && !d.open) {
       d.showModal();
+      // On the overlay stack like any modal overlay, so toasts and announce() move into it instead of staying inert
+      // behind it (review P15).
+      pushOverlay(d);
+      this.#layer = d;
       if (!this.#locked) { lockScroll(); this.#locked = true; }
       this.#searchEl()?.focus();
       this.#fire('cm-search-toggle', { open: true });
     } else if (!this._searchOpen && changed.get('_searchOpen')) {
-      if (d?.open) d.close();
+      const layer = this.#layer ?? d;
+      this.#layer = null;
+      if (layer?.open) layer.close();
+      if (layer) popOverlay(layer);
       if (this.#locked) { unlockScroll(); this.#locked = false; }
       const o = this.#opener ?? this.renderRoot.querySelector<HTMLElement>('.search-btn');
       this.#opener = null;
@@ -257,7 +281,8 @@ export class CmHeaderBar extends CmLocalizedElement {
             // repeated Escapes without other input. The search box claims the Escapes it uses with preventDefault.
             if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); this.closeSearch(); }
           }}
-          @cancel=${(e: Event) => { e.preventDefault(); this.closeSearch(); }} @close=${() => this.closeSearch()}>
+          @cancel=${(e: Event) => { e.preventDefault(); this.closeSearch(); }}
+          @close=${(e: Event) => { if (!(e.target as HTMLDialogElement).open) this.closeSearch(); }}>
         <div class="layer-bar">
           <div class="layer-search"><slot name="search" @slotchange=${this.#onSearchSlot}></slot></div>
           <button type="button" class="layer-close" aria-label=${this.t('close')} @click=${() => this.closeSearch()}><cm-icon name="close" size="20"></cm-icon></button>

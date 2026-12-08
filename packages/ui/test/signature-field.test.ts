@@ -391,7 +391,7 @@ describe('cm-signature-field: forms', () => {
     document.body.innerHTML = `<form style="width:500px"><fieldset disabled><cm-signature-field name="s"></cm-signature-field></fieldset></form>`;
     const el = document.querySelector('cm-signature-field') as CmSignatureField;
     await el.updateComplete; await nextFrame(); await nextFrame();
-    expect(el.disabled).toBe(true);
+    expect(el.matches(':disabled')).toBe(true);
     await el.updateComplete;
     for (const t of el.shadowRoot!.querySelectorAll<HTMLButtonElement>('[role="tab"]')) expect(t.disabled).toBe(true);
     expect(sh<HTMLInputElement>(el, 'input.typed').disabled).toBe(true);

@@ -94,10 +94,13 @@ const MIN_WIDTH = 48;
 /** Arrow keys on a resize handle change the width by this much. */
 const STEP = 16;
 
-let sheetAdded = false;
+let lightSheet: CSSStyleSheet | null = null;
+/** Documents and shadow roots the light-DOM table styles were added to. */
+const styledRoots = new WeakSet<Document | ShadowRoot>();
 /**
  * Styles for a server-rendered `<table>` written inside `cm-data-table` (light DOM, so it can't be styled
- * from the shadow root). Added to the document once, scoped to `cm-data-table > table`.
+ * from the shadow root). Added once to the table's root (the document, or the shadow root it is rendered in), scoped
+ * to `cm-data-table > table`.
  * The 1.6 table standard: a 40px heading row in 12px semibold, 48px body rows (40px compact, 44px at least on touch
  * screens), cells padded 12px across and 10px down in 13px text. Mirrors the shadow styles below: change both together.
  */
@@ -184,29 +187,92 @@ cm-data-table:has(> table) { container-type: inline-size; }
   cm-data-table[mobile='cards'] > table td[data-type='controls'] > * { min-inline-size: 0; }
 }
 `;
-function addLightStyles() {
-  if (sheetAdded || typeof document === 'undefined') return;
-  sheetAdded = true;
-  const sheet = new CSSStyleSheet();
-  sheet.replaceSync(LIGHT_CSS);
-  document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+function addLightStyles(root: Node) {
+  if (!(root instanceof Document || root instanceof ShadowRoot) || styledRoots.has(root)) return;
+  styledRoots.add(root);
+  if (!lightSheet) { lightSheet = new CSSStyleSheet(); lightSheet.replaceSync(LIGHT_CSS); }
+  root.adoptedStyleSheets = [...root.adoptedStyleSheets, lightSheet];
 }
 
 const isNum = (c: DataTableColumn) => c.type === 'numeric' || c.type === 'money';
 const isEnd = (c: DataTableColumn) => (c.align ?? (isNum(c) || c.type === 'actions' ? 'end' : 'start')) === 'end';
 const isText = (c: DataTableColumn) => !c.type || c.type === 'text';
+const decimals = new Map<string, string>();
 /**
- * Reads a number from a cell: 1200, "1,200", "Rs. 1,200", "₹1,200.50", "-500", "(500)" (negative), "12%".
- * Leading text such as a currency is skipped, so its dot is never read as a decimal point.
+ * The decimal separator of the table's language: "." for en, "," for de, fr, ... With no `lang` anywhere it is ".",
+ * never the visitor's browser locale, so a page sorts the same for every visitor (review P3).
  */
-function toNumber(v: unknown): number {
+function decimalOf(locale?: string) {
+  if (!locale) return '.';
+  let d = decimals.get(locale);
+  if (d === undefined) {
+    try { d = new Intl.NumberFormat(locale).formatToParts(1.5).find((p) => p.type === 'decimal')?.value ?? '.'; } catch { d = '.'; }
+    decimals.set(locale, d);
+  }
+  return d;
+}
+/**
+ * Reads a number from a cell: 1200, "1,200", "Rs. 1,200", "₹1,200.50", "12,00,000", "1.200,50", "1 200,50",
+ * "-500", "−500" (U+2212), "(500)" (negative), "12%". Leading text such as a currency is skipped, so its dot is never
+ * read as a decimal point.
+ * Separators: with both "." and "," the last one is the decimal point; one that appears more than once groups
+ * thousands. A single "." or "," is a decimal point unless it could only be grouping-shaped (1 to 3 digits, the
+ * separator, exactly 3 digits: "1,234", "1.234"). That ambiguous case is read the way the rest of its column shows
+ * (see columnDecimal), and only when the column shows nothing either way, the way the table's `lang` writes decimals:
+ * "1.234" is 1234 in de and 1.234 in en, while "12.5" is 12.5 in both.
+ * `raw` values (a cell's `data-value`, which the docs ask to be a plain number) are tried with Number() first.
+ */
+function toNumber(v: unknown, locale?: string, raw = false, decimal?: string): number {
   if (typeof v === 'number') return v;
   const text = String(v ?? '').trim();
-  const negative = /^\(.*\)$/.test(text) || /^-|^[^\d]*-\s*\d/.test(text);
-  const m = text.match(/\d[\d,]*(?:\.\d+)?/);
-  if (!m) return NaN;
-  const n = Number(m[0].replace(/,/g, ''));
+  if (raw && text !== '') {
+    const plain = Number(text);
+    if (Number.isFinite(plain)) return plain;
+  }
+  const negative = /^\(.*\)$/.test(text) || /^[-\u2212]|^[^\d]*[-\u2212]\s*\d/.test(text);
+  const shape = shapeOf(text);
+  if (!shape) return NaN;
+  const { digitsOnly } = shape;
+  let dec: string | null;
+  if (shape.kind === 'decimal') dec = shape.sep;
+  else if (shape.kind === 'group' || shape.kind === 'none') dec = null;
+  else dec = shape.sep === (decimal ?? decimalOf(locale)) ? shape.sep : null;
+  const digits = dec ? digitsOnly.split(dec).map((p, i, a) => (i === a.length - 1 ? p : p.replace(/[.,]/g, ''))).join('.') : digitsOnly.replace(/[.,]/g, '');
+  const n = Number(digits);
   return negative ? -n : n;
+}
+
+/** How a value's number uses its separators: a known decimal, a known grouping, the ambiguous "1,234", or none. */
+function shapeOf(text: string): { digitsOnly: string; kind: 'decimal' | 'group' | 'ambiguous' | 'none'; sep: string } | null {
+  const m = text.match(/\d(?:[\d.,'\u00a0\u202f ]*\d)?/);
+  if (!m) return null;
+  const digitsOnly = m[0].replace(/['\u00a0\u202f ]/g, '');
+  const dot = digitsOnly.lastIndexOf('.'), comma = digitsOnly.lastIndexOf(',');
+  if (dot >= 0 && comma >= 0) return { digitsOnly, kind: 'decimal', sep: dot > comma ? '.' : ',' };
+  if (dot < 0 && comma < 0) return { digitsOnly, kind: 'none', sep: '' };
+  const sep = dot >= 0 ? '.' : ',';
+  const parts = digitsOnly.split(sep);
+  if (parts.length > 2) return { digitsOnly, kind: 'group', sep };
+  if (/^[1-9]\d{0,2}$/.test(parts[0]) && /^\d{3}$/.test(parts[1])) return { digitsOnly, kind: 'ambiguous', sep };
+  return { digitsOnly, kind: 'decimal', sep };
+}
+
+/**
+ * The decimal separator a numeric column's own values show (review P44): "1,234,567" groups with commas, so its
+ * "1,234" is 1234; "0.500" has a decimal point, so its "1.250" is 1.25. Undefined when the values show nothing or
+ * disagree: then an ambiguous value is read by the table's `lang`. Plain numbers and numeric `data-value`s say nothing.
+ */
+function columnDecimal(values: Iterable<readonly [unknown, boolean]>): string | undefined {
+  let seen: string | undefined;
+  for (const [v, raw] of values) {
+    if (typeof v !== 'string' || (raw && v.trim() !== '' && Number.isFinite(Number(v.trim())))) continue;
+    const shape = shapeOf(v.trim());
+    if (!shape || shape.kind === 'none' || shape.kind === 'ambiguous') continue;
+    const dec = shape.kind === 'decimal' ? shape.sep : shape.sep === '.' ? ',' : '.';
+    if (seen && seen !== dec) return undefined;
+    seen = dec;
+  }
+  return seen;
 }
 const toTime = (v: unknown) => (v instanceof Date ? v.getTime() : typeof v === 'number' ? v : Date.parse(String(v ?? '')));
 const collators = new Map<string, Intl.Collator>();
@@ -221,10 +287,10 @@ function collator(locale?: string) {
 }
 
 /** Compares two cell values the way a column of `type` should sort. Empty values sort last. */
-function compare(a: unknown, b: unknown, type: DataTableColumn['type'], locale?: string) {
+function compare(a: unknown, b: unknown, type: DataTableColumn['type'], locale?: string, rawA = false, rawB = false, decimal?: string) {
   const empty = (v: unknown) => v === null || v === undefined || v === '';
   if (empty(a) || empty(b)) return empty(a) === empty(b) ? 0 : empty(a) ? 1 : -1;
-  if (type === 'numeric' || type === 'money') return (toNumber(a) || 0) - (toNumber(b) || 0);
+  if (type === 'numeric' || type === 'money') return (toNumber(a, locale, rawA, decimal) || 0) - (toNumber(b, locale, rawB, decimal) || 0);
   if (type === 'date') return (toTime(a) || 0) - (toTime(b) || 0);
   return collator(locale).compare(String(a), String(b));
 }
@@ -556,8 +622,6 @@ export class CmDataTable extends CmLocalizedElement {
       .card-title { margin: 0; font-size: var(--cm-font-size-14); line-height: var(--cm-line-height-14); font-weight: 600; overflow-wrap: anywhere; }
       .card.total .card-title { font-weight: 500; }
       .card-actions { display: flex; flex-wrap: wrap; gap: var(--cm-space-8); padding-block-start: var(--cm-space-8); }
-  cm-data-table[mobile='cards'] > table td[data-type='actions']::before { content: none; }
-  cm-data-table[mobile='cards'] > table td[data-type='actions'] > * + * { margin-inline-start: 0; }
       @container (max-width: 640px) {
         :host([mobile='cards']) .frame[data-cards] .wrap, :host([mobile='cards']) .frame[data-cards] .hint { display: none; }
         :host([mobile='cards']) .frame[data-cards] .cards { display: grid; }
@@ -589,6 +653,8 @@ export class CmDataTable extends CmLocalizedElement {
     this.#observer.observe(this, { childList: true, subtree: true });
     document.addEventListener('scroll', this.#onAnyScroll, { capture: true, passive: true });
     window.addEventListener('resize', this.#onAnyScroll, { passive: true });
+    // Moved: disconnectedCallback stopped the resize observer; updated() watches the scroll box and table again (1.29.0).
+    if (this.hasUpdated) this.requestUpdate();
   }
   disconnectedCallback() {
     super.disconnectedCallback();
@@ -603,7 +669,7 @@ export class CmDataTable extends CmLocalizedElement {
 
   #readLight() {
     this._light = !!this.querySelector(':scope > table');
-    if (this._light) { addLightStyles(); this.#enhanceLight(); }
+    if (this._light) { addLightStyles(this.getRootNode()); this.#enhanceLight(); }
   }
 
   #say(text: string) {
@@ -663,10 +729,14 @@ export class CmDataTable extends CmLocalizedElement {
     const type = th.dataset.sort as DataTableColumn['type'];
     const sign = direction === 'descending' ? -1 : 1;
     for (const body of table.tBodies) {
+      // A data-value is the raw value (a plain number for numeric columns); the text is formatted for `lang`.
       const value = (r: HTMLTableRowElement) => { const c = r.cells[index]; return c ? (c.dataset.value ?? c.textContent ?? '').trim() : ''; };
-      const sorted = [...body.rows].map((r, i) => [r, value(r), i] as const).sort(([, a, i], [, b, j]) => {
+      const isRaw = (r: HTMLTableRowElement) => r.cells[index]?.dataset.value !== undefined;
+      const cells = [...body.rows].map((r, i) => [r, value(r), i, isRaw(r)] as const);
+      const decimal = type === 'numeric' || type === 'money' ? columnDecimal(cells.map(([, v, , raw]) => [v, raw] as const)) : undefined;
+      const sorted = cells.sort(([, a, i, ra], [, b, j, rb]) => {
         if (a === '' || b === '') return a === b ? i - j : a === '' ? 1 : -1;
-        return sign * compare(a, b, type, this.locale) || i - j;
+        return sign * compare(a, b, type, this.locale, ra, rb, decimal) || i - j;
       });
       body.append(...sorted.map(([r]) => r));
     }
@@ -684,12 +754,13 @@ export class CmDataTable extends CmLocalizedElement {
     const col = this.columns.find((c) => c.key === this.sort);
     if (!col || this.sortMode === 'manual') return rows;
     const sign = this.direction === 'descending' ? -1 : 1;
+    const decimal = col.type === 'numeric' || col.type === 'money' ? columnDecimal(rows.map((r) => [r[col.key], false] as const)) : undefined;
     // Stable sort; empty values stay last in both directions.
     return rows.map((r, i) => [r, i] as const).sort(([a, i], [b, j]) => {
       const av = a[col.key], bv = b[col.key];
       const emptyA = av === null || av === undefined || av === '', emptyB = bv === null || bv === undefined || bv === '';
       if (emptyA || emptyB) return emptyA === emptyB ? i - j : emptyA ? 1 : -1;
-      return sign * compare(av, bv, col.type, this.locale) || i - j;
+      return sign * compare(av, bv, col.type, this.locale, false, false, decimal) || i - j;
     }).map(([r]) => r);
   }
 
@@ -919,13 +990,20 @@ export class CmDataTable extends CmLocalizedElement {
     try { handle.setPointerCapture(e.pointerId); } catch { /* synthetic events have no active pointer */ }
     handle.setAttribute('data-dragging', '');
     let last = start;
-    const move = (ev: PointerEvent) => { last = start + (ev.clientX - x0) * (rtl ? -1 : 1); this.#setWidth(c, last, false); };
+    // A click without a drag changes nothing: no fixed width and no cm-column-resize.
+    let moved = false;
+    const move = (ev: PointerEvent) => {
+      if (!moved && ev.clientX === x0) return;
+      moved = true;
+      last = start + (ev.clientX - x0) * (rtl ? -1 : 1);
+      this.#setWidth(c, last, false);
+    };
     const end = () => {
       handle.removeEventListener('pointermove', move);
       handle.removeEventListener('pointerup', end);
       handle.removeEventListener('pointercancel', end);
       handle.removeAttribute('data-dragging');
-      this.#setWidth(c, last, true);
+      if (moved) this.#setWidth(c, last, true);
     };
     handle.addEventListener('pointermove', move);
     handle.addEventListener('pointerup', end);

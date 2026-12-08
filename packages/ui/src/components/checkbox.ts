@@ -41,7 +41,7 @@ export class CmCheckbox extends CmLocalizedElement {
   checked = false;
   /** Mixed state, for a "select all" box when only some rows are selected. */
   indeterminate = false;
-  /** Blocks interaction. Also set by a disabled `<fieldset>`. */
+  /** Blocks interaction. A disabled `<fieldset>` also disables it without changing this property, as on native inputs; style it with `:disabled`. */
   disabled = false;
   /** Form will not submit until ticked. */
   required = false;
@@ -81,12 +81,12 @@ export class CmCheckbox extends CmLocalizedElement {
       .text { display: flex; flex-direction: column; gap: 2px; }
       .label { font-size: var(--cm-type-body-md-size); line-height: var(--cm-type-body-md-line-height); }
       .desc { font-size: var(--cm-type-body-xs-size); line-height: var(--cm-type-body-xs-line-height); color: var(--cm-text-tertiary); }
-      :host([disabled]) label { cursor: not-allowed; }
+      :host(:disabled) label { cursor: not-allowed; }
       /* Disabled (1.26): the outline (and a ticked box's fill) in text-secondary, as on cm-radio, so a disabled box still
          shows on the page (border-subtle was about 1.15:1 there). */
-      :host([disabled]) .box { background: var(--cm-bg-input-filled); border-color: var(--cm-text-secondary); }
-      :host([disabled]) input:is(:checked, :indeterminate) + .box { background: var(--cm-text-secondary); border-color: var(--cm-text-secondary); color: var(--cm-action-primary-text); }
-      :host([disabled]) .label { color: var(--cm-text-secondary); }
+      :host(:disabled) .box { background: var(--cm-bg-input-filled); border-color: var(--cm-text-secondary); }
+      :host(:disabled) input:is(:checked, :indeterminate) + .box { background: var(--cm-text-secondary); border-color: var(--cm-text-secondary); color: var(--cm-action-primary-text); }
+      :host(:disabled) .label { color: var(--cm-text-secondary); }
       /* 1.14: the field's own message, under the label text (past the box and its gap). */
       .error { margin: 0; padding-inline-start: var(--cm-space-24); font-size: var(--cm-type-body-xs-size); line-height: var(--cm-type-body-xs-line-height); color: var(--cm-text-critical); }
       :host([data-cm-invalid]) .box { border-color: var(--cm-border-critical); }
@@ -96,7 +96,9 @@ export class CmCheckbox extends CmLocalizedElement {
 
   connectedCallback() {
     super.connectedCallback();
-    this.#defaultChecked = this.checked;
+    // The default (what form.reset() restores) is taken on the first connect only, like a native field's default:
+    // taking it again when the element is moved would make reset() restore the edited value.
+    if (!this.hasUpdated) this.#defaultChecked = this.checked;
   }
   get form() { return this.#internals.form; }
   get validity() { return this.#internals.validity; }
@@ -104,10 +106,22 @@ export class CmCheckbox extends CmLocalizedElement {
   checkValidity() { return this.#internals.checkValidity(); }
   reportValidity() { return this.#v.report(() => this.#internals.reportValidity()); }
   formResetCallback() { this.checked = this.#defaultChecked; this.#v.reset(); }
-  formDisabledCallback(d: boolean) { this.disabled = d; }
+  /** Back/forward and session restore: the saved state is `checked` or `unchecked`. */
+  formStateRestoreCallback(state: string | File | FormData | null) { this.checked = state === 'checked'; }
+  // A disabled <fieldset> is kept apart from the author's `disabled` (as on native inputs), so re-enabling the fieldset
+  // re-enables the field. Writing it to `disabled` reflected the attribute, which kept the element disabled for good.
+  #formDisabled = false;
+  get #isDisabled() { return this.disabled || this.#formDisabled; }
+  formDisabledCallback(d: boolean) {
+    this.#formDisabled = d;
+    this.requestUpdate();
+    // Also called for the element's own `disabled` attribute while Lit reflects it, after render(): an update
+    // requested then is dropped (Lit ignores requests until the update is done), so ask again once it is over.
+    queueMicrotask(() => this.requestUpdate());
+  }
 
   updated() {
-    this.#internals.setFormValue(this.checked ? this.value : null);
+    this.#internals.setFormValue(this.checked ? this.value : null, this.checked ? 'checked' : 'unchecked');
     if (this.required && !this.checked) this.#internals.setValidity({ valueMissing: true }, this.t('required'));
     else this.#internals.setValidity({});
     this.#v.sync();
@@ -120,16 +134,26 @@ export class CmCheckbox extends CmLocalizedElement {
     this.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
   }
 
+  // The host's aria-label names the inner box when there is no visible text (1.29.0; it was never passed on, so
+  // <cm-checkbox aria-label="Select"> in a table row had no name). Watched, so a later change reaches the box too.
+  static override get observedAttributes() { return [...super.observedAttributes, 'aria-label']; }
+  override attributeChangedCallback(name: string, old: string | null, value: string | null) {
+    super.attributeChangedCallback(name, old, value);
+    if (name === 'aria-label' && old !== value) this.requestUpdate();
+  }
+
   render() {
     const mark = this.indeterminate
       ? html`<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`
       : html`<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.2 4.8 9 10 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
     const message = this.#v.message;
     const described = [this.description && `${this.#id}-d`, message && `${this.#id}-err`].filter(Boolean).join(' ');
+    const hasText = this.label || this.description || this.textContent?.trim();
     return html`<label for=${this.#id}>
       <input type="checkbox" id=${this.#id} .checked=${this.checked} .indeterminate=${this.indeterminate}
-        ?disabled=${this.disabled} ?required=${this.required} aria-invalid=${message ? 'true' : nothing}
-        aria-describedby=${described || nothing} @change=${this.#onChange} />
+        ?disabled=${this.#isDisabled} ?required=${this.required} aria-invalid=${message ? 'true' : nothing}
+        aria-describedby=${described || nothing} aria-label=${hasText ? nothing : this.getAttribute('aria-label') || nothing}
+        @change=${this.#onChange} />
       <span class="box" part="box">${mark}</span>
       ${this.label || this.description
         ? html`<span class="text"><span class="label">${this.label}<slot></slot></span>${this.description ? html`<span class="desc" id="${this.#id}-d">${this.description}</span>` : nothing}</span>`

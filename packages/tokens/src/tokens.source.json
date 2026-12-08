@@ -591,6 +591,22 @@
     "usage": "Success status pill fill (\"Accepted\"). Text: text-success."
    },
    {
+    "name": "bg-information-tint",
+    "value": {
+     "light": "#fdf1e3",
+     "dark": "#3d3224"
+    },
+    "usage": "Solid information fill (since 1.29): bg-information-soft laid over bg-surface, for badges and calendar events that must not show what is behind them. Text: text-information or text-default. Replaces the layered-gradient tint of 1.28."
+   },
+   {
+    "name": "bg-success-tint",
+    "value": {
+     "light": "#ebf4e2",
+     "dark": "#2b3522"
+    },
+    "usage": "Solid success fill (since 1.29): bg-success-soft laid over bg-surface, for badges, calendar events, the success button and option hover. Text: text-success or text-default. Replaces the layered-gradient tint of 1.28."
+   },
+   {
     "name": "bg-attention-soft",
     "value": {
      "light": "#e8ebf5",
@@ -1270,6 +1286,8 @@
     "dark": {
      "bg-page": "#0c0c0c",
      "bg-surface": "#151515",
+     "bg-information-tint": "#382d1f",
+     "bg-success-tint": "#26301d",
      "bg-hover": "#1d1d1d",
      "bg-inset": "#191919",
      "bg-input-filled": "#1d1d1d",

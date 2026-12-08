@@ -1,5 +1,5 @@
 import { html, css, nothing } from 'lit';
-import { base, define, nextId } from '../base.js';
+import { base, define, nextId, safeHref } from '../base.js';
 import { CmLocalizedElement, defineStrings, pluralCategory } from '../localize.js';
 import { adoptDensity } from '../density.js';
 import './icon.js';
@@ -53,6 +53,7 @@ const checkboxStyles = css`
  * any content. With `href` the whole row is a link; otherwise clicking a selectable row ticks it.
  * @element cm-resource-item
  * @slot - Row content: name, details, badges. To line up with a `cm-table-header`, set `columns` and give one element per column.
+ *   A cell with `data-align="end"` (a total, a quantity) sits at the column's end edge, under an `align="end"` header (since 1.29.0).
  * @slot media - A 40px thumbnail (32px in lists 640px wide or less and in compact rows): a `cm-thumbnail` (recommended; `alt=""` when the row names the product), an `<img>`, or a `cm-icon` (centred in the square, for settings and navigation lists).
  * @slot actions - Buttons at the end of the row. They do not toggle selection. When the row is too narrow for the
  *   content and the buttons (the content would get narrower than 12rem), they wrap onto a line of their own
@@ -153,6 +154,8 @@ export class CmResourceItem extends CmLocalizedElement {
       /* Cells wrap between words; a value with no break in it (an email, a long SKU) ends with an ellipsis instead of
          breaking mid-word ("asha@ra/otextiles.i/n"). overflow: clip with a margin keeps focus rings inside the cell visible. */
       :host([columns]) ::slotted(*) { min-width: 0; overflow-wrap: normal; overflow: clip; overflow-clip-margin: var(--cm-space-4); text-overflow: ellipsis; }
+      /* A number column (a total, a quantity) lines up at its end edge, under an \`align="end"\` table header column. */
+      :host([columns]:not([narrow])) ::slotted([data-align='end']) { text-align: end; }
       a { position: absolute; inset: 0; z-index: 0; border-radius: var(--cm-radius-xs); }
       a:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: -2px; }
       .check, .actions { position: relative; z-index: 1; }
@@ -195,8 +198,16 @@ export class CmResourceItem extends CmLocalizedElement {
     this.dispatchEvent(new CustomEvent('cm-resource-select', { detail: { value: this.value, selected: next }, bubbles: true, composed: true }));
   }
 
+  updated(changed: Map<string, unknown>) {
+    // The app can set `selected` or `disabled` itself (say, clearing rows after a bulk action): the list's toolbar
+    // (count, header checkbox, bulk actions) follows. A row it unticks also ends "all matching selected".
+    if (!changed.has('selected') && !changed.has('disabled')) return;
+    const list = this.parentElement;
+    if (list instanceof CmResourceList) list._rowChanged(changed.get('selected') === true && !this.selected);
+  }
+
   #onRowClick(e: MouseEvent) {
-    if (!this.selectable || this.href || this.disabled) return;
+    if (!this.selectable || safeHref(this.href) || this.disabled) return;
     const path = e.composedPath();
     if (path.some((n) => n instanceof HTMLElement && n !== this && n.matches('a, button, input, select, textarea, label, [role="button"], cm-button'))) return;
     if (getSelection()?.toString()) return;
@@ -205,7 +216,7 @@ export class CmResourceItem extends CmLocalizedElement {
 
   render() {
     return html`
-      ${this.href && !this.disabled ? html`<a href=${this.href} part="link"><span class="sr">${this.name}</span></a>` : nothing}
+      ${safeHref(this.href) && !this.disabled ? html`<a href=${safeHref(this.href) ?? nothing} part="link"><span class="sr">${this.name}</span></a>` : nothing}
       <div class=${this._hasActions ? 'row has-actions' : 'row'} part="row" @click=${this.#onRowClick}>
         ${this.selectable
           ? html`<span class="check" part="checkbox"><input type="checkbox" aria-label=${this.t('select', { name: this.name })} .checked=${this.selected}
@@ -481,6 +492,22 @@ export class CmResourceList extends CmLocalizedElement {
     this._count = items.filter((i) => i.selected).length;
   }
 
+  /** @internal A row's `selected` or `disabled` changed, from the app or the list: refresh the toolbar. */
+  _rowChanged(unselected: boolean) {
+    if (unselected) this.allSelected = false;
+    // One refresh for all the rows that changed in this moment: each row reported itself and every refresh walked
+    // every row, so 3000 rows took seconds to render (review P17).
+    if (this.#rowSyncQueued) return;
+    this.#rowSyncQueued = true;
+    queueMicrotask(() => {
+      this.#rowSyncQueued = false;
+      if (!this.isConnected) return;
+      this.#sync();
+      this.requestUpdate();
+    });
+  }
+  #rowSyncQueued = false;
+
   #emit() {
     this.dispatchEvent(new CustomEvent('cm-selection-change', { detail: { selected: this.selected, all: this.allSelected }, bubbles: true, composed: true }));
   }
@@ -514,6 +541,11 @@ export class CmResourceList extends CmLocalizedElement {
 
   updated(changed: Map<string, unknown>) {
     if (changed.has('selectable') || changed.has('mobile')) { this.#sync(); this.#syncHeaders(); }
+    // The actions slot moves (into its own row above a slotted header) when the header arrives, and the new slot
+    // fires no slotchange for buttons that were already assigned: read it after every render, or the buttons stay
+    // hidden at 0x0 (review P13, the list template's Export button).
+    const has = !!this.renderRoot.querySelector<HTMLSlotElement>('slot[name="actions"]')?.assignedElements().length;
+    if (has !== this._hasActions) this._hasActions = has;
   }
 
   render() {

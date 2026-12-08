@@ -55,3 +55,51 @@ test('only the admin may frame the app, and dev routes are off unless asked for'
   assert.equal((await fetch(`http://127.0.0.1:${PORT}/dev-admin`)).status, 404);
   assert.equal((await fetch(`http://127.0.0.1:${PORT}/dev/token`, { method: 'POST' })).status, 404);
 });
+
+// --- review R40: development mode and the page's inline settings, each on a server of its own.
+async function startOther(port, env, args = []) {
+  const child = spawn(process.execPath, [new URL('../server.mjs', import.meta.url).pathname, ...args],
+    { env: { ...process.env, COMMMERCE_API_KEY: '', COMMMERCE_APP_SECRET: '', COMMMERCE_ADMIN_ORIGIN: '', COMMMERCE_DEV: '', ...env, PORT: String(port) }, stdio: ['ignore', 'pipe', 'pipe'] });
+  let err = '';
+  child.stderr.on('data', (d) => { err += d; });
+  const code = await new Promise((resolve) => {
+    child.stdout.once('data', () => resolve(null));
+    child.once('exit', (c) => resolve(c));
+  });
+  return { child, code, err: () => err };
+}
+
+test('development mode refuses a real secret or API key', async () => {
+  for (const env of [{ COMMMERCE_APP_SECRET: 'real-secret' }, { COMMMERCE_API_KEY: 'real-key' }]) {
+    const s = await startOther(4798, env, ['--dev']);
+    assert.equal(s.code, 1);
+    assert.match(s.err(), /Development mode refuses real settings/);
+  }
+});
+
+test('development mode listens on loopback only', async () => {
+  const os = await import('node:os');
+  const external = Object.values(os.networkInterfaces()).flat().find((a) => a && a.family === 'IPv4' && !a.internal)?.address;
+  const s = await startOther(4797, {}, ['--dev']);
+  try {
+    assert.equal(s.code, null, s.err());
+    assert.equal((await fetch('http://127.0.0.1:4797/dev/config')).status, 200);
+    if (external) await assert.rejects(fetch(`http://${external}:4797/dev/config`));
+  } finally { s.child.kill(); }
+});
+
+test('settings are written into the page as inert script values', async () => {
+  const s = await startOther(4796, {
+    COMMMERCE_API_KEY: "k$'</script><script>alert(1)</script> ",
+    COMMMERCE_APP_SECRET: 's', COMMMERCE_ADMIN_ORIGIN: 'https://admin.example',
+  });
+  try {
+    assert.equal(s.code, null, s.err());
+    const page = await (await fetch('http://127.0.0.1:4796/')).text();
+    assert.doesNotMatch(page, /<\/script><script>alert/);
+    assert.ok(!page.includes(' '));
+    // The value reads back exactly in JavaScript, and `$'` was not expanded by String.replace.
+    const m = page.match(/apiKey: ("(?:[^"\\]|\\.)*")/);
+    assert.equal(JSON.parse(m[1]), "k$'</script><script>alert(1)</script> ");
+  } finally { s.child.kill(); }
+});
