@@ -98,6 +98,7 @@ export function localTools(client) {
           images: { type: 'array', maxItems: 12, items: { type: 'string' }, description: 'Instead of url: image files, as "name@width=path" or a path.' },
           questions: { type: 'array', items: { type: 'string' }, description: 'What you want the reviewer to look at.' },
           source_files: { type: 'array', items: { type: 'string' }, description: 'Paths of the screens\' markup/code to include (200 KB max in total).' },
+          allow_files: { type: 'array', items: { type: 'string' }, description: 'Source files to send although their name looks like a secrets file (secrets.*, credentials.*): only ones the user checked and confirmed hold no secrets.' },
           resubmission_of: { type: 'string', description: 'Id of the previous review of the same screens.' },
           confirm_demo_data: { type: 'boolean', description: 'Set true only when the user confirmed the emails/phone numbers shown are fake.' },
           confirm_remote_url: { type: 'boolean', description: 'Needed when url is not on this machine (localhost): set true only when the user confirmed it is their own app.' },
@@ -106,7 +107,7 @@ export function localTools(client) {
       },
       handler: async (/** @type {any} */ a) => {
         // An agent can be steered by page text it read: it may only send the project's own files (R7, 1.29.0).
-        const prep = await prepareSubmission({ app: a.app, url: a.url, screens: a.screens, images: a.images, questions: a.questions, sourceFiles: a.source_files, resubmissionOf: a.resubmission_of, root: projectRoot(),
+        const prep = await prepareSubmission({ app: a.app, url: a.url, screens: a.screens, images: a.images, questions: a.questions, sourceFiles: a.source_files, allowFiles: a.allow_files, resubmissionOf: a.resubmission_of, root: projectRoot(),
           localOnly: true, confirmRemoteUrl: a.confirm_remote_url === true });
         const { emails, phones } = prep.personal;
         if ((emails.length || phones.length) && a.confirm_demo_data !== true) {

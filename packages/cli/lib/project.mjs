@@ -98,10 +98,11 @@ export function writableTarget(root, file) {
  * Checks that a file may be read and sent somewhere (review source files and images): a regular file under 1 MB (or
  * `maxBytes`) with one of `exts`, reached without a symbolic link and without any hidden part (`.env`, `.aws/…`,
  * `.git/…`). With `root`, it must also be inside that folder: the MCP server passes the project root, so an agent can
- * only send the project's own files. @param {string} file @param {{ root?: string, exts: string[], maxBytes?: number }} opts
+ * only send the project's own files. `allow`: paths the person said to send though their name looks like a secret.
+ * @param {string} file @param {{ root?: string, exts: string[], maxBytes?: number, allow?: string[] }} opts
  * @returns {string} the full path
  */
-export function readableFile(file, { root, exts, maxBytes = MAX_FILE_BYTES }) {
+export function readableFile(file, { root, exts, maxBytes = MAX_FILE_BYTES, allow = [] }) {
   const name = String(file ?? '');
   // A server started in the home folder (or /) would treat everything under it as "the project" (review P28).
   if (root && tooWideRoot(root)) {
@@ -115,7 +116,11 @@ export function readableFile(file, { root, exts, maxBytes = MAX_FILE_BYTES }) {
   // Hidden parts are judged on the path as given from the base, so a project that itself lives in a hidden folder works.
   if (r.split(sep).some((p) => p.startsWith('.') && p !== '..')) throw new CliError('ERR_REFUSED_FILE', `${name}: hidden files and folders (such as .env) are never sent.`);
   if (!exts.includes(extname(full).toLowerCase())) throw new CliError('ERR_REFUSED_FILE', `${name}: only ${exts.join(', ')} files can be sent.`);
-  if (secretLooking(r)) throw new CliError('ERR_REFUSED_FILE', `${name}: looks like a configuration or secrets file (wp-config.php, secrets.*, credentials.*, a secrets/ folder); it is never sent.`);
+  // Screenshots are pictures of a screen, not configuration: their names are not judged (review P48).
+  const allowed = allow.some((a) => resolve(base, String(a)) === full);
+  if (!IMAGE_NAME.test(full) && !allowed && secretLooking(r)) {
+    throw new CliError('ERR_REFUSED_FILE', `${name}: looks like a configuration or secrets file (wp-config.php, secrets.*, credentials.*, a secrets/ folder), so it is not sent. If it is not one, pass it with --allow-file ${name} (MCP: allow_files).`);
+  }
   // Inside the base every folder on the way must be a real folder; outside it (a path a person typed), the file itself.
   const steps = inside ? r.split(sep).map((_, i, a) => join(base, ...a.slice(0, i + 1))) : [full];
   let st;
@@ -131,21 +136,36 @@ export function readableFile(file, { root, exts, maxBytes = MAX_FILE_BYTES }) {
 /** The home folder or a filesystem root: too wide to be "the project". @param {string} root */
 export function tooWideRoot(root) {
   const r = resolve(root);
+  if (r === parse(r).root) return true;
+  // An empty or unset HOME is "no home folder", not the current folder (review P48: HOME="" refused every project).
+  const h = homedir();
+  if (!h) return false;
   let home = '';
-  try { home = realpathSync(homedir()); } catch { home = resolve(homedir()); }
-  return r === parse(r).root || r === home || r === resolve(homedir());
+  try { home = realpathSync(h); } catch { home = resolve(h); }
+  return r === home || r === resolve(h);
 }
 
+const IMAGE_NAME = /\.(png|jpe?g|webp|gif)$/i;
+const SECRET_NAME = /^(wp-config|secrets?|credentials?|private[-_]?keys?|service[-_]?account)$/;
+const SECRET_SUFFIX = /[-_](secrets?|credentials?)$/;
+const SECRET_DOTTED = /^(settings\.local|local\.settings|config\.secrets?|database\.secrets?)(\.|$)/;
+const COMPONENT_FILE = /^[A-Z][^.]*\.(vue|svelte|astro|tsx|jsx)$/;
 /**
  * Source files that usually hold credentials, though they have a code extension: wp-config.php, secrets.ts,
- * credentials.js, settings.local.php, and anything in a secrets/ or credentials/ folder (review P28).
+ * secrets.prod.ts, aws-credentials.js, settings.local.php, and anything in a secrets/ or credentials/ folder (review
+ * P28). The name is judged by its first dot-part (review P48), so a variant like wp-config.local.php is caught. A
+ * component file named for its screen (Secrets.vue, Credentials.tsx) is a screen, not a secret, and a private/ folder
+ * is ordinary. `--allow-file` (MCP `allow_files`) sends a file this refuses anyway.
  * @param {string} path relative path
  */
 export function secretLooking(path) {
   const parts = String(path).split(/[\\/]/);
-  const stem = basename(parts.at(-1) ?? '').replace(/\.[^.]*$/, '').toLowerCase();
-  if (/^(wp-config|secrets?|credentials?|private[-_.]?keys?|service[-_.]?account|settings\.local|local\.settings|config\.secrets?|database\.secrets?)$/.test(stem)) return true;
-  return parts.slice(0, -1).some((d) => /^(secrets?|credentials?|private)$/i.test(d));
+  const file = parts.at(-1) ?? '';
+  if (parts.slice(0, -1).some((d) => /^(secrets?|credentials?)$/i.test(d))) return true;
+  if (COMPONENT_FILE.test(file)) return false;
+  const lower = file.toLowerCase();
+  const first = lower.split('.')[0];
+  return SECRET_DOTTED.test(lower) || SECRET_NAME.test(first) || SECRET_SUFFIX.test(first);
 }
 
 /** Writes files that were all checked first (so a refusal leaves everything untouched). @param {{ full: string, text: string }[]} planned */

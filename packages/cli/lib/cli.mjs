@@ -43,7 +43,7 @@ export const COMMANDS = [
   { name: 'manifest', summary: 'Describe every command, MCP tool, error code and exit code as JSON.', args: [], options: {}, local: true, mcp: [] },
   { name: 'mcp', summary: 'Run the MCP server on stdio.', args: [], options: {}, local: true, mcp: [] },
   { name: 'check', summary: 'Check a running page locally. Exits 1 on blockers.', args: ['url'], options: { strict: opt('boolean'), widths: opt('string'), out: opt('string') }, local: true, mcp: ['check_page'] },
-  { name: 'submit', summary: 'Take screenshots locally and send them privately for review (needs a key).', args: ['url'], options: { screen: opt('string', { multiple: true }), images: opt('string', { multiple: true }), app: opt('string'), question: opt('string', { multiple: true }), source: opt('string', { multiple: true }), 'resubmission-of': opt('string'), yes: opt('boolean'), wait: opt('boolean'), timeout: opt('string') }, mcp: ['submit_review'] },
+  { name: 'submit', summary: 'Take screenshots locally and send them privately for review (needs a key).', args: ['url'], options: { screen: opt('string', { multiple: true }), images: opt('string', { multiple: true }), app: opt('string'), question: opt('string', { multiple: true }), source: opt('string', { multiple: true }), 'allow-file': opt('string', { multiple: true }), 'resubmission-of': opt('string'), yes: opt('boolean'), wait: opt('boolean'), timeout: opt('string') }, mcp: ['submit_review'] },
   { name: 'status', summary: 'Show a review, component request or feedback item (needs a key).', args: ['id'], options: {}, mcp: ['get_review'] },
   { name: 'wait', summary: 'Poll an item until it is done (needs a key).', args: ['id'], options: { timeout: opt('string') }, mcp: ['get_review'] },
   { name: 'key', summary: 'Print the review key form link, details filled in (`key request`).', args: ['request'], options: { email: opt('string'), name: opt('string'), team: opt('string'), kind: opt('string') }, mcp: ['request_key'] },
@@ -112,6 +112,7 @@ Reviews and feedback (private; need a key)
       --app <name>            your app or product (required)
       --question <text>       what to look at; repeat
       --source <file>         include the screen's markup/code; repeat (200 KB total)
+      --allow-file <file>     send this --source file though its name looks like a secrets file (you checked it)
       --resubmission-of <id>  previous review of the same screens
       --yes                   send even though emails/phone numbers are visible (you confirm they are demo data)
       --wait                  wait for the result (like \`wait\`)
@@ -306,7 +307,7 @@ export async function main(argv, opts = {}) {
         if (!client.hasKey) fail('ERR_NO_KEY', KEY_HELP);
         const screens = (v.screen ?? []).map((/** @type {string} */ x) => { const i = x.indexOf('='); if (i < 1) fail('ERR_USAGE', `--screen ${x}: use name=/path`); return { name: x.slice(0, i), path: x.slice(i + 1) }; });
         err(images ? `Reading ${images.length} image(s)...` : `Taking screenshots of ${screens.length || 1} screen(s) at 390, 768 and 1280px...`);
-        const prep = await prepareSubmission({ app: String(v.app), url: base, screens, images, questions: v.question, sourceFiles: v.source, resubmissionOf: v['resubmission-of'] });
+        const prep = await prepareSubmission({ app: String(v.app), url: base, screens, images, questions: v.question, sourceFiles: v.source, allowFiles: v['allow-file'], resubmissionOf: v['resubmission-of'] });
         const { emails, phones } = prep.personal;
         if (prep.fromFiles) err(`Reminder: ${DEMO_DATA_RULE} (the text inside image files isn't checked; source files are.)`);
         if (emails.length || phones.length) {

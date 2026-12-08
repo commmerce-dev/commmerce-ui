@@ -144,6 +144,39 @@ test('the home folder or / is never "the project"', () => {
   refuses(() => readableFile('etc/hosts', { root: '/', exts: SOURCE_EXTS }), 'ERR_OUTSIDE_PROJECT');
 });
 
+// P48: ordinary screens were refused with no way round it, near names still went, and HOME="" refused every folder.
+test('screen components, private/ folders and screenshots are not secrets; near secret names are (P48)', () => {
+  for (const f of ['src/pages/Secrets.vue', 'src/pages/Credentials.tsx', 'src/private/Dashboard.tsx', 'screens/credentials.png']) {
+    assert.equal(!/\.png$/.test(f) && secretLooking(f), false, f);
+  }
+  for (const f of ['config/secrets.prod.ts', 'wp-config.local.php', 'src/aws-credentials.js', 'db_secrets.ts', 'secrets.ts', 'src/secrets/keys.ts']) {
+    assert.equal(secretLooking(f), true, f);
+  }
+  mkdirSync(join(root, 'screens'), { recursive: true });
+  writeFileSync(join(root, 'screens', 'credentials.png'), Buffer.alloc(100));
+  assert.equal(readableFile('screens/credentials.png', { root, exts: ['.png'] }), join(root, 'screens', 'credentials.png'));
+});
+
+test('a refused name can be sent when the person allows that file, and only that file (P48)', () => {
+  mkdirSync(join(root, 'config'), { recursive: true });
+  writeFileSync(join(root, 'config', 'secrets.prod.ts'), 'export const x = 1;');
+  refuses(() => readableFile('config/secrets.prod.ts', { root, exts: SOURCE_EXTS }), 'ERR_REFUSED_FILE');
+  assert.throws(() => readableFile('config/secrets.prod.ts', { root, exts: SOURCE_EXTS }), /--allow-file/);
+  assert.equal(readableFile('config/secrets.prod.ts', { root, exts: SOURCE_EXTS, allow: ['config/secrets.prod.ts'] }), join(root, 'config', 'secrets.prod.ts'));
+  refuses(() => readableFile('config/secrets.prod.ts', { root, exts: SOURCE_EXTS, allow: ['config/other.ts'] }), 'ERR_REFUSED_FILE');
+});
+
+test('an empty HOME is no home folder, not the current folder (P48)', () => {
+  const saved = process.env.HOME, cwd = process.cwd();
+  process.env.HOME = '';
+  // The MCP server runs in the project folder, so its root is the current folder: that one was refused.
+  process.chdir(root);
+  try {
+    assert.equal(tooWideRoot(root), false);
+    assert.equal(tooWideRoot('/'), true);
+  } finally { process.env.HOME = saved; process.chdir(cwd); }
+});
+
 test('the MCP submit_review result lists the source files it sent', async () => {
   const tool = localTools(/** @type {any} */ ({ submitReview: async () => ({ id: 'rv_2', poll_after_s: 1 }) })).find((t) => t.name === 'submit_review');
   process.chdir(root);

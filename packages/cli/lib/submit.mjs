@@ -35,7 +35,9 @@ export function isLoopback(host) {
 
 /**
  * @param {{ app: string, url?: string, screens?: { name: string, path: string }[], images?: string[], questions?: string[],
- *   sourceFiles?: string[], resubmissionOf?: string, uiVersion?: string, root?: string, localOnly?: boolean, confirmRemoteUrl?: boolean }} input
+ *   sourceFiles?: string[], allowFiles?: string[], resubmissionOf?: string, uiVersion?: string, root?: string, localOnly?: boolean,
+ *   confirmRemoteUrl?: boolean }} input
+ *   `allowFiles`: source files to send though their name looks like a secret (the person checked them).
  *   `root`: when set (the MCP server sets the project root), source files and images must be inside it. Either way, hidden
  *   files (.env, .aws/…) and symbolic links are refused, sources must be markup or code and images PNG, JPEG or WebP,
  *   `url` must be http(s), never link-local, and every screen must be (and stay, after redirects) on the same origin as
@@ -72,7 +74,7 @@ export async function prepareSubmission(input) {
     images = shot.images; text = shot.text; uiVersion ??= shot.uiVersion;
   }
   if (images.length > MAX_IMAGES) throw new Error(`At most ${MAX_IMAGES} images per review.`);
-  const source_files = (input.sourceFiles ?? []).map((path) => ({ path, text: readFileSync(readableFile(path, { root: input.root, exts: SOURCE_EXTS, maxBytes: MAX_SOURCE }), 'utf8') }));
+  const source_files = (input.sourceFiles ?? []).map((path) => ({ path, text: readFileSync(readableFile(path, { root: input.root, exts: SOURCE_EXTS, maxBytes: MAX_SOURCE, allow: input.allowFiles ?? [] }), 'utf8') }));
   const srcBytes = source_files.reduce((n, f) => n + Buffer.byteLength(f.text) + Buffer.byteLength(f.path), 0);
   if (srcBytes > MAX_SOURCE) throw new Error('Source files are over 200 KB together: send only the screens\' markup.');
   // Where each email or phone number was seen, so the warning can name the file or screen (review P37).
