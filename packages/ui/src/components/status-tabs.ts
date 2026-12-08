@@ -210,6 +210,16 @@ export class CmStatusTabs extends CmLocalizedElement {
     if (!this.hasUpdated && !this.value) this.value = opts.find((o) => o.hasAttribute('selected'))?.value ?? '';
   }
 
+  willUpdate() {
+    // "Defaults to the first tab": with no value chosen, `value` is the tab shown as chosen (the first enabled one),
+    // as a native <select> reports its first option. No change event: nothing was picked. A value that matches no
+    // tab yet (tabs still loading) is left alone.
+    if (!this.value) {
+      const items = this.items, cur = this.#current(items);
+      if (cur >= 0 && items[cur].value) this.value = items[cur].value;
+    }
+  }
+
   #current(items: StatusTab[]) {
     const i = items.findIndex((t) => t.value === this.value && !t.disabled);
     return i >= 0 ? i : items.findIndex((t) => !t.disabled);
