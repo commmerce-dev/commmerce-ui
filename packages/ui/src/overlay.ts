@@ -2,6 +2,7 @@ import { html, css, nothing, type PropertyValues, type TemplateResult } from 'li
 import { base, nextId } from './base.js';
 import { CmLocalizedElement } from './localize.js';
 import './components/icon.js';
+import { pushOverlay, popOverlay } from './overlay-stack.js';
 
 let locks = 0;
 let savedOverflow = '';
@@ -140,6 +141,7 @@ export class CmOverlay extends CmLocalizedElement {
       this.#opener = deepActiveElement();
       if (!this.isConnected) return;
       d.showModal();
+      pushOverlay(d);
       if (!this.#locked) { lockScroll(); this.#locked = true; }
       this.focusFirst();
       this.dispatchEvent(new CustomEvent('cm-open', { bubbles: true, composed: true }));
@@ -157,6 +159,8 @@ export class CmOverlay extends CmLocalizedElement {
   }
 
   #teardown() {
+    const d = this.dialog;
+    if (d) popOverlay(d);
     if (this.#locked) { unlockScroll(); this.#locked = false; }
     const o = this.#opener;
     this.#opener = null;
@@ -166,6 +170,8 @@ export class CmOverlay extends CmLocalizedElement {
 
   disconnectedCallback() {
     super.disconnectedCallback();
+    const d = this.dialog;
+    if (d) popOverlay(d);
     if (this.#locked) { unlockScroll(); this.#locked = false; }
   }
 

@@ -102,6 +102,50 @@ describe('announce', () => {
     announce('Closed');
     expect(live('polite')!.parentElement).toBe(document.body);
   });
+
+  // R3 (review batch 1): cm-modal's <dialog> is in its shadow root, where document.querySelectorAll cannot see it.
+  const modalDialog = (m: Element) => m.shadowRoot!.querySelector('dialog')!;
+  const announcerIn = (root: ParentNode, politeness = 'polite') => root.querySelector(`.cm-announcer[aria-live="${politeness}"]`);
+
+  it('speaks from inside an open cm-modal (its dialog is in a shadow root), then from the page again', async () => {
+    document.body.innerHTML = '<cm-modal heading="Edit"><p>Body</p></cm-modal>';
+    const m = document.querySelector('cm-modal')! as any;
+    await m.updateComplete;
+    m.open = true; await m.updateComplete;
+    announce('Draft saved');
+    expect(announcerIn(modalDialog(m))!.textContent).toBe('Draft saved');
+    expect(announcerIn(document.body)).toBeNull();
+    m.open = false; await m.updateComplete;
+    announce('Closed');
+    expect(live('polite')!.parentElement).toBe(document.body);
+  });
+
+  it('uses the overlay opened last, not the last one in document order', async () => {
+    document.body.innerHTML = '<cm-modal id="b" heading="B"></cm-modal><cm-modal id="a" heading="A"></cm-modal>';
+    const a = document.getElementById('a') as any, b = document.getElementById('b') as any;
+    await a.updateComplete; await b.updateComplete;
+    a.open = true; await a.updateComplete;
+    b.open = true; await b.updateComplete;
+    announce('On top', { politeness: 'assertive' });
+    expect(announcerIn(modalDialog(b), 'assertive')).not.toBeNull();
+    b.open = false; await b.updateComplete;
+    announce('Back', { politeness: 'assertive' });
+    expect(announcerIn(modalDialog(a), 'assertive')).not.toBeNull();
+    a.open = false; await a.updateComplete;
+  });
+
+  it('a page <dialog> opened from inside a cm-modal is on top of it', async () => {
+    document.body.innerHTML = '<cm-modal heading="Edit"><dialog id="confirm"><p>Sure?</p></dialog></cm-modal>';
+    const m = document.querySelector('cm-modal')! as any;
+    await m.updateComplete;
+    m.open = true; await m.updateComplete;
+    const confirm = document.getElementById('confirm') as HTMLDialogElement;
+    confirm.showModal();
+    announce('Confirm the change');
+    expect(live('polite')!.parentElement).toBe(confirm);
+    confirm.close();
+    m.open = false; await m.updateComplete;
+  });
 });
 
 describe('trapFocus', () => {

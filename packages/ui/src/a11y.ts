@@ -5,17 +5,27 @@
  * cm-option-group already move with the keyboard). Docs: Foundations > Accessibility, "Helpers for your own parts".
  */
 import { Announcer } from './move-model.js';
+import { topOverlayDialog } from './overlay-stack.js';
 
 // ---------- announce ----------
 
 const announcers = new WeakMap<Document, { polite: Announcer; assertive: Announcer }>();
 
-/** The open modal dialog on top, if any: a live region outside it is inert, so screen readers would not hear it. */
+const isModal = (d: Element) => { try { return d.matches(':modal'); } catch { return false; } };
+
+/**
+ * The open modal dialog on top, if any: a live region outside it is inert, so screen readers would not hear it.
+ * Commmerce UI overlays (cm-modal, cm-side-panel, ...) keep their <dialog> in a shadow root, where a document query
+ * cannot see it, so they are taken from the overlay stack, newest first. A page's own light-DOM <dialog> wins only
+ * when there is no overlay or it sits inside the top overlay (it was opened from it); otherwise the overlay was
+ * opened later and is on top. Among light-DOM dialogs alone, the last in document order is used.
+ */
 function topModal(doc: Document): HTMLElement | null {
-  const open = [...doc.querySelectorAll('dialog[open]')].filter((d) => {
-    try { return d.matches(':modal'); } catch { return false; }
-  });
-  return (open.at(-1) as HTMLElement | undefined) ?? null;
+  const overlay = topOverlayDialog(doc);
+  const host = overlay ? (overlay.getRootNode() as ShadowRoot).host : null;
+  const light = [...doc.querySelectorAll<HTMLDialogElement>('dialog[open]')].filter(isModal)
+    .filter((d) => !host || host.contains(d));
+  return light.at(-1) ?? overlay ?? null;
 }
 
 /**
