@@ -72,15 +72,30 @@ describe('P8: a pointer dismiss does not move focus or scroll', () => {
       expect(deep()).not.toBe(document.getElementById('field'));
     });
 
-    it(`${tag}: keyboard dismiss moves focus without scrolling the page`, async () => {
+    // P52: the keyboard dismiss put focus on a link 3,000px down without scrolling, so the focus ring was off screen.
+    it(`${tag}: keyboard dismiss prefers the nearest control on screen, and does not scroll for it (P52)`, async () => {
+      document.body.innerHTML = `<button id="near">Near</button>${markup}<div style="height:3000px"></div><a id="far" href="#x">far link</a>`;
+      const el = document.querySelector(tag) as El;
+      await el.updateComplete;
+      window.scrollTo(0, 0);
+      (el.shadowRoot!.querySelector(sel) as HTMLElement).focus();
+      await userEvent.keyboard('{Enter}');
+      expect(deep()).toBe(document.getElementById('near'));
+      expect(window.scrollY).toBe(0);
+    });
+
+    it(`${tag}: with nothing on screen, keyboard dismiss moves focus to the next control and scrolls it into view (P52)`, async () => {
       document.body.innerHTML = `${markup}<div style="height:3000px"></div><a id="far" href="#x">far link</a>`;
       const el = document.querySelector(tag) as El;
       await el.updateComplete;
       window.scrollTo(0, 0);
       (el.shadowRoot!.querySelector(sel) as HTMLElement).focus();
       await userEvent.keyboard('{Enter}');
-      expect(deep()).toBe(document.getElementById('far'));
-      expect(window.scrollY).toBe(0);
+      const far = document.getElementById('far')!;
+      expect(deep()).toBe(far);
+      const r = far.getBoundingClientRect();
+      expect(r.top).toBeGreaterThanOrEqual(0);
+      expect(r.bottom).toBeLessThanOrEqual(innerHeight);
     });
   }
 });
