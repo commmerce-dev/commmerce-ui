@@ -293,6 +293,9 @@ export class CmTextField extends CmLocalizedElement {
       const submitter = els.find((el) => (el.localName === 'cm-button'
         ? (el as HTMLElement & { type?: string }).type === 'submit'
         : el.matches('button:not([type]), button[type="submit" i], input[type="submit" i], input[type="image" i]')));
+      // A native input fires change before implicit submission, so a form that keeps its state on change sees the
+      // typed value when it submits (review P5).
+      this.#commit();
       if (submitter) { if (!submitter.matches(':disabled')) submitter.click(); return; }
       const textLike = els.filter((el) => (el instanceof CmTextField && !el.multiline)
         || (el instanceof HTMLInputElement && TEXT_LIKE.test(el.type)));
@@ -304,8 +307,16 @@ export class CmTextField extends CmLocalizedElement {
     // A half-typed date or time doesn't fire input; check it when the merchant leaves the box.
     this.#validate();
   }
+  /** The value when `change` last fired (or when the field was focused): change fires only when it differs. */
+  #committed: string | null = null;
+  #onFocus() { this.#committed = this.value; }
   #onChange() {
-    // native change does not cross the shadow boundary; re-dispatch it
+    // native change does not cross the shadow boundary; re-dispatch it (once: Enter may have committed it already)
+    this.#commit();
+  }
+  #commit() {
+    if (this.#committed !== null && this.value === this.#committed) return;
+    this.#committed = this.value;
     this.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
   }
 
@@ -334,7 +345,7 @@ export class CmTextField extends CmLocalizedElement {
           minlength=${minLength} maxlength=${maxLength}
           ?required=${this.required} ?disabled=${this.#isDisabled} ?readonly=${this.readonly}
           aria-invalid=${common.invalid} aria-describedby=${describedBy} aria-label=${ariaLabel}
-          @input=${this.#onInput} @change=${this.#onChange} @blur=${this.#onBlur}></textarea>`
+          @input=${this.#onInput} @change=${this.#onChange} @focus=${this.#onFocus} @blur=${this.#onBlur}></textarea>`
       : html`<input class="input" part="input" id=${common.id} type=${this.type}
           .value=${live(this.value)} placeholder=${this.placeholder || nothing}
           autocomplete=${this.autocomplete ?? nothing} inputmode=${this.inputMode || nothing}
@@ -342,7 +353,7 @@ export class CmTextField extends CmLocalizedElement {
           pattern=${this.pattern || nothing} minlength=${minLength} maxlength=${maxLength}
           ?required=${this.required} ?disabled=${this.#isDisabled} ?readonly=${this.readonly}
           aria-invalid=${common.invalid} aria-describedby=${describedBy} aria-label=${ariaLabel}
-          @input=${this.#onInput} @change=${this.#onChange} @blur=${this.#onBlur} @keydown=${this.#onKeyDown} />`;
+          @input=${this.#onInput} @change=${this.#onChange} @focus=${this.#onFocus} @blur=${this.#onBlur} @keydown=${this.#onKeyDown} />`;
     return html`<div class="field">
       ${this.label
         ? html`<label class="label" for=${this.#id} part="label">${this.label}${this.required ? html`<span class="req" aria-hidden="true">*</span>` : nothing}${this.hint ? html`<span class="hint">[${this.hint}]</span>` : nothing}</label>`

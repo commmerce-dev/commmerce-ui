@@ -99,4 +99,40 @@ describe('Enter in cm-text-field submits the form (R13)', () => {
     f.shadowRoot!.querySelector('input')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true }));
     await tick();
   });
+
+  it('a typed value fires change before the submit, once, as a native input does (P5)', async () => {
+    const { input, form } = await setup('<cm-text-field name="title" label="Title"></cm-text-field><button>Save</button>');
+    const field = document.querySelector('cm-text-field')!;
+    const log: string[] = [];
+    let state = '';
+    field.addEventListener('change', () => { state = (field as CmTextField).value; log.push(`change:${state}`); });
+    form.addEventListener('submit', () => log.push(`submit:${state}`));
+    input().focus();
+    await userEvent.keyboard('hello');
+    await userEvent.keyboard('{Enter}');
+    await tick();
+    expect(log).toEqual(['change:hello', 'submit:hello']);
+    // Leaving the field afterwards does not fire a second change; editing again does.
+    input().blur(); await tick();
+    expect(log.filter((l) => l.startsWith('change'))).toHaveLength(1);
+    input().focus();
+    await userEvent.keyboard('!');
+    input().blur(); await tick();
+    expect(log.at(-1)).toBe('change:hello!');
+  });
+
+  it('Enter with an unchanged value fires no change, and a prevented Enter commits nothing (P5)', async () => {
+    const { input, form, enter } = await setup('<cm-text-field name="title" label="Title" value="Tee"></cm-text-field><button>Save</button>');
+    const field = document.querySelector('cm-text-field')!;
+    const log: string[] = [];
+    field.addEventListener('change', () => log.push('change'));
+    form.addEventListener('submit', () => log.push('submit'));
+    input().focus();
+    enter(); await tick();
+    expect(log).toEqual(['submit']);
+    input().value = 'Mug'; input().dispatchEvent(new Event('input', { bubbles: true }));
+    field.addEventListener('keydown', (e) => e.preventDefault(), { once: true });
+    enter(); await tick();
+    expect(log).toEqual(['submit']);
+  });
 });
