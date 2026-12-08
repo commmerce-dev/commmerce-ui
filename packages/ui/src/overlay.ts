@@ -161,11 +161,42 @@ export class CmOverlay extends CmLocalizedElement {
   #teardown() {
     const d = this.dialog;
     if (d) popOverlay(d);
+    this.#refocus = null;
     if (this.#locked) { unlockScroll(); this.#locked = false; }
     const o = this.#opener;
     this.#opener = null;
     if (o?.isConnected) o.focus();
     this.dispatchEvent(new CustomEvent('cm-closed', { bubbles: true, composed: true }));
+  }
+
+  connectedCallback() {
+    super.connectedCallback();
+    // Moved while open (a framework portal, body.append(modal)): taking the <dialog> out of the document took it out
+    // of the top layer, so it came back non-modal, with no backdrop, the page not inert and scrolling unlocked, while
+    // `open` stayed true. Show it as a modal again (1.28.1).
+    if (this.hasUpdated && this.open) this.#reshow();
+    this.addEventListener('focusin', this.#onFocusIn);
+  }
+
+  /**
+   * The last element focused inside the overlay, to focus again if it is moved while open. Recorded as focus moves:
+   * by the time disconnectedCallback runs, the browser has already taken focus away.
+   */
+  #refocus: HTMLElement | null = null;
+  #onFocusIn = (e: FocusEvent) => { this.#refocus = (e.composedPath()[0] as HTMLElement) ?? null; };
+
+  #reshow() {
+    const d = this.dialog;
+    if (!d) return;
+    const f = this.#refocus; // before showModal(), which focuses the dialog's first control
+    // A dialog that is open but no longer modal can't be shown as a modal: close it first. Its late close event is
+    // ignored by #closed because the dialog is open again by then.
+    if (d.open) d.close();
+    d.showModal();
+    pushOverlay(d);
+    if (!this.#locked) { lockScroll(); this.#locked = true; }
+    if (f?.isConnected && (this.contains(f) || this.renderRoot.contains(f))) f.focus();
+    else this.focusFirst();
   }
 
   disconnectedCallback() {

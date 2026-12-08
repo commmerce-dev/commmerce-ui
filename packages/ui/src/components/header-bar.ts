@@ -101,6 +101,13 @@ export class CmHeaderBar extends CmLocalizedElement {
 
   connectedCallback() {
     super.connectedCallback();
+    // Moved while the search layer was open: the move took its <dialog> out of the top layer. Show it as a modal again
+    // (its late close event is ignored, since the dialog is open again by then). 1.28.1.
+    if (this.hasUpdated && this._searchOpen) {
+      const d = this.renderRoot.querySelector<HTMLDialogElement>('dialog.layer');
+      if (d) { if (d.open) d.close(); d.showModal(); }
+      if (!this.#locked) { lockScroll(); this.#locked = true; }
+    }
     this.#resize = new ResizeObserver(([entry]) => {
       const narrow = entry.contentRect.width <= 900;
       if (narrow !== this._narrow) {
@@ -257,7 +264,8 @@ export class CmHeaderBar extends CmLocalizedElement {
             // repeated Escapes without other input. The search box claims the Escapes it uses with preventDefault.
             if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); this.closeSearch(); }
           }}
-          @cancel=${(e: Event) => { e.preventDefault(); this.closeSearch(); }} @close=${() => this.closeSearch()}>
+          @cancel=${(e: Event) => { e.preventDefault(); this.closeSearch(); }}
+          @close=${(e: Event) => { if (!(e.target as HTMLDialogElement).open) this.closeSearch(); }}>
         <div class="layer-bar">
           <div class="layer-search"><slot name="search" @slotchange=${this.#onSearchSlot}></slot></div>
           <button type="button" class="layer-close" aria-label=${this.t('close')} @click=${() => this.closeSearch()}><cm-icon name="close" size="20"></cm-icon></button>

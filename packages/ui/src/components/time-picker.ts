@@ -162,6 +162,8 @@ export class CmTimePicker extends CmLocalizedElement {
     super.connectedCallback();
     if (this.#default === null) this.#default = this.value;
     document.addEventListener('pointerdown', this.#onOutside, true);
+    // Moved while open: disconnecting closed the popup's top layer but `open` stayed true. Show it again (1.28.1).
+    if (this.hasUpdated && this.open) this.requestUpdate();
   }
   disconnectedCallback() {
     super.disconnectedCallback();
