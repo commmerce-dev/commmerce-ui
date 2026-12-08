@@ -577,7 +577,9 @@ export class CmColorPicker extends CmLocalizedElement {
     const rtl = this.matches(':dir(rtl)');
     const hasDropper = this.eyedropper && typeof window !== 'undefined' && 'EyeDropper' in window;
     const gradCss = g ? formatGradient({ ...g, type: 'linear', angle: rtl ? 270 : 90 }) : '';
-    return html`<div class="panel" role="group" aria-label=${this.getAttribute('aria-label') || this.t('label')}>
+    // inert, not only the dimmed look and pointer-events: none, so a disabled picker is out of the tab order and keys
+    // can't change it.
+    return html`<div class="panel" role="group" aria-label=${this.getAttribute('aria-label') || this.t('label')} aria-disabled=${this.disabled ? 'true' : nothing} ?inert=${this.disabled}>
       ${this.gradient
         ? html`<div class="tabs" role="radiogroup" aria-label=${this.t('label')}>
             <button type="button" role="radio" aria-checked=${g ? 'false' : 'true'} tabindex=${g ? '-1' : '0'} @click=${() => this.#setMode(false)}
