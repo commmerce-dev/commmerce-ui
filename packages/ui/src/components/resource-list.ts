@@ -195,6 +195,14 @@ export class CmResourceItem extends CmLocalizedElement {
     this.dispatchEvent(new CustomEvent('cm-resource-select', { detail: { value: this.value, selected: next }, bubbles: true, composed: true }));
   }
 
+  updated(changed: Map<string, unknown>) {
+    // The app can set `selected` or `disabled` itself (say, clearing rows after a bulk action): the list's toolbar
+    // (count, header checkbox, bulk actions) follows. A row it unticks also ends "all matching selected".
+    if (!changed.has('selected') && !changed.has('disabled')) return;
+    const list = this.parentElement;
+    if (list instanceof CmResourceList) list._rowChanged(changed.get('selected') === true && !this.selected);
+  }
+
   #onRowClick(e: MouseEvent) {
     if (!this.selectable || this.href || this.disabled) return;
     const path = e.composedPath();
@@ -479,6 +487,13 @@ export class CmResourceList extends CmLocalizedElement {
     items.forEach((i) => { i.selectable = this.selectable; i.mobile = this.mobile === 'stack' ? 'stack' : undefined; i.toggleAttribute('narrow', this.#narrow); });
     this._rows = items.length;
     this._count = items.filter((i) => i.selected).length;
+  }
+
+  /** @internal A row's `selected` or `disabled` changed, from the app or the list: refresh the toolbar. */
+  _rowChanged(unselected: boolean) {
+    if (unselected) this.allSelected = false;
+    this.#sync();
+    this.requestUpdate();
   }
 
   #emit() {
