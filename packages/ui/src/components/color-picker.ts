@@ -4,7 +4,7 @@ import { base, define, nextId } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import {
   type ColorFormat, type Gradient, type Hsva, type Rgba,
-  colorAt, formatColor, formatGradient, hsvToRgb, parseColor, parseGradient, rgbToHsl, rgbToHsv, sameColor, toHex6, hslToRgb,
+  colorAt, cssColor, formatColor, formatGradient, hsvToRgb, parseColor, parseGradient, rgbToHsl, rgbToHsv, sameColor, toHex6, hslToRgb,
 } from '../color.js';
 import { type ColorSource, type ColorSwatch, localColorSource, pushRecent, MAX_RECENT } from '../color-source.js';
 import './icon.js';
@@ -547,7 +547,7 @@ export class CmColorPicker extends CmLocalizedElement {
         const label = s.name ? this.t('swatch', { name: s.name, value: s.value }) : s.value;
         const on = !!this.value && sameColor(s.value, this.value);
         return html`<button type="button" class="sw checker" part="swatch" aria-pressed=${on ? 'true' : 'false'} aria-label=${label} title=${s.name || s.value}
-          @click=${() => this.#pickSwatch(s.value)}><span style="background:${s.value}"></span></button>`;
+          @click=${() => this.#pickSwatch(s.value)}><span style="background:${cssColor(s.value) ?? 'transparent'}"></span></button>`;
       })}</div>
     </div>`;
   }

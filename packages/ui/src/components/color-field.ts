@@ -5,7 +5,7 @@ import { base, define, nextId, logicalKey } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import { FieldValidity } from '../validation.js';
 import { TopLayer, topLayerStyles } from '../top-layer.js';
-import { normalizeHex, isColorValue, parseColor, parseGradient, type ColorFormat } from '../color.js';
+import { normalizeHex, isColorValue, parseColor, parseGradient, cssColor, type ColorFormat } from '../color.js';
 import type { ColorSource, ColorSwatch } from '../color-source.js';
 import './icon.js';
 import './color-picker.js';
@@ -458,7 +458,9 @@ export class CmColorField extends CmLocalizedElement {
     const wide = this.#wide;
     const message = this.error || (this._invalid || (this.value && !current) ? this.t(wide ? 'invalidAny' : 'invalid') : '') || this.#v.message;
     const hex6 = current ? normalizeHex(current) : null;
-    const fill = current ? `background:${current}` : nothing;
+    // Written out from the parsed colour, never the raw text, so a value can't carry other CSS into style=.
+    const css = current ? cssColor(current) : null;
+    const fill = css ? `background:${css}` : nothing;
     const describedBy = [message && `${this.#id}-err`, this.helpText && `${this.#id}-help`].filter(Boolean).join(' ') || nothing;
     const hostLabel = this.getAttribute('aria-label');
     const named = this.label || hostLabel || '';
@@ -474,7 +476,7 @@ export class CmColorField extends CmLocalizedElement {
               const name = s.name ? this.t('swatch', { name: s.name, hex: s.value }) : s.value;
               return html`<button type="button" class="swatch" part="swatch" role="radio" aria-checked=${i === sel ? 'true' : 'false'}
                 aria-label=${name} title=${s.name || s.value} tabindex=${i === (sel >= 0 ? sel : 0) ? '0' : '-1'} ?disabled=${this.#isDisabled}
-                style="background-color:${s.value};color:${checkColor(s.value)}"
+                style="background-color:${cssColor(s.value) ?? 'transparent'};color:${checkColor(s.value)}"
                 @click=${() => this.#pick(i)} @keydown=${(e: KeyboardEvent) => this.#onSwatchKey(e, i)}><cm-icon name="check" size="16"></cm-icon></button>`;
             })}
           </div>`
