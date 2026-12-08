@@ -11,12 +11,18 @@
 // - the origin can't set cookies on commmerce.com (Set-Cookie is dropped), and every response gets nosniff, a referrer
 //   policy and a CSP that blocks plugins, <base> rewrites, foreign form targets and framing by other sites.
 //   script-src is not restricted yet: the page and its srcdoc examples use inline scripts.
+// The Review API, the remote MCP server and the docs forms live under the same route, at /commmerceui/api/ (review P2).
+// They are passed through with their method and body, and with the headers an API needs (Authorization, Content-Type,
+// Origin, CORS preflight, MCP session); cookies still never reach the origin and Set-Cookie never reaches the visitor.
 // Tests: scripts/test/cloudflare-proxy.test.mjs.
 const ORIGIN = 'https://blog.commmerce.com';
 const PUBLIC_PREFIX = '/commmerceui';
 const ORIGIN_PREFIX = '/blog/commmerceui';
 
 const FORWARD_HEADERS = ['accept', 'accept-encoding', 'accept-language', 'cache-control', 'if-modified-since', 'if-none-match', 'if-range', 'range', 'user-agent'];
+const API_PREFIX = `${PUBLIC_PREFIX}/api/`;
+const API_HEADERS = [...FORWARD_HEADERS, 'authorization', 'content-type', 'content-length', 'origin', 'access-control-request-method',
+  'access-control-request-headers', 'mcp-session-id', 'mcp-protocol-version', 'last-event-id', 'cf-connecting-ip', 'x-forwarded-for'];
 const SECURITY_HEADERS = {
   'x-content-type-options': 'nosniff',
   'referrer-policy': 'strict-origin-when-cross-origin',
@@ -34,10 +40,11 @@ function unsafePath(rawPath) {
 
 export default {
   async fetch(request) {
-    if (request.method !== 'GET' && request.method !== 'HEAD') {
+    const url = new URL(request.url);
+    const api = url.pathname.startsWith(API_PREFIX);
+    if (!api && request.method !== 'GET' && request.method !== 'HEAD') {
       return plain(405, 'Method not allowed', { allow: 'GET, HEAD' });
     }
-    const url = new URL(request.url);
     // The page uses relative links, so it needs the trailing slash.
     if (url.pathname === PUBLIC_PREFIX) {
       return Response.redirect(`https://commmerce.com${PUBLIC_PREFIX}/${url.search}`, 301);
@@ -45,11 +52,15 @@ export default {
     if (!url.pathname.startsWith(`${PUBLIC_PREFIX}/`) || unsafePath(url.pathname)) return plain(400, 'Bad request');
     const target = `${ORIGIN}${ORIGIN_PREFIX}${url.pathname.slice(PUBLIC_PREFIX.length)}${url.search}`;
     const headers = new Headers();
-    for (const name of FORWARD_HEADERS) {
+    for (const name of api ? API_HEADERS : FORWARD_HEADERS) {
       const v = request.headers.get(name);
       if (v !== null) headers.set(name, v);
     }
-    const res = await fetch(target, { method: request.method, headers, redirect: 'manual' });
+    const hasBody = api && request.method !== 'GET' && request.method !== 'HEAD' && request.body !== null;
+    const res = await fetch(target, {
+      method: request.method, headers, redirect: 'manual',
+      ...(hasBody ? { body: request.body, duplex: 'half' } : {}),
+    });
     const out = new Headers(res.headers);
     out.delete('set-cookie');
     for (const [k, v] of Object.entries(SECURITY_HEADERS)) out.set(k, v);
