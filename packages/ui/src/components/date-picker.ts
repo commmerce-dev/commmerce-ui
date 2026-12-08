@@ -226,7 +226,12 @@ export class CmDatePicker extends CmLocalizedElement {
   // re-enables the field. Writing it to `disabled` reflected the attribute, which kept the element disabled for good.
   #formDisabled = false;
   get #isDisabled() { return this.disabled || this.#formDisabled; }
-  formDisabledCallback(d: boolean) { this.#formDisabled = d; this.requestUpdate(); if (d) this.open = false; }
+  formDisabledCallback(d: boolean) {
+    this.#formDisabled = d;
+    // Also called for the element's own `disabled` attribute, while Lit reflects it: render() has already run and
+    // an update requested now would be dropped, so re-render (and close) once this update is over.
+    queueMicrotask(() => { this.requestUpdate(); if (d) this.open = false; });
+  }
   /**
    * Back/forward and session restore. The saved state is the ISO value (1.28.1; before, the display text, such as
    * "15/11/2026", which was then written to `value` and broke it), or, while no date is chosen, the text as typed.

@@ -208,7 +208,12 @@ export class CmSlider extends CmLocalizedElement {
   // re-enables the field. Writing it to `disabled` reflected the attribute, which kept the element disabled for good.
   #formDisabled = false;
   get #isDisabled() { return this.disabled || this.#formDisabled; }
-  formDisabledCallback(disabled: boolean) { this.#formDisabled = disabled; this.requestUpdate(); }
+  formDisabledCallback(disabled: boolean) {
+    this.#formDisabled = disabled;
+    // Also called for the element's own `disabled` attribute, while Lit reflects it: render() has already run and
+    // an update requested now would be dropped, so re-render (and close) once this update is over.
+    queueMicrotask(() => { this.requestUpdate(); });
+  }
 
   get #lo() { return Number.isFinite(this.min) ? Number(this.min) : 0; }
   get #hi() { const m = Number(this.max); return Number.isFinite(m) ? Math.max(this.#lo, m) : this.#lo + 100; }

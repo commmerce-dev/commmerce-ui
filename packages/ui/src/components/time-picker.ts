@@ -181,7 +181,12 @@ export class CmTimePicker extends CmLocalizedElement {
   // re-enables the field. Writing it to `disabled` reflected the attribute, which kept the element disabled for good.
   #formDisabled = false;
   get #isDisabled() { return this.disabled || this.#formDisabled; }
-  formDisabledCallback(d: boolean) { this.#formDisabled = d; this.requestUpdate(); if (d) this.open = false; }
+  formDisabledCallback(d: boolean) {
+    this.#formDisabled = d;
+    // Also called for the element's own `disabled` attribute, while Lit reflects it: render() has already run and
+    // an update requested now would be dropped, so re-render (and close) once this update is over.
+    queueMicrotask(() => { this.requestUpdate(); if (d) this.open = false; });
+  }
   formStateRestoreCallback(state: string) { this.value = state ?? ''; }
 
   /** Shows the list of times, with the chosen time (or the one nearest to now) active and scrolled into view. */

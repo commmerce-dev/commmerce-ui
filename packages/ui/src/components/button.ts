@@ -85,7 +85,12 @@ export class CmButton extends CmLocalizedElement {
   // so re-enabling the fieldset re-enables the button.
   #formDisabled = false;
   get #isDisabled() { return this.disabled || this.#formDisabled; }
-  formDisabledCallback(d: boolean) { this.#formDisabled = d; this.requestUpdate(); }
+  formDisabledCallback(d: boolean) {
+    this.#formDisabled = d;
+    // Also called for the element's own `disabled` attribute, while Lit reflects it: render() has already run and
+    // an update requested now would be dropped, so re-render (and close) once this update is over.
+    queueMicrotask(() => { this.requestUpdate(); });
+  }
 
   static styles = [
     base,

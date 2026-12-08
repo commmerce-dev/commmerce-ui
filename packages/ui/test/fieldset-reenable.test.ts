@@ -59,6 +59,37 @@ describe('a disabled <fieldset> disables form controls and re-enabling it re-ena
     });
   }
 
+  // The browser also calls formDisabledCallback when the element's own `disabled` attribute changes, and Lit reflects
+  // that attribute after render(): an update requested from the callback right then was dropped, so the inner control
+  // stayed disabled after `el.disabled = false` (found by the docs feedback form test).
+  for (const [tag, markup, name] of CASES) {
+    it(`${tag}: its own disabled, set and cleared, re-enables the control`, async () => {
+      document.body.innerHTML = `<form>${markup}</form>`;
+      const form = document.querySelector('form')!;
+      const el = form.querySelector(tag)! as HTMLElement & { disabled: boolean };
+      await settle(el);
+      const baseline = disabledInside(el);
+      el.disabled = true; await settle(el);
+      expect(disabledInside(el)).toBeGreaterThan(baseline);
+      if (name) expect(new FormData(form).has(name)).toBe(false);
+      el.disabled = false; await settle(el);
+      expect(el.matches(':disabled')).toBe(false);
+      expect(disabledInside(el)).toBe(baseline);
+      if (name) expect(new FormData(form).has(name)).toBe(true);
+    });
+  }
+
+  it('setting disabled on an open picker closes it', async () => {
+    document.body.innerHTML = '<cm-date-picker label="Ship by" value="2026-11-15"></cm-date-picker>';
+    const el = document.querySelector('cm-date-picker')! as any;
+    await settle(el);
+    el.show(); await settle(el);
+    expect(el.open).toBe(true);
+    el.disabled = true; await settle(el);
+    expect(el.open).toBe(false);
+    expect((el.shadowRoot!.querySelector('.pop') as HTMLElement).matches(':popover-open')).toBe(false);
+  });
+
   it("the author's own `disabled` survives a fieldset being disabled and re-enabled", async () => {
     document.body.innerHTML = '<form><fieldset><cm-text-field name="f" label="F" value="a" disabled></cm-text-field></fieldset></form>';
     const form = document.querySelector('form')!;
