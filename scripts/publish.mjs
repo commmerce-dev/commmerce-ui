@@ -4,8 +4,9 @@
 // The release workflow splits this in two jobs (review R39), so install scripts never run where the npm id-token is:
 //   node scripts/publish.mjs --pack <dir>         builds, tests and writes one tarball per package into <dir>
 //   node scripts/publish.mjs --yes --from <dir>   publishes those tarballs as they are: no install, build or scripts
+//   node scripts/publish.mjs --check --from <dir> only checks the tarballs (name, version, nothing else in <dir>)
 import { execSync, execFileSync } from 'node:child_process';
-import { readFileSync, mkdirSync, existsSync } from 'node:fs';
+import { readFileSync, mkdirSync, existsSync, readdirSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 const yes = process.argv.includes('--yes');
 const argOf = (flag) => { const i = process.argv.indexOf(flag); return i >= 0 ? process.argv[i + 1] : undefined; };
@@ -42,7 +43,25 @@ if (packDir) {
   console.log(`Packed ${version} into ${packDir}. Publish with: node scripts/publish.mjs --yes --from ${packDir}`);
   process.exit(0);
 }
-if (fromDir) for (const n of names) if (!existsSync(tarball(fromDir, n))) throw new Error(`missing ${tarball(fromDir, n)}`);
+if (fromDir) {
+  // Review P30: publish only what this release should be. The folder holds exactly one tarball per package, and each
+  // one's own package.json has the right name and this version (and the tag's, in the release workflow).
+  for (const n of names) if (!existsSync(tarball(fromDir, n))) throw new Error(`missing ${tarball(fromDir, n)}`);
+  const expected = new Set(names.map((n) => `commmerce-${n}-${version}.tgz`));
+  const extra = readdirSync(fromDir).filter((f) => !expected.has(f));
+  if (extra.length) throw new Error(`unexpected files in ${fromDir}: ${extra.join(', ')}`);
+  const tagVersion = process.env.GITHUB_REF_TYPE === 'tag' ? process.env.GITHUB_REF_NAME?.replace(/^v/, '') : undefined;
+  if (tagVersion !== undefined && tagVersion !== version) throw new Error(`tag v${tagVersion} does not match the packages' ${version}`);
+  for (const n of names) {
+    let pkg;
+    try { pkg = JSON.parse(execFileSync('tar', ['-xzOf', tarball(fromDir, n), 'package/package.json'], { encoding: 'utf8' })); }
+    catch { throw new Error(`${tarball(fromDir, n)}: no readable package/package.json`); }
+    if (pkg.name !== `@commmerce/${n}`) throw new Error(`${tarball(fromDir, n)} holds ${pkg.name}, not @commmerce/${n}`);
+    if (pkg.version !== version) throw new Error(`${tarball(fromDir, n)} holds version ${pkg.version}, not ${version}`);
+  }
+  console.log(`Checked ${names.length} tarballs: names and version ${version} match.`);
+  if (process.argv.includes('--check')) process.exit(0);
+}
 // Release candidates (1.0.0-rc.1) go to the `next` dist-tag, so `npm install @commmerce/ui` keeps the last final release.
 const tag = version.includes('-') ? ' --tag next' : '';
 for (const n of names) {

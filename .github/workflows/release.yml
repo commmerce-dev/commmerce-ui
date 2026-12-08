@@ -8,7 +8,10 @@ name: Publish to npm
 # - pack: installs, builds, runs the tests and packs one tarball per package. It has no id-token, so no dependency's
 #   install script ever runs next to the publishing credential.
 # - publish: waits for approval in the "npm-publish" environment (required reviewers, v* tags only), then publishes the
-#   packed tarballs as they are. No npm ci, no build, no scripts.
+#   packed tarballs as they are, after checking each one's name and version. No npm ci, no build, no scripts.
+# Review P30: every action is pinned to a commit SHA (the tag in the comment), and the pack job stops unless the
+# npm-publish environment has required reviewers and a deployment rule (GitHub creates a missing environment with no
+# protection, so without this check a tag push would publish unreviewed).
 on:
   push: { tags: ['v*'] }
 permissions:
@@ -18,19 +21,26 @@ jobs:
     runs-on: ubuntu-24.04  # pinned so Playwright's browser system deps stay stable; ubuntu-latest moves on
     permissions:
       contents: read
+      actions: read  # to read the npm-publish environment's protection rules
     steps:
-      - uses: actions/checkout@v4
+      - name: The npm-publish environment requires a reviewer and limits deployments (owner step 10)
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          env=$(gh api "repos/$GITHUB_REPOSITORY/environments/npm-publish") || { echo "::error::the npm-publish environment does not exist; create it with required reviewers first"; exit 1; }
+          echo "$env" | jq -e '[.protection_rules[]?.type] | index("required_reviewers") != null' >/dev/null || { echo "::error::npm-publish has no required reviewers"; exit 1; }
+          echo "$env" | jq -e '.deployment_branch_policy != null' >/dev/null || { echo "::error::npm-publish has no deployment branch or tag rule (v* tags only)"; exit 1; }
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with: { fetch-depth: 0 }  # to check the tagged commit is on main
       - name: Tag is on main and matches package versions
         run: |
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::$GITHUB_REF_NAME is not on main"; exit 1; }
           test "v$(node -p "require('./packages/ui/package.json').version")" = "$GITHUB_REF_NAME"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: node scripts/publish.mjs --pack release-tarballs  # builds, tests, packs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: release-tarballs
           path: release-tarballs/*.tgz
@@ -45,10 +55,11 @@ jobs:
       contents: read
       id-token: write  # lets npm trusted publishing verify this workflow (OIDC)
     steps:
-      - uses: actions/checkout@v4  # scripts/publish.mjs only; nothing is installed
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0; scripts/publish.mjs only; nothing is installed
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with: { node-version: 22, registry-url: 'https://registry.npmjs.org' }
       - run: npm install -g --ignore-scripts npm@11.6.0  # trusted publishing needs npm 11.5.1 or later
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with: { name: release-tarballs, path: release-tarballs }
-      - run: node scripts/publish.mjs --yes --from release-tarballs  # npm publish <tarball> --ignore-scripts, OIDC
+      - run: node scripts/publish.mjs --check --from release-tarballs  # each tarball's name and version, nothing else in the folder
+      - run: node scripts/publish.mjs --yes --from release-tarballs  # checks again, then npm publish <tarball> --ignore-scripts, OIDC
