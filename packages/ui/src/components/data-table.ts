@@ -94,10 +94,13 @@ const MIN_WIDTH = 48;
 /** Arrow keys on a resize handle change the width by this much. */
 const STEP = 16;
 
-let sheetAdded = false;
+let lightSheet: CSSStyleSheet | null = null;
+/** Documents and shadow roots the light-DOM table styles were added to. */
+const styledRoots = new WeakSet<Document | ShadowRoot>();
 /**
  * Styles for a server-rendered `<table>` written inside `cm-data-table` (light DOM, so it can't be styled
- * from the shadow root). Added to the document once, scoped to `cm-data-table > table`.
+ * from the shadow root). Added once to the table's root (the document, or the shadow root it is rendered in), scoped
+ * to `cm-data-table > table`.
  * The 1.6 table standard: a 40px heading row in 12px semibold, 48px body rows (40px compact, 44px at least on touch
  * screens), cells padded 12px across and 10px down in 13px text. Mirrors the shadow styles below: change both together.
  */
@@ -184,28 +187,51 @@ cm-data-table:has(> table) { container-type: inline-size; }
   cm-data-table[mobile='cards'] > table td[data-type='controls'] > * { min-inline-size: 0; }
 }
 `;
-function addLightStyles() {
-  if (sheetAdded || typeof document === 'undefined') return;
-  sheetAdded = true;
-  const sheet = new CSSStyleSheet();
-  sheet.replaceSync(LIGHT_CSS);
-  document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+function addLightStyles(root: Node) {
+  if (!(root instanceof Document || root instanceof ShadowRoot) || styledRoots.has(root)) return;
+  styledRoots.add(root);
+  if (!lightSheet) { lightSheet = new CSSStyleSheet(); lightSheet.replaceSync(LIGHT_CSS); }
+  root.adoptedStyleSheets = [...root.adoptedStyleSheets, lightSheet];
 }
 
 const isNum = (c: DataTableColumn) => c.type === 'numeric' || c.type === 'money';
 const isEnd = (c: DataTableColumn) => (c.align ?? (isNum(c) || c.type === 'actions' ? 'end' : 'start')) === 'end';
 const isText = (c: DataTableColumn) => !c.type || c.type === 'text';
+const decimals = new Map<string, string>();
+/** The decimal separator of a locale: "." for en, "," for de, fr, ... */
+function decimalOf(locale?: string) {
+  let d = decimals.get(locale ?? '');
+  if (d === undefined) {
+    try { d = new Intl.NumberFormat(locale).formatToParts(1.5).find((p) => p.type === 'decimal')?.value ?? '.'; } catch { d = '.'; }
+    decimals.set(locale ?? '', d);
+  }
+  return d;
+}
 /**
- * Reads a number from a cell: 1200, "1,200", "Rs. 1,200", "₹1,200.50", "-500", "(500)" (negative), "12%".
- * Leading text such as a currency is skipped, so its dot is never read as a decimal point.
+ * Reads a number from a cell: 1200, "1,200", "Rs. 1,200", "₹1,200.50", "12,00,000", "1.200,50", "1 200,50",
+ * "-500", "−500" (U+2212), "(500)" (negative), "12%". Leading text such as a currency is skipped, so its dot is never
+ * read as a decimal point.
+ * Separators: with both "." and "," the last one is the decimal point; one that appears more than once groups
+ * thousands; a single "." or "," is read the way the table's locale (`lang`) writes decimals, so "1,5" is 1.5 in de
+ * and 15 in en.
  */
-function toNumber(v: unknown): number {
+function toNumber(v: unknown, locale?: string): number {
   if (typeof v === 'number') return v;
   const text = String(v ?? '').trim();
-  const negative = /^\(.*\)$/.test(text) || /^-|^[^\d]*-\s*\d/.test(text);
-  const m = text.match(/\d[\d,]*(?:\.\d+)?/);
+  const negative = /^\(.*\)$/.test(text) || /^[-\u2212]|^[^\d]*[-\u2212]\s*\d/.test(text);
+  const m = text.match(/\d(?:[\d.,'\u00a0\u202f ]*\d)?/);
   if (!m) return NaN;
-  const n = Number(m[0].replace(/,/g, ''));
+  const raw = m[0].replace(/['\u00a0\u202f ]/g, '');
+  const dot = raw.lastIndexOf('.'), comma = raw.lastIndexOf(',');
+  let dec: string | null;
+  if (dot >= 0 && comma >= 0) dec = dot > comma ? '.' : ',';
+  else if (dot < 0 && comma < 0) dec = null;
+  else {
+    const sep = dot >= 0 ? '.' : ',';
+    dec = raw.split(sep).length > 2 ? null : sep === decimalOf(locale) ? sep : null;
+  }
+  const digits = dec ? raw.split(dec).map((p, i, a) => (i === a.length - 1 ? p : p.replace(/[.,]/g, ''))).join('.') : raw.replace(/[.,]/g, '');
+  const n = Number(digits);
   return negative ? -n : n;
 }
 const toTime = (v: unknown) => (v instanceof Date ? v.getTime() : typeof v === 'number' ? v : Date.parse(String(v ?? '')));
@@ -224,7 +250,7 @@ function collator(locale?: string) {
 function compare(a: unknown, b: unknown, type: DataTableColumn['type'], locale?: string) {
   const empty = (v: unknown) => v === null || v === undefined || v === '';
   if (empty(a) || empty(b)) return empty(a) === empty(b) ? 0 : empty(a) ? 1 : -1;
-  if (type === 'numeric' || type === 'money') return (toNumber(a) || 0) - (toNumber(b) || 0);
+  if (type === 'numeric' || type === 'money') return (toNumber(a, locale) || 0) - (toNumber(b, locale) || 0);
   if (type === 'date') return (toTime(a) || 0) - (toTime(b) || 0);
   return collator(locale).compare(String(a), String(b));
 }
@@ -556,8 +582,6 @@ export class CmDataTable extends CmLocalizedElement {
       .card-title { margin: 0; font-size: var(--cm-font-size-14); line-height: var(--cm-line-height-14); font-weight: 600; overflow-wrap: anywhere; }
       .card.total .card-title { font-weight: 500; }
       .card-actions { display: flex; flex-wrap: wrap; gap: var(--cm-space-8); padding-block-start: var(--cm-space-8); }
-  cm-data-table[mobile='cards'] > table td[data-type='actions']::before { content: none; }
-  cm-data-table[mobile='cards'] > table td[data-type='actions'] > * + * { margin-inline-start: 0; }
       @container (max-width: 640px) {
         :host([mobile='cards']) .frame[data-cards] .wrap, :host([mobile='cards']) .frame[data-cards] .hint { display: none; }
         :host([mobile='cards']) .frame[data-cards] .cards { display: grid; }
@@ -605,7 +629,7 @@ export class CmDataTable extends CmLocalizedElement {
 
   #readLight() {
     this._light = !!this.querySelector(':scope > table');
-    if (this._light) { addLightStyles(); this.#enhanceLight(); }
+    if (this._light) { addLightStyles(this.getRootNode()); this.#enhanceLight(); }
   }
 
   #say(text: string) {
@@ -921,13 +945,20 @@ export class CmDataTable extends CmLocalizedElement {
     try { handle.setPointerCapture(e.pointerId); } catch { /* synthetic events have no active pointer */ }
     handle.setAttribute('data-dragging', '');
     let last = start;
-    const move = (ev: PointerEvent) => { last = start + (ev.clientX - x0) * (rtl ? -1 : 1); this.#setWidth(c, last, false); };
+    // A click without a drag changes nothing: no fixed width and no cm-column-resize.
+    let moved = false;
+    const move = (ev: PointerEvent) => {
+      if (!moved && ev.clientX === x0) return;
+      moved = true;
+      last = start + (ev.clientX - x0) * (rtl ? -1 : 1);
+      this.#setWidth(c, last, false);
+    };
     const end = () => {
       handle.removeEventListener('pointermove', move);
       handle.removeEventListener('pointerup', end);
       handle.removeEventListener('pointercancel', end);
       handle.removeAttribute('data-dragging');
-      this.#setWidth(c, last, true);
+      if (moved) this.#setWidth(c, last, true);
     };
     handle.addEventListener('pointermove', move);
     handle.addEventListener('pointerup', end);
