@@ -181,6 +181,9 @@ export class CmActionMenu extends CmLocalizedElement {
     this.#read();
     this.#observer = watchMenuItems(this, () => this.#read());
     document.addEventListener('pointerdown', this.#outside, true);
+    // Moved while open: the move took the popup out of the top layer. Mark `open` as changed so the next update shows
+    // it again, instead of staying open with nothing on screen (review P20).
+    if (this.hasUpdated && this.open) this.requestUpdate('open', false);
   }
   disconnectedCallback() {
     super.disconnectedCallback();
