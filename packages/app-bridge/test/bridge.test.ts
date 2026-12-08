@@ -186,6 +186,25 @@ describe('app and admin in real iframes (same origin)', () => {
     } finally { err.mockRestore(); }
   });
 
+  it('an async onError that rejects is caught and logged, not left unhandled (P58)', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const unhandled: unknown[] = [];
+    const onUnhandled = (ev: PromiseRejectionEvent) => { unhandled.push(ev.reason); ev.preventDefault(); };
+    window.addEventListener('unhandledrejection', onUnhandled);
+    try {
+      const f = await frame();
+      host({
+        iframe: f, appOrigin: location.origin, onError: async () => { throw new Error('logger down'); },
+        handlers: { recentColors: () => { throw new Error('db down'); } },
+      });
+      const app = win(f).createApp({ hostOrigin: location.origin, timeout: 2000 });
+      expect(await errorOf(app.colors.recentColors())).toMatchObject({ code: 'failed' });
+      await new Promise((r) => setTimeout(r, 50));
+      expect(unhandled).toEqual([]);
+      expect(err.mock.calls.some((c) => String(c[0]).includes('onError threw') && String((c[1] as Error)?.message) === 'logger down')).toBe(true);
+    } finally { err.mockRestore(); window.removeEventListener('unhandledrejection', onUnhandled); }
+  });
+
   it('isAppPath refuses dot segments, written out or encoded', () => {
     for (const p of ['/../../settings', '/a/../b', '/./x', '/..', '/%2e%2e/settings', '/a/%2E%2e/b', '/.%2e/x', '/%2e/x', '/x/..?q=1'])
       expect(isAppPath(p), p).toBe(false);

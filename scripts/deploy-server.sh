@@ -68,7 +68,8 @@ fi
 NEW=$2
 if [ "${DEPLOY_LOCK_HELD:-}" != 1 ]; then
   exec 9>"$STATE/update.lock"
-  flock -n 9 || exit 0
+  # A manual build while a deploy runs: say so, and fail, rather than exit 0 with nothing built (review P58).
+  flock -n 9 || { echo "deploy-server.sh: another deploy holds $STATE/update.lock; ${NEW:0:7} was not built. Try again when it is done." >&2; exit 75; }
 fi
 cd "$REPO"
 
@@ -98,7 +99,8 @@ VDIR="$WWW/v/$VER"
 if [ -d "$VDIR" ]; then
   echo "[$(date -u +%FT%TZ)] v$VER already published; left unchanged (raise the version to publish changes)"
 else
-  rm -rf "$VDIR.tmp"   # left by a failed run: cp -R into it would nest chunks/chunks
+  # Left by a failed run: cp -R into it would nest chunks/chunks. It may already be read-only (see below).
+  if [ -d "$VDIR.tmp" ]; then chmod -R u+w "$VDIR.tmp"; rm -rf "$VDIR.tmp"; fi
   mkdir -p "$VDIR.tmp"
   cp packages/tokens/dist/tokens.css packages/tokens/dist/fonts.css packages/tokens/dist/tokens.json packages/ui/dist/cdn.js packages/ui/dist/commmerce-ui.js packages/ui/dist/custom-elements.json \
     packages/app-bridge/dist/app-bridge.js THIRD_PARTY_NOTICES.txt "$VDIR.tmp/"
@@ -106,8 +108,10 @@ else
   cp LICENSE.md "$VDIR.tmp/LICENSE.txt"   # licence travels with the hosted files; .txt so browsers show it
   cp -R packages/tokens/dist/fonts "$VDIR.tmp/fonts"   # self-hosted Poppins; fonts.css loads fonts/*.woff2 relative to itself
   echo "$NEW" > "$VDIR.tmp/.commit"
+  # Read-only before it is published (review P58: a run killed between the move and the chmod left it writable), so
+  # nothing this script (or a mistake) does later can change it. The rename needs no write access to the folder.
+  chmod -R a-w "$VDIR.tmp"
   mv "$VDIR.tmp" "$VDIR"
-  chmod -R a-w "$VDIR"   # immutable once published: nothing this script (or a mistake) does later can change it
   echo "[$(date -u +%FT%TZ)] published v$VER -> $VDIR"
 fi
 

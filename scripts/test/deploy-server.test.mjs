@@ -162,3 +162,32 @@ test('a stale v/<version>.tmp from a failed run does not nest, and the published
   execFileSync('chmod', ['-R', 'u+w', join(s.www, 'v')]); // so the temp folder can be cleaned up
 });
 
+
+// P58: chmod ran after mv (a kill between them left the version writable), a stale read-only tmp could not be removed,
+// and a manual build while a deploy held the lock exited 0 without a word.
+test('the version folder is read-only before it is moved into place, and a read-only stale tmp is replaced', { skip: !hasFlock && 'no flock' }, () => {
+  const s = sandbox();
+  put(s.www, 'v/9.9.9.tmp/chunks/old.js');
+  execFileSync('chmod', ['-R', 'a-w', join(s.www, 'v/9.9.9.tmp')]);
+  const log = join(s.t, 'mv.log');
+  const realMv = execFileSync('sh', ['-c', 'command -v mv'], { encoding: 'utf8' }).trim();
+  writeFileSync(join(s.t, 'bin', 'mv'), `#!/bin/sh\nfor a in "$@"; do case "$a" in */v/*.tmp) [ -d "$a" ] && stat -c %a "$a" >> '${log}';; esac; done\nexec ${realMv} "$@"\n`);
+  chmodSync(join(s.t, 'bin', 'mv'), 0o755);
+  const r = s.run();
+  assert.equal(r.status, 0, r.stderr);
+  const modes = readFileSync(log, 'utf8').trim().split('\n');
+  assert.ok(modes.length >= 1);
+  for (const m of modes) assert.equal(Number.parseInt(m, 8) & 0o222, 0, `moved while writable: ${m}`);
+  assert.equal(existsSync(join(s.www, 'v/9.9.9/chunks/old.js')), false);
+  execFileSync('chmod', ['-R', 'u+w', join(s.www, 'v')]);
+});
+
+test('a manual build while a deploy holds the lock says so and fails', { skip: !hasFlock && 'no flock' }, () => {
+  const s = sandbox();
+  const state = join(s.home, '.local/state/commmerce-ui-deploy');
+  mkdirSync(state, { recursive: true, mode: 0o700 });
+  const holder = spawnSync('bash', ['-c', `exec 9>'${state}/update.lock'; flock -n 9 && bash '${join(s.repo, 'scripts/deploy-server.sh')}' build abc1234`], {
+    env: { ...process.env, HOME: s.home, PATH: `${join(s.t, 'bin')}:${process.env.PATH}`, COMMMERCE_DEPLOY_WWW: s.www }, encoding: 'utf8' });
+  assert.notEqual(holder.status, 0);
+  assert.match(holder.stderr, /another deploy holds .*update\.lock; abc1234 was not built/);
+});

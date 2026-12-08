@@ -27,8 +27,10 @@ jobs:
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           env=$(gh api "repos/$GITHUB_REPOSITORY/environments/npm-publish") || { echo "::error::the npm-publish environment does not exist; create it with required reviewers first"; exit 1; }
-          echo "$env" | jq -e '[.protection_rules[]?.type] | index("required_reviewers") != null' >/dev/null || { echo "::error::npm-publish has no required reviewers"; exit 1; }
-          echo "$env" | jq -e '.deployment_branch_policy != null' >/dev/null || { echo "::error::npm-publish has no deployment branch or tag rule (v* tags only)"; exit 1; }
+          echo "$env" | jq -e '[.protection_rules[]? | select(.type == "required_reviewers") | .reviewers[]?] | length > 0' >/dev/null || { echo "::error::npm-publish has no required reviewers (the rule must name at least one)"; exit 1; }
+          echo "$env" | jq -e '.deployment_branch_policy.custom_branch_policies == true' >/dev/null || { echo "::error::npm-publish must limit deployments to selected tags (v*), not all or protected branches"; exit 1; }
+          rules=$(gh api "repos/$GITHUB_REPOSITORY/environments/npm-publish/deployment-branch-policies") || { echo "::error::could not read the npm-publish deployment rules"; exit 1; }
+          echo "$rules" | jq -e '(.branch_policies | length > 0) and all(.branch_policies[]; .type == "tag" and .name == "v*")' >/dev/null || { echo "::error::npm-publish deployment rules must be exactly one tag rule, v*"; exit 1; }
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with: { fetch-depth: 0 }  # to check the tagged commit is on main
       - name: Tag is on main and matches package versions

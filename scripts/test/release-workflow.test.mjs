@@ -33,6 +33,38 @@ test('the pack job checks the npm-publish environment first, and publish checks 
   assert.ok(publish.indexOf('--check --from') >= 0 && publish.indexOf('--check --from') < publish.indexOf('--yes --from'));
 });
 
+// P58: the check passed for any deployment rule and an empty reviewers list. Run the step's own script against a stub
+// `gh` that answers with fixtures.
+const envStep = (() => {
+  const pack = wf.slice(wf.indexOf('  pack:'), wf.indexOf('  publish:'));
+  const run = pack.slice(pack.indexOf('run: |') + 'run: |'.length, pack.indexOf('- uses: actions/checkout'));
+  return run.split('\n').map((l) => l.replace(/^ {10}/, '')).join('\n');
+})();
+function runEnvStep(env, rules) {
+  const dir = mkdtempSync(join(tmpdir(), 'cui-gh-'));
+  writeFileSync(join(dir, 'env.json'), JSON.stringify(env));
+  writeFileSync(join(dir, 'rules.json'), JSON.stringify(rules));
+  writeFileSync(join(dir, 'gh'), `#!/bin/sh\ncase "$2" in */deployment-branch-policies) cat '${dir}/rules.json';; *) cat '${dir}/env.json';; esac\n`, { mode: 0o755 });
+  return spawnSync('bash', ['-c', envStep], { encoding: 'utf8', env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, GITHUB_REPOSITORY: 'o/r' } });
+}
+const GOOD_ENV = { protection_rules: [{ type: 'required_reviewers', reviewers: [{ type: 'User', reviewer: { login: 'owner' } }] }], deployment_branch_policy: { protected_branches: false, custom_branch_policies: true } };
+const GOOD_RULES = { branch_policies: [{ name: 'v*', type: 'tag' }] };
+test('the environment check passes only with named reviewers and exactly a v* tag rule (P58)', { skip: spawnSync('sh', ['-c', 'command -v jq']).status !== 0 && 'no jq' }, () => {
+  assert.equal(runEnvStep(GOOD_ENV, GOOD_RULES).status, 0);
+  const bad = [
+    [{ ...GOOD_ENV, protection_rules: [{ type: 'required_reviewers', reviewers: [] }] }, GOOD_RULES, /no required reviewers/],
+    [{ ...GOOD_ENV, deployment_branch_policy: { protected_branches: true, custom_branch_policies: false } }, GOOD_RULES, /selected tags/],
+    [GOOD_ENV, { branch_policies: [{ name: 'main', type: 'branch' }] }, /exactly one tag rule/],
+    [GOOD_ENV, { branch_policies: [{ name: '*', type: 'tag' }] }, /exactly one tag rule/],
+    [GOOD_ENV, { branch_policies: [] }, /exactly one tag rule/],
+  ];
+  for (const [env, rules, re] of bad) {
+    const r = runEnvStep(env, rules);
+    assert.notEqual(r.status, 0, JSON.stringify([env, rules]));
+    assert.match(r.stdout + r.stderr, re);
+  }
+});
+
 function tarballs(edit = () => {}) {
   const dir = mkdtempSync(join(tmpdir(), 'cui-tgz-'));
   for (const n of NAMES) {

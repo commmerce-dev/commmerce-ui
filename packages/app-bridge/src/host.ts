@@ -59,7 +59,7 @@ export interface HostConfig {
    * `AppBridgeError('failed', message)` to give the app a message. The app gets its answer before this runs, so an
    * `onError` that throws can't leave it waiting. Without `onError`, such errors go to `console.error`.
    */
-  onError?: (error: unknown, type: RequestType) => void;
+  onError?: (error: unknown, type: RequestType) => void | Promise<unknown>;
 }
 
 export interface Host {
@@ -194,7 +194,12 @@ export function createHost(config: HostConfig): Host {
         fail(id, 'failed', 'The admin could not complete the request');
         // Without onError, the handler's error still shows in the admin's console instead of disappearing.
         if (config.onError) {
-          try { config.onError(e, type); } catch (inner) { console.error('App Bridge host: onError threw', inner); }
+          // An async onError that rejects is caught too, not left as an unhandled rejection (review P58).
+          const said = (inner: unknown) => console.error('App Bridge host: onError threw', inner);
+          try {
+            const r: unknown = config.onError(e, type);
+            if (r && typeof (r as PromiseLike<unknown>).then === 'function') (r as PromiseLike<unknown>).then(undefined, said);
+          } catch (inner) { said(inner); }
         } else console.error(`App Bridge host: the "${type}" handler failed`, e);
       }
     }
