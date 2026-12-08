@@ -430,7 +430,7 @@ export class CmSlider extends CmLocalizedElement {
     if (Number.isFinite(n)) this.#set(t, n);
     this.#commit();
     // Text that isn't a number, or a value that was corrected, shows the slider's value again.
-    input.value = String(this.#get(t));
+    input.value = this.#boxText(this.#get(t));
     this.requestUpdate();
   }
 
@@ -445,13 +445,21 @@ export class CmSlider extends CmLocalizedElement {
       @keydown=${(e: KeyboardEvent) => this.#onKey(e, t)}></div>`;
   }
 
+  /**
+   * The number box's text: the value with the locale's decimal separator and no grouping, so reading it back gives the
+   * same number ("1,234" in German for 1.234, which "1.234" would have read as 1234: review P11).
+   */
+  #boxText(v: number) {
+    try { return new Intl.NumberFormat(this.locale, { useGrouping: false, maximumFractionDigits: 20, numberingSystem: 'latn' }).format(v); } catch { return String(v); }
+  }
+
   #box(t: Thumb, label: string, own: boolean) {
     const [pre, post] = this.#affix();
     const id = `${this.#id}-${t}-box`;
     return html`<div class="box">
       ${own ? html`<label class="box-label" for=${id}>${label}</label>` : nothing}
       <span class="wrap">${pre ? html`<span class="affix" aria-hidden="true">${pre}</span>` : nothing}<input id=${id} type="text" inputmode="decimal" autocomplete="off"
-        .value=${live(String(this.#get(t)))} ?disabled=${this.#isDisabled} aria-label=${own ? nothing : label}
+        .value=${live(this.#boxText(this.#get(t)))} ?disabled=${this.#isDisabled} aria-label=${own ? nothing : label}
         @input=${(e: Event) => e.stopPropagation()} @change=${(e: Event) => this.#onBox(e, t)}
         @keydown=${(e: KeyboardEvent) => { if (e.key === 'Enter') this.#onBox(e, t); }} />${post ? html`<span class="affix" aria-hidden="true">${post}</span>` : nothing}</span>
     </div>`;

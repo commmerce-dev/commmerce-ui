@@ -92,3 +92,33 @@ describe('R38: number boxes read the locale', () => {
     expect(await box('en', 'abc')).toBe(1);
   });
 });
+
+// P11: the box showed 1.234 as "1.234" in German, which reads back as 1234. It now shows the locale's decimal.
+describe('P11: the number box shows its value the way it reads it back', () => {
+  const unchangedEnter = async (lang: string, value: string, step: string) => {
+    const el = await mount(`<cm-slider label="Weight" min="0" max="5000" step="${step}" value="${value}" inputs></cm-slider>`, lang);
+    const input = $(el, '.boxes input') as HTMLInputElement;
+    const shown = input.value;
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    await settle(el);
+    return { shown, value: el.value };
+  };
+  it('German, step 0.001: 1.234 shows as "1,234" and Enter without editing keeps 1.234', async () => {
+    expect(await unchangedEnter('de', '1.234', '0.001')).toEqual({ shown: '1,234', value: 1.234 });
+  });
+  it('French and English keep their own decimal, with no grouping', async () => {
+    expect(await unchangedEnter('fr', '2.5', '0.5')).toEqual({ shown: '2,5', value: 2.5 });
+    expect(await unchangedEnter('en', '1.234', '0.001')).toEqual({ shown: '1.234', value: 1.234 });
+    expect(await unchangedEnter('de', '4500', '1')).toEqual({ shown: '4500', value: 4500 });
+  });
+  it('a range keeps both boxes stable', async () => {
+    const el = await mount('<cm-slider label="W" range min="0" max="10" step="0.001" start="1.234" end="2.345" inputs></cm-slider>', 'de');
+    const [a, b] = [...el.shadowRoot!.querySelectorAll('.boxes input')] as HTMLInputElement[];
+    expect([a.value, b.value]).toEqual(['1,234', '2,345']);
+    a.dispatchEvent(new Event('change', { bubbles: true }));
+    b.dispatchEvent(new Event('change', { bubbles: true }));
+    await settle(el);
+    expect([el.start, el.end]).toEqual([1.234, 2.345]);
+  });
+});
