@@ -3,7 +3,6 @@
 // a relay region inside the top overlay's dialog, and come back to the page's region afterwards. The page's region
 // itself never moves (P4).
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { userEvent } from 'vitest/browser';
 import '../src/index.js';
 import { showToast, type CmToast, type CmToastRegion } from '../src/index.js';
 
@@ -20,12 +19,9 @@ const closeModal = async (m: any) => { m.open = false; await m.updateComplete; a
 /** showToast() waits for a new live region to register before adding the toast; wait for it. */
 const shown = async (t: CmToast) => { for (let i = 0; i < 50 && !t.isConnected; i++) await tick(20); await t.updateComplete; return t; };
 
-beforeEach(async () => {
-  // A real pointer resting where a toast appears would pause its timer (see toast-undo.test.ts). The style can't reach
-  // toasts relayed into a modal's shadow root, which now sit where the page region is (P45), so also park the pointer
-  // in a corner no toast uses.
-  document.body.innerHTML = '<style>cm-toast { pointer-events: none; }</style><div id="park" style="position:fixed;right:0;bottom:0;width:4px;height:4px"></div>';
-  await userEvent.hover(document.getElementById('park')!);
+beforeEach(() => {
+  // A real pointer resting where a toast appears would pause its timer (see toast-undo.test.ts).
+  document.body.innerHTML = '<style>cm-toast { pointer-events: none; }</style>';
 });
 afterEach(() => { document.body.innerHTML = ''; });
 
@@ -111,6 +107,9 @@ describe('toasts while a modal overlay is open (R2)', () => {
     const t = await shown(showToast('Saved', { duration: 2000 }));
     const closed = t.closed;
     await closeModal(m);
+    // The relay sits where the page region is (P45): a real pointer left resting there by another test file pauses
+    // the toast, as hover should. That is not what this test is about, so end any such hover.
+    t.dispatchEvent(new PointerEvent('pointerleave'));
     const reason = await Promise.race([closed, tick(4000).then(() => 'stuck')]);
     expect(reason).toBe('timeout');
   });
