@@ -50,3 +50,15 @@ test('the note says what really changed in sort, metric figures and the page hea
     /<code>compact<\/code> attribute/, /data-align="end"/, /default text colour/, /direction marks/, /async<\/code> one that rejects/,
     /nearest control on screen/, /a second Save can't create a second product/]) assert.match(note, re);
 });
+
+// P12 (third fix round): the note must say how many rounds it covers and include P61 (reformatting input listeners
+// still fire change) and P62 (a corner toast region keeps sizing to its toasts over an overlay).
+test('the note covers the third fix round', () => {
+  assert.match(note, /three rounds of follow-up fixes/);
+  assert.doesNotMatch(note, /two rounds of follow-up fixes/);
+  assert.match(note, /reformats as it is typed .* still fires <code>change<\/code> on Enter or when the field is left/);
+  assert.match(changes, /text reformatted by an <code>input<\/code> listener as it is typed still fires it/);
+  assert.match(note, /width \(a corner region that grows with its toasts still does\)/);
+  const entry = content.slice(content.indexOf("slug: 'toast',"), content.indexOf("\n    slug: '", content.indexOf("slug: 'toast',") + 10));
+  assert.match(entry, /a corner region that sizes to its toasts still does/);
+});
