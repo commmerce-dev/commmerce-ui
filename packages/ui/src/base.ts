@@ -74,6 +74,7 @@ const SAFE_SCHEMES = new Set(['http:', 'https:', 'mailto:', 'tel:']);
  */
 export function safeHref(href: unknown): string | undefined {
   if (typeof href !== 'string') return undefined;
+  // oxlint-disable-next-line no-control-regex -- dropping the control characters a URL parser drops is the point of this check
   const cleaned = href.replace(/[\t\n\r]/g, '').replace(/^[\u0000- ]+/, '');
   if (!cleaned) return undefined;
   const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(cleaned);

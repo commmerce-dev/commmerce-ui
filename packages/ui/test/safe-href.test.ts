@@ -55,7 +55,7 @@ const CASES: [string, (bad: string) => string][] = [
   ['cm-page-header', (h) => `<cm-page-header heading="Edit" breadcrumbs='${json([{ label: 'Orders', href: h }])}'></cm-page-header>`],
   ['cm-message', (h) => `<cm-message author="Asha" attachments='${json([{ name: 'invoice.pdf', href: h }])}'>Hi</cm-message>`],
   ['cm-link-tabs', (h) => `<cm-link-tabs label="Tabs"><cm-nav-item label="A" current></cm-nav-item><cm-nav-item label="B"></cm-nav-item></cm-link-tabs>`.replace('label="B"', `label="B" href="${h.replace(/"/g, '&quot;')}"`)],
-  ['cm-button', (h) => `<cm-button></cm-button>`],
+  ['cm-button', () => '<cm-button></cm-button>'],
   ['cm-notification-panel', () => '<cm-notification-panel open></cm-notification-panel>'],
 ];
 
