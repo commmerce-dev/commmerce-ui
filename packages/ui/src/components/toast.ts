@@ -308,7 +308,7 @@ export class CmToastRegion extends CmLocalizedElement {
       // The page took its region away: its toasts go with it, wherever they are shown.
       const relay = this.#relay;
       this.#relay = null;
-      if (relay) { relay.remove(); for (const t of [...relay.children]) this.append(t); }
+      if (relay) { relay.remove(); this.append(...relay.children); }
     }
   }
 
