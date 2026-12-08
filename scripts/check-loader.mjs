@@ -7,10 +7,13 @@
 import { createServer } from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
 import { join, resolve, extname, normalize } from 'node:path';
-import * as playwright from 'playwright';
+import { chromium, firefox, webkit } from 'playwright';
 
 const root = resolve(import.meta.dirname, '..');
 const browsers = (process.argv[2] ?? 'chromium').split(',');
+const engines = { chromium, firefox, webkit };
+const unknown = browsers.filter((b) => !Object.hasOwn(engines, b));
+if (unknown.length) { console.error(`unknown browser: ${unknown.join(', ')} (use chromium, firefox or webkit)`); process.exit(2); }
 const mounts = { '/ui/': join(root, 'packages/ui/dist'), '/tokens/': join(root, 'packages/tokens/dist') };
 const pages = {
   '/core.html': `<cm-page><cm-page-header slot="header" heading="Orders"></cm-page-header>
@@ -40,7 +43,7 @@ const base = `http://127.0.0.1:${server.address().port}`;
 let failed = 0;
 const fail = (msg) => { failed++; console.error(`  FAIL ${msg}`); };
 for (const name of browsers) {
-  const browser = await playwright[name].launch();
+  const browser = await engines[name].launch();
   for (const path of Object.keys(pages)) {
     const page = await browser.newPage();
     const errors = [], chunks = [];
