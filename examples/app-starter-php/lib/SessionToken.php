@@ -54,10 +54,10 @@ final class SessionToken
             throw new SessionTokenError('signature', 'Signature does not match');
         }
         $now = $now ?? time();
-        if (!is_int($claims['exp'] ?? null) || $now - $clockTolerance >= $claims['exp']) {
+        if (!self::wholeSeconds($claims['exp'] ?? null) || $now - $clockTolerance >= $claims['exp']) {
             throw new SessionTokenError('expired', 'Token has expired');
         }
-        if (is_int($claims['nbf'] ?? null) && $now + $clockTolerance < $claims['nbf']) {
+        if (array_key_exists('nbf', $claims) && (!self::wholeSeconds($claims['nbf']) || $now + $clockTolerance < $claims['nbf'])) {
             throw new SessionTokenError('not-yet-valid', 'Token is not valid yet');
         }
         if (($claims['aud'] ?? null) !== $audience) {
@@ -170,6 +170,16 @@ final class SessionToken
         return rtrim(strtr(base64_encode($bytes), '+/', '-_'), '=');
     }
 
+    /**
+     * Whole seconds as the JavaScript port reads them: an integer, or a float with no fraction (1060.0), within the
+     * safe-integer range (1e20 is refused by both ports).
+     */
+    private static function wholeSeconds($v): bool
+    {
+        if (is_int($v)) return abs($v) <= 9007199254740991;
+        return is_float($v) && is_finite($v) && floor($v) === $v && abs($v) <= 9007199254740991;
+    }
+
     /** A JSON object as an array; null for anything else (null, a list, a string, a number, bad JSON). */
     private static function jsonObject(string $json): ?array
     {
@@ -178,7 +188,8 @@ final class SessionToken
 
     private static function decode(string $part): string
     {
-        if (!preg_match('/^[A-Za-z0-9_-]*$/', $part)) {
+        // D: $ is the very end, not before a trailing newline (which the JavaScript port refuses too).
+        if (!preg_match('/^[A-Za-z0-9_-]*$/D', $part)) {
             throw new SessionTokenError('malformed', 'Token is not base64url');
         }
         $bytes = base64_decode(strtr($part, '-_', '+/') . str_repeat('=', (4 - strlen($part) % 4) % 4), true);

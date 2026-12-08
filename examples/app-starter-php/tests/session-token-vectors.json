@@ -139,6 +139,46 @@
       "name": "no issuer claim",
       "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJkZXN0IjoiaHR0cHM6Ly9zaG9wLmV4YW1wbGUiLCJhdWQiOiJ2ZWN0b3Ita2V5Iiwic3ViIjoic3RhZmYtNyIsInNpZCI6InMxIiwiaWF0IjoxMDAwLCJuYmYiOjEwMDAsImV4cCI6MTA2MCwianRpIjoiajEifQ.3l33pLB18Wu9hp2phXTqxyyT7wjGbuWAk9_sSNxUpp4",
       "expect": "issuer"
+    },
+    {
+      "name": "exp beyond safe integers (1e20)",
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2FkbWluLmV4YW1wbGUiLCJkZXN0IjoiaHR0cHM6Ly9zaG9wLmV4YW1wbGUiLCJhdWQiOiJ2ZWN0b3Ita2V5Iiwic3ViIjoic3RhZmYtNyIsInNpZCI6InMxIiwiaWF0IjoxMDAwLCJuYmYiOjEwMDAsImV4cCI6MWUyMCwianRpIjoiajEifQ.BHamEl212ooMGsHEH_re2UhOFulG_ghw1a1mil36T1A",
+      "expect": "expired"
+    },
+    {
+      "name": "exp as a float with no fraction (1060.0)",
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2FkbWluLmV4YW1wbGUiLCJkZXN0IjoiaHR0cHM6Ly9zaG9wLmV4YW1wbGUiLCJhdWQiOiJ2ZWN0b3Ita2V5Iiwic3ViIjoic3RhZmYtNyIsInNpZCI6InMxIiwiaWF0IjoxMDAwLCJuYmYiOjEwMDAsImV4cCI6MTA2MC4wLCJqdGkiOiJqMSJ9.MLcotRwXnVq9Xf1y1EsanQKzqzK7EwNp9NNHAKLmoE8",
+      "expect": "ok"
+    },
+    {
+      "name": "fractional nbf",
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2FkbWluLmV4YW1wbGUiLCJkZXN0IjoiaHR0cHM6Ly9zaG9wLmV4YW1wbGUiLCJhdWQiOiJ2ZWN0b3Ita2V5Iiwic3ViIjoic3RhZmYtNyIsInNpZCI6InMxIiwiaWF0IjoxMDAwLCJuYmYiOjEwMDAuNSwiZXhwIjoxMDYwLCJqdGkiOiJqMSJ9.pjlJl4VpCctkOboSiBu3Wcj3neeXxsLHFdMC1fP-drU",
+      "expect": "not-yet-valid"
+    },
+    {
+      "name": "nbf as a string",
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2FkbWluLmV4YW1wbGUiLCJkZXN0IjoiaHR0cHM6Ly9zaG9wLmV4YW1wbGUiLCJhdWQiOiJ2ZWN0b3Ita2V5Iiwic3ViIjoic3RhZmYtNyIsInNpZCI6InMxIiwiaWF0IjoxMDAwLCJuYmYiOiIxMDAwIiwiZXhwIjoxMDYwLCJqdGkiOiJqMSJ9.i2hGUhMI5eqKuKTSVKI3czsdk0YmwOQ_fcFUIJnh2JI",
+      "expect": "not-yet-valid"
+    },
+    {
+      "name": "nbf null",
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2FkbWluLmV4YW1wbGUiLCJkZXN0IjoiaHR0cHM6Ly9zaG9wLmV4YW1wbGUiLCJhdWQiOiJ2ZWN0b3Ita2V5Iiwic3ViIjoic3RhZmYtNyIsInNpZCI6InMxIiwiaWF0IjoxMDAwLCJuYmYiOm51bGwsImV4cCI6MTA2MCwianRpIjoiajEifQ.JZrne9oIUrtdKhxdTt_b4VzuJ2_UQtKP-B7BZ5eosIk",
+      "expect": "not-yet-valid"
+    },
+    {
+      "name": "no nbf",
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2FkbWluLmV4YW1wbGUiLCJkZXN0IjoiaHR0cHM6Ly9zaG9wLmV4YW1wbGUiLCJhdWQiOiJ2ZWN0b3Ita2V5Iiwic3ViIjoic3RhZmYtNyIsInNpZCI6InMxIiwiaWF0IjoxMDAwLCJleHAiOjEwNjAsImp0aSI6ImoxIn0.YptysS_BjzvA35lsx4EeAGt07aarZX2Hz4APhZzo6Tc",
+      "expect": "ok"
+    },
+    {
+      "name": "a trailing newline",
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2FkbWluLmV4YW1wbGUiLCJkZXN0IjoiaHR0cHM6Ly9zaG9wLmV4YW1wbGUiLCJhdWQiOiJ2ZWN0b3Ita2V5Iiwic3ViIjoic3RhZmYtNyIsInNpZCI6InMxIiwiaWF0IjoxMDAwLCJuYmYiOjEwMDAsImV4cCI6MTA2MCwianRpIjoiajEifQ.NEstWFfM7pAdxRExOlLuWBsIldVLSu81f_DVI0kKFHo\n",
+      "expect": "malformed"
+    },
+    {
+      "name": "a newline at the end of the claims part",
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2FkbWluLmV4YW1wbGUiLCJkZXN0IjoiaHR0cHM6Ly9zaG9wLmV4YW1wbGUiLCJhdWQiOiJ2ZWN0b3Ita2V5Iiwic3ViIjoic3RhZmYtNyIsInNpZCI6InMxIiwiaWF0IjoxMDAwLCJuYmYiOjEwMDAsImV4cCI6MTA2MCwianRpIjoiajEifQ\n.NEstWFfM7pAdxRExOlLuWBsIldVLSu81f_DVI0kKFHo",
+      "expect": "malformed"
     }
   ]
 }

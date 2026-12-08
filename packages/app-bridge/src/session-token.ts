@@ -111,8 +111,8 @@ export function decodeClaims(token: string): Partial<SessionTokenClaims> {
  * Verifies a session token on your backend: HS256 only (other algorithms, including `none`, are refused),
  * the signature, `exp`, `nbf`, `aud` and `iss` (when `issuer` is given). Returns the claims. Anything wrong with the
  * token itself throws `SessionTokenError` (answer 401); a wrong call (no secret, audience or a usable issuer) throws
- * `TypeError`. `exp` and `nbf` are whole seconds, as in the PHP port: a token with a fractional or missing `exp` is
- * refused as expired.
+ * `TypeError`. `exp` and `nbf` are whole seconds (safe integers), as in the PHP port: a token with a fractional,
+ * missing or out-of-range `exp` is refused as expired, and one with such an `nbf` as not yet valid.
  */
 export async function verifySessionToken(token: string, secret: string, options: VerifyOptions): Promise<SessionTokenClaims> {
   if (!secret) throw new TypeError('verifySessionToken: secret is required');
@@ -131,8 +131,10 @@ export async function verifySessionToken(token: string, secret: string, options:
   if (!ok) throw new SessionTokenError('signature', 'Signature does not match');
   const now = options.now ?? Math.floor(Date.now() / 1000);
   const tol = options.clockTolerance ?? 5;
-  if (!Number.isInteger(c.exp) || now - tol >= c.exp) throw new SessionTokenError('expired', 'Token has expired');
-  if (Number.isInteger(c.nbf) && now + tol < c.nbf) throw new SessionTokenError('not-yet-valid', 'Token is not valid yet');
+  // Whole seconds within the safe-integer range, as the PHP port reads them: 1e20 parses as an integer here but as a
+  // float in PHP, so both refuse it (review P25). A present `nbf` that isn't one is refused too.
+  if (!Number.isSafeInteger(c.exp) || now - tol >= c.exp) throw new SessionTokenError('expired', 'Token has expired');
+  if ('nbf' in c && (!Number.isSafeInteger(c.nbf) || now + tol < c.nbf)) throw new SessionTokenError('not-yet-valid', 'Token is not valid yet');
   if (c.aud !== options.audience) throw new SessionTokenError('audience', 'Token is for another app');
   if (options.issuer && !matchesOrigin(options.issuer, c.iss)) throw new SessionTokenError('issuer', 'Token was issued by someone else');
   return c;
