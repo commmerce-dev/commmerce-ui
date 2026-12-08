@@ -473,6 +473,9 @@ h1 cm-badge { vertical-align: middle; margin-left: var(--cm-space-8); }
   .page.has-toc .toc--side { display: block; position: sticky; top: calc(calc(var(--cm-space-48) + var(--cm-space-8)) + var(--cm-space-32) + env(safe-area-inset-top, 0px)); align-self: start; max-height: calc(100vh - calc(var(--cm-space-48) + var(--cm-space-8)) - var(--cm-space-64)); overflow: auto; padding-top: var(--cm-space-32); border-left: 1px solid var(--cm-border-subtle); }
   .page.has-toc .toc--side a { margin-left: -1px; }
   .toc--top { display: none; }
+  /* Component pages: the example viewer spans the TOC column, so the sticky list only starts below it. The collapsed
+     "On this page" list under the lead stays, so the sections are reachable from the top of the page (review P13). */
+  .page.has-toc > .page-head > .toc--top { display: block; margin-top: 0; }
 }
 .to-top { position: fixed; right: var(--cm-space-16); bottom: var(--cm-space-16); z-index: 15; display: inline-flex; align-items: center; gap: var(--cm-space-4); height: var(--cm-control-height-md); padding: 0 var(--cm-space-12) 0 var(--cm-space-8); border: 1px solid var(--cm-border-subtle); border-radius: var(--cm-radius-full); background: var(--cm-bg-surface); color: var(--cm-text-default); font: inherit; font-size: var(--cm-font-size-13); font-weight: 500; cursor: pointer; box-shadow: var(--cm-shadow-md); }
 @media (hover: hover) { .to-top:hover { border-color: var(--cm-border-strong); } }

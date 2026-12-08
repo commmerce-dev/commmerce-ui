@@ -288,7 +288,9 @@ const formHtml = `<cm-page width="detail">
     </cm-stack>
   </form>
 
-  <cm-save-bar slot="footer" form="product-form" message="Unsaved product"></cm-save-bar>
+  <!-- A create page has nothing to lose yet, but still needs its Save: the bar is open from the start, and Cancel goes
+       back to the list. (An edit page leaves out open: the bar appears with the first change.) -->
+  <cm-save-bar slot="footer" form="product-form" open message="New product, not saved yet" discard-label="Cancel"></cm-save-bar>
 </cm-page>`;
 
 const formScript = `<script type="module">
@@ -324,16 +326,17 @@ const formScript = `<script type="module">
     }
   });
   form.addEventListener('input', (e) => { const f = e.target.closest('[name]'); if (f?.error && String(f.value).trim()) f.error = ''; });
+  // Cancel on a create page goes back to the list (Discard on an edit page resets the form instead).
+  saveBar.addEventListener('cm-discard', (e) => { e.preventDefault(); location.href = 'products'; });
 </script>`;
 
 const formReact = `import { useRef, useState } from 'react';
 import { Page, PageHeader, Stack, Banner, Layout, LayoutSection, Card, TextField, Grid, Select, Toggle, Checkbox,
   SaveBar } from '@commmerce/ui-react';
 
-// saveProduct(formData) => Promise: your API. Check every value again on the server.
-export function AddProductPage({ saveProduct }) {
+// saveProduct(formData) => Promise: your API. Check every value again on the server. onCancel: back to the list.
+export function AddProductPage({ saveProduct, onCancel }) {
   const form = useRef(null);
-  const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState({});
   const [status, setStatus] = useState(null);
@@ -354,7 +357,6 @@ export function AddProductPage({ saveProduct }) {
     try {
       await saveProduct(data);
       setStatus({ tone: 'success', text: 'Product saved.' });
-      setDirty(false);
     } catch {
       setStatus({ tone: 'critical', heading: 'Product not saved', text: 'Check your connection and save again. Nothing you typed is lost.' });
     } finally {
@@ -365,7 +367,7 @@ export function AddProductPage({ saveProduct }) {
   return (
     <Page width="detail">
       <PageHeader slot="header" heading="Add product" backHref="/products" backLabel="Products" />
-      <form ref={form} noValidate onSubmit={save} onInput={() => setDirty(true)}>
+      <form ref={form} noValidate onSubmit={save}>
         <Stack gap="16">
           {status && <Banner tone={status.tone} heading={status.heading}>{status.text}</Banner>}
           <Layout>
@@ -405,8 +407,9 @@ export function AddProductPage({ saveProduct }) {
           </Layout>
         </Stack>
       </form>
-      <SaveBar slot="footer" open={dirty} loading={saving} message="Unsaved product"
-        onSave={() => form.current.requestSubmit()} onDiscard={() => { form.current.reset(); setErrors({}); setDirty(false); }} />
+      {/* A create page shows Save from the start; Cancel goes back to the list. */}
+      <SaveBar slot="footer" open loading={saving} message="New product, not saved yet" discardLabel="Cancel"
+        onSave={() => form.current.requestSubmit()} onDiscard={(e) => { e.preventDefault(); onCancel?.(); }} />
     </Page>
   );
 }`;
@@ -493,7 +496,7 @@ export function StoreSettingsPage({ settings, saveSettings }) {
   return (
     <Page width="form">
       <PageHeader slot="header" heading="Store details" backHref="/settings" backLabel="Settings" />
-      <form ref={form} noValidate onSubmit={save} onInput={() => setDirty(true)}>
+      <form ref={form} noValidate onSubmit={save}>
         <Stack gap="24">
           <Section heading="Store" text="Shown to customers on your store, invoices and emails.">
             <Stack gap="16">
@@ -556,7 +559,7 @@ const dashboardHtml = `<cm-page>
 
     <cm-layout>
       <cm-layout-section variant="two-thirds">
-        <cm-card heading="Sales" description="Last 14 days, compared with the 14 days before">
+        <cm-card heading="Sales" description="Last 14 days, compared with the 14 days before" variant="compact">
           <cm-chart label="Sales, last 14 days" format="currency" currency="INR"
             labels='["31 Oct","1 Nov","2 Nov","3 Nov","4 Nov","5 Nov","6 Nov","7 Nov","8 Nov","9 Nov","10 Nov","11 Nov","12 Nov","13 Nov"]'
             series='[{"name":"Sales","values":[18200,22400,19800,26100,31500,29800,24300,27600,33800,36200,30100,34900,38400,41200]}]'
@@ -619,7 +622,7 @@ export function HomePage({ home, onHideGuide }) {
         </Grid>
         <Layout>
           <LayoutSection variant="two-thirds">
-            <Card heading="Sales" description="Last 14 days, compared with the 14 days before">
+            <Card heading="Sales" description="Last 14 days, compared with the 14 days before" variant="compact">
               <Chart label="Sales, last 14 days" format="currency" currency="INR" labels={home.sales.labels}
                 series={[{ name: 'Sales', values: home.sales.values }]} compare={{ name: 'Previous 14 days', values: home.sales.previous }} />
             </Card>
@@ -869,7 +872,7 @@ export const templates = [
       '`cm-page width="detail"` with a `cm-page-header` ("Add product") and `back-href` to the list. No Save or Cancel buttons in the header or at the bottom of the page.',
       'A `form` holding a `cm-layout`: a `two-thirds` section for what customers see (details, pricing) and a `one-third` section for settings (status, inventory). They stack on narrow screens.',
       'Fields grouped in cards with headings, a `cm-stack gap="16"` inside each card, and `cm-grid columns="2"` only for pairs of short fields.',
-      'The `cm-save-bar` in the page\'s `footer` slot, tied to the form: it appears with the first change and holds Save and Discard.',
+      'The `cm-save-bar` in the page\'s `footer` slot, tied to the form. On a create page it is `open` from the start, with Save and Cancel (back to the list), so the page always has its Save. On an edit page leave `open` out: it appears with the first change and holds Save and Discard.',
       'Validate when the merchant saves: each invalid field says what to enter, a critical banner at the top says the record wasn\'t saved, and focus moves to the first field to fix. Check everything again on the server.',
     ],
     html: formHtml, script: formScript, react: formReact, pattern: 'product-editor',
@@ -892,7 +895,7 @@ export const templates = [
     examples: 'The admin home, an app\'s first page, a team\'s overview.',
     anatomy: [
       '`cm-page` (wide) with a `cm-page-header`: the page name and the store or team and date as the description.',
-      'In a `cm-stack gap="24"`, top to bottom: the setup guide while setup isn\'t done, a row of `cm-metric` totals in a `cm-grid min-column-width="200px"`, then a `cm-layout` with a chart card (two thirds) and a short "Needs your attention" list (one third).',
+      'In a `cm-stack gap="24"`, top to bottom: the setup guide while setup isn\'t done, a row of `cm-metric` totals in a `cm-grid min-column-width="200px"`, then a `cm-layout` with a chart card (two thirds) and a short "Needs your attention" list (one third). Every card is `compact` (16px), the same padding as the metric tiles, so the boxes line up.',
       'Every number links to the list behind it. Keep it to the four totals people act on; reports live on their own pages.',
       'Mark setup steps done from real data and hide the guide once it is complete or dismissed.',
     ],

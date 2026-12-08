@@ -3154,12 +3154,13 @@ function renderNav(section, path) {
       ? { ...pageItem(s.pages[0], path), label: s.title, icon: SECTION_ICONS[s.id] }
       : { label: s.nav ?? s.title, icon: SECTION_ICONS[s.id], value: `section:${s.id}`, expanded: s === section || undefined, items: s.pages.map((p) => pageItem(p, path)) }),
   ];
-  // Phones: the four places people go most, then More for everything (components open on a second screen, by group).
+  // Phones: the three places people go most, then More for everything (components open on a second screen, by group).
   const tab = (id, label) => { const s = SECTIONS.find((x) => x.id === id); return { label: label ?? s.title, icon: SECTION_ICONS[id], href: `#${s.pages[0].path}`, value: s.pages[0].path, current: s === section || undefined }; };
   const inMore = !!section && !['start', 'components', 'patterns'].includes(section.id);
+  // Four tabs with short labels: five tabs at 320px left about 56px each, so "Get started", "Components" and
+  // "Patterns" were cut off (P13). Home is the logo in the header bar.
   bottomNav.items = [
-    { label: 'Home', icon: 'home', href: '#/', value: '/', current: path === '/' || undefined },
-    tab('start'), tab('components'), tab('patterns'),
+    tab('start', 'Start'), tab('components', 'Library'), tab('patterns'),
     { label: 'More', icon: 'menu', value: 'more', current: inMore || undefined },
   ];
   mobileMenu.items = SECTIONS.map((s) => {

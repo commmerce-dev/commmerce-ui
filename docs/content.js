@@ -2790,7 +2790,7 @@ ${outreachEvents}
   },
   {
     slug: 'metric', tag: 'cm-metric', react: 'Metric', name: 'Metric', group: 'Lists',
-    responsive: ['Fills the width it is given; put a row of metrics in a `cm-grid` with `min-column-width`, which drops to fewer columns, and to one on phones, as the space shrinks.', 'When the tile itself is 640px wide or less (a phone, a narrow column), the padding is 12px instead of 20px and the figure is 20px instead of 24px. Long figures and labels wrap instead of overflowing.', 'In a grid row, every metric stretches to the height of the tallest, so tiles with and without a hint line up.'],
+    responsive: ['Fills the width it is given; put a row of metrics in a `cm-grid` with `min-column-width`, which drops to fewer columns, and to one on phones, as the space shrinks.', 'The tile is padded 16px, like a `compact` card and every card on a phone, so a row of metrics lines up with the cards on a dashboard. On phones, and in a tile 200px wide or less, the figure is 20px instead of 24px. Long figures and labels wrap instead of overflowing.', 'In a grid row, every metric stretches to the height of the tallest, so tiles with and without a hint line up.'],
     summary: 'One number with its name, such as a report total or KPI, optionally linking to the list behind it.',
     lead: 'A card-like tile: a 14px medium label, a 24px semibold figure in tabular numerals (`type-heading-lg`), then an optional change ("+12%" with an arrow) and a quieter hint line. A number in `value` is formatted for the page language ("1,240"; lakh grouping "12,40,000" in `en-IN`); any other text is shown as given. With `href` the whole tile is one link. For a row of totals use [[Grid|/components/grid]]: there is no separate container.',
     examples: [

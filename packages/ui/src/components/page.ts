@@ -46,6 +46,15 @@ export class CmPage extends LitElement {
       :host([width='form']) .content { max-inline-size: 640px; }
       :host([width='detail']) .content { max-inline-size: 1040px; }
       :host([width='wide']) .content { max-inline-size: 1600px; }
+      /* The content width, for cm-page-header: its title and actions line up with the content's edges, not the
+         window's (review P13). Inherited through the header slot. */
+      :host { --_cm-page-max: 1600px; }
+      :host([narrow]) { --_cm-page-max: 800px; }
+      :host([width='form']) { --_cm-page-max: 640px; }
+      :host([width='detail']) { --_cm-page-max: 1040px; }
+      :host([width='wide']) { --_cm-page-max: 1600px; }
+      :host([full-width]), :host([width='full']) { --_cm-page-max: 100%; }
+      ::slotted(:not([slot])) { --_cm-page-max: initial; }
       @container cm-page (max-width: 640px) { .content { padding: var(--cm-space-16); } }
     `,
   ];

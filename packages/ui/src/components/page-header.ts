@@ -102,6 +102,9 @@ export class CmPageHeader extends CmLocalizedElement {
         display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--cm-space-12) var(--cm-space-20);
         min-height: 64px; padding: var(--cm-space-12) var(--cm-space-24);
         background: var(--cm-page-header-background, var(--cm-bg-surface)); border-bottom: var(--cm-border-1) solid var(--cm-border-subtle);
+        /* In a cm-page with a narrower content width (detail, form), the title and actions start and end where the
+           content does; the background still runs edge to edge (review P13). */
+        padding-inline: max(var(--cm-space-24), calc((100% - var(--_cm-page-max, 100%)) / 2));
       }
       /* flex-basis auto: the title row breaks only when the title itself and the actions don't fit side by side (a fixed
          280px basis wrapped a wide action group although both fitted). The breadcrumbs and description don't count

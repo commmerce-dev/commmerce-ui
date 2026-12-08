@@ -33,8 +33,9 @@ const PLAIN_NUMBER = /^\s*-?\d+(\.\d+)?\s*$/;
  * `cm-grid`.
  *
  * A metric draws its own bordered tile. Inside a `cm-card` it sits flush instead (no border, background or padding), so
- * the card is the only box; set `flush` for the same look anywhere else. A tile 640px wide or less (a phone, a narrow
- * column) has 12px padding and a 20px figure.
+ * the card is the only box; set `flush` for the same look anywhere else. A tile has 16px padding, like a `compact` card
+ * (the card dashboards use) and every card on a phone, so a row of metrics lines up with the cards around it. The figure
+ * is 24px, 20px on phones and in a tile 200px wide or less.
  * @element cm-metric
  * @slot hint - A hint with markup (e.g. a bold count), used instead of `hint`. No links or buttons: with `href` the whole tile is already one link.
  */
@@ -92,11 +93,11 @@ export class CmMetric extends CmLocalizedElement {
   static styles = [
     base,
     css`
-      /* The host is a size container: narrow tiles (a phone, a side panel) get the phone padding, not only narrow windows. */
+      /* The host is a size container: a very narrow tile gets the smaller figure, not only a narrow window. */
       :host { display: block; align-self: stretch; min-inline-size: 0; container-type: inline-size; }
       .tile {
         display: flex; flex-direction: column; gap: 4px; block-size: 100%; min-inline-size: 0;
-        padding: var(--cm-space-20); color: var(--cm-text-default); text-decoration: none; text-align: start;
+        padding: var(--cm-space-16); color: var(--cm-text-default); text-decoration: none; text-align: start;
         background: var(--cm-bg-surface); border: var(--cm-border-1) solid var(--cm-border-subtle); border-radius: var(--cm-radius-md);
       }
       a.tile { cursor: pointer; }
@@ -129,10 +130,11 @@ export class CmMetric extends CmLocalizedElement {
       .hint { font-size: var(--cm-type-body-sm-size); line-height: var(--cm-type-body-sm-line-height); color: var(--cm-text-tertiary); overflow-wrap: anywhere; }
       .hint:not(.on) { display: none; }
       .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
-      @container (max-width: 640px) {
-        .tile:not(.flush) { padding: var(--cm-space-12); }
-        .value { font-size: var(--cm-type-heading-lg-resp-size); }
-      }
+      /* Every tile in a grid is 640px wide or less, so a 640px container query gave dashboard tiles phone padding (12px)
+         beside 24px cards (review P13). The padding is now one value; only the figure shrinks, on phones and in very
+         narrow tiles. */
+      @container (max-width: 200px) { .value { font-size: var(--cm-type-heading-lg-resp-size); } }
+      @media (max-width: 640px) { .value { font-size: var(--cm-type-heading-lg-resp-size); } }
       @media (forced-colors: active) { .change { color: CanvasText; } }
     `,
   ];

@@ -529,6 +529,11 @@ export class CmResourceList extends CmLocalizedElement {
 
   updated(changed: Map<string, unknown>) {
     if (changed.has('selectable') || changed.has('mobile')) { this.#sync(); this.#syncHeaders(); }
+    // The actions slot moves (into its own row above a slotted header) when the header arrives, and the new slot
+    // fires no slotchange for buttons that were already assigned: read it after every render, or the buttons stay
+    // hidden at 0x0 (review P13, the list template's Export button).
+    const has = !!this.renderRoot.querySelector<HTMLSlotElement>('slot[name="actions"]')?.assignedElements().length;
+    if (has !== this._hasActions) this._hasActions = has;
   }
 
   render() {

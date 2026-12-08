@@ -137,6 +137,14 @@ export class CmInfoItem extends CmLocalizedElement {
         margin-top: var(--_cm-info-value-gap, var(--cm-space-4)); font-size: var(--cm-font-size-14); line-height: var(--cm-line-height-14); font-weight: 500; overflow-wrap: anywhere;
 
       }
+      /* A link as the value (an email, a phone number, a record): the link colour, not the browser's blue, and a 24px
+         target (review P13, the detail template). */
+      ::slotted(a) {
+        display: inline-flex; align-items: center; min-block-size: 24px; color: var(--cm-text-attention);
+        text-decoration: underline; text-underline-offset: 0.2em; border-radius: var(--cm-radius-xs);
+      }
+      @media (hover: hover) { ::slotted(a:hover) { text-decoration-thickness: 2px; } }
+      ::slotted(a:focus-visible) { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; }
       /* Editable (1.9.1): the value and a 28px pencil on one row, the pencil centred on the value's first 20px line. */
       .row { display: flex; align-items: flex-start; gap: var(--cm-space-4); margin-top: var(--_cm-info-value-gap, var(--cm-space-4)); }
       .row .value { margin-top: 0; min-width: 0; }

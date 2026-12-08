@@ -248,12 +248,16 @@ describe('cm-metric: layout', () => {
     expect(getComputedStyle(shadow(alone, '.tile')).borderTopWidth).toBe('0px');
   });
 
-  it('uses the narrow padding when its own box is narrow, whatever the window', async () => {
-    const el = await mount('<div style="width:200px"><cm-metric label="Open" value="12"></cm-metric></div>');
-    expect(getComputedStyle(shadow(el, '.tile')).paddingTop).toBe('12px');
-    // The test window is phone-width; a wide tile still gets the wide padding.
-    const wide = await mount('<div style="width:700px"><cm-metric label="Open" value="12"></cm-metric></div>');
-    expect(getComputedStyle(shadow(wide, '.tile')).paddingTop).toBe('20px');
+  it('has 16px padding at any width, like a compact card, so a dashboard row lines up with its cards (P13)', async () => {
+    for (const w of [200, 300, 700]) {
+      const el = await mount(`<div style="width:${w}px"><cm-metric label="Open" value="12"></cm-metric></div>`);
+      expect(getComputedStyle(shadow(el, '.tile')).paddingTop, `${w}px`).toBe('16px');
+    }
+    // A 250px tile beside a compact card: the same inner edge.
+    await mount('<cm-grid min-column-width="200px" style="width:600px"><cm-metric label="A" value="1"></cm-metric><cm-card variant="compact" heading="B">b</cm-card></cm-grid>');
+    const metric = document.querySelector('cm-metric')!, card = document.querySelector('cm-card')!;
+    const pad = (x: Element, sel: string) => getComputedStyle(x.shadowRoot!.querySelector(sel)!).paddingTop;
+    expect(pad(metric, '.tile')).toBe(pad(card, 'section'));
   });
 });
 
