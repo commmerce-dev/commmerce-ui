@@ -98,8 +98,13 @@ export class CmSparkline extends CmLocalizedElement {
     const n = v.length;
     // A 100 x 32 box stretched to the element; the stroke widths stay put (non-scaling-stroke).
     const W = 100, H = 32, top = 2;
-    const max = Math.max(1, ...v.map((x) => Math.max(0, x)));
-    const y = (x: number) => H - (Math.max(0, x) / max) * (H - top);
+    // The scale runs from the lowest to the highest value, always including zero (the baseline). Small values
+    // (0.012 to 0.031) fill the height; negatives go below the baseline instead of being drawn as zero.
+    const lo = Math.min(0, ...v), hi0 = Math.max(0, ...v);
+    const hi = hi0 === lo ? lo + 1 : hi0;
+    const bottom = lo < 0 ? H - top : H;
+    const y = (x: number) => top + ((hi - x) / (hi - lo)) * (bottom - top);
+    const zero = y(0);
     const tip = (i: number) => (this.labels?.[i] ? `${this.labels[i]}: ${this.formatNumber(v[i])}` : '');
     let marks: unknown = nothing;
     if (n && this.type === 'line') {
@@ -111,13 +116,13 @@ export class CmSparkline extends CmLocalizedElement {
     } else if (n) {
       const slot = W / n, gap = n > 1 ? Math.min(slot * 0.25, 2) : 0, bw = slot - gap;
       marks = v.map((x, i) => {
-        const h = Math.max(x > 0 ? 1.5 : 0, H - y(x));
+        const h = Math.max(x !== 0 ? 1.5 : 0, Math.abs(zero - y(x)));
         const t = tip(i);
-        return svg`<rect class=${i === n - 1 ? 'bar last' : 'bar'} x=${(i * slot + gap / 2).toFixed(2)} y=${(H - h).toFixed(2)} width=${bw.toFixed(2)} height=${h.toFixed(2)} rx="0.6">${t ? svg`<title>${t}</title>` : nothing}</rect>`;
+        return svg`<rect class=${i === n - 1 ? 'bar last' : 'bar'} x=${(i * slot + gap / 2).toFixed(2)} y=${(x < 0 ? zero : zero - h).toFixed(2)} width=${bw.toFixed(2)} height=${h.toFixed(2)} rx="0.6">${t ? svg`<title>${t}</title>` : nothing}</rect>`;
       });
     }
     return html`<svg part="chart" role="img" aria-label=${this.summary} viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
-      <line class="base" x1="0" y1=${H} x2=${W} y2=${H}></line>${marks}</svg>`;
+      <line class="base" x1="0" y1=${zero.toFixed(2)} x2=${W} y2=${zero.toFixed(2)}></line>${marks}</svg>`;
   }
 }
 define('cm-sparkline', CmSparkline);
