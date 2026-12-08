@@ -172,10 +172,13 @@ export class CmTimePicker extends CmLocalizedElement {
   }
 
   get form() { return this.#internals.form; }
-  get validity() { return this.#internals.validity; }
-  get validationMessage() { return this.#internals.validationMessage; }
-  checkValidity() { return this.#internals.checkValidity(); }
-  reportValidity() { return this.#v.report(() => this.#internals.reportValidity()); }
+  get validity() { this.#flush(); return this.#internals.validity; }
+  get validationMessage() { this.#flush(); return this.#internals.validationMessage; }
+  // Validity is worked out in updated(): run a pending update first, so checkValidity() right after setting a value
+  // answers for that value, not the previous one.
+  #flush() { if (this.isUpdatePending) this.performUpdate(); }
+  checkValidity() { this.#flush(); return this.#internals.checkValidity(); }
+  reportValidity() { this.#flush(); return this.#v.report(() => this.#internals.reportValidity()); }
   formResetCallback() { this.value = this.#default ?? ''; this._text = this.#format(this.value); this.open = false; this.#v.reset(); }
   // A disabled <fieldset> is kept apart from the author's `disabled` (as on native inputs), so re-enabling the fieldset
   // re-enables the field. Writing it to `disabled` reflected the attribute, which kept the element disabled for good.

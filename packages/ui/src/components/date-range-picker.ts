@@ -420,10 +420,13 @@ export class CmDateRangePicker extends CmLocalizedElement {
   }
 
   get form() { return this.#internals.form; }
-  get validity() { return this.#internals.validity; }
-  get validationMessage() { return this.#internals.validationMessage; }
-  checkValidity() { return this.#internals.checkValidity(); }
-  reportValidity() { return this.#v.report(() => this.#internals.reportValidity()); }
+  get validity() { this.#flush(); return this.#internals.validity; }
+  get validationMessage() { this.#flush(); return this.#internals.validationMessage; }
+  // Validity is worked out in updated(): run a pending update first, so checkValidity() right after setting a value
+  // answers for that value, not the previous one.
+  #flush() { if (this.isUpdatePending) this.performUpdate(); }
+  checkValidity() { this.#flush(); return this.#internals.checkValidity(); }
+  reportValidity() { this.#flush(); return this.#v.report(() => this.#internals.reportValidity()); }
   formResetCallback() {
     [this.start, this.end, this.preset] = this.#default ?? ['', '', ''];
     this._startText = this.#format(this.start); this._endText = this.#format(this.end); this.open = false;
@@ -718,6 +721,8 @@ export class CmDateRangePicker extends CmLocalizedElement {
   };
 
   #onGridKey = (e: KeyboardEvent) => {
+    // The keyboard takes over the end-date preview from the pointer.
+    this._hover = null;
     const next = gridKey(logicalKey(e, this), e, this._focus, this.#firstDay);
     if (next) {
       e.preventDefault();
@@ -733,6 +738,9 @@ export class CmDateRangePicker extends CmLocalizedElement {
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.open = false; this.#focusTrigger(); return; }
     trapTab(e, e.currentTarget as HTMLElement);
   };
+
+  /** The pointer left the calendar: the end-date preview goes back to the focused day, not the last day hovered. */
+  #leaveGrid = () => { this._hover = null; };
 
   #onOutside = (e: Event) => {
     if (this.open && !e.composedPath().includes(this)) this.open = false;
@@ -822,7 +830,7 @@ export class CmDateRangePicker extends CmLocalizedElement {
             </ul>
             <div class="r-main">
               <div class="r-inputs">${box('start')}<span class="sep" aria-hidden="true">–</span>${box('end')}</div>
-              <div class="r-months" part="months">
+              <div class="r-months" part="months" @pointerleave=${this.#leaveGrid}>
                 <div class="r-week" aria-hidden="true">${order.map((d) => html`<span>${fmt.weekdaysShort[d]}</span>`)}</div>
                 ${this.#reportMonths.map((m) => { const k = toISO(m).slice(0, 7); return html`<div class="r-month" data-month=${k}>${renderGrid({
                   id: `${this.#id}-${k}`, fmt, firstDay: this.#firstDay, month: m, focus: this._focus, head: 'title',
@@ -912,7 +920,7 @@ export class CmDateRangePicker extends CmLocalizedElement {
               <button type="button" class="preset" data-preset="custom" aria-pressed=${customPressed ? 'true' : 'false'}
                 @click=${() => this.#pickCustom()}>${this.t('custom')}</button></li>` : nothing}</ul>` : nothing}
             <div>
-              <div class="cals">${Array.from({ length: months }, (_, i) => html`<div class="cal">${grid(i)}</div>`)}</div>
+              <div class="cals" @pointerleave=${this.#leaveGrid}>${Array.from({ length: months }, (_, i) => html`<div class="cal">${grid(i)}</div>`)}</div>
               <p class="status" aria-live="polite">${status}</p>
               ${this.#confirming && !this.#report ? html`<div class="foot" part="footer">
                 <span class="draft">${ds && de ? `${fmt.medium(ds)} – ${fmt.medium(de)}` : ds ? `${fmt.medium(ds)} –` : this.t('noRange')}</span>
