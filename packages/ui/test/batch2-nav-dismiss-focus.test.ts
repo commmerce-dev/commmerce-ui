@@ -5,6 +5,18 @@ import '../src/index.js';
 
 const deep = () => { let a: Element | null = document.activeElement; while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement; return a; };
 type El = HTMLElement & { updateComplete: Promise<unknown> };
+/**
+ * Reaches `target` the way a keyboard user does, with Tab from `from` (or from the top of the page), so it has keyboard
+ * focus (:focus-visible) in every engine. Focusing it from script after a mouse click (the P8 tests click first) is not
+ * keyboard focus, and only Chromium turns it into keyboard focus at the next key press.
+ */
+const tabTo = async (target: HTMLElement, from?: HTMLElement) => {
+  if (from) from.focus();
+  else (document.activeElement as HTMLElement | null)?.blur();
+  for (let i = 0; i < 10 && deep() !== target; i++) await userEvent.tab();
+  expect(deep()).toBe(target);
+  expect(target.matches(':focus-visible')).toBe(true);
+};
 
 const CASES = [
   ['cm-banner', '<cm-banner dismissible heading="Heads up">Text</cm-banner>', '.close'],
@@ -78,7 +90,8 @@ describe('P8: a pointer dismiss does not move focus or scroll', () => {
       const el = document.querySelector(tag) as El;
       await el.updateComplete;
       window.scrollTo(0, 0);
-      (el.shadowRoot!.querySelector(sel) as HTMLElement).focus();
+      await tabTo(el.shadowRoot!.querySelector(sel) as HTMLElement, document.getElementById('near')!);
+      expect(window.scrollY).toBe(0);
       await userEvent.keyboard('{Enter}');
       expect(deep()).toBe(document.getElementById('near'));
       expect(window.scrollY).toBe(0);
@@ -89,7 +102,7 @@ describe('P8: a pointer dismiss does not move focus or scroll', () => {
       const el = document.querySelector(tag) as El;
       await el.updateComplete;
       window.scrollTo(0, 0);
-      (el.shadowRoot!.querySelector(sel) as HTMLElement).focus();
+      await tabTo(el.shadowRoot!.querySelector(sel) as HTMLElement);
       await userEvent.keyboard('{Enter}');
       const far = document.getElementById('far')!;
       expect(deep()).toBe(far);
