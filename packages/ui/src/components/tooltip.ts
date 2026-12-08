@@ -171,6 +171,9 @@ export class CmTooltip extends LitElement {
   // around it, and what was typed there could be lost (1.29.0). Only when there was a tooltip to hide.
   #onKey = (e: KeyboardEvent) => {
     if (e.key === 'Escape' && this.open && !e.defaultPrevented) { e.preventDefault(); e.stopPropagation(); this.hide(); }
+    // Enter or Space presses the control, as a click does: hide, so the menu or dialog it opens isn't covered and a
+    // later Esc closes that, not the tooltip (review P21).
+    else if ((e.key === 'Enter' || e.key === ' ') && !e.isComposing && e.composedPath().includes(this)) { this.#focused = false; this.#onPress(); }
   };
 
   /** Finds the element that takes focus: the trigger itself, or the control inside its shadow root. */

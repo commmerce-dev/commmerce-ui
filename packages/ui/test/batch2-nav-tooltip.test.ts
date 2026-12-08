@@ -61,3 +61,37 @@ describe('R32: cm-tooltip', () => {
     expect(t.open).toBe(false);
   });
 });
+
+// P21: Enter on a tooltip-wrapped menu trigger left the tooltip up over the menu, and Esc had to be pressed twice.
+describe('P21: pressing the control from the keyboard hides the tooltip', () => {
+  it('Enter opens the menu, hides the tooltip, and one Esc closes the menu', async () => {
+    document.body.innerHTML = '<button id="a">a</button><cm-tooltip content="More actions"><cm-action-menu label="More"><cm-menu-item>Archive</cm-menu-item></cm-action-menu></cm-tooltip>';
+    const t = document.querySelector('cm-tooltip') as CmTooltip;
+    const menu = document.querySelector('cm-action-menu') as any;
+    await t.updateComplete; await menu.updateComplete;
+    document.getElementById('a')!.focus();
+    await userEvent.tab();
+    await t.updateComplete; await frames();
+    expect(t.open).toBe(true);
+    await userEvent.keyboard('{Enter}');
+    await menu.updateComplete; await frames();
+    expect(menu.open).toBe(true);
+    expect(t.open).toBe(false);
+    await userEvent.keyboard('{Escape}');
+    await menu.updateComplete; await frames();
+    expect(menu.open).toBe(false);
+  });
+
+  it('Space on a tooltip-wrapped button hides it; Enter elsewhere does not', async () => {
+    document.body.innerHTML = '<input id="f" aria-label="f"><cm-tooltip content="Archive"><button id="b">B</button></cm-tooltip>';
+    const t = document.querySelector('cm-tooltip') as CmTooltip;
+    await t.updateComplete;
+    t.show(); await t.updateComplete;
+    document.getElementById('f')!.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(t.open).toBe(true);
+    document.getElementById('b')!.focus();
+    await userEvent.keyboard(' ');
+    expect(t.open).toBe(false);
+  });
+});
