@@ -101,6 +101,8 @@ export type { CloseReason } from './overlay.js';
 export { CmToast, CmToastRegion, showToast, undoable } from './components/toast.js';
 export type { ToastTone, ToastDismissReason, ToastCloseReason, ShowToastOptions, UndoableOptions } from './components/toast.js';
 export { CmSpinner } from './components/spinner.js';
+export { CmAgent } from './components/agent.js';
+export type { AgentStateInfo } from './components/agent.js';
 export { CmProgressBar } from './components/progress-bar.js';
 export { CmBadge } from './components/badge.js';
 export { CmCard } from './components/card.js';
