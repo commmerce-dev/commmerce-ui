@@ -33,6 +33,7 @@ export const lazyComponents: Record<string, () => Promise<unknown>> = {
   'cm-accordion': () => import('./components/accordion.js'),
   'cm-account-menu': () => import('./components/account-menu.js'),
   'cm-action-bar': () => import('./components/action-bar.js'),
+  'cm-agent': () => import('./components/agent.js'),
   'cm-app-card': () => import('./components/app-card.js'),
   'cm-app-frame': () => import('./components/app-frame.js'),
   'cm-avatar': () => import('./components/avatar.js'),

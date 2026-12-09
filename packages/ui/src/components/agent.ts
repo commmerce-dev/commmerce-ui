@@ -164,12 +164,15 @@ export class CmAgent extends CmLocalizedElement {
   play(steps: Array<string | [string, number]>): Promise<void> {
     this.stopCycle();
     const token = (this.playToken = {});
-    return steps.reduce<Promise<void>>((p, s) => p.then(() => new Promise<void>((res) => {
-      if (this.playToken !== token) return res();
-      const [name, ms] = Array.isArray(s) ? s : [s, 0];
-      this.state = name;
-      if (ms) window.setTimeout(res, ms); else res();
-    })), Promise.resolve());
+    const run = async () => {
+      for (const s of steps) {
+        if (this.playToken !== token) return;
+        const [name, ms] = Array.isArray(s) ? s : [s, 0];
+        this.state = name; // the first step shows at once: an async function runs up to its first await
+        if (ms) await new Promise((res) => window.setTimeout(res, ms));
+      }
+    };
+    return run();
   }
 
   private stopCycle() { clearTimeout(this.cycleTimer); this.cycleTimer = 0; }

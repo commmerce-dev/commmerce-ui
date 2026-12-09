@@ -1795,6 +1795,60 @@ export const components = [
     related: ['progress-bar', 'skeleton', 'button'],
   },
   {
+    slug: 'agent', tag: 'cm-agent', react: 'Agent', name: 'Agent', group: 'Feedback',
+    summary: 'The Commmerce agent: a face that shows what an AI agent or bot is doing right now.',
+    lead: 'A black tile with two lime eyes (the default) that changes expression, looks around, picks up props (laptop, glasses, magnifier, clipboard, parcel) and grows arms and legs when an activity needs them. 41 states cover a bot at work (listening, thinking, searching, working, waiting for you, done, sorry) and retail moments (scanning, counting stock, payment received, new order, festive rush). Since 1.30.',
+    specs: [
+      ['state', 'What the agent is doing; see `CmAgent.states` for every name, label and when to use it.'],
+      ['react(state, ms)', 'Shows a state for a moment (default 1400 ms), then goes back to the one before.'],
+      ['play(steps)', '`[[\'searching\', 1200], [\'working\', 1500], \'happy\']` in order; returns a promise that resolves after the last.'],
+      ['verb(state, i)', 'A short status line for a state in the page language; `i` picks one of several. `CmAgent.verb()` gives the English one.'],
+      ['CmAgent.forEvent(type, detail)', 'The state for an event: `hello`, `typing`, `sent`, `plan`, `tool_call` (`{ kind: \'search\' | \'write\' | \'send\' | \'file\' | \'report\' | \'ship\' | \'scan\' | ... }`), `streaming`, `needs_approval`, `clarify`, `done`, `approved`, `win`, `warning`, `error`, `quiet`, `offline`, and retail events (`payment`, `refund`, `new_order`, `low_stock`, `price_change`, `rush`, `sync`, `report_ready`...).'],
+      ['CmAgent.shapes / colors / props', 'The names `shape`, `color` and `prop` accept.'],
+    ],
+    examples: [
+      { title: 'Default', description: 'Black with lime eyes, 48px. Set `state` from what the bot is doing; the face eases from one expression to the next.',
+        html: `<div class="row" style="align-items:center;gap:var(--cm-space-48);padding:var(--cm-space-24)">
+  <cm-agent></cm-agent>
+  <cm-agent state="thinking"></cm-agent>
+  <cm-agent state="searching"></cm-agent>
+  <cm-agent state="happy"></cm-agent>
+</div>` },
+      { title: 'Doing a task', description: 'Working, carrying stock and delivering bring arms, legs and props. Leave room around the agent: limbs are drawn outside its box.',
+        html: `<div class="row" style="align-items:center;gap:var(--cm-space-64);padding:var(--cm-space-32)">
+  <cm-agent state="working" size="64"></cm-agent>
+  <cm-agent state="carrying" size="64"></cm-agent>
+  <cm-agent state="delivering" size="64"></cm-agent>
+  <cm-agent state="paid" size="64"></cm-agent>
+</div>` },
+      { title: 'Shapes and colours', description: 'When a screen shows several agents (one per job), give each its own `shape` and `color` so people can tell them apart. Every expression works on every shape.',
+        html: `<div class="row" style="align-items:center;gap:var(--cm-space-40);padding:var(--cm-space-24);flex-wrap:wrap">
+  <cm-agent shape="square" color="lime" state="listening"></cm-agent>
+  <cm-agent shape="circle" color="blue" state="reading"></cm-agent>
+  <cm-agent shape="hex" color="green" state="counting"></cm-agent>
+  <cm-agent shape="bubble" color="amber" state="speaking"></cm-agent>
+  <cm-agent shape="dot" color="violet" state="thinking"></cm-agent>
+  <cm-agent shape="square" color="white" state="wink"></cm-agent>
+</div>` },
+      { title: 'A task in progress', description: '`cycle` loops a sequence for demos and empty states (state:milliseconds). In a product, set `state` from events instead, with `CmAgent.forEvent()`, and show a status line from `verb()` next to it ("Rummaging through stock"), in the page language.',
+        html: `<div class="row" style="align-items:center;gap:var(--cm-space-16);padding:var(--cm-space-24)">
+  <cm-agent size="64" agent-name="Stock bot" cycle="thinking:1400,searching:1800,working:1800,happy:1600"></cm-agent>
+  <span style="font-size:var(--cm-font-size-14);color:var(--cm-text-secondary)">Stock bot is checking every store</span>
+</div>` },
+      { title: 'Still', description: '`motion="off"` shows each expression without looping, for a grid of many agents. Reduced motion does this on its own.',
+        html: `<div class="row" style="align-items:center;gap:var(--cm-space-32);padding:var(--cm-space-24)">
+  <cm-agent motion="off" state="alert"></cm-agent>
+  <cm-agent motion="off" state="low-stock"></cm-agent>
+  <cm-agent motion="off" state="sleeping" limbs="off"></cm-agent>
+</div>` },
+    ],
+    do: ['Show it where a bot is doing work for the merchant: an assistant panel, a chat, a background task, an empty state that the bot fills.', 'Drive `state` from real events (`CmAgent.forEvent(\'tool_call\', { kind: \'search\' })`), so the face always matches what is happening.', 'Use `react(\'wink\')` for a moment\'s response (an approval) and `play()` for a short scripted sequence.', 'Keep the default black and lime for the main Commmerce agent; give other agents on the same screen another shape and colour.', 'Leave about a quarter of its size free on each side and below for arms and legs, or set `limbs="off"`.'],
+    dont: ['Don\'t use it as a loading indicator for ordinary pages: use a spinner or a skeleton.', 'Don\'t show an expression that does not match what the bot is doing (a happy face on an error).', 'Don\'t put more than one moving agent in one row of a list: set `motion="off"` on repeated ones.', 'Don\'t use it as the Commmerce logo or redraw it with other eyes.'],
+    content: ['Status lines are short and in a shopkeeper\'s words: "Counting stock", not "Executing inventory reconciliation job".', 'Name each agent by its job with `agent-name` ("Stock bot") when several appear together.'],
+    a11y: ['The element is an image (`role="img"`) named by `agent-name` and its expression: "Commmerce agent: Searching". The drawing is hidden from screen readers.', 'Its expression is decoration: say what the bot is doing in text too (a status line or a message), and announce important changes through a status region.', 'Under reduced motion nothing loops; expressions still change. It also stops drawing when off screen or in a hidden tab.', 'All names and status lines are built-in strings under `agent` (one key per state, and `<state>Verbs` with lines separated by `|`), so they can be translated with `setStrings()`.'],
+    related: ['spinner', 'message-thread', 'empty-state'],
+  },
+  {
     slug: 'progress-bar', tag: 'cm-progress-bar', react: 'ProgressBar', name: 'Progress bar', group: 'Feedback',
     summary: 'Shows how far a longer task has got, such as an import or a bulk update.',
     lead: 'A label above an 8px (`medium`) or 4px (`small`) rounded grey track (`toggle-off`, the toggle\'s off colour), filled with `action-primary`. Without a `value` it is indeterminate: a segment slides along the track.',
