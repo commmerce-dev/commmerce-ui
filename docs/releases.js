@@ -1,6 +1,11 @@
 // Release notes, newest first. Cloud build sessions add an entry here when a batch ships
 // (an <h2 id="vX-Y-Z"> heading and a list). Plain HTML; internal links use href="#/path".
 export const releaseNotes = `
+  <h2 id="v1-30-0">v1.30.0</h2>
+  <p>A new component for showing what an AI agent or bot is doing.</p>
+  <ul>
+    <li><strong>New: <a href="#/components/agent">Agent</a></strong> (<code>cm-agent</code>, React <code>Agent</code>): the Commmerce agent face, a black tile with two lime eyes that changes expression, looks around, picks up props (laptop, glasses, magnifier, clipboard, parcel) and grows arms and legs when an activity needs them. 41 states cover a bot at work (listening, thinking, searching, working, waiting for you, done, sorry) and retail moments (scanning, counting stock, payment received, new order, festive rush). Set <code>state</code>, or map events with <code>CmAgent.forEvent()</code>; <code>react()</code> shows a state for a moment, <code>play()</code> runs a short sequence and <code>cycle</code> loops one. Five shapes (<code>square</code>, <code>circle</code>, <code>hex</code>, <code>bubble</code>, <code>dot</code>) and seven colours tell several agents apart; <code>--cm-agent-bg</code> and <code>--cm-agent-eye</code> set your own. It is an image named by <code>agent-name</code> and its expression ("Commmerce agent: Searching"); every name and status line (<code>verb()</code>) is a built-in string under <code>agent</code>. Nothing loops under reduced motion or with <code>motion="off"</code>, and it stops drawing off screen.</li>
+  </ul>
   <h2 id="v1-29-0">v1.29.0</h2>
   <p>Fixes from a full review of the library, in two batches plus three rounds of follow-up fixes (1.28.1 was never published; its fixes are here). Nothing was removed; the behaviour changes to check are listed at the end.</p>
   <ul>

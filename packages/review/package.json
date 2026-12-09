@@ -1,6 +1,6 @@
 {
   "name": "@commmerce/review",
-  "version": "1.29.0",
+  "version": "1.30.0",
   "description": "The earlier name of @commmerce/cli, kept so existing setups keep working: runs the same commands as commmerce-review. New projects: use @commmerce/cli.",
   "keywords": [
     "commmerce",
@@ -44,7 +44,7 @@
     "test": "node --test test/*.test.mjs"
   },
   "dependencies": {
-    "@commmerce/cli": "1.29.0"
+    "@commmerce/cli": "1.30.0"
   },
   "peerDependencies": {
     "playwright": ">=1.40.0"

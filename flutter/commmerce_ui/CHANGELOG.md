@@ -3,6 +3,10 @@
 The Flutter package shares its version number with the Commmerce UI web packages. Full release notes:
 https://commmerce.com/blog/commmerceui/#releases
 
+## 1.30.0
+
+- No Flutter changes. The web packages add `cm-agent` (the Commmerce agent face); it has no Flutter widget yet.
+
 ## 1.29.0
 
 * Theme: in dark, `onError` and `onSecondary` are black (as the web's primary buttons), reaching AA on the error and
