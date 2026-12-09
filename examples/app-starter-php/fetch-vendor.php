@@ -1,12 +1,12 @@
 <?php
 // Downloads one pinned version of the Commmerce UI hosted build into vendor/.
 // Pinned files never change; raise the version after reading the release notes.
-//   php fetch-vendor.php            (or COMMMERCE_UI_VERSION=1.29.0 php fetch-vendor.php)
+//   php fetch-vendor.php            (or COMMMERCE_UI_VERSION=1.30.0 php fetch-vendor.php)
 // Every file is checked against vendor-integrity.json (SHA-256 per version) before it is written: a file that doesn't
 // match, or a version the manifest doesn't list, stops the download and nothing unchecked lands in vendor/.
 // COMMMERCE_UI_CDN points at a mirror of the hosted build (same files, same hashes).
 
-$version = getenv('COMMMERCE_UI_VERSION') ?: '1.29.0';
+$version = getenv('COMMMERCE_UI_VERSION') ?: '1.30.0';
 $cdn = rtrim(getenv('COMMMERCE_UI_CDN') ?: 'https://cdn.commmerce.com/commmerceui', '/');
 $base = "$cdn/v/$version";
 $manifest = json_decode((string) file_get_contents(__DIR__ . '/vendor-integrity.json'), true);
