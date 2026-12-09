@@ -1833,7 +1833,7 @@ export const components = [
       { title: 'A task in progress', description: '`cycle` loops a sequence for demos and empty states (state:milliseconds). In a product, set `state` from events instead, with `CmAgent.forEvent()`, and show a status line from `verb()` next to it ("Rummaging through stock"), in the page language.',
         html: `<div class="row" style="align-items:center;gap:var(--cm-space-16);padding:var(--cm-space-24)">
   <cm-agent size="64" agent-name="Stock bot" cycle="thinking:1400,searching:1800,working:1800,happy:1600"></cm-agent>
-  <span style="font-size:var(--cm-font-size-14);color:var(--cm-text-secondary)">Stock bot is checking every store</span>
+  <span style="font-size:var(--cm-font-size-14);color:var(--cm-text-default)">Stock bot is checking every store</span>
 </div>` },
       { title: 'Still', description: '`motion="off"` shows each expression without looping, for a grid of many agents. Reduced motion does this on its own.',
         html: `<div class="row" style="align-items:center;gap:var(--cm-space-32);padding:var(--cm-space-24)">

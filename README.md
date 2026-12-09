@@ -63,7 +63,7 @@ list doesn't name is not checked, so add a row whenever a component pairs two co
 
 ## Components
 
-All 100 elements, by what they are for. Each one's attributes, events, slots, keyboard behaviour and examples are on its
+All 101 elements, by what they are for. Each one's attributes, events, slots, keyboard behaviour and examples are on its
 docs page (https://commmerce.com/commmerceui/), in `packages/ui/dist/custom-elements.json`, and through
 `npx @commmerce/cli docs <name>`.
 
@@ -76,7 +76,7 @@ docs page (https://commmerce.com/commmerceui/), in `packages/ui/dist/custom-elem
 | Charts | `cm-chart`, `cm-donut-chart`, `cm-bar-list`, `cm-sparkline` |
 | Admin frame and navigation | `cm-app-frame`, `cm-header-bar`, `cm-side-navigation` + `cm-nav-item`, `cm-bottom-navigation`, `cm-mobile-menu`, `cm-link-tabs`, `cm-account-menu`, `cm-global-search`, `cm-command-palette`, `cm-notification-panel` + `cm-notification-item`, `cm-flash-offer-bar` |
 | Overlays | `cm-modal`, `cm-side-panel`, `cm-filter-panel`, `cm-bottom-sheet`, `cm-tooltip` |
-| Feedback and status | `cm-banner`, `cm-toast` + `cm-toast-region` (`showToast()`), `cm-badge`, `cm-tag`, `cm-spinner`, `cm-progress-bar`, `cm-skeleton`, `cm-skeleton-display`, `cm-empty-state` |
+| Feedback and status | `cm-banner`, `cm-toast` + `cm-toast-region` (`showToast()`), `cm-badge`, `cm-tag`, `cm-spinner`, `cm-agent`, `cm-progress-bar`, `cm-skeleton`, `cm-skeleton-display`, `cm-empty-state` |
 | Content and conversation | `cm-icon`, `cm-avatar`, `cm-thumbnail`, `cm-app-card`, `cm-smart-tips` + `cm-smart-tip`, `cm-comment-box` + `cm-comment`, `cm-message-thread` + `cm-message`, `cm-message-composer` |
 
 The current version is **1.29.0**; every package shares it (release notes: the docs' Releases page,
