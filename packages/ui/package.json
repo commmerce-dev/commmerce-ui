@@ -56,6 +56,7 @@
     "./dist/components/account-menu.js",
     "./dist/components/action-bar.js",
     "./dist/components/action-menu.js",
+    "./dist/components/agent.js",
     "./dist/components/app-card.js",
     "./dist/components/app-frame.js",
     "./dist/components/avatar.js",
