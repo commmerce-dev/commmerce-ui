@@ -80,7 +80,7 @@ export class CmSideNavigation extends CmLocalizedElement {
       ul { list-style: none; margin: 0; padding: 0; }
       .item {
         display: flex; align-items: center; gap: var(--cm-space-8); box-sizing: border-box; width: calc(100% - 2 * var(--cm-space-8));
-        min-height: var(--cm-control-height-md); margin: 0 var(--cm-space-8); padding-block: 0; padding-inline: var(--cm-space-12);
+        min-height: var(--cm-control-height-md); margin: 0 var(--cm-space-8); padding-block: var(--cm-space-4); padding-inline: var(--cm-space-12);
         font: inherit; color: inherit; text-align: start; text-decoration: none; background: none; border: 0; border-radius: var(--cm-radius-sm); cursor: pointer;
       }
       /* Owner standard (1.6): a 220px menu of 36px rows with 12px side padding. */
@@ -89,7 +89,12 @@ export class CmSideNavigation extends CmLocalizedElement {
       .item:focus-visible { outline: 2px solid var(--cm-text-on-dark); outline-offset: -2px; color: var(--cm-text-on-dark); }
       .item[aria-current='page'] { color: var(--cm-text-on-dark); font-weight: 600; }
       .parent.has-current { color: var(--cm-text-on-dark); }
-      .label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+      /* Label and badge share a wrapping line, as in cm-mobile-menu: when both don't fit, the badge moves under the label
+         instead of squeezing it to a few letters a line, and the label breaks between words, never inside one (unless a
+         single word is wider than the row). The 4px block padding only shows on a row that wraps to two lines. */
+      .text { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--cm-space-4) var(--cm-space-8); }
+      .label { min-width: 0; overflow-wrap: break-word; }
+      .text .badge { margin-inline-start: auto; }
       /* A section that is also a page (href): its link, then a separate button that shows and hides the sub-items. */
       .split { display: flex; align-items: center; gap: var(--cm-space-4); margin: 0 var(--cm-space-8); }
       .split .item { flex: 1; width: auto; min-width: 0; margin: 0; }
@@ -242,7 +247,7 @@ export class CmSideNavigation extends CmLocalizedElement {
 
   /** Label and badge. In the rail the label is hidden visually (it stays the accessible name) and the badge is a dot or a short count. */
   #text(it: NavItem) {
-    if (!this.collapsed) return html`<span class="label">${it.label}</span>${it.badge ? html`<span class="badge">${it.badge}</span>` : nothing}`;
+    if (!this.collapsed) return html`<span class="text"><span class="label">${it.label}</span>${it.badge ? html`<span class="badge">${it.badge}</span>` : nothing}</span>`;
     const count = it.badge && /^\d{1,2}\+?$/.test(it.badge.trim());
     return html`<span class="sr">${it.label}${it.badge ? ` (${it.badge})` : ''}</span>${it.badge ? html`<span class="dot ${count ? 'count' : ''}" aria-hidden="true">${count ? it.badge : nothing}</span>` : nothing}`;
   }
