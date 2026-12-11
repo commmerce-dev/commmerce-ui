@@ -1,5 +1,5 @@
 // 1.13 phone fixes (from the docs visual review, 19 Nov 2026), at 390px: action-bar buttons wrap inside the bar,
-// mobile-menu labels break between words (a badge moves under the label instead), and cm-resource-list mobile="stack".
+// mobile-menu labels break between words (a badge moves under the label instead), and cm-resource-list mobile="stack". Also cm-side-navigation word badges (11 Dec 2026).
 // The whole file runs at 390px (see standard-1-6.test.ts for why each file keeps one viewport).
 import { describe, it, expect, beforeEach, beforeAll, afterAll } from 'vitest';
 import { page } from 'vitest/browser';
@@ -61,6 +61,32 @@ describe('cm-mobile-menu on phones', () => {
     expect(lines(labels[0])).toBe(1);
     const row = labels[0].closest('.row')!;
     expect(rect(row.querySelector('.badge')!).right).toBeLessThanOrEqual(rect(row).right + 0.5);
+  });
+});
+
+// The same fix in cm-side-navigation (docs menu, 11 Dec 2026): "Message composer" with an "Experimental" badge
+// broke a few letters a line ("Messag / e / compo / ser") in the 220px menu.
+describe('cm-side-navigation word badges', () => {
+  it('a badge moves under a label rather than splitting the label inside a word', async () => {
+    const el = await mount<HTMLElement>(`<cm-side-navigation>
+      <cm-nav-item label="Components" icon="apps" expanded>
+        <cm-nav-item label="Message composer" href="#mc" badge="Experimental"></cm-nav-item>
+        <cm-nav-item label="Orders" href="#o" badge="12"></cm-nav-item>
+        <cm-nav-item label="Stack" href="#s"></cm-nav-item>
+      </cm-nav-item>
+    </cm-side-navigation>`);
+    const label = (t: string) => [...el.shadowRoot!.querySelectorAll('.label')].find((l) => l.textContent === t)!;
+    const mc = label('Message composer'), row = mc.closest('.item')!, badge = row.querySelector('.badge')!;
+    // Whole words only: one line, or two when it breaks at the space.
+    expect(lines(mc)).toBeLessThanOrEqual(2);
+    expect(rect(mc).width).toBeGreaterThan(60);
+    expect(rect(badge).top).toBeGreaterThanOrEqual(rect(mc).bottom - 0.5);
+    expect(rect(badge).right).toBeLessThanOrEqual(rect(row).right + 0.5);
+    // A short count still sits beside its label, and the row keeps the height of a row with no badge.
+    const orders = label('Orders'), count = orders.closest('.item')!.querySelector('.badge')!;
+    const mid = (r: DOMRect) => r.top + r.height / 2;
+    expect(Math.abs(mid(rect(count)) - mid(rect(orders)))).toBeLessThan(2);
+    expect(rect(orders.closest('.item')!).height).toBeCloseTo(rect(label('Stack').closest('.item')!).height, 0);
   });
 });
 
