@@ -179,6 +179,15 @@ cm-data-table:has(> table) { container-type: inline-size; }
   cm-data-table[mobile='cards'] > table tr > * > * { min-inline-size: 0; max-inline-size: 100%; box-sizing: border-box; }
   cm-data-table[mobile='cards'] > table tr > :first-child { font-size: var(--cm-font-size-14); line-height: var(--cm-line-height-14); font-weight: 600; text-align: start; padding-block-end: var(--cm-space-4); }
   cm-data-table[mobile='cards'] > table tr > :not(:first-child)[data-label]::before { content: attr(data-label); flex: 0 0 calc((100% - var(--cm-space-12)) * 0.4); min-inline-size: 0; font-size: var(--cm-font-size-12); line-height: var(--cm-line-height-13); color: var(--cm-text-tertiary); text-align: start; font-weight: 400; white-space: normal; }
+  /* A text cell flows like the same cell on a wide screen: text, links, separators and badges sit inline and wrap at
+     word boundaries, inside the value column. Until 1.30.1 the cell was one flex row, so every child became its own
+     squeezed column: names broke per letter and badges overlapped the text beside them. The label floats in the
+     padding (the first two fifths, as the built-in cards' 2fr / 3fr grid): with value width C, the label is 2/3 C and
+     the padding 2/3 C plus the gap, so the value never runs under the label, and a two-line label still pushes the
+     next row down. Numbers, actions and controls keep their own layouts. */
+  cm-data-table[mobile='cards'] > table :is(tbody, tfoot) > tr > :not(.numeric):not([data-type='numeric']):not([data-type='money']):not([data-type='actions']):not([data-type='controls']) { display: flow-root; overflow-wrap: break-word; }
+  cm-data-table[mobile='cards'] > table :is(tbody, tfoot) > tr > :not(:first-child):not(.numeric):not([data-type='numeric']):not([data-type='money']):not([data-type='actions']):not([data-type='controls'])[data-label] { padding-inline-start: calc((100% - var(--cm-space-12)) * 0.4 + var(--cm-space-12)); }
+  cm-data-table[mobile='cards'] > table :is(tbody, tfoot) > tr > :not(:first-child):not(.numeric):not([data-type='numeric']):not([data-type='money']):not([data-type='actions']):not([data-type='controls'])[data-label]::before { float: inline-start; inline-size: calc(100% * 2 / 3); margin-inline-start: calc(-100% * 2 / 3 - var(--cm-space-12)); overflow-wrap: break-word; }
   cm-data-table[mobile='cards'] > table td[data-type='actions'] { justify-content: flex-start; flex-wrap: wrap; gap: var(--cm-space-8); padding-block-start: var(--cm-space-8); }
   cm-data-table[mobile='cards'] > table td[data-type='actions']::before { content: none; }
   cm-data-table[mobile='cards'] > table td[data-type='actions'] > * + * { margin-inline-start: 0; }
