@@ -1,6 +1,11 @@
 // Release notes, newest first. Cloud build sessions add an entry here when a batch ships
 // (an <h2 id="vX-Y-Z"> heading and a list). Plain HTML; internal links use href="#/path".
 export const releaseNotes = `
+  <h2 id="v1-30-1">v1.30.1</h2>
+  <p>A fix for the side navigation.</p>
+  <ul>
+    <li><a href="#/components/side-navigation">Side navigation</a>: when an item&rsquo;s label and a word badge (such as &ldquo;Experimental&rdquo;) don&rsquo;t both fit on one line, the badge now moves under the label. Before, the label was squeezed to a few letters a line and broken inside words. Labels now break only between words. Short counts still sit beside their label. This is the same behaviour as the mobile menu since 1.13.</li>
+  </ul>
   <h2 id="v1-30-0">v1.30.0</h2>
   <p>A new component for showing what an AI agent or bot is doing.</p>
   <ul>

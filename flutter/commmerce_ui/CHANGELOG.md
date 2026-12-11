@@ -3,6 +3,10 @@
 The Flutter package shares its version number with the Commmerce UI web packages. Full release notes:
 https://commmerce.com/blog/commmerceui/#releases
 
+## 1.30.1
+
+- No Flutter changes. The web side navigation now moves a word badge under its label instead of breaking the label inside words; `CmSideNav` already keeps labels whole (it ends them with an ellipsis).
+
 ## 1.30.0
 
 - No Flutter changes. The web packages add `cm-agent` (the Commmerce agent face); it has no Flutter widget yet.
