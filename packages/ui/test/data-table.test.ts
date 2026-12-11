@@ -298,7 +298,7 @@ describe('cm-data-table: frame and cards (1.26)', () => {
     document.body.innerHTML = `<div style="width:360px"><cm-data-table mobile="cards"><table><caption>Renewals</caption>
       <thead><tr><th scope="col">Store</th><th scope="col">Owner</th><th scope="col">Status</th><th scope="col">Linked</th><th scope="col">Last payment that failed on the store</th></tr></thead>
       <tbody><tr><td>Style Stop</td>
-        <td><span class="name">Shriya Saxena</span> <span class="phone">+91 98450 12345</span></td>
+        <td><span class="name">Shriya Saxena</span> <span class="email">shriya@stylestop.in</span> <span class="phone">+91 98450 12345</span></td>
         <td><cm-badge tone="critical">Overdue</cm-badge> <span class="note">Plan lapsed two weeks ago, renewal call booked for Monday</span></td>
         <td><a href="#c">Contact</a> · <a href="#d">Deal</a></td>
         <td>No</td></tr>
@@ -309,16 +309,26 @@ describe('cm-data-table: frame and cards (1.26)', () => {
     const [, owner, status, linked, lastFailed] = [...row.children] as HTMLElement[];
     const r = (n: Element) => n.getBoundingClientRect();
     const valueStart = r(owner).left + (r(owner).width - 12) * 0.4 + 12;
-    // A name is never broken inside a word: each word is on one line.
+    // No word is split across lines (1.30.0 squeezed each child into its own column and broke names per letter).
     const name = owner.querySelector('.name')!;
-    expect(name.getClientRects().length).toBeLessThanOrEqual(2);
-    expect(r(name).width).toBeGreaterThan(40);
+    const text = name.firstChild!;
+    for (const m of text.textContent!.matchAll(/\S+/g)) {
+      const range = document.createRange();
+      range.setStart(text, m.index!);
+      range.setEnd(text, m.index! + m[0].length);
+      const tops = new Set([...range.getClientRects()].map((x) => Math.round(x.top)));
+      expect(tops.size, m[0]).toBe(1);
+    }
     // Everything in the cell starts in the value column, also the lines after the first.
     for (const n of [name, owner.querySelector('.phone')!, status.querySelector('cm-badge')!, status.querySelector('.note')!, linked.querySelector('a')!]) {
       for (const rect of n.getClientRects()) expect(rect.left).toBeGreaterThanOrEqual(valueStart - 1);
     }
+    // The badge keeps its own width (1.30.0 shrank it under its text, which then overlapped the next words).
+    const badgeEl = status.querySelector('cm-badge') as HTMLElement;
+    const inner = badgeEl.shadowRoot!.querySelector('[part="badge"]') as HTMLElement;
+    expect(r(badgeEl).width).toBeGreaterThanOrEqual(inner.scrollWidth - 1);
     // The badge and the text after it never overlap.
-    const badge = r(status.querySelector('cm-badge')!);
+    const badge = r(badgeEl);
     const noteFirst = status.querySelector('.note')!.getClientRects()[0];
     const overlaps = noteFirst.left < badge.right - 1 && noteFirst.right > badge.left + 1 && noteFirst.top < badge.bottom - 1 && noteFirst.bottom > badge.top + 1;
     expect(overlaps).toBe(false);
