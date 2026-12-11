@@ -3,6 +3,10 @@
 The Flutter package shares its version number with the Commmerce UI web packages. Full release notes:
 https://commmerce.com/blog/commmerceui/#releases
 
+## 1.30.2
+
+- No Flutter changes. The web fix is for phone cards made from a table in your own HTML; `CmDataTable` builds its cards from data, one value widget per label, so it never had the problem.
+
 ## 1.30.1
 
 - No Flutter changes. The web side navigation now moves a word badge under its label instead of breaking the label inside words; `CmSideNav` already keeps labels whole (it ends them with an ellipsis).

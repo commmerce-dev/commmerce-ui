@@ -1,6 +1,11 @@
 // Release notes, newest first. Cloud build sessions add an entry here when a batch ships
 // (an <h2 id="vX-Y-Z"> heading and a list). Plain HTML; internal links use href="#/path".
 export const releaseNotes = `
+  <h2 id="v1-30-2">v1.30.2</h2>
+  <p>A fix for data tables shown as cards on phones.</p>
+  <ul>
+    <li><a href="#/components/data-table">Data table</a> (<code>mobile="cards"</code>, a table in your own HTML): a cell that holds more than one thing, such as a name and a phone number or a badge and a note, now flows the way it does on a wide screen. Text, links and badges sit side by side and wrap only between words, in the value column beside the label. Before, each item in the cell got its own narrow column: names broke inside words, and badges shrank under their text and overlapped the words beside them. A label longer than its value no longer overlaps the next row. Numbers, actions and controls keep their layouts.</li>
+  </ul>
   <h2 id="v1-30-1">v1.30.1</h2>
   <p>A fix for the side navigation.</p>
   <ul>
