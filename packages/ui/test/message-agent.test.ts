@@ -249,7 +249,8 @@ describe('cm-confirmation', () => {
     const fired = vi.fn();
     el.addEventListener('cm-allow', fired);
     const allow = el.shadowRoot!.querySelector('cm-button')!;
-    allow.focus();
+    await (allow as unknown as { updateComplete: Promise<unknown> }).updateComplete;
+    allow.shadowRoot!.querySelector('button')!.focus();
     await userEvent.keyboard('{Enter}');
     await settle(el);
     expect(fired).toHaveBeenCalledTimes(1);

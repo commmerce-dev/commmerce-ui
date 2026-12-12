@@ -528,7 +528,7 @@ describe('right-to-left: message thread and composer', () => {
 describe('right-to-left: agent lines and confirmations', () => {
   type El = HTMLElement & { updateComplete: Promise<unknown> };
   it('an agent line is indented from the right and its chevron points the reading way; Allow is at the right', async () => {
-    const act = await mountRtl<El>(`<div style="width:600px"><cm-message-activity label="بحث"><p>تفاصيل</p></cm-message-activity></div>`, 'cm-message-activity');
+    const act = await mountRtl<El>(`<div style="width:600px"><cm-message-activity label="بحث" style="--cm-space-32:32px"><p>تفاصيل</p></cm-message-activity></div>`, 'cm-message-activity');
     await act.updateComplete; await nextFrame();
     const row = shadow(act, '[part="row"]').getBoundingClientRect();
     expect(Math.round(act.getBoundingClientRect().right - row.right)).toBe(32);

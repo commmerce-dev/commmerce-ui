@@ -187,7 +187,7 @@ export class CmMessage extends CmLocalizedElement {
       .status { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--cm-space-4) var(--cm-space-8); font-size: var(--cm-font-size-12); line-height: var(--cm-line-height-12); color: var(--cm-text-tertiary); }
       .status.failed { color: var(--cm-text-critical); }
       .status.failed .why { color: var(--cm-text-default); }
-      .detail { font-size: var(--cm-font-size-12); line-height: var(--cm-line-height-12); color: var(--cm-text-secondary); }
+      .detail { font-size: var(--cm-font-size-12); line-height: var(--cm-line-height-12); color: var(--cm-text-tertiary); }
       .detail[hidden] { display: none; }
       .detail summary { display: inline-flex; align-items: center; min-block-size: 24px; border-radius: var(--cm-radius-sm); cursor: pointer; text-decoration: underline; }
       .detail summary:focus-visible { ${focusRing} }

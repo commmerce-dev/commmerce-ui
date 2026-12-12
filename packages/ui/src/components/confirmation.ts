@@ -83,7 +83,7 @@ export class CmConfirmation extends CmLocalizedElement {
       .head { display: flex; align-items: flex-start; gap: var(--cm-space-8); }
       .head cm-icon { flex: none; margin-block-start: 2px; color: var(--cm-icon-selected); }
       .heading { margin: 0; font-size: var(--cm-font-size-14); line-height: var(--cm-line-height-14); font-weight: 600; overflow-wrap: anywhere; }
-      .body { color: var(--cm-text-secondary); font-size: var(--cm-font-size-13); line-height: var(--cm-line-height-13); }
+      .body { color: var(--cm-text-default); font-size: var(--cm-font-size-13); line-height: var(--cm-line-height-13); }
       .body[hidden] { display: none; }
       .body ::slotted(ul), .body ::slotted(ol) { margin: 0; padding-inline-start: var(--cm-space-20); }
       .body ::slotted(p) { margin: 0; }
@@ -91,7 +91,7 @@ export class CmConfirmation extends CmLocalizedElement {
       .actions { display: flex; flex-wrap: wrap; gap: var(--cm-space-8); }
       .outcome {
         display: flex; align-items: center; flex-wrap: wrap; gap: var(--cm-space-4) var(--cm-space-8); margin: 0;
-        font-size: var(--cm-font-size-13); line-height: var(--cm-line-height-13); color: var(--cm-text-secondary);
+        font-size: var(--cm-font-size-13); line-height: var(--cm-line-height-13); color: var(--cm-text-tertiary);
         border-radius: var(--cm-radius-sm);
       }
       .outcome:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; }
@@ -153,7 +153,7 @@ export class CmConfirmation extends CmLocalizedElement {
           <cm-button ?disabled=${this.busy} @click=${() => this.deny()}>${this.denyLabel}</cm-button>
         </div>`
       : html`<p class="outcome" part="outcome" tabindex="-1"><cm-icon name=${icon} size="16" aria-hidden="true"></cm-icon>
-          <span class="word">${this.#word()}</span>${this.note ? html`<span>${this.note}</span>` : nothing}</p>`}
+          <span class="word">${this.#word()}</span>${this.note ? html` <span>${this.note}</span>` : nothing}</p>`}
     </div>`;
   }
 }

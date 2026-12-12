@@ -55,7 +55,7 @@ export class CmMessageActivity extends CmLocalizedElement {
       .row {
         display: inline-flex; align-items: center; gap: var(--cm-space-8); max-inline-size: 100%; min-block-size: 28px; margin: 0;
         padding-block: var(--cm-space-4); padding-inline: var(--cm-space-4) var(--cm-space-8);
-        border: 0; border-radius: var(--cm-radius-sm); background: none; color: var(--cm-text-secondary);
+        border: 0; border-radius: var(--cm-radius-sm); background: none; color: var(--cm-text-tertiary);
         font: inherit; font-size: var(--cm-font-size-13); line-height: var(--cm-line-height-13); text-align: start;
       }
       button.row { cursor: pointer; }
@@ -71,7 +71,7 @@ export class CmMessageActivity extends CmLocalizedElement {
       .details {
         margin-block: var(--cm-space-4) 0; margin-inline-start: var(--cm-space-12); padding-block: var(--cm-space-4); padding-inline: var(--cm-space-16) 0;
         border-inline-start: var(--cm-border-1) solid var(--cm-border-subtle);
-        font-size: var(--cm-font-size-13); line-height: var(--cm-line-height-13); color: var(--cm-text-secondary);
+        font-size: var(--cm-font-size-13); line-height: var(--cm-line-height-13); color: var(--cm-text-default);
       }
       .details[hidden] { display: none; }
       .details ::slotted(:first-child) { margin-block-start: 0; }
