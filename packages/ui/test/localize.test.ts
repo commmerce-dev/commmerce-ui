@@ -614,6 +614,7 @@ describe('built-in text: message thread and composer', () => {
       message: { you: 'Vous', failed: 'Non envoyé', retry: 'Réessayer', attachments: 'Pièces jointes', megabytes: '{size} Mo' },
       messageComposer: { label: 'Votre message', placeholder: 'Écrire un message', send: 'Envoyer', attach: 'Joindre des fichiers', remove: 'Retirer {name}', kilobytes: '{size} Ko' } });
     const thread = await mount<any>(`<cm-message-thread typing typing-name="Asha"></cm-message-thread>`, 'cm-message-thread');
+    await new Promise((r) => setTimeout(r, 450)); await settle(thread); // the typing line waits 400 ms
     expect(shadow(thread, '[role="log"]').getAttribute('aria-label')).toBe('Conversation (fr)');
     expect(shadow(thread, '[role="status"]').textContent!.trim()).toBe('Asha écrit');
     configure({ locale: 'fr' });
@@ -633,6 +634,34 @@ describe('built-in text: message thread and composer', () => {
     await settle(composer);
     expect(shadow(composer, '.remove').getAttribute('aria-label')).toBe('Retirer a.pdf');
     expect(shadow(composer, '.fsize').textContent).toBe('2 Ko');
+  });
+});
+
+describe('built-in text: assistant states, agent lines and confirmations', () => {
+  it('stopped, failure reasons, activity states and Allow/Deny are translatable', async () => {
+    const d = getDefaultStrings();
+    expect(d.message.stopped).toBe('Stopped');
+    expect(d.messageActivity.cancelled).toBe('Cancelled');
+    expect(d.confirmation.allow).toBe('Allow');
+    setStrings({
+      message: { stopped: 'Arrêté', failedIncoming: 'Réponse inachevée', reasonNetwork: 'Vérifiez votre connexion.', details: 'Détails' },
+      messageActivity: { failed: 'Échec', spoken: '{label} : {state}' },
+      confirmation: { allow: 'Autoriser', deny: 'Refuser', reasonLine: 'Pourquoi : {reason}', denied: 'Refusé' },
+    });
+    const msg = await mount<any>(`<cm-message author="Assistant" status="stopped">Voici</cm-message>`, 'cm-message');
+    expect(shadow(msg, '.status').textContent!.trim()).toBe('Arrêté');
+    msg.status = 'failed'; msg.reason = 'network'; await settle(msg);
+    expect(msg.statusText()).toBe('Réponse inachevée. Vérifiez votre connexion.');
+    const act = await mount<any>(`<cm-message-activity label="Commandes" state="failed"></cm-message-activity>`, 'cm-message-activity');
+    expect(act.statusText()).toBe('Commandes : Échec');
+    const conf = await mount<any>(`<cm-confirmation heading="Rembourser" reason="Colis abîmé"></cm-confirmation>`, 'cm-confirmation');
+    await settle(conf);
+    const [allow, deny] = [...conf.shadowRoot!.querySelectorAll('cm-button')];
+    expect(allow.textContent).toBe('Autoriser');
+    expect(deny.textContent).toBe('Refuser');
+    expect(shadow(conf, '.reason').textContent).toBe('Pourquoi : Colis abîmé');
+    conf.state = 'denied'; await settle(conf);
+    expect(shadow(conf, '.word').textContent).toBe('Refusé');
   });
 });
 

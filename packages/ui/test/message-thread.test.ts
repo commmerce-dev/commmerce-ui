@@ -73,6 +73,7 @@ describe('cm-message-thread', () => {
     const status = $(el, '[role="status"]');
     expect(status.textContent!.trim()).toBe('');
     el.typing = true; await settle(el);
+    await new Promise((r) => setTimeout(r, 450)); await settle(el); // it waits 400 ms before showing
     expect(status.textContent!.trim()).toBe('Typing');
     el.typingName = 'Assistant'; await settle(el);
     expect(status.textContent!.trim()).toBe('Assistant is typing');
