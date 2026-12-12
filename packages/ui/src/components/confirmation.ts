@@ -16,6 +16,12 @@ const strings = defineStrings('confirmation', {
   allowed: 'Allowed',
   denied: 'Denied',
   expired: 'Expired',
+  /** Read out when the box appears in a conversation, so the merchant knows the agent is waiting for them. */
+  asking: 'Waiting for your answer: {heading}',
+  askingReason: 'Waiting for your answer: {heading}. Why: {reason}',
+  /** Read out when a decision is set by the app. */
+  spoken: '{heading}: {state}',
+  spokenNote: '{heading}: {state}, {note}',
 });
 declare module '../localize.js' { interface CmStrings { confirmation: typeof strings } }
 
@@ -30,6 +36,9 @@ type State = 'pending' | 'allowed' | 'denied' | 'expired';
  * keep it open (set `busy` while you check, then set `state` yourself). Always check the decision again on your
  * server: the card is what the merchant sees, not a permission.
  * @element cm-confirmation
+ * In a `cm-message-thread`, a pending box added at the end is read out ("Waiting for your answer: …"). After a
+ * decision, focus moves to the record line if it was on a button, whether the decision came from the button or from
+ * your code after a prevented event; otherwise the decision is announced.
  * @slot - What will change, such as a short list: "Order #1042 · ₹1,250 to the original payment method".
  * @fires cm-allow - Allow was pressed. Cancelable: by default `state` becomes `allowed`.
  * @fires cm-deny - Deny was pressed. Cancelable: by default `state` becomes `denied`.
@@ -67,8 +76,10 @@ export class CmConfirmation extends CmLocalizedElement {
 
   private _details = false;
   #id = nextId('cm-confirmation');
-  /** The decision came from a button here: focus moves to the record, which reads it, so it isn't announced twice. */
-  #local = false;
+  /** Focus was on a button when the decision came: it moves to the record, which reads it, so it isn't announced twice. */
+  #hadFocus = false;
+  /** The button pressed last, which shows the spinner while `busy` (and keeps focus: loading buttons stay focusable). */
+  #pressed: 'allowed' | 'denied' | '' = '';
 
   static styles = [
     base,
@@ -109,29 +120,46 @@ export class CmConfirmation extends CmLocalizedElement {
 
   #decide(to: 'allowed' | 'denied') {
     if (this.state !== 'pending' || this.busy) return;
+    this.#pressed = to;
     const init = { bubbles: true, composed: true, cancelable: true };
     const ok = to === 'allowed' ? this.dispatchEvent(new CustomEvent('cm-allow', init)) : this.dispatchEvent(new CustomEvent('cm-deny', init));
-    if (!ok) return;
-    this.#local = this.matches(':focus-within');
-    this.state = to;
+    if (ok) this.state = to;
+    else this.requestUpdate();
+  }
+
+  /** The state, with anything unknown read as `pending`: an approval box never shows "Allowed" by mistake. */
+  get #decided(): 'allowed' | 'denied' | 'expired' | '' {
+    return (['allowed', 'denied', 'expired'] as string[]).includes(this.state) ? this.state as 'allowed' : '';
+  }
+
+  protected willUpdate(changed: PropertyValues) {
+    // Remember focus before the buttons go, whoever decided: a button here, or the app after a prevented event.
+    if (changed.has('state') && changed.get('state') !== undefined && this.#decided && this.renderRoot?.querySelector('.actions')) {
+      this.#hadFocus = this.matches(':focus-within');
+    }
+    if (!this.#decided && changed.has('busy') && !this.busy) this.#pressed = '';
   }
 
   protected updated(changed: PropertyValues) {
-    if (!changed.has('state') || changed.get('state') === undefined || this.state === 'pending') return;
-    if (this.#local) {
-      this.#local = false;
+    if (!changed.has('state') || changed.get('state') === undefined || !this.#decided) return;
+    const old = changed.get('state') as string;
+    if ((['allowed', 'denied', 'expired'] as string[]).includes(old)) { announce(this.statusText(), { document: this.ownerDocument }); return; }
+    if (this.#hadFocus) {
+      this.#hadFocus = false;
       this.renderRoot.querySelector<HTMLElement>('.outcome')?.focus();
     } else {
-      announce(this.#outcomeText(), { document: this.ownerDocument });
+      announce(this.statusText(), { document: this.ownerDocument });
     }
   }
 
   #word() {
-    return this.t(this.state === 'denied' ? 'denied' : this.state === 'expired' ? 'expired' : 'allowed');
+    return this.t(this.#decided || 'allowed');
   }
 
-  #outcomeText() {
-    return [this.heading, this.#word(), this.note].filter(Boolean).join('. ');
+  /** What a screen reader hears: the question while pending, else the decision. @internal */
+  statusText(): string {
+    if (!this.#decided) return this.reason ? this.t('askingReason', { heading: this.heading, reason: this.reason }) : this.t('asking', { heading: this.heading });
+    return this.note ? this.t('spokenNote', { heading: this.heading, state: this.#word(), note: this.note }) : this.t('spoken', { heading: this.heading, state: this.#word() });
   }
 
   #onSlot(e: Event) {
@@ -140,8 +168,9 @@ export class CmConfirmation extends CmLocalizedElement {
   }
 
   render() {
-    const pending = !['allowed', 'denied', 'expired'].includes(this.state);
-    const icon = this.state === 'denied' ? 'x-circle' : this.state === 'expired' ? 'minus' : 'check-circle';
+    const pending = !this.#decided;
+    const icon = this.#decided === 'denied' ? 'x-circle' : this.#decided === 'expired' ? 'minus' : 'check-circle';
+    const denyPressed = this.#pressed === 'denied';
     return html`<div class="card" part="card" role="group" aria-labelledby="${this.#id}-h">
       <div class="head"><cm-icon name="shield" size="16" aria-hidden="true"></cm-icon>
         <p class="heading" part="heading" id="${this.#id}-h">${this.heading}</p></div>
@@ -149,8 +178,8 @@ export class CmConfirmation extends CmLocalizedElement {
       ${pending ? html`
         ${this.reason ? html`<p class="reason" part="reason">${this.t('reasonLine', { reason: this.reason })}</p>` : nothing}
         <div class="actions">
-          <cm-button variant="primary" ?loading=${this.busy} @click=${() => this.allow()}>${this.allowLabel}</cm-button>
-          <cm-button ?disabled=${this.busy} @click=${() => this.deny()}>${this.denyLabel}</cm-button>
+          <cm-button variant="primary" ?loading=${this.busy && !denyPressed} ?disabled=${this.busy && denyPressed} @click=${() => this.allow()}>${this.allowLabel}</cm-button>
+          <cm-button ?loading=${this.busy && denyPressed} ?disabled=${this.busy && !denyPressed} @click=${() => this.deny()}>${this.denyLabel}</cm-button>
         </div>`
       : html`<p class="outcome" part="outcome" tabindex="-1"><cm-icon name=${icon} size="16" aria-hidden="true"></cm-icon>
           <span class="word">${this.#word()}</span>${this.note ? html` <span>${this.note}</span>` : nothing}</p>`}

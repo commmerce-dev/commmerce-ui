@@ -16,6 +16,8 @@ const threadStrings = defineStrings('messageThread', {
   newMessages: 'New messages',
   /** Read out when an answer has finished arriving, or a new message arrives: "Assistant: Your best seller is…". */
   announce: '{author}: {text}',
+  /** A message's text and its status ("Stopped", "Not sent"), read together. */
+  withStatus: '{text}. {status}',
 });
 const messageStrings = defineStrings('message', {
   /** Who an outgoing message is from, for screen readers, when `author` is not set. */
@@ -28,6 +30,8 @@ const messageStrings = defineStrings('message', {
   failedIncoming: 'Couldn\'t finish this reply',
   /** Status of a message the merchant stopped while it was arriving (`status="stopped"`). */
   stopped: 'Stopped',
+  /** A failure and its reason, read and shown together. */
+  failedReason: '{status}. {reason}',
   /** Why it failed (`reason`), after the status. */
   reasonNetwork: 'Check your connection and try again.',
   reasonRateLimit: 'Too many requests right now. Try again in a minute.',
@@ -247,7 +251,7 @@ export class CmMessage extends CmLocalizedElement {
     if (this.status !== 'failed') return '';
     const head = this.t(this.variant === 'incoming' ? 'failedIncoming' : 'failed');
     const why = this.#reasonText();
-    return why ? `${head}. ${why}` : head;
+    return why ? this.t('failedReason', { status: head, reason: why }) : head;
   }
 
   #reasonText() {
@@ -425,6 +429,7 @@ export class CmMessageThread extends CmLocalizedElement {
     this.#mo ??= new MutationObserver((records) => this.#onMutations(records));
     this.#mo.observe(this, { childList: true, subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ['streaming', 'status', 'state'] });
     this._busy = this.#streamingNow();
+    if (this.typing) this.#syncTyping();
   }
 
   disconnectedCallback() {
@@ -485,6 +490,13 @@ export class CmMessageThread extends CmLocalizedElement {
       && (el.getAttribute('variant') ?? (el as CmMessage).variant ?? 'incoming') !== 'outgoing' && !isStreaming(el)
       && (() => { for (let n = el.nextElementSibling; n; n = n.nextElementSibling) if (!added.has(n)) return false; return true; })());
     if (fresh.length <= ANNOUNCE_MAX) for (const el of fresh) said.push(this.#spoken(el as CmMessage));
+    // A confirmation added at the end means the agent is waiting for the merchant: say so even though the log is quiet.
+    for (const el of added) {
+      if (el.localName === 'cm-confirmation' && el.parentElement === this && !el.nextElementSibling) {
+        const t = (el as Element & { statusText?: () => string }).statusText?.();
+        if (t) said.push(t);
+      }
+    }
     for (const el of finished) { if (el.isConnected && el.parentElement === this) { said.push(this.#spoken(el as CmMessage)); changed.delete(el); } }
     for (const el of changed) { const t = (el as CmMessage).statusText?.(); if (t) said.push(t); }
     const text = said.filter(Boolean).join(' ');
@@ -497,7 +509,7 @@ export class CmMessageThread extends CmLocalizedElement {
     const author = el.author ?? el.getAttribute('author') ?? '';
     const variant = el.variant ?? el.getAttribute('variant') ?? 'incoming';
     const status = typeof el.statusText === 'function' ? el.statusText() : '';
-    const body = [text, status].filter(Boolean).join('. ');
+    const body = text && status ? this.t('withStatus', { text, status }) : text || status;
     if (!body) return '';
     return author && variant !== 'system' ? this.t('announce', { author, text: body }) : body;
   }

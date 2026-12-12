@@ -532,6 +532,9 @@ describe('right-to-left: agent lines and confirmations', () => {
     await act.updateComplete; await nextFrame();
     const row = shadow(act, '[part="row"]').getBoundingClientRect();
     expect(Math.round(act.getBoundingClientRect().right - row.right)).toBe(32);
+    (act as El & { expanded: boolean }).expanded = true; await act.updateComplete;
+    const chev = new DOMMatrixReadOnly(getComputedStyle(shadow(act, '.chev')).transform);
+    expect(Math.round(chev.b)).toBe(-1); // rotated a quarter turn back: the mirrored chevron points down
     const conf = await mountRtl<El>(`<div style="width:600px"><cm-confirmation heading="استرداد"></cm-confirmation></div>`, 'cm-confirmation');
     await conf.updateComplete; await nextFrame();
     const [allow, deny] = [...conf.shadowRoot!.querySelectorAll('cm-button')].map((b) => b.getBoundingClientRect());

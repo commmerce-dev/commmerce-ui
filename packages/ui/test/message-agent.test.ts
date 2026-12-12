@@ -141,6 +141,15 @@ describe('cm-message-thread: typing line timing', () => {
     await wait(650); await settle(el);
     expect(status.textContent!.trim()).toBe('');
   });
+
+  it('moved to another place while typing, the line comes back', async () => {
+    const el = await mount<CmMessageThread>(`<cm-message-thread typing>${history(1)}</cm-message-thread>`, 'cm-message-thread');
+    await wait(450); await settle(el);
+    expect($(el, '[role="status"]').textContent!.trim()).toBe('Typing');
+    document.body.append(el);
+    await wait(450); await settle(el);
+    expect($(el, '[role="status"]').textContent!.trim()).toBe('Typing');
+  });
 });
 
 describe('cm-message: stopped and failed', () => {
@@ -284,7 +293,42 @@ describe('cm-confirmation', () => {
     el.note = 'by Ravi at 10:42';
     el.state = 'denied'; await settle(el); await wait(80);
     expect($(el, '.outcome').textContent!.replace(/\s+/g, ' ').trim()).toBe('Denied by Ravi at 10:42');
-    expect(spoken()).toBe('Refund ₹1,250 to Asha Rao. Denied. by Ravi at 10:42');
+    expect(spoken()).toBe('Refund ₹1,250 to Asha Rao: Denied, by Ravi at 10:42');
+  });
+
+  it('prevented, then decided by the app: focus still moves to the record; the pressed button keeps focus while busy', async () => {
+    const el = await mount<CmConfirmation>(card, 'cm-confirmation');
+    el.addEventListener('cm-deny', (e) => { e.preventDefault(); el.busy = true; });
+    const deny = el.shadowRoot!.querySelectorAll('cm-button')[1] as HTMLElement & { loading: boolean; disabled: boolean; updateComplete: Promise<unknown> };
+    await deny.updateComplete;
+    const inner = deny.shadowRoot!.querySelector('button')!;
+    inner.focus();
+    await userEvent.keyboard('{Enter}');
+    await settle(el); await deny.updateComplete;
+    expect(el.state).toBe('pending');
+    expect(deny.loading).toBe(true);
+    expect(deny.disabled).toBe(false);
+    expect(deny.shadowRoot!.activeElement).toBe(inner);
+    el.busy = false; el.state = 'denied';
+    await settle(el);
+    expect(el.shadowRoot!.activeElement).toBe($(el, '.outcome'));
+  });
+
+  it('an unknown state is read as pending, never as allowed', async () => {
+    const el = await mount<CmConfirmation>(`<cm-confirmation heading="Refund ₹1,250" state="approved"></cm-confirmation>`, 'cm-confirmation');
+    expect(el.shadowRoot!.querySelectorAll('cm-button').length).toBe(2);
+    expect($(el, '.outcome')).toBeNull();
+    expect(el.statusText()).toBe('Waiting for your answer: Refund ₹1,250');
+  });
+
+  it('added at the end of a thread, it is read out with its reason', async () => {
+    const thread = await mount<CmMessageThread>(`<cm-message-thread>${history(1)}</cm-message-thread>`, 'cm-message-thread');
+    hush();
+    const c = document.createElement('cm-confirmation');
+    Object.assign(c, { heading: 'Email 40 customers', reason: 'You asked to tell them.' });
+    thread.append(c);
+    await settle(thread, c); await wait(80);
+    expect(spoken()).toBe('Waiting for your answer: Email 40 customers. Why: You asked to tell them.');
   });
 
   it('labels are strings and can be renamed', async () => {
