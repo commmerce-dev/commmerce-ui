@@ -10,10 +10,10 @@
     "test": "vite build && playwright test"
   },
   "dependencies": {
-    "@commmerce/app-bridge": "1.30.0",
-    "@commmerce/tokens": "1.30.0",
-    "@commmerce/ui": "1.30.0",
-    "@commmerce/ui-react": "1.30.0",
+    "@commmerce/app-bridge": "1.30.2",
+    "@commmerce/tokens": "1.30.2",
+    "@commmerce/ui": "1.30.2",
+    "@commmerce/ui-react": "1.30.2",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

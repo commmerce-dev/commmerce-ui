@@ -6,7 +6,7 @@
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 
-const VERSION = process.env.COMMMERCE_UI_VERSION || '1.30.0';
+const VERSION = process.env.COMMMERCE_UI_VERSION || '1.30.2';
 const BASE = `${(process.env.COMMMERCE_UI_CDN || 'https://cdn.commmerce.com/commmerceui').replace(/\/+$/, '')}/v/${VERSION}`;
 const manifest = JSON.parse(await readFile(new URL('./vendor-integrity.json', import.meta.url), 'utf8'));
 const hashes = Object.hasOwn(manifest, VERSION) ? manifest[VERSION] : null;
