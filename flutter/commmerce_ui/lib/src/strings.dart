@@ -219,6 +219,12 @@ class CmStrings {
     this.messageYou = 'You',
     this.messageSending = 'Sending',
     this.messageFailed = 'Not sent',
+    this.messageFailedIncoming = "Couldn't finish this reply",
+    this.messageStopped = 'Stopped',
+    this.messageReasonNetwork = 'Check your connection and try again.',
+    this.messageReasonRateLimit = 'Too many requests right now. Try again in a minute.',
+    this.messageReasonTooLong = 'Too long to handle. Shorten it or start a new conversation.',
+    this.messageReasonBlocked = 'Blocked by the content rules.',
     this.messageRetry = 'Retry',
     this.messageAttachments = 'Attachments',
     this.composerLabel = 'Message',
@@ -897,6 +903,18 @@ class CmStrings {
 
   /// Message: status of an outgoing message that failed.
   final String messageFailed;
+
+  /// Message: status of an incoming message (an assistant's answer) that failed part-way.
+  final String messageFailedIncoming;
+
+  /// Message: status of a message the merchant stopped while it was arriving.
+  final String messageStopped;
+
+  /// Message: why it failed ([CmMessageFailure]), after the status.
+  final String messageReasonNetwork;
+  final String messageReasonRateLimit;
+  final String messageReasonTooLong;
+  final String messageReasonBlocked;
 
   /// Message: the button under a failed message.
   final String messageRetry;
