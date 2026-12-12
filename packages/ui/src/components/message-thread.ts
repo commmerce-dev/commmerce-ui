@@ -1,7 +1,6 @@
 import { html, css, nothing, type PropertyValues } from 'lit';
 import { base, define, focusRing, safeHref } from '../base.js';
 import { CmLocalizedElement, defineStrings, formatDate } from '../localize.js';
-import { announce } from '../a11y.js';
 import './icon.js';
 import './avatar.js';
 
@@ -335,6 +334,7 @@ export class CmMessageThread extends CmLocalizedElement {
     _empty: { state: true },
     _typingShown: { state: true },
     _busy: { state: true },
+    _said: { state: true },
   };
 
   /** Accessible name of the conversation: "Conversation with Asha Rao". Default: the built-in string `label` ("Conversation"). */
@@ -352,6 +352,9 @@ export class CmMessageThread extends CmLocalizedElement {
   private _typingShown = false;
   /** A message is still arriving (`streaming`). */
   private _busy = false;
+  /** What the thread's own polite live region says now. */
+  private _said = '';
+  #sayTimer?: ReturnType<typeof setTimeout>;
   #atEnd = true;
   #count = 0;
   #height = 0;
@@ -437,6 +440,7 @@ export class CmMessageThread extends CmLocalizedElement {
     this.#ro?.disconnect();
     this.#mo?.disconnect();
     clearTimeout(this.#typingTimer);
+    clearTimeout(this.#sayTimer);
     this.#typingTimer = undefined;
     this._typingShown = false;
   }
@@ -500,7 +504,14 @@ export class CmMessageThread extends CmLocalizedElement {
     for (const el of finished) { if (el.isConnected && el.parentElement === this) { said.push(this.#spoken(el as CmMessage)); changed.delete(el); } }
     for (const el of changed) { const t = (el as CmMessage).statusText?.(); if (t) said.push(t); }
     const text = said.filter(Boolean).join(' ');
-    if (text) announce(text, { document: this.ownerDocument });
+    if (text) this.#say(text);
+  }
+
+  /** Speaks through the thread's own live region (inside a modal too). Emptied first, so the same words repeat. */
+  #say(text: string) {
+    clearTimeout(this.#sayTimer);
+    this._said = '';
+    this.#sayTimer = setTimeout(() => { this._said = text; }, 50);
   }
 
   #spoken(el: CmMessage) {
@@ -546,6 +557,7 @@ export class CmMessageThread extends CmLocalizedElement {
       </div>
       <div class="typing" part="typing" role="status">${this._typingShown
         ? html`<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>${typingText}</span>` : nothing}</div>
+      <div class="sr" part="announcer" aria-live="polite" aria-atomic="true">${this._said}</div>
       ${this._unseen ? html`<button type="button" class="jump" part="jump" @click=${this.#jump}>${this.t('newMessages')}<cm-icon name="chevron-down" size="16"></cm-icon></button>` : nothing}`;
   }
 }

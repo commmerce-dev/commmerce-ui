@@ -1,7 +1,6 @@
 import { html, css, nothing, type PropertyValues } from 'lit';
 import { base, define, nextId } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
-import { announce } from '../a11y.js';
 import './icon.js';
 import './button.js';
 
@@ -57,6 +56,7 @@ export class CmConfirmation extends CmLocalizedElement {
     allowLabel: { attribute: 'allow-label', string: 'allow' },
     denyLabel: { attribute: 'deny-label', string: 'deny' },
     _details: { state: true },
+    _said: { state: true },
   };
 
   /** What will happen, as one sentence: "Refund ₹1,250 to Asha Rao". It names the group the buttons are in. */
@@ -75,6 +75,8 @@ export class CmConfirmation extends CmLocalizedElement {
   denyLabel!: string;
 
   private _details = false;
+  /** What the box's own polite live region says now. */
+  private _said = '';
   #id = nextId('cm-confirmation');
   /** Focus was on a button when the decision came: it moves to the record, which reads it, so it isn't announced twice. */
   #hadFocus = false;
@@ -109,6 +111,7 @@ export class CmConfirmation extends CmLocalizedElement {
       .outcome:focus:not(:focus-visible) { outline: none; }
       .outcome cm-icon { flex: none; color: var(--cm-icon-selected); }
       .word { font-weight: 600; color: var(--cm-text-default); }
+      .sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     `,
   ];
 
@@ -119,7 +122,7 @@ export class CmConfirmation extends CmLocalizedElement {
   deny() { this.#decide('denied'); }
 
   #decide(to: 'allowed' | 'denied') {
-    if (this.state !== 'pending' || this.busy) return;
+    if (this.#decided || this.busy) return;
     this.#pressed = to;
     const init = { bubbles: true, composed: true, cancelable: true };
     const ok = to === 'allowed' ? this.dispatchEvent(new CustomEvent('cm-allow', init)) : this.dispatchEvent(new CustomEvent('cm-deny', init));
@@ -143,13 +146,18 @@ export class CmConfirmation extends CmLocalizedElement {
   protected updated(changed: PropertyValues) {
     if (!changed.has('state') || changed.get('state') === undefined || !this.#decided) return;
     const old = changed.get('state') as string;
-    if ((['allowed', 'denied', 'expired'] as string[]).includes(old)) { announce(this.statusText(), { document: this.ownerDocument }); return; }
+    if ((['allowed', 'denied', 'expired'] as string[]).includes(old)) { this.#say(this.statusText()); return; }
     if (this.#hadFocus) {
       this.#hadFocus = false;
       this.renderRoot.querySelector<HTMLElement>('.outcome')?.focus();
     } else {
-      announce(this.statusText(), { document: this.ownerDocument });
+      this.#say(this.statusText());
     }
+  }
+
+  #say(text: string) {
+    this._said = '';
+    setTimeout(() => { this._said = text; }, 50);
   }
 
   #word() {
@@ -183,6 +191,7 @@ export class CmConfirmation extends CmLocalizedElement {
         </div>`
       : html`<p class="outcome" part="outcome" tabindex="-1"><cm-icon name=${icon} size="16" aria-hidden="true"></cm-icon>
           <span class="word">${this.#word()}</span>${this.note ? html` <span>${this.note}</span>` : nothing}</p>`}
+      <div class="sr" aria-live="polite" aria-atomic="true">${this._said}</div>
     </div>`;
   }
 }

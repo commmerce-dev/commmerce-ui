@@ -19,9 +19,10 @@ const $ = (el: Element, sel: string) => el.shadowRoot!.querySelector(sel) as HTM
 const settle = async (...els: { updateComplete: Promise<unknown> }[]) => {
   for (let i = 0; i < 3; i++) { for (const e of els) await e.updateComplete; await frames(); }
 };
-/** What the page's polite live region says now. */
-const spoken = () => document.querySelector('.cm-announcer[aria-live="polite"]')?.textContent ?? '';
-const hush = () => { const a = document.querySelector('.cm-announcer[aria-live="polite"]'); if (a) a.textContent = ''; };
+/** What a component's own polite live region says now. */
+const spoken = (el: Element) => el.shadowRoot!.querySelector('[aria-live="polite"]')?.textContent?.trim() ?? '';
+/** Empties it, so the next check sees only what is said after this. */
+const hush = async (el: Element) => { (el as unknown as { _said: string })._said = ''; await (el as unknown as { updateComplete: Promise<unknown> }).updateComplete; };
 
 beforeAll(async () => {
   const end = Date.now() + 10_000; // tokens.css waits for its font import in Firefox and WebKit
@@ -40,7 +41,6 @@ function message(attrs: Partial<CmMessage>, text: string) {
 
 describe('cm-message-thread: screen readers hear each message once', () => {
   it('the log is not a live region; messages already there are not read out', async () => {
-    hush();
     const el = await mount<CmMessageThread>(`<cm-message-thread>${history(3)}</cm-message-thread>`, 'cm-message-thread');
     await settle(el, ...el.messages);
     const log = $(el, '[part="log"]');
@@ -48,38 +48,38 @@ describe('cm-message-thread: screen readers hear each message once', () => {
     expect(log.getAttribute('aria-live')).toBe('off');
     expect(log.hasAttribute('aria-busy')).toBe(false);
     await wait(80);
-    expect(spoken()).toBe('');
+    expect(spoken(el)).toBe('');
   });
 
   it('a new message from someone else is read with its author; the merchant\'s own is not', async () => {
     const el = await mount<CmMessageThread>(`<cm-message-thread>${history(2)}</cm-message-thread>`, 'cm-message-thread');
-    hush();
+    await hush(el);
     const m = message({ author: 'Asha Rao' }, 'Is it on its way?');
     m.innerHTML += '<cm-button slot="actions">Copy</cm-button>';
     el.append(m);
     await settle(el, m); await wait(80);
-    expect(spoken()).toBe('Asha Rao: Is it on its way?');
-    hush();
+    expect(spoken(el)).toBe('Asha Rao: Is it on its way?');
+    await hush(el);
     const mine = message({ variant: 'outgoing' }, 'Yes, today.');
     el.append(mine);
     await settle(el, mine); await wait(80);
-    expect(spoken()).toBe('');
+    expect(spoken(el)).toBe('');
   });
 
   it('a streaming answer is quiet while it grows, busy, and read once in full when it finishes', async () => {
     const el = await mount<CmMessageThread>(`<cm-message-thread>${history(2)}</cm-message-thread>`, 'cm-message-thread');
-    hush();
+    await hush(el);
     const m = message({ author: 'Assistant', streaming: true }, 'Your best');
     el.append(m);
     await settle(el, m); await wait(80);
-    expect(spoken()).toBe('');
+    expect(spoken(el)).toBe('');
     expect($(el, '[part="log"]').getAttribute('aria-busy')).toBe('true');
     m.textContent = 'Your best seller last week was the cotton kurta.';
     await settle(el, m); await wait(80);
-    expect(spoken()).toBe('');
+    expect(spoken(el)).toBe('');
     m.streaming = false;
     await settle(el, m); await wait(80);
-    expect(spoken()).toBe('Assistant: Your best seller last week was the cotton kurta.');
+    expect(spoken(el)).toBe('Assistant: Your best seller last week was the cotton kurta.');
     expect($(el, '[part="log"]').hasAttribute('aria-busy')).toBe(false);
   });
 
@@ -88,25 +88,25 @@ describe('cm-message-thread: screen readers hear each message once', () => {
     const m = message({ author: 'Assistant', streaming: true }, 'Here is a draft');
     el.append(m);
     await settle(el, m);
-    hush();
+    await hush(el);
     m.streaming = false; m.status = 'stopped';
     await settle(el, m); await wait(80);
-    expect(spoken()).toBe('Assistant: Here is a draft. Stopped');
-    hush();
+    expect(spoken(el)).toBe('Assistant: Here is a draft. Stopped');
+    await hush(el);
     const mine = message({ variant: 'outgoing', status: 'sending' }, 'Restock 20');
     el.append(mine);
     await settle(el, mine);
     mine.reason = 'network'; mine.status = 'failed';
     await settle(el, mine); await wait(80);
-    expect(spoken()).toBe('Not sent. Check your connection and try again.');
+    expect(spoken(el)).toBe('Not sent. Check your connection and try again.');
   });
 
   it('a page of older messages loading at once is not read out', async () => {
     const el = await mount<CmMessageThread>(`<cm-message-thread></cm-message-thread>`, 'cm-message-thread');
-    hush();
+    await hush(el);
     el.insertAdjacentHTML('beforeend', history(8).replaceAll('variant="outgoing"', ''));
     await settle(el, ...el.messages); await wait(80);
-    expect(spoken()).toBe('');
+    expect(spoken(el)).toBe('');
   });
 
   it('scrolled up, an answer that grows offers "New messages"', async () => {
@@ -230,10 +230,10 @@ describe('cm-message-activity', () => {
     const el = await mount<CmMessageThread>(`<cm-message-thread>${history(1)}<cm-message-activity label="Looking up orders" state="running"></cm-message-activity></cm-message-thread>`, 'cm-message-thread');
     const a = el.querySelector('cm-message-activity')!;
     await settle(el, a);
-    hush();
+    await hush(el);
     a.state = 'failed';
     await settle(el, a); await wait(80);
-    expect(spoken()).toBe('Looking up orders: Failed');
+    expect(spoken(el)).toBe('Looking up orders: Failed');
   });
 });
 
@@ -289,11 +289,11 @@ describe('cm-confirmation', () => {
 
   it('a decision set by the app is announced; denied is shown in words with a note', async () => {
     const el = await mount<CmConfirmation>(card, 'cm-confirmation');
-    hush();
+    await hush(el);
     el.note = 'by Ravi at 10:42';
     el.state = 'denied'; await settle(el); await wait(80);
     expect($(el, '.outcome').textContent!.replace(/\s+/g, ' ').trim()).toBe('Denied by Ravi at 10:42');
-    expect(spoken()).toBe('Refund ₹1,250 to Asha Rao: Denied, by Ravi at 10:42');
+    expect(spoken(el)).toBe('Refund ₹1,250 to Asha Rao: Denied, by Ravi at 10:42');
   });
 
   it('prevented, then decided by the app: focus still moves to the record; the pressed button keeps focus while busy', async () => {
@@ -319,16 +319,18 @@ describe('cm-confirmation', () => {
     expect(el.shadowRoot!.querySelectorAll('cm-button').length).toBe(2);
     expect($(el, '.outcome')).toBeNull();
     expect(el.statusText()).toBe('Waiting for your answer: Refund ₹1,250');
+    el.allow(); await settle(el);
+    expect(el.state).toBe('allowed'); // its buttons work
   });
 
   it('added at the end of a thread, it is read out with its reason', async () => {
     const thread = await mount<CmMessageThread>(`<cm-message-thread>${history(1)}</cm-message-thread>`, 'cm-message-thread');
-    hush();
+    await hush(thread);
     const c = document.createElement('cm-confirmation');
     Object.assign(c, { heading: 'Email 40 customers', reason: 'You asked to tell them.' });
     thread.append(c);
     await settle(thread, c); await wait(80);
-    expect(spoken()).toBe('Waiting for your answer: Email 40 customers. Why: You asked to tell them.');
+    expect(spoken(thread)).toBe('Waiting for your answer: Email 40 customers. Why: You asked to tell them.');
   });
 
   it('labels are strings and can be renamed', async () => {
