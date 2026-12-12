@@ -525,6 +525,20 @@ describe('right-to-left: message thread and composer', () => {
   });
 });
 
+describe('right-to-left: agent lines and confirmations', () => {
+  type El = HTMLElement & { updateComplete: Promise<unknown> };
+  it('an agent line is indented from the right and its chevron points the reading way; Allow is at the right', async () => {
+    const act = await mountRtl<El>(`<div style="width:600px"><cm-message-activity label="بحث"><p>تفاصيل</p></cm-message-activity></div>`, 'cm-message-activity');
+    await act.updateComplete; await nextFrame();
+    const row = shadow(act, '[part="row"]').getBoundingClientRect();
+    expect(Math.round(act.getBoundingClientRect().right - row.right)).toBe(32);
+    const conf = await mountRtl<El>(`<div style="width:600px"><cm-confirmation heading="استرداد"></cm-confirmation></div>`, 'cm-confirmation');
+    await conf.updateComplete; await nextFrame();
+    const [allow, deny] = [...conf.shadowRoot!.querySelectorAll('cm-button')].map((b) => b.getBoundingClientRect());
+    expect(allow.left).toBeGreaterThan(deny.left);
+  });
+});
+
 describe('right-to-left: slider, code field and media gallery', () => {
   type El = HTMLElement & { updateComplete: Promise<unknown> };
   it('the slider runs from the right and ArrowLeft raises the value; code boxes keep their left-to-right order at the right edge; the main image is at the right', async () => {

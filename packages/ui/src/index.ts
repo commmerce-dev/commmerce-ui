@@ -49,6 +49,8 @@ export type { StepperStep } from './components/stepper.js';
 export { CmMessageThread, CmMessage } from './components/message-thread.js';
 export type { MessageAttachment } from './components/message-thread.js';
 export { CmMessageComposer } from './components/message-composer.js';
+export { CmMessageActivity } from './components/message-activity.js';
+export { CmConfirmation } from './components/confirmation.js';
 export { CmPagination } from './components/pagination.js';
 export { CmStatusTabs } from './components/status-tabs.js';
 export type { StatusTab } from './components/status-tabs.js';

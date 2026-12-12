@@ -1842,11 +1842,11 @@ export const components = [
   <cm-agent motion="off" state="sleeping" limbs="off"></cm-agent>
 </div>` },
     ],
-    do: ['Show it where a bot is doing work for the merchant: an assistant panel, a chat, a background task, an empty state that the bot fills.', 'Drive `state` from real events (`CmAgent.forEvent(\'tool_call\', { kind: \'search\' })`), so the face always matches what is happening.', 'Use `react(\'wink\')` for a moment\'s response (an approval) and `play()` for a short scripted sequence.', 'Keep the default black and lime for the main Commmerce agent; give other agents on the same screen another shape and colour.', 'Leave about a quarter of its size free on each side and below for arms and legs, or set `limbs="off"`.'],
+    do: ['Show it where a bot is doing work for the merchant: an assistant panel, a chat, a background task, an empty state that the bot fills.', 'While the agent waits for the merchant (`needs_approval`), ask with a [[Confirmation|/components/confirmation]], and show each action it takes as a `cm-message-activity` line in the [[Message thread|/components/message-thread]].', 'Drive `state` from real events (`CmAgent.forEvent(\'tool_call\', { kind: \'search\' })`), so the face always matches what is happening.', 'Use `react(\'wink\')` for a moment\'s response (an approval) and `play()` for a short scripted sequence.', 'Keep the default black and lime for the main Commmerce agent; give other agents on the same screen another shape and colour.', 'Leave about a quarter of its size free on each side and below for arms and legs, or set `limbs="off"`.'],
     dont: ['Don\'t use it as a loading indicator for ordinary pages: use a spinner or a skeleton.', 'Don\'t show an expression that does not match what the bot is doing (a happy face on an error).', 'Don\'t put more than one moving agent in one row of a list: set `motion="off"` on repeated ones.', 'Don\'t use it as the Commmerce logo or redraw it with other eyes.'],
     content: ['Status lines are short and in a shopkeeper\'s words: "Counting stock", not "Executing inventory reconciliation job".', 'Name each agent by its job with `agent-name` ("Stock bot") when several appear together.'],
     a11y: ['The element is an image (`role="img"`) named by `agent-name` and its expression: "Commmerce agent: Searching". The drawing is hidden from screen readers.', 'Its expression is decoration: say what the bot is doing in text too (a status line or a message), and announce important changes through a status region.', 'Under reduced motion nothing loops; expressions still change. It also stops drawing when off screen or in a hidden tab.', 'All names and status lines are built-in strings under `agent` (one key per state, and `<state>Verbs` with lines separated by `|`), so they can be translated with `setStrings()`.'],
-    related: ['spinner', 'message-thread', 'empty-state'],
+    related: ['spinner', 'message-thread', 'confirmation', 'empty-state'],
   },
   {
     slug: 'progress-bar', tag: 'cm-progress-bar', react: 'ProgressBar', name: 'Progress bar', group: 'Feedback',
@@ -2034,10 +2034,10 @@ export const components = [
   },
   {
     slug: 'message-thread', tag: 'cm-message-thread', react: 'MessageThread', name: 'Message thread', group: 'Lists', status: 'experimental',
-    parts: [{ tag: 'cm-message', react: 'ThreadMessage' }],
+    parts: [{ tag: 'cm-message', react: 'ThreadMessage' }, { tag: 'cm-message-activity', react: 'MessageActivity' }],
     responsive: ['Fills the height you give it and scrolls on its own. Bubbles are at most 560px wide, or 85% of a narrow thread, so a phone keeps a margin on the other side. File chips wrap onto more lines.', 'On touch screens Retry, the file links and "New messages" are 44px tall.'],
     summary: 'A conversation with customers, staff or an assistant: messages in bubbles, oldest at the top, with authors, times, files and delivery status.',
-    lead: 'Experimental. A scrolling log of `cm-message` elements, oldest first. Messages from others sit at the start with an avatar and the author\'s name; the merchant\'s own (`variant="outgoing"`) sit at the end in a tinted bubble; `system` messages are a centred line. Give the thread a height: it opens at the newest message and follows new ones while the merchant is at the end. When they have scrolled up to read, it stays put and shows a "New messages" button. `typing` shows three dots while a reply is on its way. Put a [[Message composer|/components/message-composer]] under it.',
+    lead: 'Experimental. A scrolling log of `cm-message` elements, oldest first. Messages from others sit at the start with an avatar and the author\'s name; the merchant\'s own (`variant="outgoing"`) sit at the end in a tinted bubble; `system` messages are a centred line. Give the thread a height: it opens at the newest message and follows new ones while the merchant is at the end. When they have scrolled up to read, it stays put and shows a "New messages" button. `typing` shows three dots while a reply is on its way, after 400 ms so a quick reply never flashes them. Put a [[Message composer|/components/message-composer]] under it. For an assistant or agent, mark an answer that is still arriving with `streaming`, show each action it takes as a `cm-message-activity` line, and ask before it acts with a [[Confirmation|/components/confirmation]].',
     examples: [
       { title: 'Conversation with a customer', description: 'Send a message in this preview: the composer\'s `cm-send` adds it to the thread. A follow-on message from the same author sets `continued`.', html: `<div data-demo-chat style="display:flex;flex-direction:column;max-width:640px;height:440px;border:1px solid var(--cm-border-subtle);border-radius:var(--cm-radius-md);background:var(--cm-bg-surface)">
   <cm-message-thread label="Conversation with Asha Rao" style="flex:1">
@@ -2063,6 +2063,27 @@ export const components = [
   </cm-message-thread>
   <cm-message-composer label="Ask the assistant" placeholder="Ask about your store" busy style="padding:var(--cm-space-12)"></cm-message-composer>
 </div>` },
+      { title: 'Agent at work', description: 'Ask something in this preview: the made-up agent shows each action as a `cm-message-activity` line, writes its answer with `streaming` set, and asks before it changes anything. Press Stop while it answers: the answer is marked `status="stopped"` and a running line becomes `cancelled`. Screen readers hear the answer once, when it is complete.', html: `<div data-demo-agent style="display:flex;flex-direction:column;max-width:640px;height:520px;border:1px solid var(--cm-border-subtle);border-radius:var(--cm-radius-md);background:var(--cm-bg-surface)">
+  <cm-message-thread label="Conversation with the stock agent" typing-name="Stock agent" style="flex:1">
+    <cm-message variant="outgoing">How much cotton kurta stock is left?</cm-message>
+    <cm-message-activity label="Checked stock in 2 warehouses"><ul><li>Bengaluru: 14</li><li>Pune: 6</li></ul></cm-message-activity>
+    <cm-message author="Stock agent">You have 20 blue cotton kurtas left: 14 in Bengaluru and 6 in Pune. At last week's pace that is about 3 days of sales.</cm-message>
+  </cm-message-thread>
+  <cm-message-composer label="Ask the stock agent" placeholder="Try: restock the kurta" style="padding:var(--cm-space-12)"></cm-message-composer>
+</div>` },
+      { title: 'Suggested questions', description: 'A recipe, not a component: a row of secondary buttons in the thread\'s `empty` slot. Pressing one sends its text, as if typed. Offer three or four, written as the merchant would ask them.', html: `<div style="display:flex;flex-direction:column;max-width:640px;height:280px;border:1px solid var(--cm-border-subtle);border-radius:var(--cm-radius-md);background:var(--cm-bg-surface)">
+  <cm-message-thread label="Conversation with the assistant" style="flex:1">
+    <div slot="empty" style="display:flex;flex-direction:column;align-items:center;gap:var(--cm-space-12)">
+      <p style="margin:0">Ask about orders, products or customers.</p>
+      <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:var(--cm-space-8)">
+        <cm-button size="slim">Which orders are late?</cm-button>
+        <cm-button size="slim">What sold best this week?</cm-button>
+        <cm-button size="slim">Who hasn't paid yet?</cm-button>
+      </div>
+    </div>
+  </cm-message-thread>
+  <cm-message-composer label="Ask the assistant" style="padding:var(--cm-space-12)"></cm-message-composer>
+</div>` },
     ],
     states: [
       { title: 'Sending and not sent', description: '`status="sending"` while the message is on its way; `status="failed"` shows "Not sent" and Retry, which fires `cm-retry`.', html: `<cm-message-thread label="Conversation with Ravi Kumar" style="max-width:640px">
@@ -2071,15 +2092,30 @@ export const components = [
   <cm-message variant="outgoing" status="sending" continued>I'll update the listing today.</cm-message>
   <cm-message variant="outgoing" status="failed" continued>Can you also send the GST certificate?</cm-message>
 </cm-message-thread>` },
+      { title: 'Stopped, and failed with a reason', description: '`status="stopped"` marks an answer the merchant stopped: it keeps what arrived and says "Stopped", in grey, because nothing went wrong. `status="failed"` with a `reason` says what to do: `network`, `rate-limit`, `too-long` or `blocked`. Retry is left out for `too-long` and `blocked`, where sending the same thing again cannot work. Put the technical detail (an error code, a request ID) in the `detail` slot: it sits behind "Details".', html: `<cm-message-thread label="Conversation with the assistant" style="max-width:640px">
+  <cm-message variant="outgoing">Write a product description for the silk dupatta.</cm-message>
+  <cm-message author="Assistant" status="stopped">A light, hand-woven silk dupatta in a deep</cm-message>
+  <cm-message variant="outgoing">List every order from last year with its items.</cm-message>
+  <cm-message author="Assistant" status="failed" reason="too-long"><span slot="detail">context_length_exceeded · request 7f3a2c</span></cm-message>
+  <cm-message variant="outgoing" status="failed" reason="network">Which orders are late?</cm-message>
+</cm-message-thread>` },
+      { title: 'Agent actions', description: 'One `cm-message-activity` line per action, between the question and the answer: `running` (a spinner), `done` (a tick), `failed` and `cancelled` (said in words). With details in its slot, the line opens to show them.', html: `<cm-message-thread label="Conversation with the assistant" style="max-width:640px">
+  <cm-message variant="outgoing">Lower the kurta price by 5% and tell the customers who saved it.</cm-message>
+  <cm-message-activity label="Changed the price of Blue cotton kurta"><p>₹899 → ₹849</p></cm-message-activity>
+  <cm-message-activity label="Found 40 customers who saved it"></cm-message-activity>
+  <cm-message-activity label="Emailing 40 customers" state="running"></cm-message-activity>
+  <cm-message-activity label="Updating the Instagram shop" state="failed"><p>Instagram did not answer (timeout after 30 s).</p></cm-message-activity>
+  <cm-message-activity label="Posting to WhatsApp status" state="cancelled"></cm-message-activity>
+</cm-message-thread>` },
       { title: 'No messages yet', html: `<cm-message-thread label="Conversation with the assistant" style="max-width:640px;height:200px">
   <p slot="empty">Ask about orders, products or customers.</p>
 </cm-message-thread>` },
     ],
-    do: ['Give the thread a height (or put it in a flex column) so it scrolls and the composer stays in view.', 'Set `author` on every incoming message and `continued` on follow-ons from the same author, so a group reads as one.', 'Show delivery with `status`, and send again on `cm-retry`.', 'Link attachments with `href` so the merchant can open them.'],
-    dont: ['Don\'t use it for notes on a record (an order, a customer): use [[Comment|/components/comment]].', 'Don\'t put forms or long tables in a bubble: link to the page that has them.', 'Don\'t scroll the thread to the end yourself while the merchant reads earlier messages: the thread already offers "New messages".'],
+    do: ['Give the thread a height (or put it in a flex column) so it scrolls and the composer stays in view.', 'Set `author` on every incoming message and `continued` on follow-ons from the same author, so a group reads as one.', 'Show delivery with `status`, and send again on `cm-retry`.', 'Link attachments with `href` so the merchant can open them.', 'Set `streaming` on an answer while its text arrives and remove it when the answer is complete, so screen readers hear it once.', 'When the merchant presses Stop: set the answer\'s `status="stopped"`, every running `cm-message-activity` to `cancelled`, and turn off `typing` and the composer\'s `busy`.', 'Show a control only when you handle it: give `reason="too-long"` or `"blocked"` when Retry can\'t help, and set the composer\'s `busy` only if you stop the reply on `cm-stop`.', 'Ask with a [[Confirmation|/components/confirmation]] before an agent changes the store (refunds, prices, messages to customers).'],
+    dont: ['Don\'t use it for notes on a record (an order, a customer): use [[Comment|/components/comment]].', 'Don\'t put forms or long tables in a bubble: link to the page that has them.', 'Don\'t scroll the thread to the end yourself while the merchant reads earlier messages: the thread already offers "New messages".', 'Don\'t put model output into a message as HTML without cleaning it: render markdown with a sanitiser (such as DOMPurify) first, or set it as text.', 'Don\'t show a stopped answer in red: stopping is the merchant\'s choice, not a failure.'],
     content: ['Write the merchant\'s own replies as you would speak to the customer: short, polite, specific.', 'System lines say what happened, in the past tense: "Asha Rao joined the conversation".', 'An assistant\'s name is what it is: "Assistant", not a person\'s name.'],
-    a11y: ['The messages are a `log` named by `label` ("Conversation" by default): new messages are read as they arrive. The log is a Tab stop, so it scrolls with the arrow keys.', 'Each message is read as author, time and text. Where the name is not shown (follow-on and outgoing messages) the author, or "You", is read before the text.', 'The typing line is a status region ("Assistant is typing"); its dots are hidden from screen readers and stop moving with reduced motion.', 'Files are a list named "Attachments"; each file is a link with its name and size. Retry is a button. "New messages" is a button that moves focus to the log.', 'Built-in words are strings (`messageThread.*`, `message.*`).'],
-    related: ['message-composer', 'comment', 'avatar', 'timeline'],
+    a11y: ['The messages are a `log` named by `label` ("Conversation" by default). The log is a Tab stop, so it scrolls with the arrow keys. It is not a live region: the thread reads each new message from someone else once, with its author, through a polite announcement ("Assistant: You have 20 blue cotton kurtas left"). An answer with `streaming` is read when `streaming` is removed, never piece by piece, and the log is `aria-busy` while it arrives. The merchant\'s own messages are not read back. A page of older messages arriving at once (more than three) is not read out. Failed and stopped messages, and agent lines that fail, are announced too.', 'Stopped and failed say so in words; failed also has an alert icon, and its reason is a sentence on what to do. "Details" is a native disclosure.', 'Agent lines (`cm-message-activity`) read as the action and its state: "Checked stock in 2 warehouses: Done". With details, the line is a button with `aria-expanded`.', 'Each message is read as author, time and text. Where the name is not shown (follow-on and outgoing messages) the author, or "You", is read before the text.', 'The typing line is a status region ("Assistant is typing"); its dots are hidden from screen readers and stop moving with reduced motion.', 'Files are a list named "Attachments"; each file is a link with its name and size. Retry is a button. "New messages" is a button that moves focus to the log.', 'Built-in words are strings (`messageThread.*`, `message.*`).'],
+    related: ['message-composer', 'confirmation', 'agent', 'comment', 'timeline'],
   },
   {
     slug: 'message-composer', tag: 'cm-message-composer', react: 'MessageComposer', name: 'Message composer', group: 'Forms', status: 'experimental',
@@ -2090,15 +2126,54 @@ export const components = [
       { title: 'Default', html: `<cm-message-composer label="Reply to Asha Rao" style="max-width:640px"></cm-message-composer>` },
       { title: 'With files', description: 'Choose, paste or drop files. In this preview only PDFs and images up to 5 MB, at most three.', html: `<cm-message-composer label="Reply to Ravi Kumar" attachable accept=".pdf,image/*" max-size="5242880" max-files="3" style="max-width:640px"></cm-message-composer>` },
       { title: 'Assistant answering', description: '`busy`: Send becomes Stop. The merchant can keep typing their next question.', html: `<cm-message-composer label="Ask the assistant" placeholder="Ask about your store" busy style="max-width:640px"></cm-message-composer>` },
+      { title: 'Docked at the bottom of a phone screen', description: '`docked` sticks the composer to the bottom of its scrolling area, keeps it clear of the home indicator, and brings it back into view when the on-screen keyboard opens or changes size. For the safe area, the page needs `viewport-fit=cover` in its viewport tag; with `interactive-widget=resizes-content` as well, Chrome on Android shrinks the page for the keyboard.', html: `<div style="max-width:360px;height:240px;overflow:auto;border:1px solid var(--cm-border-subtle);border-radius:var(--cm-radius-md);background:var(--cm-bg-surface)">
+  <cm-message-thread label="Conversation with Asha Rao">
+    <cm-message author="Asha Rao">Is order #1042 on its way?</cm-message>
+    <cm-message variant="outgoing">Yes, it reaches you by 6 pm.</cm-message>
+    <cm-message author="Asha Rao">Thank you!</cm-message>
+  </cm-message-thread>
+  <cm-message-composer label="Reply to Asha Rao" docked style="padding:var(--cm-space-8)"></cm-message-composer>
+</div>` },
     ],
     states: [
       { title: 'Disabled', description: 'For a conversation that is closed, or while the merchant has no permission to reply. Say why next to it.', html: `<cm-message-composer label="Reply to Asha Rao" value="Thanks for waiting" attachable disabled style="max-width:640px"></cm-message-composer>` },
     ],
-    do: ['Name the box for who it goes to with `label`: "Reply to Asha Rao".', 'Upload files in `cm-send` and show them on the sent message (`attachments`).', 'State the allowed file types next to the composer when you set `accept`.'],
+    do: ['Name the box for who it goes to with `label`: "Reply to Asha Rao".', 'Set `busy` only if you stop the reply on `cm-stop`: a Stop button that does nothing is worse than none.', 'Set `docked` for a full-screen chat on a phone, with `viewport-fit=cover` in the page\'s viewport tag.', 'Upload files in `cm-send` and show them on the sent message (`attachments`).', 'State the allowed file types next to the composer when you set `accept`.'],
     dont: ['Don\'t use it for notes on a record: use [[Comment|/components/comment]].', 'Don\'t send on every keystroke or on blur: only Enter and Send send.', 'Don\'t disable it while a reply is coming: set `busy`, so the merchant can keep typing.'],
     content: ['The placeholder says what to write, in a few words: "Ask about your store".'],
-    a11y: ['A text box named by `label` ("Message" by default) and described by "Enter to send, Shift+Enter for a new line". Enter while composing with an input method (Hindi, Japanese) doesn\'t send.', 'Send, Stop, Attach files and each file\'s remove button ("Remove invoice.pdf") are buttons with names; after a file is removed, focus returns to the text box. Send is disabled while there is nothing to send.', 'Refused files are announced (`role="alert"`) and linked to the text box.', 'Delegates focus: `composer.focus()` focuses the text box. It is not a form field and never submits a form around it.', 'Built-in words are strings (`messageComposer.*`).'],
+    a11y: ['A text box named by `label` ("Message" by default) and described by "Enter to send, Shift+Enter for a new line". Enter while composing with an input method (Hindi, Japanese) doesn\'t send.', 'Send, Stop, Attach files and each file\'s remove button ("Remove invoice.pdf") are buttons with names; after a file is removed, focus returns to the text box. Send is disabled while there is nothing to send.', 'Refused files are announced (`role="alert"`) and linked to the text box.', 'Delegates focus: `composer.focus()` focuses the text box. It is not a form field and never submits a form around it.', 'Docked (`docked`): while the merchant types, the box is brought back into view when the on-screen keyboard opens or resizes, so what they type is never hidden.', 'Built-in words are strings (`messageComposer.*`).'],
     related: ['message-thread', 'file-upload', 'text-field'],
+  },
+  {
+    slug: 'confirmation', tag: 'cm-confirmation', react: 'Confirmation', name: 'Confirmation', group: 'Actions', status: 'experimental',
+    responsive: ['At most 560px wide; narrower containers make it narrower. The buttons wrap onto a second line when there is no room side by side.', 'On touch screens the buttons are at least 40px tall with a 44px hit area.'],
+    summary: 'Asks the merchant to allow or deny one action an assistant or agent wants to take for them, and stays as a record of the answer.',
+    lead: 'Experimental. A box that says what will happen (`heading`, and the details in its slot), why (`reason`, right above the buttons), and two real buttons: Allow and Deny. `cm-allow` and `cm-deny` fire; by default the box then shows the decision in words with an icon ("Allowed", "Denied"), and stays in the conversation as a record. Prevent the event to keep it open: set `busy` while you check, then set `state` yourself. Use it in a [[Message thread|/components/message-thread]] before an agent refunds, changes prices or messages customers, and show the [[Agent|/components/agent]] as `needs_approval` meanwhile.',
+    examples: [
+      { title: 'Default', description: 'Name the action as one sentence with the amount and who it affects, and list what changes in the slot.', html: `<cm-confirmation heading="Refund ₹1,250 to Asha Rao" reason="Her parcel arrived damaged and she asked for her money back.">
+  <ul><li>Order #1042 · Blue cotton kurta</li><li>Back to the original payment method (UPI)</li></ul>
+</cm-confirmation>` },
+      { title: 'In a conversation', description: 'The agent stops and asks; Allow or Deny leaves the answer in the thread. Labels can name the action: `allow-label="Send email"`.', html: `<cm-message-thread label="Conversation with the stock agent" style="max-width:640px">
+  <cm-message variant="outgoing">Tell the customers who saved the kurta about the price drop.</cm-message>
+  <cm-message-activity label="Found 40 customers who saved it"></cm-message-activity>
+  <cm-confirmation heading="Email 40 customers about the new kurta price" reason="You asked to tell the customers who saved it." allow-label="Send email" deny-label="Don't send" style="margin-inline-start:var(--cm-space-32)">
+    <p>Subject: "The blue cotton kurta is now ₹849"</p>
+  </cm-confirmation>
+</cm-message-thread>` },
+    ],
+    states: [
+      { title: 'Decided', description: 'Allowed, denied and expired (no longer waiting) are said in words with an icon, never by colour alone. `note` adds who decided or what happened.', html: `<div style="display:flex;flex-direction:column;gap:var(--cm-space-12)">
+  <cm-confirmation heading="Refund ₹1,250 to Asha Rao" state="allowed" note="by you at 10:42 · Refund sent"></cm-confirmation>
+  <cm-confirmation heading="Change the price of 12 products" state="denied" note="by Ravi at 11:05"></cm-confirmation>
+  <cm-confirmation heading="Cancel order #1077" state="expired" note="The order shipped before anyone answered."></cm-confirmation>
+</div>` },
+      { title: 'Busy', description: '`busy` while you carry out or check the decision: Allow shows a spinner and both buttons are blocked.', html: `<cm-confirmation heading="Refund ₹1,250 to Asha Rao" reason="Her parcel arrived damaged." busy></cm-confirmation>` },
+    ],
+    do: ['Say exactly what will happen, with amounts, counts and names: "Refund ₹1,250 to Asha Rao", not "Process refund".', 'Give the reason in the merchant\'s words, from what they asked or what the agent found.', 'Name the buttons for the action when it helps: "Send email" and "Don\'t send".', 'Check the decision again on your server before acting: the box is what the merchant sees, not a permission.', 'Ask once per action. For many similar changes, ask once for the batch and list them in the slot.'],
+    dont: ['Don\'t use it for questions with more than two answers: ask in the conversation instead.', 'Don\'t colour Allow red, or Deny: neither is a failure. Use a [[Modal|/components/modal]] for a destructive action the merchant starts themselves.', 'Don\'t remove the box after the decision: it is the record of what the merchant allowed.', 'Don\'t let an agent act while the box is pending, or after it expired.'],
+    content: ['The heading is a sentence that starts with a verb and ends without a full stop.', 'The reason starts after "Why:", so write it as a plain statement.'],
+    a11y: ['A group named by the heading, so screen readers say what the buttons are for when the merchant reaches them. Allow and Deny are real buttons, in that order.', 'After a button is pressed, focus moves to the record line ("Allowed"), so it is never lost when the buttons go. A decision set by your code is announced politely with the heading.', 'Decisions are words with an icon, never colour alone.', 'Built-in words are strings (`confirmation.*`).'],
+    related: ['message-thread', 'agent', 'modal', 'banner'],
   },
   {
     slug: 'pagination', tag: 'cm-pagination', react: 'Pagination', name: 'Pagination', group: 'Lists',

@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { createComponent, type EventName } from '@lit/react';
-import { CmButton, CmButtonGroup, CmTextField, CmCheckbox, CmRadio, CmRadioGroup, CmToggle, CmSelect, CmSearch, CmCombobox, CmGlobalSearch, CmCommandPalette, CmDatePicker, CmDateRangePicker, CmTimePicker, CmFileUpload, CmSlider, CmCodeField, CmMediaGallery, CmColorField, CmColorPicker, CmSignatureField, CmOptionGroup, CmSegmentedControl, CmTag, CmBadge, CmCard, CmBanner, CmIcon, CmPageHeader, CmActionBar, CmSaveBar, CmInfoPanel, CmInfoItem, CmAccordion, CmEmptyState, CmSkeleton, CmSkeletonDisplay, CmComment, CmCommentBox, CmTimeline, CmTimelineItem, CmSmartTip, CmSmartTips, CmSetupGuide, CmSetupStep, CmStepper, CmMessageThread, CmMessage, CmMessageComposer,CmPagination, CmStatusTabs, CmTableHeader, CmDataTable, CmResourceList, CmResourceItem, CmNestedList, CmNestedItem, CmReportTile, CmReportTiles, CmNavItem, CmSideNavigation, CmHeaderBar, CmBottomNavigation, CmMobileMenu, CmFlashOfferBar, CmLinkTabs, CmAppCard, CmModal, CmSidePanel, CmFilterPanel, CmMenuItem, CmActionMenu, CmAccountMenu, CmSparkline, CmChart, CmDonutChart, CmBarList, CmBottomSheet, CmNotificationPanel, CmNotificationItem, CmAvatar, CmThumbnail, CmTooltip, CmToast, CmToastRegion, CmSpinner, CmAgent, CmProgressBar, CmStack, CmGrid, CmLayout, CmLayoutSection, CmPage, CmAppFrame, CmMetric, CmBoard, CmBoardColumn, CmBoardCard, CmCalendar, CmCalendarEvent } from '@commmerce/ui';
+import { CmButton, CmButtonGroup, CmTextField, CmCheckbox, CmRadio, CmRadioGroup, CmToggle, CmSelect, CmSearch, CmCombobox, CmGlobalSearch, CmCommandPalette, CmDatePicker, CmDateRangePicker, CmTimePicker, CmFileUpload, CmSlider, CmCodeField, CmMediaGallery, CmColorField, CmColorPicker, CmSignatureField, CmOptionGroup, CmSegmentedControl, CmTag, CmBadge, CmCard, CmBanner, CmIcon, CmPageHeader, CmActionBar, CmSaveBar, CmInfoPanel, CmInfoItem, CmAccordion, CmEmptyState, CmSkeleton, CmSkeletonDisplay, CmComment, CmCommentBox, CmTimeline, CmTimelineItem, CmSmartTip, CmSmartTips, CmSetupGuide, CmSetupStep, CmStepper, CmMessageThread, CmMessage, CmMessageComposer, CmMessageActivity, CmConfirmation, CmPagination, CmStatusTabs, CmTableHeader, CmDataTable, CmResourceList, CmResourceItem, CmNestedList, CmNestedItem, CmReportTile, CmReportTiles, CmNavItem, CmSideNavigation, CmHeaderBar, CmBottomNavigation, CmMobileMenu, CmFlashOfferBar, CmLinkTabs, CmAppCard, CmModal, CmSidePanel, CmFilterPanel, CmMenuItem, CmActionMenu, CmAccountMenu, CmSparkline, CmChart, CmDonutChart, CmBarList, CmBottomSheet, CmNotificationPanel, CmNotificationItem, CmAvatar, CmThumbnail, CmTooltip, CmToast, CmToastRegion, CmSpinner, CmAgent, CmProgressBar, CmStack, CmGrid, CmLayout, CmLayoutSection, CmPage, CmAppFrame, CmMetric, CmBoard, CmBoardColumn, CmBoardCard, CmCalendar, CmCalendarEvent } from '@commmerce/ui';
 import type { CloseReason, FilterValues, MenuItem, NotificationItem, ToastDismissReason, GlobalSearchGroup, GlobalSearchItem, CommandPaletteGroup, CommandPaletteItem, BoardMoveDetail, CalendarMoveDetail, CalendarRange, CalendarAddDetail, MediaGalleryItem, MediaReorderDetail } from '@commmerce/ui';
 // Every public type of @commmerce/ui (event details such as MenuItem, CloseReason, NavItem, FilterValues, option and
 // column shapes), so React code never has to import types from the element package itself (review R50).
@@ -432,6 +432,15 @@ export const MessageComposer = createComponent({
     onStop: 'cm-stop' as EventName<CustomEvent>,
     onReject: 'cm-reject' as EventName<CustomEvent<{ files: File[] }>>,
   },
+});
+
+/** One action an assistant took, as a collapsed line in a MessageThread, `<cm-message-activity>` (experimental). */
+export const MessageActivity = createComponent({ tagName: 'cm-message-activity', elementClass: CmMessageActivity, react: React });
+
+/** Asks the merchant to allow or deny an action an assistant wants to take, `<cm-confirmation>` (experimental). */
+export const Confirmation = createComponent({
+  tagName: 'cm-confirmation', elementClass: CmConfirmation, react: React,
+  events: { onAllow: 'cm-allow' as EventName<CustomEvent>, onDeny: 'cm-deny' as EventName<CustomEvent> },
 });
 
 export const Pagination = createComponent({
