@@ -155,9 +155,20 @@ export class CmConfirmation extends CmLocalizedElement {
     }
   }
 
+  #sayTimers: ReturnType<typeof setTimeout>[] = [];
   #say(text: string) {
+    this.#sayTimers.forEach(clearTimeout);
     this._said = '';
-    setTimeout(() => { this._said = text; }, 50);
+    this.#sayTimers = [setTimeout(() => {
+      this._said = text;
+      this.#sayTimers.push(setTimeout(() => { this._said = ''; }, 3000)); // emptied, so it isn't met again
+    }, 50)];
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.#sayTimers.forEach(clearTimeout);
+    this.#sayTimers = [];
   }
 
   #word() {

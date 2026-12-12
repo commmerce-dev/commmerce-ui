@@ -76,6 +76,8 @@ const TYPING_DELAY = 400;
 const TYPING_MIN = 600;
 /** More messages than this arriving at once (history loading) are not read out one by one. */
 const ANNOUNCE_MAX = 3;
+/** An announcement stays in the live region this long, then it is emptied. */
+const SAID_FOR = 3000;
 
 const isStreaming = (el: Element) => el.hasAttribute('streaming') || (el as Partial<CmMessage>).streaming === true;
 
@@ -355,6 +357,8 @@ export class CmMessageThread extends CmLocalizedElement {
   /** What the thread's own polite live region says now. */
   private _said = '';
   #sayTimer?: ReturnType<typeof setTimeout>;
+  #clearTimer?: ReturnType<typeof setTimeout>;
+  #pending = '';
   #atEnd = true;
   #count = 0;
   #height = 0;
@@ -441,6 +445,8 @@ export class CmMessageThread extends CmLocalizedElement {
     this.#mo?.disconnect();
     clearTimeout(this.#typingTimer);
     clearTimeout(this.#sayTimer);
+    clearTimeout(this.#clearTimer);
+    this.#pending = '';
     this.#typingTimer = undefined;
     this._typingShown = false;
   }
@@ -509,9 +515,17 @@ export class CmMessageThread extends CmLocalizedElement {
 
   /** Speaks through the thread's own live region (inside a modal too). Emptied first, so the same words repeat. */
   #say(text: string) {
+    // Text arriving within 50 ms is queued, not dropped: an answer that finishes just before a confirmation appears.
+    this.#pending = [this.#pending, text].filter(Boolean).join(' ');
     clearTimeout(this.#sayTimer);
+    clearTimeout(this.#clearTimer);
     this._said = '';
-    this.#sayTimer = setTimeout(() => { this._said = text; }, 50);
+    this.#sayTimer = setTimeout(() => {
+      this._said = this.#pending;
+      this.#pending = '';
+      // Emptied after a while, so browsing past the log doesn't meet the sentence again.
+      this.#clearTimer = setTimeout(() => { this._said = ''; }, SAID_FOR);
+    }, 50);
   }
 
   #spoken(el: CmMessage) {

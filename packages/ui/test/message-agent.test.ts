@@ -101,6 +101,23 @@ describe('cm-message-thread: screen readers hear each message once', () => {
     expect(spoken(el)).toBe('Not sent. Check your connection and try again.');
   });
 
+  it('its live region is visually hidden; text said within 50 ms is queued, and emptied after 3 s', async () => {
+    const el = await mount<CmMessageThread>(`<cm-message-thread>${history(1)}</cm-message-thread>`, 'cm-message-thread');
+    const region = el.shadowRoot!.querySelector('[aria-live="polite"]')!;
+    expect(region.getBoundingClientRect().width).toBeLessThanOrEqual(1);
+    const m = message({ author: 'Assistant', streaming: true }, 'Done.');
+    el.append(m); await settle(el, m);
+    m.streaming = false;
+    await m.updateComplete; await new Promise((r) => setTimeout(r)); // the thread hears it, then within 50 ms...
+    const c = document.createElement('cm-confirmation');
+    Object.assign(c, { heading: 'Email 40 customers' });
+    el.append(c);
+    await settle(el, m, c); await wait(80);
+    expect(spoken(el)).toBe('Assistant: Done. Waiting for your answer: Email 40 customers');
+    await wait(3000); await settle(el);
+    expect(spoken(el)).toBe('');
+  });
+
   it('a page of older messages loading at once is not read out', async () => {
     const el = await mount<CmMessageThread>(`<cm-message-thread></cm-message-thread>`, 'cm-message-thread');
     await hush(el);
@@ -331,6 +348,11 @@ describe('cm-confirmation', () => {
     thread.append(c);
     await settle(thread, c); await wait(80);
     expect(spoken(thread)).toBe('Waiting for your answer: Email 40 customers. Why: You asked to tell them.');
+    await hush(thread);
+    c.state = 'denied';
+    await settle(thread, c); await wait(80);
+    expect(spoken(c)).toBe('Email 40 customers: Denied'); // said once, by the box
+    expect(spoken(thread)).toBe('');
   });
 
   it('labels are strings and can be renamed', async () => {
