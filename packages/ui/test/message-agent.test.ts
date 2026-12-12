@@ -272,15 +272,15 @@ describe('cm-confirmation', () => {
     expect(fired).toHaveBeenCalledTimes(1); // decided once
   });
 
-  it('a prevented cm-deny keeps it open; busy blocks both buttons', async () => {
+  it('a prevented cm-deny keeps it open; busy blocks both buttons, with the spinner on the one pressed', async () => {
     const el = await mount<CmConfirmation>(card, 'cm-confirmation');
     el.addEventListener('cm-deny', (e) => e.preventDefault());
     el.deny(); await settle(el);
     expect(el.state).toBe('pending');
     el.busy = true; await settle(el);
     const [allow, deny] = [...el.shadowRoot!.querySelectorAll('cm-button')] as (HTMLElement & { loading: boolean; disabled: boolean })[];
-    expect(allow.loading).toBe(true);
-    expect(deny.disabled).toBe(true);
+    expect(deny.loading).toBe(true);
+    expect(allow.disabled).toBe(true);
     const fired = vi.fn();
     el.addEventListener('cm-allow', fired);
     el.allow();
