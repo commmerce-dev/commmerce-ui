@@ -3,6 +3,11 @@
 The Flutter package shares its version number with the Commmerce UI web packages. Full release notes:
 https://commmerce.com/blog/commmerceui/#releases
 
+## 1.31.0
+
+- `CmMessage`: `CmMessageStatus.stopped` ("Stopped", for a reply the merchant stopped while it arrived) and `reason` (`CmMessageFailure.network`, `rateLimit`, `tooLong`, `blocked`), which adds a sentence on what to do after "Not sent" or, under an incoming message, "Couldn't finish this reply". `tooLong` and `blocked` hide Retry. New strings: `messageStopped`, `messageFailedIncoming`, `messageReason*`.
+- Not ported: the web's `cm-message-activity` and `cm-confirmation`, the announce-once behaviour and the docked composer.
+
 ## 1.30.2
 
 - No Flutter changes. The web fix is for phone cards made from a table in your own HTML; `CmDataTable` builds its cards from data, one value widget per label, so it never had the problem.

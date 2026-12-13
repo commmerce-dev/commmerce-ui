@@ -1,6 +1,6 @@
 {
   "name": "@commmerce/ui",
-  "version": "1.30.2",
+  "version": "1.31.0",
   "description": "Commmerce UI web components: build apps that feel native to the Commmerce admin. Works in plain HTML, React, Vue and server-rendered pages.",
   "keywords": [
     "web-components",
@@ -149,8 +149,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@commmerce/icons": "1.30.2",
-    "@commmerce/tokens": "1.30.2",
+    "@commmerce/icons": "1.31.0",
+    "@commmerce/tokens": "1.31.0",
     "lit": "3.2.1"
   },
   "devDependencies": {

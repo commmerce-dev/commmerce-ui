@@ -1,6 +1,16 @@
 // Release notes, newest first. Cloud build sessions add an entry here when a batch ships
 // (an <h2 id="vX-Y-Z"> heading and a list). Plain HTML; internal links use href="#/path".
 export const releaseNotes = `
+  <h2 id="v1-31-0">v1.31.0</h2>
+  <p>Conversations with an assistant or agent: answers are read once, stopped and failed replies say why, agent actions show as lines, and a new Confirmation asks before an agent acts.</p>
+  <ul>
+    <li><a href="#/components/message-thread">Message thread</a>: screen readers hear each new message from someone else once, with its author. An answer marked <code>streaming</code> is read when it is complete, never piece by piece, and the thread is busy meanwhile. Your own messages are not read back, and a page of older messages loading is not read out. The typing line now waits 400&nbsp;ms before it shows and stays at least 600&nbsp;ms. Scrolled up, an answer that grows now offers &ldquo;New messages&rdquo;.</li>
+    <li>Message: <code>status="stopped"</code> shows &ldquo;Stopped&rdquo; for a reply the merchant stopped. <code>reason</code> (<code>network</code>, <code>rate-limit</code>, <code>too-long</code>, <code>blocked</code>) adds what to do after a failure, and Retry is left out where sending again can&rsquo;t work. A <code>detail</code> slot puts the technical detail behind &ldquo;Details&rdquo;. Under an incoming message a failure reads &ldquo;Couldn&rsquo;t finish this reply&rdquo;.</li>
+    <li>New <code>cm-message-activity</code> (experimental): one line per action an agent takes, such as &ldquo;Checked stock in 2 warehouses&rdquo;, shown as running, done, failed or cancelled, and opening to show details.</li>
+    <li>New <a href="#/components/confirmation">Confirmation</a> (experimental): asks the merchant to allow or deny an action an agent wants to take, with the reason above the buttons, and stays as a record of the answer.</li>
+    <li><a href="#/components/message-composer">Message composer</a>: <code>docked</code> keeps the box at the bottom of a phone screen, clear of the home indicator and above the on-screen keyboard.</li>
+    <li>Flutter: <code>CmMessage</code> has the stopped status and failure reasons.</li>
+  </ul>
   <h2 id="v1-30-2">v1.30.2</h2>
   <p>A fix for data tables shown as cards on phones.</p>
   <ul>
