@@ -447,6 +447,7 @@ export class CmMessageThread extends CmLocalizedElement {
     clearTimeout(this.#sayTimer);
     clearTimeout(this.#clearTimer);
     this.#pending = '';
+    this._said = '';
     this.#typingTimer = undefined;
     this._typingShown = false;
   }

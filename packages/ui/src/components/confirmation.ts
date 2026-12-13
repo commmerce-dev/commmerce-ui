@@ -169,6 +169,7 @@ export class CmConfirmation extends CmLocalizedElement {
     super.disconnectedCallback();
     this.#sayTimers.forEach(clearTimeout);
     this.#sayTimers = [];
+    this._said = '';
   }
 
   #word() {
