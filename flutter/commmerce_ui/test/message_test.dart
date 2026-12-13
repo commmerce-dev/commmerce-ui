@@ -82,6 +82,20 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('stopped says so without Retry; a failed answer names the reason; Retry only where it can work', (t) async {
+      await t.pumpWidget(app(Column(children: [
+        const CmMessage(author: 'Assistant', status: CmMessageStatus.stopped, text: 'Here is a dra'),
+        CmMessage(author: 'Assistant', status: CmMessageStatus.failed, reason: CmMessageFailure.network, text: 'Your best', onRetry: () {}),
+        CmMessage(variant: CmMessageVariant.outgoing, status: CmMessageStatus.failed, reason: CmMessageFailure.tooLong, text: 'Long', onRetry: () {}),
+      ])));
+      expect(find.text('Stopped'), findsOneWidget);
+      expect(find.text("Couldn't finish this reply"), findsOneWidget);
+      expect(find.text('Check your connection and try again.'), findsOneWidget);
+      expect(find.text('Not sent'), findsOneWidget);
+      expect(find.text('Too long to handle. Shorten it or start a new conversation.'), findsOneWidget);
+      expect(find.text('Retry'), findsOneWidget); // the network failure only
+    });
+
     testWidgets('attachments show name and size; a linked file is tappable', (t) async {
       var opened = 0;
       await t.pumpWidget(app(CmMessage(text: 'Here you go', attachments: [

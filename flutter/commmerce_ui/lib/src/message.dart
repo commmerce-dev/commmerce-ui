@@ -20,8 +20,13 @@ enum CmMessageVariant {
   system,
 }
 
-/// Delivery of an outgoing [CmMessage]. Mirrors `status` on `<cm-message>`.
-enum CmMessageStatus { sent, sending, failed }
+/// Delivery of a [CmMessage]. Mirrors `status` on `<cm-message>`: `stopped` is a reply the merchant stopped while it
+/// was arriving.
+enum CmMessageStatus { sent, sending, failed, stopped }
+
+/// Why a [CmMessage] failed. Mirrors `reason` on `<cm-message>`. [tooLong] and [blocked] hide Retry, because sending
+/// the same thing again cannot work.
+enum CmMessageFailure { none, network, rateLimit, tooLong, blocked }
 
 /// A file shown under a [CmMessage] or waiting in a [CmMessageComposer].
 class CmMessageFile {
@@ -60,6 +65,7 @@ class CmMessage extends StatelessWidget {
     this.avatar,
     this.time,
     this.status = CmMessageStatus.sent,
+    this.reason = CmMessageFailure.none,
     this.continued = false,
     this.attachments = const [],
     this.actions = const [],
@@ -84,8 +90,12 @@ class CmMessage extends StatelessWidget {
   /// The time as shown: "10:42".
   final String? time;
 
-  /// Delivery of an outgoing message: sending ("Sending") or failed ("Not sent" and Retry).
+  /// Sending ("Sending" under an outgoing message), failed ("Not sent", or "Couldn't finish this reply" under an
+  /// incoming one, with Retry) or stopped ("Stopped").
   final CmMessageStatus status;
+
+  /// Why it failed, with [CmMessageStatus.failed]: adds a sentence on what to do.
+  final CmMessageFailure reason;
 
   /// A follow-on message from the same author: hides the avatar, name and time.
   final bool continued;
@@ -98,6 +108,14 @@ class CmMessage extends StatelessWidget {
 
   /// Called when Retry is pressed under a failed message.
   final VoidCallback? onRetry;
+
+  String? _reasonText(CmStrings s) => switch (reason) {
+        CmMessageFailure.network => s.messageReasonNetwork,
+        CmMessageFailure.rateLimit => s.messageReasonRateLimit,
+        CmMessageFailure.tooLong => s.messageReasonTooLong,
+        CmMessageFailure.blocked => s.messageReasonBlocked,
+        CmMessageFailure.none => null,
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -155,15 +173,15 @@ class CmMessage extends StatelessWidget {
           ),
         ),
       if (out && status == CmMessageStatus.sending) Padding(padding: const EdgeInsets.only(top: CmSpace.s4), child: Text(s.messageSending, style: small)),
-      if (out && status == CmMessageStatus.failed)
+      if (status == CmMessageStatus.stopped) Padding(padding: const EdgeInsets.only(top: CmSpace.s4), child: Text(s.messageStopped, style: small)),
+      if (status == CmMessageStatus.failed)
         Padding(
           padding: const EdgeInsets.only(top: CmSpace.s4),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
+          child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: CmSpace.s4, runSpacing: CmSpace.s4, children: [
             CmIcon(CmIcons.alert, size: 16, color: c.textCritical),
-            const SizedBox(width: CmSpace.s4),
-            Text(s.messageFailed, style: small.copyWith(color: c.textCritical)),
-            const SizedBox(width: CmSpace.s4),
-            if (onRetry != null)
+            Text(out ? s.messageFailed : s.messageFailedIncoming, style: small.copyWith(color: c.textCritical)),
+            if (_reasonText(s) != null) Text(_reasonText(s)!, style: small.copyWith(color: c.textDefault)),
+            if (onRetry != null && reason != CmMessageFailure.tooLong && reason != CmMessageFailure.blocked)
               TextButton(
                 onPressed: onRetry,
                 style: TextButton.styleFrom(

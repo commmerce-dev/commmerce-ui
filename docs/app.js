@@ -141,6 +141,59 @@ const wireChat = (root) => root.querySelectorAll('[data-demo-chat]').forEach((bo
     thread?.append(m);
   });
 });
+// Agent example ([data-demo-agent]): a made-up stock agent. Each question shows an action line, then an answer written
+// word by word with `streaming` set; a question about restocking, prices, emails or refunds ends with a Confirmation.
+// Stop marks the answer stopped and a running line cancelled. In an app, drive these from your agent's events.
+const wireAgent = (root) => root.querySelectorAll('[data-demo-agent]').forEach((box) => {
+  const thread = box.querySelector('cm-message-thread');
+  const composer = box.querySelector('cm-message-composer');
+  if (!thread || !composer) return;
+  let timers = [], answer = null, line = null;
+  const later = (ms, fn) => timers.push(setTimeout(fn, ms));
+  const finish = () => { timers.forEach(clearTimeout); timers = []; thread.typing = false; composer.busy = false; };
+  composer.addEventListener('cm-send', (e) => {
+    const asked = document.createElement('cm-message');
+    asked.variant = 'outgoing';
+    asked.textContent = e.detail.value;
+    thread.append(asked);
+    composer.busy = true; thread.typing = true;
+    const act = /restock|order|price|email|refund/i.test(e.detail.value);
+    later(500, () => {
+      line = document.createElement('cm-message-activity');
+      line.label = 'Checking stock in 2 warehouses'; line.state = 'running';
+      thread.append(line);
+    });
+    later(1500, () => {
+      line.label = 'Checked stock in 2 warehouses'; line.state = 'done';
+      line.innerHTML = '<ul><li>Bengaluru: 14</li><li>Pune: 6</li></ul>';
+      line = null;
+      thread.typing = false;
+      answer = document.createElement('cm-message');
+      answer.author = 'Stock agent'; answer.streaming = true;
+      thread.append(answer);
+      const words = (act
+        ? 'You have 20 blue cotton kurtas left, about 3 days of sales. I can order 50 more from Jaipur Textiles at ₹410 each.'
+        : 'You have 20 blue cotton kurtas left: 14 in Bengaluru and 6 in Pune. At last week\'s pace that is about 3 days of sales.').split(' ');
+      words.forEach((w, i) => later(70 * i, () => { answer.textContent += (i ? ' ' : '') + w; }));
+      later(70 * words.length, () => {
+        answer.streaming = false; answer = null;
+        if (act) {
+          const ask = document.createElement('cm-confirmation');
+          Object.assign(ask, { heading: 'Order 50 blue cotton kurtas for ₹20,500', reason: 'Stock lasts about 3 days at last week\'s pace.', allowLabel: 'Place order', denyLabel: 'Don\'t order' });
+          ask.style.marginInlineStart = 'var(--cm-space-32)';
+          ask.innerHTML = '<p>From Jaipur Textiles · ₹410 each · arrives in 5 days</p>';
+          thread.append(ask);
+        }
+        finish();
+      });
+    });
+  });
+  composer.addEventListener('cm-stop', () => {
+    if (answer) { answer.streaming = false; answer.status = 'stopped'; answer = null; }
+    if (line) { line.state = 'cancelled'; line = null; }
+    finish();
+  });
+});
 // Media gallery examples: [data-demo-gallery="4"] fills the gallery with that many made-up product images, and
 // "2,uploading:45,failed" adds images in those states. Added files pretend to upload over about two seconds, and Try
 // again pretends to upload again. In an app, upload the files from `cm-add` yourself and report with setProgress(id,
@@ -2416,7 +2469,7 @@ function componentPage(c) {
       wirePalettes(frame);
       wireSteps(frame);
       wireMedia(frame);
-      wireChat(frame);
+      wireChat(frame); wireAgent(frame);
       desc.innerHTML = md(e.description ?? '');
       desc.hidden = !e.description;
       codeEl.innerHTML = codeBlock([{ label: 'HTML', lang: 'html', code: e.html }, { label: 'React', lang: 'jsx', code: toReact(e.html) }], { flush: true });
@@ -2436,7 +2489,7 @@ function componentPage(c) {
       wirePalettes(st);
       wireSteps(st);
       wireMedia(st);
-      wireChat(st);
+      wireChat(st); wireAgent(st);
     });
     // Links in a preview (nav items, breadcrumbs, cards) point at made-up addresses such as #orders: following one
     // would leave this page for "Page not found". Keep them inert; components still fire their own events.

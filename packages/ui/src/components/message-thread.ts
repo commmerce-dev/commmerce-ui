@@ -13,6 +13,10 @@ const threadStrings = defineStrings('messageThread', {
   typingName: '{name} is typing',
   /** The button that appears when new messages arrive while the merchant reads earlier ones. */
   newMessages: 'New messages',
+  /** Read out when an answer has finished arriving, or a new message arrives: "Assistant: Your best seller is…". */
+  announce: '{author}: {text}',
+  /** A message's text and its status ("Stopped", "Not sent"), read together. */
+  withStatus: '{text}. {status}',
 });
 const messageStrings = defineStrings('message', {
   /** Who an outgoing message is from, for screen readers, when `author` is not set. */
@@ -21,6 +25,19 @@ const messageStrings = defineStrings('message', {
   sending: 'Sending',
   /** Status of an outgoing message that failed (`status="failed"`). */
   failed: 'Not sent',
+  /** Status of an incoming message (an assistant's answer) that failed part-way (`status="failed"`). */
+  failedIncoming: 'Couldn\'t finish this reply',
+  /** Status of a message the merchant stopped while it was arriving (`status="stopped"`). */
+  stopped: 'Stopped',
+  /** A failure and its reason, read and shown together. */
+  failedReason: '{status}. {reason}',
+  /** Why it failed (`reason`), after the status. */
+  reasonNetwork: 'Check your connection and try again.',
+  reasonRateLimit: 'Too many requests right now. Try again in a minute.',
+  reasonTooLong: 'Too long to handle. Shorten it or start a new conversation.',
+  reasonBlocked: 'Blocked by the content rules.',
+  /** The disclosure around the technical detail of a failure (the `detail` slot). */
+  details: 'Details',
   /** The button under a failed message. */
   retry: 'Retry',
   /** Accessible name of the list of attached files. */
@@ -53,6 +70,24 @@ export function fileSize(bytes: number, t: (key: string, vars: Record<string, st
     : t('kilobytes', { size: num(Math.max(1, Math.round(bytes / 1024))) });
 }
 
+/** The typing line waits this long before it shows, so a quick reply never flashes it... */
+const TYPING_DELAY = 400;
+/** ...and once shown it stays at least this long, so it never flickers. */
+const TYPING_MIN = 600;
+/** More messages than this arriving at once (history loading) are not read out one by one. */
+const ANNOUNCE_MAX = 3;
+/** An announcement stays in the live region this long, then it is emptied. */
+const SAID_FOR = 3000;
+
+const isStreaming = (el: Element) => el.hasAttribute('streaming') || (el as Partial<CmMessage>).streaming === true;
+
+/** The words of a message for a screen reader: its text without the `actions` and `detail` slots. */
+function spokenText(el: Element) {
+  return [...el.childNodes]
+    .filter((n) => !(n.nodeType === Node.ELEMENT_NODE && (n as Element).hasAttribute('slot')))
+    .map((n) => n.textContent ?? '').join(' ').replace(/\s+/g, ' ').trim();
+}
+
 const sr = css`.sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }`;
 
 /**
@@ -63,7 +98,10 @@ const sr = css`.sr { position: absolute; inline-size: 1px; block-size: 1px; over
  * @element cm-message
  * @slot - The message text. Plain text, or paragraphs, lists and links.
  * @slot actions - Small buttons under the bubble, such as Copy or "Use this reply" on an assistant's answer.
- * @fires cm-retry - When Retry is pressed under a failed message (`status="failed"`): send it again.
+ * @slot detail - Technical detail of a failure (an error code, a request ID), shown behind a "Details" disclosure under
+ *   a failed message. Plain text only: never put the raw error response here unescaped.
+ * @fires cm-retry - When Retry is pressed under a failed message (`status="failed"`): send it again. Not offered for
+ *   `reason="too-long"` or `reason="blocked"`, where sending the same thing again cannot work.
  * @csspart bubble - The bubble around the text.
  * @csspart meta - The author and time line.
  * @csspart attachments - The list of attached files.
@@ -76,6 +114,8 @@ export class CmMessage extends CmLocalizedElement {
     datetime: {},
     time: {},
     status: { reflect: true },
+    reason: { reflect: true },
+    streaming: { type: Boolean, reflect: true },
     continued: { type: Boolean, reflect: true },
     attachments: { type: Array },
   };
@@ -90,8 +130,21 @@ export class CmMessage extends CmLocalizedElement {
   datetime = '';
   /** The time as shown. Leave empty to format `datetime` as a short time in the viewer's locale. */
   time = '';
-  /** Delivery of an outgoing message: `sending` ("Sending" under it), `failed` ("Not sent" and Retry) or empty once sent. */
-  status: '' | 'sending' | 'failed' = '';
+  /**
+   * `sending` ("Sending" under an outgoing message), `failed` ("Not sent", or "Couldn't finish this reply" under an
+   * incoming one, with Retry), `stopped` ("Stopped": the merchant pressed Stop while it arrived), or empty once sent.
+   */
+  status: '' | 'sending' | 'failed' | 'stopped' = '';
+  /**
+   * Why a message failed, with `status="failed"`: `network`, `rate-limit`, `too-long` or `blocked`. Each adds a sentence
+   * on what to do. `too-long` and `blocked` hide Retry, because sending it again cannot work. Empty: no reason given.
+   */
+  reason: '' | 'network' | 'rate-limit' | 'too-long' | 'blocked' = '';
+  /**
+   * The text is still arriving (an assistant's answer, written piece by piece). A `cm-message-thread` keeps quiet for
+   * screen readers while it is set and reads the whole answer once when it is removed.
+   */
+  streaming = false;
   /** A follow-on message from the same author: hides the avatar, name and time so the messages read as one group. */
   continued = false;
   /** Files sent with the message, as `[{ name, href, size, type }]`. In HTML pass JSON. */
@@ -136,8 +189,14 @@ export class CmMessage extends CmLocalizedElement {
       .file cm-icon { flex: none; color: var(--cm-icon-selected); }
       .fname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .fsize { flex: none; font-size: var(--cm-font-size-12); color: var(--cm-text-tertiary); }
-      .status { display: inline-flex; align-items: center; gap: var(--cm-space-8); font-size: var(--cm-font-size-12); line-height: var(--cm-line-height-12); color: var(--cm-text-tertiary); }
+      .status { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--cm-space-4) var(--cm-space-8); font-size: var(--cm-font-size-12); line-height: var(--cm-line-height-12); color: var(--cm-text-tertiary); }
       .status.failed { color: var(--cm-text-critical); }
+      .status.failed .why { color: var(--cm-text-default); }
+      .detail { font-size: var(--cm-font-size-12); line-height: var(--cm-line-height-12); color: var(--cm-text-tertiary); }
+      .detail[hidden] { display: none; }
+      .detail summary { display: inline-flex; align-items: center; min-block-size: 24px; border-radius: var(--cm-radius-sm); cursor: pointer; text-decoration: underline; }
+      .detail summary:focus-visible { ${focusRing} }
+      .detail ::slotted(*) { margin-block: var(--cm-space-4) 0; overflow-wrap: anywhere; }
       .retry {
         display: inline-flex; align-items: center; gap: var(--cm-space-4); min-block-size: 24px; margin: 0; padding-block: 0; padding-inline: var(--cm-space-4);
         border: 0; border-radius: var(--cm-radius-sm); background: none; color: var(--cm-text-default);
@@ -151,11 +210,12 @@ export class CmMessage extends CmLocalizedElement {
         display: block; padding-block: var(--cm-space-4); text-align: center;
         font-size: var(--cm-font-size-12); line-height: var(--cm-line-height-12); color: var(--cm-text-tertiary);
       }
-      @media (pointer: coarse) { .retry { min-block-size: 44px; padding-inline: var(--cm-space-8); } .file { min-block-size: 44px; } }
+      @media (pointer: coarse) { .retry, .detail summary { min-block-size: 44px; padding-inline: var(--cm-space-8); } .file { min-block-size: 44px; } }
     `,
   ];
 
   #actions = false;
+  #detail = false;
   /** The default slot has text or elements: without them (a message that is only a file) there is no bubble. */
   #text = true;
 
@@ -183,6 +243,33 @@ export class CmMessage extends CmLocalizedElement {
 
   #retry() {
     this.dispatchEvent(new CustomEvent('cm-retry', { bubbles: true, composed: true }));
+  }
+
+  /** The status line as words, as shown and as read out: "Not sent. Check your connection and try again." @internal */
+  statusText(): string {
+    if (this.status === 'sending') return this.t('sending');
+    if (this.status === 'stopped') return this.t('stopped');
+    if (this.status !== 'failed') return '';
+    const head = this.t(this.variant === 'incoming' ? 'failedIncoming' : 'failed');
+    const why = this.#reasonText();
+    return why ? this.t('failedReason', { status: head, reason: why }) : head;
+  }
+
+  #reasonText() {
+    const keys: Record<string, 'reasonNetwork' | 'reasonRateLimit' | 'reasonTooLong' | 'reasonBlocked'> = { network: 'reasonNetwork', 'rate-limit': 'reasonRateLimit', 'too-long': 'reasonTooLong', blocked: 'reasonBlocked' };
+    const key = keys[this.reason];
+    return key ? this.t(key) : '';
+  }
+
+  #status() {
+    if (this.status === 'sending' || this.status === 'stopped') return html`<span class="status" part="status">${this.statusText()}</span>`;
+    if (this.status !== 'failed') return nothing;
+    const why = this.#reasonText();
+    const retry = this.reason !== 'too-long' && this.reason !== 'blocked';
+    return html`<span class="status failed" part="status"><cm-icon name="alert" size="16"></cm-icon>${this.t(this.variant === 'incoming' ? 'failedIncoming' : 'failed')}${why ? html`<span class="why">${why}</span>` : nothing}
+        ${retry ? html`<button type="button" class="retry" @click=${this.#retry}>${this.t('retry')}</button>` : nothing}</span>
+      <details class="detail" part="detail" ?hidden=${!this.#detail}><summary>${this.t('details')}</summary>
+        <slot name="detail" @slotchange=${(e: Event) => { this.#detail = (e.target as HTMLSlotElement).assignedNodes().some((n) => n.textContent!.trim() !== ''); this.requestUpdate(); }}></slot></details>`;
   }
 
   #files() {
@@ -215,9 +302,7 @@ export class CmMessage extends CmLocalizedElement {
         ${who && (out || !showMeta || !this.author) ? html`<span class="sr">${who}: </span>` : nothing}
         <div class="bubble" part="bubble" ?hidden=${!this.#text}><slot @slotchange=${this.#onText}></slot></div>
         ${this.#files()}
-        ${this.status === 'sending' ? html`<span class="status" part="status">${this.t('sending')}</span>` : nothing}
-        ${this.status === 'failed' ? html`<span class="status failed" part="status"><cm-icon name="alert" size="16"></cm-icon>${this.t('failed')}
-          <button type="button" class="retry" @click=${this.#retry}>${this.t('retry')}</button></span>` : nothing}
+        ${this.#status()}
         <div class="actions" part="actions" ?hidden=${!this.#actions}>
           <slot name="actions" @slotchange=${(e: Event) => { this.#actions = (e.target as HTMLSlotElement).assignedElements().length > 0; this.requestUpdate(); }}></slot>
         </div>
@@ -232,6 +317,10 @@ define('cm-message', CmMessage);
  * own (give it a height), opens at the newest message and follows new ones while the merchant is at the end. When
  * they have scrolled up to read, it stays put and shows a "New messages" button instead. Put a
  * `cm-message-composer` under it to write replies.
+ *
+ * Screen readers hear each new message from someone else once, when it is complete: a message with `streaming` is
+ * read when `streaming` is removed, never piece by piece. The merchant's own messages are not read back to them.
+ * Failed and stopped messages are announced too.
  * @element cm-message-thread
  * @slot - `cm-message` elements, oldest first.
  * @slot empty - Shown when there are no messages yet, such as a short line on what to ask.
@@ -245,20 +334,38 @@ export class CmMessageThread extends CmLocalizedElement {
     typingName: { attribute: 'typing-name' },
     _unseen: { state: true },
     _empty: { state: true },
+    _typingShown: { state: true },
+    _busy: { state: true },
+    _said: { state: true },
   };
 
   /** Accessible name of the conversation: "Conversation with Asha Rao". Default: the built-in string `label` ("Conversation"). */
   label!: string;
-  /** Shows that a reply is on its way (three dots and "Typing"), for example while an assistant answers. */
+  /**
+   * Shows that a reply is on its way (three dots and "Typing"), for example while an assistant answers. The line
+   * appears only after 400 ms, so a quick reply never flashes it, and once shown it stays at least 600 ms.
+   */
   typing = false;
   /** Who is typing: "Asha Rao is typing". */
   typingName = '';
 
   private _unseen = false;
   private _empty = true;
+  private _typingShown = false;
+  /** A message is still arriving (`streaming`). */
+  private _busy = false;
+  /** What the thread's own polite live region says now. */
+  private _said = '';
+  #sayTimer?: ReturnType<typeof setTimeout>;
+  #clearTimer?: ReturnType<typeof setTimeout>;
+  #pending = '';
   #atEnd = true;
   #count = 0;
+  #height = 0;
   #ro?: ResizeObserver;
+  #mo?: MutationObserver;
+  #typingTimer?: ReturnType<typeof setTimeout>;
+  #shownAt = 0;
 
   static styles = [
     base,
@@ -308,7 +415,7 @@ export class CmMessageThread extends CmLocalizedElement {
   /** Scrolls to the newest message and hides the "New messages" button. */
   scrollToEnd() {
     const log = this.renderRoot?.querySelector<HTMLElement>('.log');
-    if (log) log.scrollTop = log.scrollHeight;
+    if (log) { log.scrollTop = log.scrollHeight; this.#height = log.scrollHeight; }
     this.#atEnd = true;
     this._unseen = false;
   }
@@ -318,23 +425,119 @@ export class CmMessageThread extends CmLocalizedElement {
     if (typeof ResizeObserver !== 'undefined') {
       // Text that grows (an assistant's answer arriving in pieces) or a resized window keeps the end in view.
       // Scrolls on the next frame, not inside the observer, so it never starts a resize loop.
-      this.#ro ??= new ResizeObserver(() => { requestAnimationFrame(() => { if (this.#atEnd && this.isConnected) this.scrollToEnd(); }); });
+      // While the merchant reads earlier messages, an answer that grows offers "New messages" as a new message does.
+      this.#ro ??= new ResizeObserver(() => { requestAnimationFrame(() => this.#onResize()); });
       this.updateComplete.then(() => {
         const list = this.renderRoot.querySelector('.list'), log = this.renderRoot.querySelector('.log');
         if (list && log && this.isConnected) { this.#ro!.observe(list); this.#ro!.observe(log); }
       });
     }
+    // Messages already here when the thread connects are history: only later changes are read out.
+    this.#mo ??= new MutationObserver((records) => this.#onMutations(records));
+    this.#mo.observe(this, { childList: true, subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ['streaming', 'status', 'state'] });
+    this._busy = this.#streamingNow();
+    if (this.typing) this.#syncTyping();
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
     this.#ro?.disconnect();
+    this.#mo?.disconnect();
+    clearTimeout(this.#typingTimer);
+    clearTimeout(this.#sayTimer);
+    clearTimeout(this.#clearTimer);
+    this.#pending = '';
+    this._said = '';
+    this.#typingTimer = undefined;
+    this._typingShown = false;
   }
 
   protected firstUpdated() { this.scrollToEnd(); }
 
   protected updated(changed: PropertyValues) {
-    if (changed.has('typing') && this.typing && this.#atEnd) this.scrollToEnd();
+    if (changed.has('typing')) this.#syncTyping();
+    if (changed.has('_typingShown') && this._typingShown && this.#atEnd) this.scrollToEnd();
+  }
+
+  #syncTyping() {
+    clearTimeout(this.#typingTimer);
+    this.#typingTimer = undefined;
+    if (this.typing) {
+      if (!this._typingShown) this.#typingTimer = setTimeout(() => { this._typingShown = true; this.#shownAt = Date.now(); }, TYPING_DELAY);
+    } else if (this._typingShown) {
+      this.#typingTimer = setTimeout(() => { this._typingShown = false; }, Math.max(0, this.#shownAt + TYPING_MIN - Date.now()));
+    }
+  }
+
+  #streamingNow() { return [...this.children].some((c) => c.localName === 'cm-message' && isStreaming(c)); }
+
+  #onResize() {
+    if (!this.isConnected) return;
+    const log = this.renderRoot.querySelector<HTMLElement>('.log');
+    if (!log) return;
+    if (this.#atEnd) { this.scrollToEnd(); return; }
+    if (log.scrollHeight > this.#height && this._busy) this._unseen = true;
+    this.#height = log.scrollHeight;
+  }
+
+  /** Reads out what changed: new messages from others, answers that finished arriving, failures. */
+  #onMutations(records: MutationRecord[]) {
+    const added = new Set<Element>(), finished = new Set<Element>(), changed = new Set<Element>();
+    for (const r of records) {
+      if (r.type === 'childList') {
+        if (r.target === this) r.addedNodes.forEach((n) => { if (n.nodeType === Node.ELEMENT_NODE) added.add(n as Element); });
+        continue;
+      }
+      const el = r.target as Element;
+      if (el.parentElement !== this) continue;
+      if (r.attributeName === 'streaming' && r.oldValue !== null && !el.hasAttribute('streaming')) finished.add(el);
+      else if (r.attributeName === 'status' && el.localName === 'cm-message' && ['failed', 'stopped'].includes(el.getAttribute('status') ?? '') && r.oldValue !== el.getAttribute('status')) changed.add(el);
+      else if (r.attributeName === 'state' && el.localName === 'cm-message-activity' && el.getAttribute('state') === 'failed' && r.oldValue !== 'failed') changed.add(el);
+    }
+    this._busy = this.#streamingNow();
+    const said: string[] = [];
+    // Only messages added at the end, a few at a time: a page of older history loading is not read out.
+    const fresh = [...added].filter((el) => el.parentElement === this && el.localName === 'cm-message'
+      && (el.getAttribute('variant') ?? (el as CmMessage).variant ?? 'incoming') !== 'outgoing' && !isStreaming(el)
+      && (() => { for (let n = el.nextElementSibling; n; n = n.nextElementSibling) if (!added.has(n)) return false; return true; })());
+    if (fresh.length <= ANNOUNCE_MAX) for (const el of fresh) said.push(this.#spoken(el as CmMessage));
+    // A confirmation added at the end means the agent is waiting for the merchant: say so even though the log is quiet.
+    for (const el of added) {
+      if (el.localName === 'cm-confirmation' && el.parentElement === this && !el.nextElementSibling) {
+        const t = (el as Element & { statusText?: () => string }).statusText?.();
+        if (t) said.push(t);
+      }
+    }
+    for (const el of finished) { if (el.isConnected && el.parentElement === this) { said.push(this.#spoken(el as CmMessage)); changed.delete(el); } }
+    for (const el of changed) { const t = (el as CmMessage).statusText?.(); if (t) said.push(t); }
+    const text = said.filter(Boolean).join(' ');
+    if (text) this.#say(text);
+  }
+
+  /** Speaks through the thread's own live region (inside a modal too). Emptied first, so the same words repeat. */
+  #say(text: string) {
+    // Text arriving within 50 ms is queued, not dropped: an answer that finishes just before a confirmation appears.
+    this.#pending = [this.#pending, text].filter(Boolean).join(' ');
+    clearTimeout(this.#sayTimer);
+    clearTimeout(this.#clearTimer);
+    this._said = '';
+    this.#sayTimer = setTimeout(() => {
+      this._said = this.#pending;
+      this.#pending = '';
+      // Emptied after a while, so browsing past the log doesn't meet the sentence again.
+      this.#clearTimer = setTimeout(() => { this._said = ''; }, SAID_FOR);
+    }, 50);
+  }
+
+  #spoken(el: CmMessage) {
+    const text = spokenText(el);
+    // An element not upgraded yet (loaded on demand) has only its attributes.
+    const author = el.author ?? el.getAttribute('author') ?? '';
+    const variant = el.variant ?? el.getAttribute('variant') ?? 'incoming';
+    const status = typeof el.statusText === 'function' ? el.statusText() : '';
+    const body = text && status ? this.t('withStatus', { text, status }) : text || status;
+    if (!body) return '';
+    return author && variant !== 'system' ? this.t('announce', { author, text: body }) : body;
   }
 
   #onScroll(e: Event) {
@@ -361,12 +564,15 @@ export class CmMessageThread extends CmLocalizedElement {
 
   render() {
     const typingText = this.typingName ? this.t('typingName', { name: this.typingName }) : this.t('typing');
-    return html`<div class="log" part="log" role="log" aria-label=${this.label} tabindex="0" @scroll=${this.#onScroll}>
+    // aria-live="off": the log keeps its role for navigation, but announcements come from #onMutations, once per
+    // message. A live log would read an answer arriving in pieces as dozens of fragments.
+    return html`<div class="log" part="log" role="log" aria-live="off" aria-busy=${this._busy ? 'true' : nothing} aria-label=${this.label} tabindex="0" @scroll=${this.#onScroll}>
         <div class="empty" ?hidden=${!this._empty}><slot name="empty"></slot></div>
         <div class="list"><slot @slotchange=${this.#onSlot}></slot></div>
       </div>
-      <div class="typing" part="typing" role="status">${this.typing
+      <div class="typing" part="typing" role="status">${this._typingShown
         ? html`<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>${typingText}</span>` : nothing}</div>
+      <div class="sr" part="announcer" aria-live="polite" aria-atomic="true">${this._said}</div>
       ${this._unseen ? html`<button type="button" class="jump" part="jump" @click=${this.#jump}>${this.t('newMessages')}<cm-icon name="chevron-down" size="16"></cm-icon></button>` : nothing}`;
   }
 }

@@ -47,6 +47,9 @@ const MAX_HEIGHT = 144;
  * and, with `attachable`, a button to attach files (they can also be pasted or dropped in). Enter sends and
  * Shift+Enter starts a new line. While the reply is on its way (`busy`), Send becomes Stop. Put it under a
  * `cm-message-thread`.
+ *
+ * At the bottom of a phone screen, set `docked`: it sticks to the bottom of its scrolling area, keeps clear of the
+ * home indicator (the safe area) and scrolls back into view when the on-screen keyboard opens or changes size.
  * @element cm-message-composer
  * @slot tools - Extra buttons in the toolbar, after the attach button (a template picker, an emoji button).
  * @fires cm-send - When the message is sent with text or files; `detail: { value, files }` (the text trimmed). Cancelable: by default the box is cleared.
@@ -65,6 +68,7 @@ export class CmMessageComposer extends CmLocalizedElement {
     value: {},
     disabled: { type: Boolean, reflect: true },
     busy: { type: Boolean, reflect: true },
+    docked: { type: Boolean, reflect: true },
     attachable: { type: Boolean, reflect: true },
     accept: {},
     maxSize: { type: Number, attribute: 'max-size' },
@@ -84,6 +88,12 @@ export class CmMessageComposer extends CmLocalizedElement {
   disabled = false;
   /** A reply is on its way: Send becomes Stop (`cm-stop`) and Enter doesn't send. The merchant can keep typing. */
   busy = false;
+  /**
+   * The composer sits at the bottom of the screen (a full-screen chat on a phone): it sticks to the bottom of its
+   * scrolling area, adds the screen's bottom safe area (`env(safe-area-inset-bottom)`, with `viewport-fit=cover`)
+   * under the box, and keeps the text box in view while the on-screen keyboard opens or resizes.
+   */
+  docked = false;
   /** Shows the attach button and accepts pasted and dropped files. */
   attachable = false;
   /** Allowed file types, as for a native input: `image/*`, `.pdf,.csv`. Other files are refused. */
@@ -103,6 +113,8 @@ export class CmMessageComposer extends CmLocalizedElement {
     base,
     css`
       :host { display: block; }
+      :host([docked]) { position: sticky; inset-block-end: 0; z-index: 1; background: var(--cm-bg-surface); }
+      :host([docked]) .error { padding-block-end: env(safe-area-inset-bottom, 0px); }
       .box {
         display: flex; flex-direction: column; gap: var(--cm-space-4); padding: var(--cm-space-8);
         border: var(--cm-border-1) solid var(--cm-border-input); border-radius: var(--cm-radius-md); background: var(--cm-bg-surface);
@@ -204,6 +216,25 @@ export class CmMessageComposer extends CmLocalizedElement {
   protected updated(changed: PropertyValues) {
     if (changed.has('value')) this.#fit();
   }
+
+  connectedCallback() {
+    super.connectedCallback();
+    // The on-screen keyboard shrinks the visual viewport but, in Safari, not the page: bring the box back into view.
+    window.visualViewport?.addEventListener('resize', this.#onViewport);
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    window.visualViewport?.removeEventListener('resize', this.#onViewport);
+    cancelAnimationFrame(this.#raf);
+  }
+
+  #raf = 0;
+  #onViewport = () => {
+    if (!this.docked || this.shadowRoot?.activeElement?.localName !== 'textarea') return;
+    cancelAnimationFrame(this.#raf);
+    this.#raf = requestAnimationFrame(() => this.renderRoot.querySelector('.box')?.scrollIntoView({ block: 'nearest' }));
+  };
 
   /** Grows the text box with its text, up to six lines. */
   #fit() {
