@@ -3,7 +3,7 @@ import { base, define } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import { fromJson } from '../chart-shared.js';
 import { formatMoney, moneyWords, mvClass, moneyStyles, toAmount, MONEY_STRINGS } from '../money.js';
-import { computeTotals, countedLines, toNumber, type InvoiceLine, type InvoiceTotals } from '../invoice.js';
+import { computeTotals, countedLines, splitMode, toNumber, warnUnknownSplit, type InvoiceLine, type InvoiceTotals } from '../invoice.js';
 
 const strings = defineStrings('totals', {
   ...MONEY_STRINGS,
@@ -47,10 +47,19 @@ declare module '../localize.js' { interface CmStrings { totals: typeof strings }
  *
  * Point it at a [cm-line-items](#/components/line-items) with `for="<its id>"` and it follows every edit; or give it
  * `lines` (JSON, the same shape), or a `subtotal` and `tax-rate` (a server-rendered page that has the numbers).
+ * With `for` it updates on the line items' `cm-change`, which follows the person's edits only: setting the line
+ * items' `lines` or `value` from code fires nothing, so dispatch the event after doing so:
+ * ```js
+ * lineItems.lines = saved;
+ * lineItems.dispatchEvent(new CustomEvent('cm-change', { bubbles: true, detail: { lines: lineItems.lines, totals: lineItems.totals } }));
+ * ```
+ * or leave `for` off and set this element's `lines` (while `for` is set, the followed lines win over `lines`).
  *
  * Every amount is worked out in whole paise, never floating point: tax per rate on the sum of the lines at that rate,
- * rounded to the paisa (half away from zero); CGST and SGST each half the rate, rounded on their own, so they are equal;
- * TDS on the sub total (before GST); `round` rounds the total to the rupee and shows the difference as Round off.
+ * rounded to the paisa (half away from zero); CGST and SGST each half the rate, rounded on their own, so they are equal
+ * (or, with `split="remainder"`, CGST half the per-line tax, SGST the rest);
+ * TDS on the sub total (before GST); `round` rounds the total to the rupee and shows the difference as Round off,
+ * drawn in the text colour even when it is negative (it is routine; screen readers still hear "minus").
  * Screen readers hear a changed total once the typing stops (one polite live region, inside the component).
  * @element cm-totals
  * @csspart total - The total row.
@@ -62,6 +71,7 @@ export class CmTotals extends CmLocalizedElement {
     subtotal: { converter: { fromAttribute: (v: string | null) => toAmount(v) } },
     taxRate: { attribute: 'tax-rate', converter: { fromAttribute: (v: string | null) => toAmount(v) } },
     supply: { reflect: true },
+    split: {},
     taxLabel: { attribute: 'tax-label' },
     tdsRate: { attribute: 'tds-rate', converter: { fromAttribute: (v: string | null) => toAmount(v) } },
     tdsLabel: { attribute: 'tds-label' },
@@ -83,6 +93,14 @@ export class CmTotals extends CmLocalizedElement {
   taxRate: number | null = null;
   /** Place of supply, for Indian GST: `intra` (same state: CGST + SGST) or `inter` (another state, or export: IGST). Empty: one "Tax" line per rate. */
   supply: '' | 'intra' | 'inter' = '';
+  /**
+   * How intra-state tax is split into CGST and SGST. `equal` (default): each is half the rate on the sum of the lines at
+   * that rate, rounded on its own, so they are equal. `remainder`: tax is rounded per line and summed per rate; CGST is
+   * half that sum, rounded, and SGST the rest, so the two can differ by a paisa. IGST and TDS are not affected. A
+   * `for`-linked cm-totals uses its own `split`, not the cm-line-items'; it warns in the console when the two differ.
+   * Any other value works as `equal`, with a console warning.
+   */
+  split: 'equal' | 'remainder' = 'equal';
   /** Name of the tax for one line per rate, e.g. "VAT" or "Sales tax"; overrides `supply`. */
   taxLabel = '';
   /** TDS rate in percent, held on the sub total: adds "Customer will hold TDS 10%" and "You will receive". */
@@ -141,6 +159,23 @@ export class CmTotals extends CmLocalizedElement {
 
   protected willUpdate(changed: PropertyValues) {
     if (changed.has('for') && this.isConnected) this.#follow();
+    if (changed.has('split')) warnUnknownSplit(this, this.split);
+  }
+
+  /** The split the warning was last given for ("mine/theirs"), so each difference is said once. */
+  #splitWarned = '';
+  /**
+   * A followed cm-line-items with another `split` stores totals in its cm-change and `totals` that differ from the
+   * ones shown (by a paisa of CGST/SGST): say so in the console.
+   */
+  #checkSplit() {
+    const t = this.#target as (Element & { split?: unknown }) | null;
+    if (!t || t.localName !== 'cm-line-items' || !('split' in t)) return;
+    const mine = splitMode(this.split), theirs = splitMode(t.split);
+    const pair = mine === theirs ? '' : `${mine}/${theirs}`;
+    if (pair === this.#splitWarned) return;
+    this.#splitWarned = pair;
+    if (pair) console.warn(`cm-totals: split="${mine}" differs from split="${theirs}" on the cm-line-items it follows (#${this.for}), so the totals in the line items\u2019 cm-change and \`totals\` can differ from the ones shown by a paisa. Set the same split on both.`, this);
   }
 
   #unfollow() {
@@ -169,7 +204,7 @@ export class CmTotals extends CmLocalizedElement {
   /** The totals shown, worked out from the lines (or `subtotal` and `tax-rate`). */
   get totals(): InvoiceTotals {
     const supply = this.taxLabel ? '' : this.supply;
-    const opts = { supply, round: this.round, tdsRate: toNumber(this.tdsRate) };
+    const opts = { supply, split: this.split, round: this.round, tdsRate: toNumber(this.tdsRate) };
     const given = this._followed ?? (Array.isArray(this.lines) ? this.lines : null);
     if (given) {
       const lines = given.filter((l) => l && typeof l === 'object').map((l) => ({
@@ -185,10 +220,11 @@ export class CmTotals extends CmLocalizedElement {
     return formatMoney(v, { currency: this.currency ?? '', locale: this.locale }, (n, o) => this.formatNumber(n, o), moneyWords((k, vars) => this.t(k, vars)));
   }
 
-  #amount(v: number) {
+  /** An amount; negative ones are drawn in the critical tone unless `tone` is false (Round off is routine, never red). */
+  #amount(v: number, tone = true) {
     const m = this.#money(v);
     return m.spoken === m.visual ? html`<span class=${mvClass(m)}>${m.visual}</span>`
-      : html`<span class="${mvClass(m)} ${m.negative ? 'neg' : ''}" aria-hidden="true">${m.visual}</span><span class="sr">${m.spoken}</span>`;
+      : html`<span class="${mvClass(m)} ${m.negative && tone ? 'neg' : ''}" aria-hidden="true">${m.visual}</span><span class="sr">${m.spoken}</span>`;
   }
 
   /** A rate as a percentage; rates have 2 decimals, so half of one (CGST, SGST) can have 3 (0.125% of the 0.25% slab). */
@@ -201,6 +237,7 @@ export class CmTotals extends CmLocalizedElement {
   }
 
   updated() {
+    this.#checkSplit();
     // One polite message per pause: typing a quantity digit by digit is announced once, with the final total.
     const total = this.totals.total;
     if (this.#lastTotal === null) { this.#lastTotal = total; return; }
@@ -230,7 +267,7 @@ export class CmTotals extends CmLocalizedElement {
     return html`<div role="group" aria-label=${this.label}><dl>
         ${row(this.t('subtotal'), this.#amount(t.subtotal), 'sub')}
         ${taxRows}
-        ${this.round ? row(this.t('roundOff'), this.#amount(t.roundOff)) : nothing}
+        ${this.round ? row(this.t('roundOff'), this.#amount(t.roundOff, false), 'round') : nothing}
         ${row(this.t('total'), this.#amount(t.total), 'total')}
         ${tdsRate ? html`${row(this.t(you ? 'tdsYou' : 'tdsCustomer', { rate: this.#pct(tdsRate), section }), this.#amount(-t.tds))}${row(this.t(you ? 'pay' : 'receive'), this.#amount(t.net), 'net')}` : nothing}
       </dl></div>

@@ -303,6 +303,10 @@ describe('right-to-left', () => {
     const li = await mountRtl<HTMLElement & { updateComplete: Promise<unknown> }>(`<div style="width:900px"><cm-line-items value='[{"item":"Support","quantity":2,"rate":100,"tax":18}]'></cm-line-items></div>`, 'cm-line-items');
     const tr = li.shadowRoot!.querySelector('tbody tr')!;
     expect(tr.querySelector('.c-item')!.getBoundingClientRect().left).toBeGreaterThan(tr.querySelector('.c-amt')!.getBoundingClientRect().left);
+    // The item field (a growing textarea since 1.32.5) starts its text from the right.
+    const item = tr.querySelector('[data-f="item"]') as HTMLTextAreaElement;
+    expect(getComputedStyle(item).direction).toBe('rtl');
+    expect(['start', 'right']).toContain(getComputedStyle(item).textAlign);
     const tot = await mountRtl<HTMLElement & { updateComplete: Promise<unknown> }>(`<div style="width:400px"><cm-totals subtotal="100" tax-rate="18" supply="inter"></cm-totals></div>`, 'cm-totals');
     const row = tot.shadowRoot!.querySelector('.row')!;
     expect(row.querySelector('dt')!.getBoundingClientRect().left).toBeGreaterThan(row.querySelector('dd')!.getBoundingClientRect().left);

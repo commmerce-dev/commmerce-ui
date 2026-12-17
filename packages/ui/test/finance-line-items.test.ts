@@ -1,10 +1,10 @@
 // 1.32 finance: cm-line-items (form control), cm-totals and the paise arithmetic (src/invoice.ts).
-import { describe, it, expect, beforeEach, afterEach, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, beforeAll, afterAll, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import '@commmerce/tokens/tokens.css';
 import '../src/index.js';
 import { resetStrings, setStrings } from '../src/index.js';
-import type { CmLineItems, CmTotals } from '../src/index.js';
+import type { CmActionMenu, CmLineItems, CmTotals } from '../src/index.js';
 import { computeTotals, lineAmount, toNumber } from '../src/invoice.js';
 
 const LINES = JSON.stringify([
@@ -26,6 +26,16 @@ const sr = (el: Element) => el.shadowRoot!;
 const rows = (li: CmLineItems) => [...sr(li).querySelectorAll('tbody tr')];
 const field = (li: CmLineItems, row: number, f: string) => sr(li).querySelector(`tbody tr:nth-child(${row + 1}) [data-f="${f}"]`) as HTMLInputElement;
 const active = (li: CmLineItems) => sr(li).activeElement as HTMLElement | null;
+// The saved-items menu of a line (item-options), its button, and choosing an item from it with the pointer.
+const saved = (li: CmLineItems, row: number) => sr(li).querySelector(`tbody tr:nth-child(${row + 1}) cm-action-menu`) as CmActionMenu;
+const savedButton = (li: CmLineItems, row: number) => sr(saved(li, row)).querySelector('.trigger') as HTMLButtonElement;
+const choices = (m: CmActionMenu) => [...sr(m).querySelectorAll<HTMLElement>('[role="menuitem"]')];
+async function choose(li: CmLineItems, row: number, label: string) {
+  const m = saved(li, row);
+  await userEvent.click(savedButton(li, row)); await m.updateComplete;
+  await userEvent.click(choices(m).find((c) => c.querySelector('.label')!.textContent === label)!);
+  await li.updateComplete;
+}
 // Spaces inside numbers (no-break, narrow no-break) differ between ICU versions: read them all as a plain space.
 const totalsText = (t: CmTotals) => [...sr(t).querySelectorAll('.row')].map((r) => `${r.querySelector('dt')!.textContent!.trim()}=${(r.querySelector('dd [aria-hidden]') ?? r.querySelector('dd'))!.textContent}`.replace(/[\s\u00a0\u202f]+/g, ' '));
 
@@ -556,15 +566,13 @@ describe('cm-line-items', () => {
     expect(sr(li).querySelector('.msg')!.textContent).toBe('La cantidad debe ser mayor que 0');
   });
 
-  it('picking a saved item fills code, rate and tax', async () => {
+  it('picking a saved item from its menu fills code, rate and tax', async () => {
     const opts = esc(JSON.stringify([{ label: 'Support hours', code: '998316', rate: 1800, tax: 18 }, { label: 'Printed brochure', code: '4911', rate: 85, tax: 12 }]));
     const { li } = await mount(`<cm-line-items code-label="HSN/SAC" item-options='${opts}'></cm-line-items>`);
-    const item = field(li, 0, 'item');
-    expect(item.getAttribute('list')).toBe('saved');
-    expect([...sr(li).querySelectorAll('datalist option')].map((o) => (o as HTMLOptionElement).value)).toEqual(['Support hours', 'Printed brochure']);
-    item.value = 'Printed brochure';
-    item.dispatchEvent(new Event('input', { bubbles: true }));
-    await li.updateComplete;
+    expect(sr(li).querySelector('datalist')).toBeNull();
+    const menu = saved(li, 0);
+    expect(menu.menuItems.map((m) => [m.label, m.detail])).toEqual([['Support hours', '998316'], ['Printed brochure', '4911']]);
+    await choose(li, 0, 'Printed brochure');
     expect(li.lines).toEqual([{ item: 'Printed brochure', code: '4911', quantity: 1, rate: 85, tax: 12, amount: 85 }]);
     expect((field(li, 0, 'tax') as unknown as HTMLSelectElement).value).toBe('12');
   });
@@ -610,6 +618,364 @@ describe('cm-line-items', () => {
     const { li } = await mount(`<cm-line-items value='${esc(LINES)}'></cm-line-items>`);
     expect(getComputedStyle(field(li, 0, 'rate')).textAlign).toBe('end');
     expect(getComputedStyle(sr(li).querySelector('table')!).fontVariantNumeric).toContain('tabular-nums');
+  });
+});
+
+describe('long item text (retainer lines)', () => {
+  const LONG = 'Monthly retainer for December: store analytics, dashboard upkeep, two strategy calls, and priority support for the finance and operations teams';
+  const LONG_LINES = JSON.stringify([{ item: LONG, quantity: 1, rate: 150000, tax: 18 }, { item: 'Support hours', quantity: 12, rate: 1800, tax: 18 }]);
+  const widths = (li: CmLineItems) => ['c-qty', 'c-rate', 'c-tax', 'c-amt'].map((c) => Math.round(sr(li).querySelector(`th.${c}`)!.getBoundingClientRect().width));
+  const noScrollbar = (el: HTMLElement) => {
+    const cs = getComputedStyle(el), bw = parseFloat(cs.borderInlineStartWidth) + parseFloat(cs.borderInlineEndWidth);
+    expect(el.offsetWidth - el.clientWidth - bw).toBe(0);
+  };
+
+  it('editable: the item field grows to show 140 characters in full, from one line, and number columns keep their widths', async () => {
+    expect(LONG.length).toBeGreaterThanOrEqual(140);
+    const { li } = await mount('<div style="width:900px"><cm-line-items value=\'[{"item":"Support hours","quantity":12,"rate":1800,"tax":18}]\'></cm-line-items></div>');
+    const short = field(li, 0, 'item');
+    expect(short.localName).toBe('textarea');
+    const oneLine = short.getBoundingClientRect().height;
+    expect(oneLine).toBe(field(li, 0, 'rate').getBoundingClientRect().height); // starts at one line, as tall as the other fields
+    const before = widths(li);
+    li.value = LONG_LINES; await li.updateComplete; await new Promise((r) => requestAnimationFrame(r));
+    const ta = field(li, 0, 'item');
+    expect(ta.value).toBe(LONG);
+    expect(ta.scrollWidth).toBeLessThanOrEqual(ta.clientWidth);
+    expect(ta.scrollHeight).toBeLessThanOrEqual(ta.clientHeight + 1); // nothing hidden below
+    expect(ta.getBoundingClientRect().height).toBeGreaterThan(oneLine * 1.5);
+    expect(getComputedStyle(ta).whiteSpace).toBe('pre-wrap');
+    noScrollbar(ta);
+    expect(widths(li)).toEqual(before);
+    // The short line below stays one line.
+    expect(field(li, 1, 'item').getBoundingClientRect().height).toBe(oneLine);
+    // The item column takes the rest of the width.
+    const table = sr(li).querySelector('table')!.getBoundingClientRect().width;
+    expect(sr(li).querySelector('th.c-item')!.getBoundingClientRect().width).toBeGreaterThan(table / 3);
+  });
+
+  it('editable: typing grows the field; Enter in the item is a new line, submitted as typed', async () => {
+    const { li } = await mount('<div style="width:900px"><form><cm-line-items name="lines"></cm-line-items></form></div>');
+    const ta = field(li, 0, 'item');
+    const oneLine = ta.getBoundingClientRect().height;
+    ta.focus();
+    await userEvent.keyboard('Retainer, December{Enter}Analytics and support');
+    await li.updateComplete;
+    expect(li.lines[0].item).toBe('Retainer, December\nAnalytics and support');
+    expect(rows(li)).toHaveLength(1); // Enter added no line
+    expect(new FormData(li.closest('form')!).get('lines')).toContain('Retainer, December\\nAnalytics and support');
+    expect(ta.getBoundingClientRect().height).toBeGreaterThan(oneLine * 1.5);
+    expect(ta.scrollHeight).toBeLessThanOrEqual(ta.clientHeight + 1);
+    noScrollbar(ta);
+  });
+
+  it('with item-options the item is still the growing field, with a saved-items button at its end', async () => {
+    const { li } = await mount(`<div style="width:900px"><cm-line-items item-options='[{"label":"Support hours","rate":1800}]' value='${esc(LONG_LINES)}'></cm-line-items></div>`);
+    const ta = field(li, 0, 'item');
+    expect(ta.localName).toBe('textarea');
+    expect(ta.hasAttribute('list')).toBe(false);
+    expect(sr(li).querySelector('datalist')).toBeNull();
+    expect(ta.scrollHeight).toBeLessThanOrEqual(ta.clientHeight + 1);
+    expect(ta.getBoundingClientRect().height).toBeGreaterThan(field(li, 0, 'rate').getBoundingClientRect().height * 1.5);
+    // The button sits at the inline end of the item cell, beside the field, inside the cell.
+    const b = savedButton(li, 0).getBoundingClientRect(), t = ta.getBoundingClientRect(), td = ta.closest('td')!.getBoundingClientRect();
+    expect(b.left).toBeGreaterThanOrEqual(t.right - 1);
+    expect(b.right).toBeLessThanOrEqual(td.right + 1);
+    noScrollbar(ta);
+  });
+
+  // Without field-sizing (WebKit 18) the component sets each item field's height itself. The browsers here have
+  // field-sizing, so these tests hide it (before the element is made: it checks once, when created).
+  const withoutFieldSizing = () => {
+    const supports = CSS.supports.bind(CSS) as (a: string, b?: string) => boolean;
+    return vi.spyOn(CSS, 'supports').mockImplementation(((a: string, b?: string) => (a === 'field-sizing' ? false : b === undefined ? supports(a) : supports(a, b))) as typeof CSS.supports);
+  };
+  afterEach(() => { vi.restoreAllMocks(); });
+  // Which item fields (by line, as they are when asked) had their height written since this was called.
+  const styleWrites = (li: CmLineItems) => {
+    const hit = new Set<Node>();
+    const mo = new MutationObserver((recs) => recs.forEach((r) => hit.add(r.target)));
+    mo.observe(sr(li), { subtree: true, attributes: true, attributeFilter: ['style'] });
+    return () => {
+      mo.takeRecords().forEach((r) => hit.add(r.target)); mo.disconnect();
+      return [...sr(li).querySelectorAll('textarea')].map((t, i) => (hit.has(t) ? i : -1)).filter((i) => i >= 0);
+    };
+  };
+
+  it('fallback: typing fits only the edited field; setting lines from code fits them all', async () => {
+    withoutFieldSizing();
+    const many = JSON.stringify([...Array(30)].map((_, i) => ({ item: i % 3 ? `Item ${i}` : LONG, quantity: 1, rate: 10, tax: 18 })));
+    const { li } = await mount(`<div style="width:900px"><cm-line-items value='${esc(many)}'></cm-line-items></div>`);
+    let done = styleWrites(li);
+    field(li, 4, 'item').focus();
+    await userEvent.keyboard(' more');
+    await li.updateComplete; await new Promise((r) => requestAnimationFrame(r));
+    expect(done()).toEqual([4]);
+    const ta = field(li, 0, 'item');
+    expect(ta.scrollHeight).toBeLessThanOrEqual(ta.clientHeight + 1); // the others still fit
+    // From code: every field is fitted again (here the first becomes short, the second long).
+    done = styleWrites(li);
+    li.lines = li.lines.map((l, i) => ({ ...l, item: i === 1 ? LONG : i === 0 ? 'Short' : l.item }));
+    await li.updateComplete; await new Promise((r) => requestAnimationFrame(r));
+    expect(done().length).toBe(30);
+    expect(field(li, 0, 'item').getBoundingClientRect().height).toBe(field(li, 0, 'rate').getBoundingClientRect().height);
+    const second = field(li, 1, 'item');
+    expect(second.scrollHeight).toBeLessThanOrEqual(second.clientHeight + 1);
+    // A saved item chosen from the menu fits its own field.
+    li.itemOptions = [{ label: LONG, rate: 5 }];
+    await li.updateComplete;
+    await choose(li, 2, LONG);
+    await new Promise((r) => requestAnimationFrame(r));
+    const third = field(li, 2, 'item');
+    expect(third.value).toBe(LONG);
+    expect(third.scrollHeight).toBeLessThanOrEqual(third.clientHeight + 1);
+  });
+
+  it('fallback: moved to another place in the page, it still refits when its width changes', async () => {
+    withoutFieldSizing();
+    const { li } = await mount(`<div id="a" style="width:900px"><cm-line-items value='${esc(LONG_LINES)}'></cm-line-items></div><div id="b" style="width:900px"></div>`);
+    const frames = async () => { for (let i = 0; i < 3; i++) await new Promise((r) => requestAnimationFrame(r)); };
+    await frames();
+    // A move: disconnected and connected again, with no new render (fonts long loaded, so nothing else refits).
+    vi.spyOn(document.fonts, 'ready', 'get').mockReturnValue(new Promise<FontFaceSet>(() => {}));
+    document.getElementById('b')!.append(li);
+    await frames();
+    document.getElementById('b')!.style.width = '620px';
+    await frames();
+    const ta = field(li, 0, 'item');
+    expect(ta.scrollHeight).toBeLessThanOrEqual(ta.clientHeight + 1); // no text hidden under the cut
+    document.getElementById('b')!.style.width = '900px';
+    await frames();
+    expect(ta.scrollHeight).toBeLessThanOrEqual(ta.clientHeight + 1);
+    expect(ta.clientHeight - ta.scrollHeight).toBeLessThan(4); // and no empty lines left from the narrow width
+  });
+
+  it('readonly: the item text wraps instead of being cut', async () => {
+    const { li } = await mount(`<div style="width:900px"><cm-line-items readonly value='${esc(LONG_LINES)}'></cm-line-items></div>`);
+    const text = sr(li).querySelector('tbody tr .c-item .text') as HTMLElement;
+    expect(text.textContent).toBe(LONG);
+    expect(text.scrollWidth).toBeLessThanOrEqual(text.clientWidth);
+    const lineHeight = parseFloat(getComputedStyle(text).lineHeight);
+    expect(text.clientHeight).toBeGreaterThan(lineHeight * 1.5);
+    const td = text.closest('td')!;
+    expect(td.scrollWidth).toBeLessThanOrEqual(td.clientWidth);
+    expect(sr(li).querySelector('table')!.getBoundingClientRect().width).toBeLessThanOrEqual(900);
+  });
+});
+
+describe('saved items (item-options): a menu beside the item field', () => {
+  const OPTS = esc(JSON.stringify([
+    { label: 'Support hours', code: '998316', rate: 1800, tax: 18 },
+    { label: 'Printed brochure', code: '4911', rate: 85, tax: 12 },
+    { label: 'Pen drive', rate: 450, tax: 18, description: '64 GB' },
+  ]));
+  const opened = (m: CmActionMenu) => m.open && !sr(m).querySelector<HTMLElement>('.pop')!.hidden;
+  const focused = (m: CmActionMenu) => sr(m).activeElement as HTMLElement | null;
+
+  it('names: one button per line, "Choose a saved item, line N", a menu button with named choices', async () => {
+    const { li } = await mount(`<cm-line-items item-options='${OPTS}' value='[{"item":"A","quantity":1,"rate":5,"tax":0},{"item":"B","quantity":1,"rate":5,"tax":0}]'></cm-line-items>`);
+    expect([0, 1].map((i) => savedButton(li, i).getAttribute('aria-label'))).toEqual(['Choose a saved item, line 1', 'Choose a saved item, line 2']);
+    const b = savedButton(li, 0);
+    expect(b.getAttribute('aria-haspopup')).toBe('menu');
+    expect(b.getAttribute('aria-expanded')).toBe('false');
+    expect(b.type).toBe('button');
+    const m = saved(li, 0);
+    expect(sr(m).querySelector('[role="menu"]')!.getAttribute('aria-label')).toBe('Choose a saved item, line 1');
+    expect(choices(m).map((c) => c.textContent!.trim())).toEqual(['Support hours998316', 'Printed brochure4911', 'Pen drive']);
+    // Translated through line items' strings.
+    setStrings({ lineItems: { chooseSaved: 'Elegir un artículo guardado' } }, 'es');
+    const { li: es } = await mount(`<cm-line-items item-options='${OPTS}'></cm-line-items>`, 'es');
+    expect(savedButton(es, 0).getAttribute('aria-label')).toBe('Elegir un artículo guardado, line 1');
+  });
+
+  it('no button without item-options, in readonly, and a disabled one when disabled', async () => {
+    let { li } = await mount('<cm-line-items></cm-line-items>');
+    expect(sr(li).querySelector('cm-action-menu')).toBeNull();
+    ({ li } = await mount(`<cm-line-items readonly item-options='${OPTS}' value='[{"item":"A","quantity":1,"rate":5,"tax":0}]'></cm-line-items>`));
+    expect(sr(li).querySelector('cm-action-menu')).toBeNull();
+    ({ li } = await mount(`<cm-line-items disabled item-options='${OPTS}'></cm-line-items>`));
+    expect(savedButton(li, 0).disabled).toBe(true);
+  });
+
+  it('keyboard: Tab from the item reaches the button; arrows, Home/End and type-ahead move; Enter fills the line; focus returns to the button', async () => {
+    const { li } = await mount(`<cm-line-items code-label="HSN/SAC" item-options='${OPTS}'></cm-line-items>`);
+    const seen: string[] = [];
+    document.addEventListener('cm-select', () => seen.push('cm-select'));
+    li.addEventListener('cm-change', () => seen.push('cm-change'));
+    field(li, 0, 'item').focus();
+    await userEvent.keyboard('{Tab}');
+    const m = saved(li, 0);
+    expect(active(li)).toBe(m);
+    expect(focused(m)).toBe(savedButton(li, 0));
+    await userEvent.keyboard('{ArrowDown}'); await m.updateComplete;
+    expect(opened(m)).toBe(true);
+    expect(savedButton(li, 0).getAttribute('aria-expanded')).toBe('true');
+    const label = () => focused(m)?.querySelector('.label')?.textContent;
+    await new Promise((r) => requestAnimationFrame(r));
+    expect(label()).toBe('Support hours');
+    await userEvent.keyboard('{ArrowDown}'); await m.updateComplete;
+    expect(label()).toBe('Printed brochure');
+    await userEvent.keyboard('{End}'); await m.updateComplete;
+    expect(label()).toBe('Pen drive');
+    await userEvent.keyboard('{Home}'); await m.updateComplete;
+    expect(label()).toBe('Support hours');
+    await userEvent.keyboard('pr'); await m.updateComplete;
+    expect(label()).toBe('Printed brochure');
+    await userEvent.keyboard('{Enter}'); await li.updateComplete; await m.updateComplete;
+    expect(opened(m)).toBe(false);
+    expect(focused(m)).toBe(savedButton(li, 0));
+    expect(li.lines).toEqual([{ item: 'Printed brochure', code: '4911', quantity: 1, rate: 85, tax: 12, amount: 85 }]);
+    expect(field(li, 0, 'item').value).toBe('Printed brochure');
+    expect(field(li, 0, 'rate').value).toBe('85');
+    // The menu's own cm-select stays inside: the page hears cm-change, as it did for a datalist pick.
+    expect(seen).toEqual(['cm-change']);
+  });
+
+  it('Escape closes the menu without changing the line, and focus returns to the button', async () => {
+    const { li } = await mount(`<cm-line-items item-options='${OPTS}' value='[{"item":"Old","quantity":1,"rate":100,"tax":12}]'></cm-line-items>`);
+    const m = saved(li, 0);
+    savedButton(li, 0).focus();
+    await userEvent.keyboard('{Enter}'); await m.updateComplete;
+    expect(opened(m)).toBe(true);
+    await userEvent.keyboard('{Escape}'); await m.updateComplete;
+    expect(opened(m)).toBe(false);
+    expect(focused(m)).toBe(savedButton(li, 0));
+    expect(li.lines[0]).toMatchObject({ item: 'Old', rate: 100, tax: 12 });
+  });
+
+  it('pointer: a click opens it and a click on a choice fills the line (description too); a click outside closes it', async () => {
+    // Outside: above the line items, so the open menu (below its button) can't cover it.
+    const { li } = await mount(`<p id="out">Outside</p><cm-line-items item-options='${OPTS}'></cm-line-items>`);
+    await choose(li, 0, 'Pen drive');
+    expect(li.lines).toEqual([{ item: 'Pen drive', description: '64 GB', quantity: 1, rate: 450, tax: 18, amount: 450 }]);
+    expect(focused(saved(li, 0))).toBe(savedButton(li, 0));
+    const m = saved(li, 0);
+    await userEvent.click(savedButton(li, 0)); await m.updateComplete;
+    expect(opened(m)).toBe(true);
+    await userEvent.click(document.getElementById('out')!); await m.updateComplete;
+    expect(opened(m)).toBe(false);
+    expect(li.lines[0].item).toBe('Pen drive');
+  });
+
+  it('line breaks survive editing and submitting with item-options set', async () => {
+    const { li } = await mount(`<form><cm-line-items name="lines" item-options='${OPTS}' value='[{"item":"Retainer, December\\nAnalytics","quantity":1,"rate":100,"tax":18}]'></cm-line-items></form>`);
+    const ta = field(li, 0, 'item');
+    expect(ta.value).toBe('Retainer, December\nAnalytics');
+    ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+    await userEvent.keyboard(' and support{Enter}Two calls');
+    await li.updateComplete;
+    expect(li.lines[0].item).toBe('Retainer, December\nAnalytics and support\nTwo calls');
+    expect(JSON.parse(new FormData(li.closest('form')!).get('lines') as string)[0].item).toBe('Retainer, December\nAnalytics and support\nTwo calls');
+    expect(rows(li)).toHaveLength(1);
+  });
+
+  it('a long list fits the window and draws no scrollbar', async () => {
+    const many = esc(JSON.stringify([...Array(60)].map((_, i) => ({ label: `Saved item ${i + 1}`, rate: i + 1, tax: 18 }))));
+    const { li } = await mount(`<cm-line-items item-options='${many}'></cm-line-items>`);
+    const m = saved(li, 0);
+    await userEvent.click(savedButton(li, 0)); await m.updateComplete;
+    await new Promise((r) => requestAnimationFrame(r));
+    const pop = sr(m).querySelector<HTMLElement>('.pop')!;
+    const r = pop.getBoundingClientRect();
+    expect(r.top).toBeGreaterThanOrEqual(0);
+    expect(r.bottom).toBeLessThanOrEqual(innerHeight);
+    expect(pop.scrollHeight).toBeGreaterThan(pop.clientHeight); // it scrolls ...
+    const cs = getComputedStyle(pop);
+    expect(pop.offsetWidth - pop.clientWidth - parseFloat(cs.borderInlineStartWidth) - parseFloat(cs.borderInlineEndWidth)).toBe(0); // ... with no scrollbar drawn
+    await userEvent.keyboard('{End}'); await m.updateComplete;
+    expect(focused(m)?.querySelector('.label')?.textContent).toBe('Saved item 60');
+    await userEvent.keyboard('{Enter}'); await li.updateComplete;
+    expect(li.lines[0]).toMatchObject({ item: 'Saved item 60', rate: 60 });
+  });
+});
+
+describe('split: CGST and SGST', () => {
+  const ONE = '[{"item":"Retainer","quantity":1,"rate":3001,"tax":5}]';
+  it('5% on ₹3,001 intra-state: equal gives 75.03 / 75.03, remainder 75.03 / 75.02 and a total of ₹3,151.05', () => {
+    const lines = [{ quantity: 1, rate: 3001, tax: 5 }];
+    expect(computeTotals(lines, { supply: 'intra' }).taxes[0]).toMatchObject({ cgst: 75.03, sgst: 75.03, tax: 150.06 });
+    expect(computeTotals(lines, { supply: 'intra', split: 'equal' }).total).toBe(3151.06);
+    const r = computeTotals(lines, { supply: 'intra', split: 'remainder' });
+    expect(r.taxes[0]).toMatchObject({ taxable: 3001, cgst: 75.03, sgst: 75.02, tax: 150.05 });
+    expect(r).toMatchObject({ tax: 150.05, total: 3151.05 });
+  });
+
+  it('remainder rounds tax per line, sums it per rate, then splits', () => {
+    // Three lines of ₹10.10 at 5%: 0.505 each → 0.51 per line, 1.53 at 5%: CGST 0.765 → 0.77, SGST 0.76.
+    // Equal works on the sum (30.30 × 2.5% = 0.7575 → 0.76 each, 1.52).
+    const lines = [...Array(3)].map(() => ({ quantity: 1, rate: 10.1, tax: 5 })).concat([{ quantity: 2, rate: 99.99, tax: 18 }]);
+    const r = computeTotals(lines, { supply: 'intra', split: 'remainder' });
+    expect(r.taxes[0]).toMatchObject({ rate: 5, taxable: 30.3, tax: 1.53, cgst: 0.77, sgst: 0.76 });
+    // 199.98 × 18% = 35.9964 → 36.00 on the one line: CGST 18.00, SGST 18.00.
+    expect(r.taxes[1]).toMatchObject({ rate: 18, taxable: 199.98, tax: 36, cgst: 18, sgst: 18 });
+    expect(r).toMatchObject({ subtotal: 230.28, tax: 37.53, total: 267.81 });
+    expect(computeTotals(lines, { supply: 'intra' }).taxes[0]).toMatchObject({ tax: 1.52, cgst: 0.76, sgst: 0.76 });
+  });
+
+  it('inter-state supply ignores split, and TDS is unchanged', () => {
+    const lines = [...Array(3)].map(() => ({ quantity: 1, rate: 10.1, tax: 5 }));
+    const eq = computeTotals(lines, { supply: 'inter', tdsRate: 10 });
+    expect(computeTotals(lines, { supply: 'inter', split: 'remainder', tdsRate: 10 })).toEqual(eq);
+    expect(eq.taxes[0]).toEqual({ rate: 5, taxable: 30.3, tax: 1.52 });
+  });
+
+  it('cm-totals and cm-line-items take split; a for-linked cm-totals uses its own', async () => {
+    const { li, tot } = await mount(`<cm-line-items id="li" supply="intra" value='${ONE}'></cm-line-items>
+      <cm-totals for="li" supply="intra" split="remainder"></cm-totals>`);
+    expect(totalsText(tot)).toEqual(['Sub total=₹3,001.00', 'CGST 2.5%=₹75.03', 'SGST 2.5%=₹75.02', 'Total=₹3,151.05']);
+    expect(li.totals.taxes[0]).toMatchObject({ cgst: 75.03, sgst: 75.03 }); // the line items' own split: equal
+    li.setAttribute('split', 'remainder'); await li.updateComplete;
+    expect(li.totals).toMatchObject({ tax: 150.05, total: 3151.05 });
+    expect(li.totals.taxes[0]).toMatchObject({ cgst: 75.03, sgst: 75.02 });
+    tot.split = 'equal'; await tot.updateComplete;
+    expect(totalsText(tot)).toEqual(['Sub total=₹3,001.00', 'CGST 2.5%=₹75.03', 'SGST 2.5%=₹75.03', 'Total=₹3,151.06']);
+    tot.supply = 'inter'; tot.split = 'remainder'; await tot.updateComplete;
+    expect(totalsText(tot)).toEqual(['Sub total=₹3,001.00', 'IGST 5%=₹150.05', 'Total=₹3,151.05']);
+  });
+});
+
+describe('split: console warnings', () => {
+  const ONE = '[{"item":"Retainer","quantity":1,"rate":3001,"tax":5}]';
+  afterEach(() => { vi.restoreAllMocks(); });
+  const warns = () => {
+    const spy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    return () => spy.mock.calls.map((c) => String(c[0])).filter((m) => /split/.test(m));
+  };
+
+  it('a for-linked cm-totals and its cm-line-items with different split: one warning, none once they agree', async () => {
+    const seen = warns();
+    const { li, tot } = await mount(`<cm-line-items id="li" supply="intra" value='${ONE}'></cm-line-items>
+      <cm-totals for="li" supply="intra" split="remainder"></cm-totals>`);
+    expect(seen()).toEqual(['cm-totals: split="remainder" differs from split="equal" on the cm-line-items it follows (#li), so the totals in the line items\u2019 cm-change and `totals` can differ from the ones shown by a paisa. Set the same split on both.']);
+    // Another edit with the same difference says nothing more.
+    field(li, 0, 'quantity').focus();
+    await userEvent.keyboard('{Control>}a{/Control}2');
+    await li.updateComplete; await tot.updateComplete;
+    expect(seen()).toHaveLength(1);
+    // Made the same: nothing more.
+    li.split = 'remainder'; await li.updateComplete;
+    li.dispatchEvent(new CustomEvent('cm-change', { bubbles: true, detail: { lines: li.lines, totals: li.totals } }));
+    await tot.updateComplete;
+    expect(seen()).toHaveLength(1);
+  });
+
+  it('the same split on both (or neither): no warning', async () => {
+    const seen = warns();
+    await mount(`<cm-line-items id="li" split="remainder" value='${ONE}'></cm-line-items><cm-totals for="li" split="remainder"></cm-totals>`);
+    await mount(`<cm-line-items id="li" value='${ONE}'></cm-line-items><cm-totals for="li" split="equal"></cm-totals>`);
+    expect(seen()).toEqual([]);
+  });
+
+  it('an unknown split warns and works as equal, on both elements', async () => {
+    const seen = warns();
+    const { li, tot } = await mount(`<cm-line-items id="li" supply="intra" split="remaindr" value='${ONE}'></cm-line-items>
+      <cm-totals for="li" supply="intra" split="Remainder"></cm-totals>`);
+    expect(seen()).toEqual([
+      'cm-line-items: split="remaindr" is not "equal" or "remainder"; it works as "equal".',
+      'cm-totals: split="Remainder" is not "equal" or "remainder"; it works as "equal".',
+    ]);
+    expect(li.totals.taxes[0]).toMatchObject({ cgst: 75.03, sgst: 75.03 });
+    expect(totalsText(tot)).toEqual(['Sub total=₹3,001.00', 'CGST 2.5%=₹75.03', 'SGST 2.5%=₹75.03', 'Total=₹3,151.06']);
   });
 });
 
@@ -659,6 +1025,44 @@ describe('cm-totals', () => {
     expect(totalsText(tot)).toEqual(['Sub total=£1,000.40', 'VAT 20%=£200.08', 'Round off=−£0.48', 'Total=£1,200.00']);
     tot.taxLabel = ''; tot.supply = ''; await tot.updateComplete;
     expect(totalsText(tot)[1]).toBe('Tax 20%=£200.08');
+  });
+
+  it('round off is routine: never drawn in the critical tone, negative or not, but still heard with "minus"', async () => {
+    const { tot } = await mount('<cm-totals subtotal="1000.4" tax-rate="20" tax-label="VAT" currency="GBP" round></cm-totals>', 'en-GB');
+    const round = [...sr(tot).querySelectorAll('.row')].find((r) => r.querySelector('dt')!.textContent!.trim() === 'Round off')!;
+    const shown = round.querySelector('dd [aria-hidden="true"]')!;
+    expect(shown.textContent!.replace(/[\s\u00a0\u202f]+/g, ' ')).toBe('−£0.48');
+    expect(shown.classList.contains('neg')).toBe(false);
+    expect(getComputedStyle(shown).color).toBe(getComputedStyle(round.querySelector('dd')!).color);
+    expect(round.querySelector('.sr')!.textContent).toMatch(/^minus /);
+    // A credit note's negative amounts keep the critical tone.
+    tot.subtotal = -1000.4; await tot.updateComplete;
+    const all = [...sr(tot).querySelectorAll('.row')];
+    const byLabel = (l: string) => all.find((r) => r.querySelector('dt')!.textContent!.trim().startsWith(l))!.querySelector('dd .mv')!;
+    expect(byLabel('Sub total').classList.contains('neg')).toBe(true);
+    expect(byLabel('Total').classList.contains('neg')).toBe(true);
+    expect(byLabel('Round off').classList.contains('neg')).toBe(false); // +£0.48 on −£1,200.48
+  });
+
+  it('lines set from code fire no cm-change; the documented dispatch brings a for-linked cm-totals up to date', async () => {
+    const { li, tot } = await mount(`<cm-line-items id="li" value='${esc(LINES)}'></cm-line-items><cm-totals for="li" supply="inter"></cm-totals>`);
+    let fired = 0;
+    li.addEventListener('cm-change', () => fired++);
+    li.lines = [{ item: 'Support hours', quantity: 2, rate: 1000, tax: 18 }];
+    li.value = JSON.stringify([{ item: 'Support hours', quantity: 1, rate: 1000, tax: 18 }]);
+    await li.updateComplete; await tot.updateComplete;
+    expect(fired).toBe(0);
+    expect(tot.totals.subtotal).toBe(245600); // still the old lines
+    // cm-totals' own lines don't count while `for` is set: the followed lines win.
+    tot.lines = [{ quantity: 1, rate: 1000, tax: 18 }]; await tot.updateComplete;
+    expect(tot.totals.subtotal).toBe(245600);
+    // The snippet in the docs:
+    li.dispatchEvent(new CustomEvent('cm-change', { bubbles: true, detail: { lines: li.lines, totals: li.totals } }));
+    await tot.updateComplete;
+    expect(tot.totals.subtotal).toBe(1000);
+    // Without `for`, cm-totals' own lines are used.
+    tot.for = ''; tot.lines = [{ quantity: 3, rate: 1000, tax: 18 }]; await tot.updateComplete;
+    expect(tot.totals.subtotal).toBe(3000);
   });
 
   it('a bill: you hold the TDS and pay the rest', async () => {

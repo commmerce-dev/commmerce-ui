@@ -7,7 +7,9 @@
 //   - a line's amount is quantity × rate, less its discount, rounded to the paisa;
 //   - tax is worked out per rate on the sum of the line amounts at that rate (as a GST invoice prints its tax
 //     summary), rounded to the paisa. CGST and SGST (intra-state supply) are each half the rate on that sum, rounded
-//     on their own, so they are always equal;
+//     on their own, so they are always equal (`split: 'equal'`, the default). With `split: 'remainder'`, intra-state
+//     tax is instead worked out per line and rounded to the paisa, summed per rate, and that rate's CGST is half the
+//     sum rounded, SGST the rest (so CGST + SGST is exactly the sum of the line taxes; they may differ by a paisa);
 //   - TDS is the TDS rate on the sub total (the amount before GST), rounded to the paisa;
 //   - `round` rounds the total to the nearest rupee; "Round off" is the difference;
 //   - rounding is half away from zero: 0.5 paisa becomes 1 paisa, 50 paise becomes a rupee.
@@ -69,6 +71,11 @@ export interface InvoiceTotals {
 export interface TotalsOptions {
   /** `intra` splits each rate's tax into CGST and SGST; `inter` (or anything else) keeps one tax per rate. */
   supply?: string;
+  /**
+   * Intra-state supply only: `equal` (default) rounds CGST and SGST each on the rate's taxable sum, so they are equal;
+   * `remainder` rounds tax per line, sums it per rate, rounds CGST to half that and gives SGST the remainder.
+   */
+  split?: string;
   /** Round the total to the rupee. */
   round?: boolean;
   /** TDS rate in percent, on the sub total. */
@@ -151,7 +158,7 @@ export const countedLines = <T extends Pick<InvoiceLine, 'quantity' | 'rate' | '
 
 /** Totals for `lines`, with the rounding rule at the top of this file. */
 export function computeTotals(lines: readonly Pick<InvoiceLine, 'quantity' | 'rate' | 'discount' | 'tax'>[], opts: TotalsOptions = {}): InvoiceTotals {
-  const byRate = new Map<string, { rate: number; taxable: bigint }>();
+  const byRate = new Map<string, { rate: number; taxable: bigint; lineTax: bigint }>();
   let sub = 0n, gross = 0n;
   for (const l of lines) {
     const amount = linePaise(l);
@@ -159,14 +166,20 @@ export function computeTotals(lines: readonly Pick<InvoiceLine, 'quantity' | 'ra
     sub += amount;
     const rate = Number((l.tax || 0).toFixed(2));
     const key = String(rate);
-    const g = byRate.get(key) ?? { rate, taxable: 0n };
+    const g = byRate.get(key) ?? { rate, taxable: 0n, lineTax: 0n };
     g.taxable += amount;
+    g.lineTax += divRound(amount * scaled(rate, 2), 10000n);
     byRate.set(key, g);
   }
   const intra = opts.supply === 'intra';
   let tax = 0n;
-  const taxes = [...byRate.values()].sort((a, b) => a.rate - b.rate).map(({ rate, taxable }) => {
+  const taxes = [...byRate.values()].sort((a, b) => a.rate - b.rate).map(({ rate, taxable, lineTax }) => {
     const bp = scaled(rate, 2); // 18% = 1800 basis points
+    if (intra && opts.split === 'remainder') {
+      const cgst = divRound(lineTax, 2n);
+      tax += lineTax;
+      return { rate, taxable: rupees(taxable), tax: rupees(lineTax), cgst: rupees(cgst), sgst: rupees(lineTax - cgst) };
+    }
     if (intra) {
       const half = divRound(taxable * bp, 20000n);
       tax += 2n * half;
@@ -184,4 +197,14 @@ export function computeTotals(lines: readonly Pick<InvoiceLine, 'quantity' | 'ra
     subtotal: rupees(sub), discount: rupees(gross - sub), taxes, tax: rupees(tax),
     roundOff: rupees(total - raw), total: rupees(total), tds: rupees(tds), net: rupees(total - tds),
   };
+}
+
+/** `split` as it works: `remainder`, or `equal` for anything else. */
+export const splitMode = (v: unknown): 'equal' | 'remainder' => (v === 'remainder' ? 'remainder' : 'equal');
+
+/** Says in the console that an element's `split` is neither `equal` nor `remainder` (it then works as `equal`). */
+export function warnUnknownSplit(el: HTMLElement, v: unknown) {
+  if (v !== undefined && v !== null && v !== '' && v !== 'equal' && v !== 'remainder') {
+    console.warn(`${el.localName}: split="${String(v)}" is not "equal" or "remainder"; it works as "equal".`, el);
+  }
 }

@@ -1,6 +1,14 @@
 // Release notes, newest first. Cloud build sessions add an entry here when a batch ships
 // (an <h2 id="vX-Y-Z"> heading and a list). Plain HTML; internal links use href="#/path".
 export const releaseNotes = `
+  <h2 id="unreleased">Unreleased (next: v1.32.5)</h2>
+  <p>Changes for invoice forms. Not released yet: the version number is set when this ships.</p>
+  <ul>
+    <li><a href="#/components/line-items">Line items</a>: the item field grows to fit long text (retainer lines of 120+ characters): it starts at one line, wraps words and never shows a scrollbar, and Enter in it starts a new line, submitted as typed. The item column takes the width the number columns leave. In <code>readonly</code>, item text wraps instead of being cut. This holds with <code>item-options</code> too: saved items now open from a &ldquo;Choose a saved item&rdquo; button at the end of the item field (a menu: arrows, Home/End, type-ahead, Enter, Esc, focus back on the button) instead of the browser&rsquo;s suggestion list, and choosing one fills the line as before. Line breaks in an item survive editing and submitting with <code>item-options</code> set (the one-line field used to drop them).</li>
+    <li><a href="#/components/totals">Totals</a>: the Round off row is never drawn in the critical colour, negative or not: rounding is routine. Screen readers still hear &ldquo;minus&rdquo;, and a credit note&rsquo;s other negative amounts are red as before.</li>
+    <li><a href="#/components/totals">Totals</a> and <a href="#/components/line-items">line items</a>: new <code>split</code> for intra-state GST. <code>split="equal"</code> (default, as before) rounds CGST and SGST each on the rate&rsquo;s taxable sum, so they are equal; <code>split="remainder"</code> rounds tax per line, sums it per rate, rounds CGST to half that and gives SGST the rest (5% on &#8377;3,001: CGST &#8377;75.03, SGST &#8377;75.02, total &#8377;3,151.05). IGST and TDS are not affected. Set the same <code>split</code> on cm-line-items so its <code>totals</code> and <code>cm-change</code> match the cm-totals on screen; a cm-totals linked with <code>for</code> uses its own.</li>
+    <li>Docs: <a href="#/components/line-items">line items</a> fire <code>cm-change</code> only for the person&rsquo;s edits, never when <code>lines</code> or <code>value</code> is set from code, so a <a href="#/components/totals">totals</a> linked with <code>for</code> needs the app to dispatch <code>cm-change</code> after setting lines (two-line snippet on both pages), or to leave <code>for</code> off and set the totals&rsquo; own <code>lines</code>.</li>
+  </ul>
   <h2 id="v1-32-4">v1.32.4</h2>
   <p>Fixes for line items and the docs build.</p>
   <ul>

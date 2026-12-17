@@ -4,8 +4,10 @@ import { base, define, focusRing } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import { fromJson } from '../chart-shared.js';
 import { formatMoney, moneyWords, mvClass, moneyStyles, MONEY_STRINGS } from '../money.js';
-import { computeTotals, countedLines, lineAmount, toNumber, type InvoiceLine, type InvoiceTotals } from '../invoice.js';
+import { computeTotals, countedLines, lineAmount, toNumber, warnUnknownSplit, type InvoiceLine, type InvoiceTotals } from '../invoice.js';
 import './icon.js';
+// cm-action-menu is in the loader's core, so the saved-items menu adds nothing to a page's first load.
+import './action-menu.js';
 
 const strings = defineStrings('lineItems', {
   ...MONEY_STRINGS,
@@ -24,6 +26,8 @@ const strings = defineStrings('lineItems', {
   cell: '{column}, line {line}',
   /** Placeholder of an empty item field. */
   itemPlaceholder: 'Type or pick an item',
+  /** Name of the button at the end of the item field (`item-options`) that opens the saved items, and of their menu; read as "{column}, line {line}" (`cell`). */
+  chooseSaved: 'Choose a saved item',
   /** Placeholder of the code field (`code-label`, e.g. "HSN/SAC"). */
   codePlaceholder: '{code}',
   /** An option of the tax list: {name} is `tax-label` ("GST"), {rate} the rate ("18%"). */
@@ -97,6 +101,8 @@ type Undoable = (doIt: () => unknown, undoIt: () => unknown, options: { message:
 const DEFAULT_RATES = [0, 5, 12, 18, 28];
 let keys = 0;
 
+/** The browser sizes a textarea to its content itself (Chromium 123+, Safari 26+, Firefox); else CmLineItems#fit does. */
+const fieldSizing = () => typeof CSS !== 'undefined' && CSS.supports('field-sizing', 'content');
 const str = (v: unknown) => (v === null || v === undefined ? '' : String(v));
 /**
  * A number from the app (`value`, `lines`, a saved item): a number as given; a string is server data, read only as a
@@ -137,11 +143,24 @@ function toRows(v: unknown, fallbackTax: number): Row[] {
  * The lines of an invoice or bill, edited in place (since 1.32): item and description (with an HSN/SAC code line when
  * `code-label` is set), quantity, rate, tax rate, an optional discount, and the amount worked out as you type. Add a
  * line with the button or Enter in the last field of the last line; remove one with its bin button (an undo toast
- * brings it back, when cm-toast is registered). Picking a saved item (`item-options`) fills the line.
+ * brings it back, when cm-toast is registered).
+ * With `item-options`, a button at the end of each item field ("Choose a saved item") opens a menu of the saved items
+ * (a cm-action-menu: arrows, Home/End, type-ahead, Enter, Esc, focus back on the button); choosing one fills the line
+ * (item, code, rate, tax, description). Typing a saved item's exact name fills it too.
+ * The item field grows to fit long text (one line to start, words wrapped, never a scrollbar; Enter in it is a new
+ * line, submitted as typed), and takes the width the number columns leave, also with `item-options`. In `readonly`
+ * the item text wraps.
  *
  * It is a form control: inside a `<form>` it submits the lines as one JSON value under `name`, so a server-rendered
  * page (Django, Rails, PHP) gets them with the rest of the form. Give the starting lines as JSON in `value`. Every
  * change fires `cm-change` with the lines and their totals; point a [cm-totals](#/components/totals) at it with `for`.
+ * Events follow the person's edits: setting `lines` or `value` from code does not fire `cm-change`, so a cm-totals
+ * following it with `for` keeps the old totals. After setting lines from code, fire the event yourself:
+ * ```js
+ * lineItems.lines = saved;
+ * lineItems.dispatchEvent(new CustomEvent('cm-change', { bubbles: true, detail: { lines: lineItems.lines, totals: lineItems.totals } }));
+ * ```
+ * or remove `for` from the cm-totals and set its own `lines`.
  * Lines with neither an item nor a rate are left out of the value. `readonly` shows the lines without fields, and,
  * as on a native read-only input, is never invalid (`required` and the line checks apply only while editable).
  * A `readonly` line whose quantity, rate or discount came from the app as text that isn't a plain dot decimal
@@ -172,6 +191,7 @@ export class CmLineItems extends CmLocalizedElement {
     itemOptions: { attribute: 'item-options', converter: { fromAttribute: (v: string | null) => fromJson<unknown>(v, []) } },
     currency: {},
     supply: { reflect: true },
+    split: {},
     readonly: { type: Boolean, reflect: true },
     disabled: { type: Boolean, reflect: true },
     required: { type: Boolean, reflect: true },
@@ -192,7 +212,7 @@ export class CmLineItems extends CmLocalizedElement {
   codeLabel = '';
   /** Adds a Discount column: a percentage off quantity × rate. */
   discount = false;
-  /** Saved items offered as the item is typed: `[{ "label": "Support hours", "code": "998316", "rate": 1800, "tax": 18 }]`. Picking one fills the line. */
+  /** Saved items, offered in a menu at the end of each item field: `[{ "label": "Support hours", "code": "998316", "rate": 1800, "tax": 18 }]`. Choosing one fills the line. */
   itemOptions: LineItemOption[] = [];
   /** ISO 4217 currency code of the rates and amounts (default `INR`). */
   currency = 'INR';
@@ -202,6 +222,14 @@ export class CmLineItems extends CmLocalizedElement {
    * cm-totals shows, so the totals your app stores are the ones on screen to the paisa.
    */
   supply = '';
+  /**
+   * How intra-state tax in `cm-change` and `totals` is split into CGST and SGST, as on cm-totals: `equal` (default,
+   * each half rounded on its own) or `remainder` (tax rounded per line and summed per rate; CGST half that, rounded,
+   * SGST the rest). Set it to the page's cm-totals `split` so the totals your app stores match the ones on screen
+   * (a cm-totals following this element with `for` says in the console when they differ). Any other value works as
+   * `equal`, with a console warning.
+   */
+  split: 'equal' | 'remainder' = 'equal';
   /** Shows the lines as text, without fields or buttons (an invoice that was sent). */
   readonly = false;
   /** Disables every field; the lines are not submitted. */
@@ -221,18 +249,20 @@ export class CmLineItems extends CmLocalizedElement {
   #valueSet = false;
   #formDisabled = false;
 
-  /** The lines as JSON (the form value). Set it to replace every line. */
+  /** The lines as JSON (the form value). Set it to replace every line (no `cm-change` is fired; see the class notes). */
   get value(): string { return JSON.stringify(this.lines); }
   set value(v: string) {
     const old = this.value;
     this.#valueSet = true;
+    this.#fitAll = true;
     this._rows = toRows(v, this.#defaultTax);
     if (!this._rows.length && !this.readonly) this._rows = [this.#blank()];
     this.requestUpdate('value', old);
   }
 
   /**
-   * The lines, as numbers (lines with neither an item nor a rate are left out). Set it to replace every line.
+   * The lines, as numbers (lines with neither an item nor a rate are left out). Set it to replace every line (this
+   * fires no `cm-change`: dispatch one for a cm-totals that follows with `for`).
    * A `readonly` line whose quantity, rate or discount came as text that isn't a plain dot decimal keeps that field's
    * text exactly as received (a string, so not a number despite the type) and has no `amount`; it is left out of `totals`.
    */
@@ -252,8 +282,8 @@ export class CmLineItems extends CmLocalizedElement {
   }
   set lines(v: InvoiceLine[]) { this.value = v as unknown as string; }
 
-  /** Totals of the lines: CGST + SGST with `supply="intra"`, else one tax per rate. No round off or TDS (cm-totals adds them). */
-  get totals(): InvoiceTotals { return computeTotals(countedLines(this.lines), { supply: this.supply }); }
+  /** Totals of the lines: CGST + SGST with `supply="intra"` (split by `split`), else one tax per rate. No round off or TDS (cm-totals adds them). */
+  get totals(): InvoiceTotals { return computeTotals(countedLines(this.lines), { supply: this.supply, split: this.split }); }
 
   get form() { return this.#internals.form; }
   get validity() { return this.#internals.validity; }
@@ -321,21 +351,34 @@ export class CmLineItems extends CmLocalizedElement {
       th.c-amt { inline-size: 136px; }
       th.c-act { inline-size: 44px; }
       .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; user-select: none; }
-      input, select {
+      input, select, textarea {
         inline-size: 100%; min-inline-size: 0; block-size: var(--cm-control-height-md); padding: 0 var(--cm-space-8);
         font: inherit; font-size: var(--cm-font-size-14); color: inherit; background: transparent;
         border: var(--cm-border-1) solid transparent; border-radius: var(--cm-radius-sm);
       }
       select { padding-inline-end: var(--cm-space-4); cursor: pointer; }
+      /* The item field grows to fit its text, one line to start, words wrapped, never a scrollbar (field-sizing where
+         supported, else #fit sets the height). */
+      textarea {
+        display: block; block-size: auto; min-block-size: var(--cm-control-height-md); resize: none; overflow: hidden;
+        field-sizing: content; line-height: var(--cm-line-height-14); white-space: pre-wrap; overflow-wrap: anywhere;
+        padding-block: calc((var(--cm-control-height-md) - var(--cm-line-height-14) - 2px) / 2);
+      }
       input.num { text-align: end; }
-      input::placeholder { color: var(--cm-text-tertiary); }
-      @media (hover: hover) { input:hover, select:hover { border-color: var(--cm-border-subtle); } }
-      input:focus-visible, select:focus-visible { outline: none; border-color: var(--cm-border-strong); background: var(--cm-bg-surface); box-shadow: 0 0 0 1px var(--cm-border-strong); }
-      input[aria-invalid='true'], select[aria-invalid='true'] { border-color: var(--cm-border-critical); }
+      input::placeholder, textarea::placeholder { color: var(--cm-text-tertiary); }
+      @media (hover: hover) { input:hover, select:hover, textarea:hover { border-color: var(--cm-border-subtle); } }
+      input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; border-color: var(--cm-border-strong); background: var(--cm-bg-surface); box-shadow: 0 0 0 1px var(--cm-border-strong); }
+      input[aria-invalid='true'], select[aria-invalid='true'], textarea[aria-invalid='true'] { border-color: var(--cm-border-critical); }
       .code { block-size: 32px; font-size: var(--cm-font-size-12); color: var(--cm-text-tertiary); }
       .msg { margin: 0; padding: var(--cm-space-4) var(--cm-space-8) 0; font-size: var(--cm-type-body-xs-size); line-height: var(--cm-type-body-xs-line-height); color: var(--cm-text-critical); }
       .amt { padding-block-start: var(--cm-space-12); padding-inline-end: var(--cm-space-8); font-weight: 600; white-space: nowrap; }
       .text { display: block; padding: var(--cm-space-8); }
+      /* Long item text (a retainer line) wraps, and keeps the line breaks it was typed with. */
+      .c-item .text { white-space: pre-line; overflow-wrap: anywhere; }
+      /* With item-options: the field, then the saved-items menu button at its inline end, on the first line. */
+      .item { display: flex; align-items: flex-start; gap: var(--cm-space-4); }
+      .item textarea { flex: 1; min-inline-size: 0; }
+      .saved { flex: none; }
       .text.sub { padding-block-start: 0; font-size: var(--cm-font-size-12); color: var(--cm-text-tertiary); }
       .lab { display: none; }
       .note { margin: var(--cm-space-8) 0 0; padding-inline: var(--cm-space-8); font-size: var(--cm-type-body-xs-size); line-height: var(--cm-type-body-xs-line-height); color: var(--cm-text-critical); }
@@ -354,6 +397,7 @@ export class CmLineItems extends CmLocalizedElement {
       @media (hover: hover) { .add:hover:not(:disabled) { background: var(--cm-bg-hover); } }
       @media (pointer: coarse) {
         input, select, .del { block-size: var(--cm-control-height-touch); font-size: var(--cm-font-size-16); }
+        textarea { min-block-size: var(--cm-control-height-touch); font-size: var(--cm-font-size-16); padding-block: calc((var(--cm-control-height-touch) - var(--cm-line-height-14) - 2px) / 2); }
         .del { inline-size: var(--cm-control-height-touch); }
         .add { block-size: var(--cm-control-height-touch); }
       }
@@ -373,13 +417,21 @@ export class CmLineItems extends CmLocalizedElement {
         .lab { display: block; padding-inline: var(--cm-space-8); font-size: var(--cm-font-size-12); line-height: 16px; color: var(--cm-text-tertiary); }
         td.c-amt .lab { padding: 0; }
       }
-      @media (forced-colors: active) { input, select { border-color: CanvasText; } }
+      @media (forced-colors: active) { input, select, textarea { border-color: CanvasText; } }
     `,
   ];
 
   connectedCallback() {
     super.connectedCallback();
     if (!this.#valueSet && !this._rows.length) this._rows = this.readonly ? [] : [this.#blank()];
+    if (!this.#native) {
+      // Watched from every connection, so an element moved in the page (no new render) keeps fitting its width.
+      let width = -1;
+      this.#resize ??= new ResizeObserver(([e]) => { const w = e.contentRect.width; if (w !== width) { width = w; this.#fit(); } });
+      this.#resize.observe(this);
+      // A web font that arrives after the first fit wraps the text differently.
+      document.fonts?.ready.then(() => { if (this.isConnected) this.#fit(); }, () => {});
+    }
   }
 
   attributeChangedCallback(name: string, old: string | null, value: string | null) {
@@ -392,9 +444,13 @@ export class CmLineItems extends CmLocalizedElement {
 
   protected willUpdate(changed: PropertyValues) {
     if (changed.has('readonly') && !this.readonly && !this._rows.length) this._rows = [this.#blank()];
+    // Columns that come or go change the item fields' width.
+    if (['readonly', 'discount', 'codeLabel', 'itemOptions'].some((k) => changed.has(k))) this.#fitAll = true;
+    if (changed.has('split')) warnUnknownSplit(this, this.split);
   }
 
   updated() {
+    this.#fitChanged();
     const v = this.value;
     this.#internals.setFormValue(this.#isDisabled ? null : v, v);
     // Read-only lines can't be fixed here, so, as on a native read-only input, they never block the form.
@@ -414,6 +470,37 @@ export class CmLineItems extends CmLocalizedElement {
     // A failed submit (or reportValidity) shows every message, not only those of fields left after a change.
     this.addEventListener('invalid', () => { this._showAll = true; });
   }
+
+  /**
+   * Without `field-sizing: content` (WebKit before 26): sets item fields' heights from their scrollHeight, so each fits
+   * its text with no scrollbar. Each write and read is a layout, so only what changed is fitted: the field being typed
+   * in (on input); after a render, new fields and those whose text changed (a saved item, an undo); and every field on
+   * the first render, when lines are set from code, when columns come or go, when the width changes and when web
+   * fonts have loaded (the text wraps differently).
+   */
+  #fit(list: HTMLTextAreaElement[] = [...this.renderRoot.querySelectorAll('textarea')]) {
+    if (this.#native) return;
+    for (const t of list) {
+      t.style.blockSize = 'auto';
+      t.style.blockSize = `${t.scrollHeight + t.offsetHeight - t.clientHeight}px`;
+      this.#fitted.set(t, t.value);
+    }
+  }
+  #resize?: ResizeObserver;
+  /** Each item field's text when it was last fitted. */
+  #fitted = new WeakMap<HTMLTextAreaElement, string>();
+  /** Fit every item field after the next render. */
+  #fitAll = true;
+  #fitChanged() {
+    if (this.#native) return;
+    const all = [...this.renderRoot.querySelectorAll('textarea')];
+    this.#fit(this.#fitAll ? all : all.filter((t) => this.#fitted.get(t) !== t.value));
+    this.#fitAll = false;
+  }
+  /** Checked once per element (tests turn it off to try the fallback). */
+  #native = fieldSizing();
+
+  disconnectedCallback() { super.disconnectedCallback(); this.#resize?.disconnect(); }
 
   get #isDisabled() { return this.disabled || this.#formDisabled; }
   get #rates(): number[] {
@@ -470,11 +557,12 @@ export class CmLineItems extends CmLocalizedElement {
     this.dispatchEvent(new CustomEvent<LineItemsChangeDetail>('cm-change', { detail: { lines: this.lines, totals: this.totals }, bubbles: true, composed: true }));
   }
 
-  #set(row: Row, field: Field, value: string) {
+  /** Sets a field as typed; an item typed as a saved item's exact name fills the line from it. */
+  #set(row: Row, field: Field, value: string, opt?: LineItemOption) {
     const next = { ...row, [field]: field === 'tax' ? (toNumber(value) ?? 0) : value } as Row;
     if (row.text) next.text = row.text.filter((f) => f !== field);
     if (field === 'item') {
-      const opt = (Array.isArray(this.itemOptions) ? this.itemOptions : []).find((o) => o && o.label === value);
+      opt ??= this.#options.find((o) => o.label === value);
       if (opt) {
         if (opt.code !== undefined) next.code = String(opt.code);
         const rate = numOrText(opt.rate), tax = toNumber(opt.tax);
@@ -485,6 +573,25 @@ export class CmLineItems extends CmLocalizedElement {
     }
     this._rows = this._rows.map((r) => (r === row ? next : r));
     this.#emit();
+  }
+
+  get #options(): LineItemOption[] { return Array.isArray(this.itemOptions) ? this.itemOptions.filter((o) => o && o.label) : []; }
+
+  /**
+   * The saved-items menu at the end of a line's item field. Its choices are the options by index (labels may repeat);
+   * its own cm-select and cm-toggle stay inside: the page hears the line's cm-change, as for typing.
+   */
+  #saved(row: Row, index: number, options: LineItemOption[]) {
+    const name = this.t('cell', { column: this.t('chooseSaved'), line: index + 1 });
+    return html`<cm-action-menu class="saved" icon-only icon="chevron-down" align="end" label=${name} ?disabled=${this.#isDisabled}
+      .items=${options.map((o, i) => ({ label: o.label, value: String(i), ...(o.code ? { detail: String(o.code) } : {}) }))}
+      @cm-toggle=${(e: Event) => e.stopPropagation()}
+      @cm-select=${(e: CustomEvent<{ value: string }>) => {
+        e.stopPropagation();
+        const opt = options[Number(e.detail.value)];
+        const now = this._rows.find((r) => r.key === row.key);
+        if (opt && now) this.#set(now, 'item', String(opt.label), opt);
+      }}></cm-action-menu>`;
   }
 
   #onKey(e: KeyboardEvent, index: number, field: Field) {
@@ -505,18 +612,35 @@ export class CmLineItems extends CmLocalizedElement {
     if (!this._touched.has(id)) this._touched = new Set([...this._touched, id]);
   }
 
-  #input(row: Row, index: number, field: Field, column: string, errs: Errors, extra: { num?: boolean; placeholder?: string; mode?: string; list?: string } = {}) {
+  #input(row: Row, index: number, field: Field, column: string, errs: Errors, extra: { num?: boolean; placeholder?: string; mode?: string; options?: LineItemOption[] } = {}) {
     const err = errs[field];
     const shown = err && (this._showAll || this._touched.has(`${row.key}:${field}`));
     const id = `e${row.key}-${field}`;
     const value = row[field] as string | number;
+    const msg = shown ? html`<p class="msg" id=${id}>${this.t(err!)}</p>` : nothing;
+    // The item grows to fit long text (retainer lines run 120+ characters), also with saved items, which have their
+    // own menu button at the field's end. Enter in it is a new line.
+    if (field === 'item') {
+      const options = extra.options ?? [];
+      return html`<div class="item">${this.#textarea(row, index, column, shown, id, value, extra.placeholder)}${options.length ? this.#saved(row, index, options) : nothing}</div>${msg}`;
+    }
     return html`<input data-f=${field} class=${extra.num ? 'num' : field === 'code' ? 'code' : ''} .value=${this.#text(value)}
         aria-label=${this.t('cell', { column, line: index + 1 })} placeholder=${extra.placeholder ?? nothing}
-        inputmode=${extra.mode ?? nothing} list=${extra.list ?? nothing} autocomplete="off" ?disabled=${this.#isDisabled}
+        inputmode=${extra.mode ?? nothing} autocomplete="off" ?disabled=${this.#isDisabled}
         aria-invalid=${shown ? 'true' : nothing} aria-describedby=${shown ? id : nothing}
         @input=${(e: Event) => this.#set(row, field, (e.target as HTMLInputElement).value)}
         @blur=${() => this.#touch(row.key, field)}
-        @keydown=${(e: KeyboardEvent) => this.#onKey(e, index, field)}>${shown ? html`<p class="msg" id=${id}>${this.t(err!)}</p>` : nothing}`;
+        @keydown=${(e: KeyboardEvent) => this.#onKey(e, index, field)}>${msg}`;
+  }
+
+  /** The item field: a textarea that grows to fit its text. */
+  #textarea(row: Row, index: number, column: string, shown: unknown, id: string, value: string | number, placeholder?: string) {
+    return html`<textarea data-f="item" rows="1" .value=${str(value)}
+      aria-label=${this.t('cell', { column, line: index + 1 })} placeholder=${placeholder ?? nothing}
+      autocomplete="off" ?disabled=${this.#isDisabled}
+      aria-invalid=${shown ? 'true' : nothing} aria-describedby=${shown ? id : nothing}
+      @input=${(e: Event) => { this.#fit([e.target as HTMLTextAreaElement]); this.#set(row, 'item', (e.target as HTMLTextAreaElement).value); }}
+      @blur=${() => this.#touch(row.key, 'item')}></textarea>`;
   }
 
   render() {
@@ -524,7 +648,7 @@ export class CmLineItems extends CmLocalizedElement {
     const ro = this.readonly;
     const t = { item: this.t('item'), qty: this.t('quantity'), rate: this.t('rate'), tax: this.t('tax'), disc: this.t('discount'), amt: this.t('amount') };
     const rates = this.#rates;
-    const options = Array.isArray(this.itemOptions) ? this.itemOptions.filter((o) => o && o.label) : [];
+    const options = this.#options;
     const lab = (s: string) => html`<span class="lab" aria-hidden="true">${s}</span>`;
     const excluded = ro ? rows.filter((r) => !this.#isBlank(r) && this.#excluded(r)).length : 0;
     // A rejected discount needs a cell to be seen, so readonly shows the column for it even without `discount`.
@@ -560,7 +684,7 @@ export class CmLineItems extends CmLocalizedElement {
             const listed = rates.includes(r.tax) ? rates : [...rates, r.tax].sort((a, b) => a - b);
             return html`<tr role="row">
               <td role="cell" class="c-item">
-                ${this.#input(r, i, 'item', t.item, errs, { placeholder: this.t('itemPlaceholder'), list: options.length ? 'saved' : undefined })}
+                ${this.#input(r, i, 'item', t.item, errs, { placeholder: this.t('itemPlaceholder'), options })}
                 ${this.codeLabel ? this.#input(r, i, 'code', this.codeLabel, errs, { placeholder: this.t('codePlaceholder', { code: this.codeLabel }) }) : nothing}
               </td>
               <td role="cell" class="c-qty">${lab(t.qty)}${this.#input(r, i, 'quantity', t.qty, errs, { num: true, mode: 'decimal' })}</td>
@@ -580,7 +704,6 @@ export class CmLineItems extends CmLocalizedElement {
         </tbody>
       </table>
       ${excluded ? html`<p class="note" id="note">${this.t('excluded', { count: excluded })}</p>` : nothing}
-      ${options.length && !ro ? html`<datalist id="saved">${options.map((o) => html`<option value=${o.label}>${o.code ?? ''}</option>`)}</datalist>` : nothing}
       ${ro ? nothing : html`<button class="add" part="add" type="button" ?disabled=${this.#isDisabled} @click=${() => this.addLine()}><cm-icon name="plus" size="16"></cm-icon>${this.t('add')}</button>`}
     `;
   }
