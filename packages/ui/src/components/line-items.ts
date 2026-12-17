@@ -309,13 +309,14 @@ export class CmLineItems extends CmLocalizedElement {
         table, tbody { display: block; }
         thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); }
         tr {
-          display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--cm-space-4) var(--cm-space-8);
+          position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--cm-space-4) var(--cm-space-8);
           padding-block: var(--cm-space-12); border-block-end: var(--cm-border-1) solid var(--cm-border-subtle);
         }
         td { display: block; padding: 0; border: 0; min-inline-size: 0; }
-        td.c-item { grid-column: 1 / -1; }
-        td.c-amt { display: flex; align-items: center; justify-content: space-between; padding-block-start: var(--cm-space-4); padding-inline: var(--cm-space-8) 0; }
-        td.c-act { display: flex; justify-content: flex-end; align-items: end; }
+        /* The item spans the line, leaving room for the remove button in its end corner. */
+        td.c-item { grid-column: 1 / -1; padding-inline-end: var(--cm-space-40); }
+        td.c-amt { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: var(--cm-space-8); padding-block-start: var(--cm-space-4); padding-inline: var(--cm-space-8); }
+        td.c-act { position: absolute; inset-block-start: var(--cm-space-12); inset-inline-end: 0; }
         .lab { display: block; padding-inline: var(--cm-space-8); font-size: var(--cm-font-size-12); line-height: 16px; color: var(--cm-text-tertiary); }
         td.c-amt .lab { padding: 0; }
       }

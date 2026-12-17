@@ -95,6 +95,7 @@ export class CmDocumentView extends CmLocalizedElement {
       }
       .bar ::slotted(*) { min-inline-size: 0; }
       .bar.empty { display: none; }
+      .backrow { display: none; }
       .back {
         display: none; align-items: center; gap: var(--cm-space-4); min-block-size: var(--cm-control-height-sm); padding: 0 var(--cm-space-8);
         margin-inline-start: calc(-1 * var(--cm-space-8)); font: inherit; font-size: var(--cm-font-size-13); font-weight: 500; color: var(--cm-text-default);
@@ -129,6 +130,7 @@ export class CmDocumentView extends CmLocalizedElement {
       @container (max-width: 819.98px) {
         .frame { grid-template-columns: minmax(0, 1fr); }
         .list { display: none; position: static; max-block-size: none; border-inline-end: 0; }
+        .backrow { display: block; flex-basis: 100%; }
         .back { display: inline-flex; }
         .bar.empty { display: flex; }
         :host([view='list']) .list { display: block; }
@@ -160,7 +162,7 @@ export class CmDocumentView extends CmLocalizedElement {
       <section class="list" part="list" aria-label=${this.listLabel} tabindex="-1"><slot name="list"></slot></section>
       <div class="doc">
         <div class="bar ${this.#filled.toolbar ? '' : 'empty'}">
-          <button class="back" type="button" @click=${() => this.showList()}><cm-icon name="arrow-left" size="16"></cm-icon>${this.t('back')}</button>
+          <div class="backrow"><button class="back" type="button" @click=${() => this.showList()}><cm-icon name="arrow-left" size="16"></cm-icon>${this.t('back')}</button></div>
           <slot name="toolbar" @slotchange=${this.#onSlot}></slot>
         </div>
         <div class="body ${this.#filled.aside ? 'has-aside' : ''}">
