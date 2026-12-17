@@ -3,6 +3,10 @@
 The Flutter package shares its version number with the Commmerce UI web packages. Full release notes:
 https://commmerce.com/blog/commmerceui/#releases
 
+## 1.32.0
+
+- Tokens: the eight finance colours (`finBank`, `finCard`, `finLoan`, `finInvest`, `finCustomer`, `finVendor`, `finTax`, `finPeople`) come with the regenerated tokens. The finance components (amount, money tile, aging bar, ledger, report table, line items, totals, document view, match panel) are web only for now.
+
 ## 1.31.0
 
 - `CmMessage`: `CmMessageStatus.stopped` ("Stopped", for a reply the merchant stopped while it arrived) and `reason` (`CmMessageFailure.network`, `rateLimit`, `tooLong`, `blocked`), which adds a sentence on what to do after "Not sent" or, under an incoming message, "Couldn't finish this reply". `tooLong` and `blocked` hide Retry. New strings: `messageStopped`, `messageFailedIncoming`, `messageReason*`.

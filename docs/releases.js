@@ -1,8 +1,8 @@
 // Release notes, newest first. Cloud build sessions add an entry here when a batch ships
 // (an <h2 id="vX-Y-Z"> heading and a list). Plain HTML; internal links use href="#/path".
 export const releaseNotes = `
-  <h2 id="unreleased">Unreleased (next: v1.32.0)</h2>
-  <p>Finance components, for products that show banks, cards, loans, customers, vendors and tax in one place, and write invoices and reconcile bank accounts (experimental, web only for now). Not released yet: the version number is set when this ships.</p>
+  <h2 id="v1-32-0">v1.32.0</h2>
+  <p>Finance components, for products that show banks, cards, loans, customers, vendors and tax in one place, and write invoices and reconcile bank accounts (experimental, web only for now).</p>
   <ul>
     <li><strong>New tokens:</strong> <code>--cm-fin-bank</code>, <code>-card</code>, <code>-loan</code>, <code>-invest</code>, <code>-customer</code>, <code>-vendor</code>, <code>-tax</code> and <code>-people</code>: one colour per kind of money, aliases of the chart colours, in light and dark. See <a href="#/foundations/colors">Colour</a>.</li>
     <li>New <a href="#/components/amount">Amount</a> (<code>cm-amount</code>, React <code>Amount</code>): money in the page language, with lakh and crore (&#8377;12.45&nbsp;L, &#8377;1.20&nbsp;Cr) in compact Indian English, Dr / Cr balances, a real minus that screen readers hear as &ldquo;minus&rdquo;, and a foreign amount before its rupee value.</li>
