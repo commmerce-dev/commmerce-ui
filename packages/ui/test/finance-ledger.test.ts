@@ -130,9 +130,17 @@ describe('cm-ledger: balances', () => {
     expect(inCell.classList.contains('in')).toBe(false);
     const ink = getComputedStyle(plain.shadowRoot!.querySelector('tr.line th.desc')!).color;
     expect(getComputedStyle(outCell).color).toBe(ink);
+    expect(getComputedStyle(inCell).color).toBe(ink);
     // The receipt takes the balance below zero (5,000 owed, 8,000 received): that balance keeps the critical colour.
     const lines = all(plain, 'tr.line');
-    expect(lines[1].querySelector('.c-bal .neg')).not.toBeNull();
+    const neg = lines[1].querySelector('.c-bal .neg')!;
+    expect(neg).not.toBeNull();
+    expect(getComputedStyle(neg).color).not.toBe(ink);
+    // The documented party statement: Dr / Cr balances and plain amounts together.
+    const stmt = await mount(`<cm-ledger increases="out" balance-sign="drcr" amount-tone="none" rows='${rows}' opening='{"balance":0}'></cm-ledger>`);
+    const sl = all(stmt, 'tr.line');
+    expect(sl.map(bal)).toEqual(['₹5,000.00 debit', '₹3,000.00 credit']);
+    expect(stmt.shadowRoot!.querySelector('tr.line .out, tr.line .in')).toBeNull();
   });
 
   it('normal-balance: a debit account (bank, customer) reads a positive balance Dr; a credit account (card, loan, vendor) reads what is owed Cr', async () => {

@@ -146,7 +146,8 @@ export class CmLedger extends CmLocalizedElement {
    * Colour of the money-out and money-in amounts (since 1.32.1): `auto` (default) draws money out in the critical
    * colour and money in in the success colour, which suits a bank account or a card. `none` draws both in the text
    * colour, for a party statement where neither column is money lost or gained (a customer's invoices and receipts, a
-   * vendor's bills and payments). A balance below zero keeps the critical colour either way.
+   * vendor's bills and payments). With `balance-sign="auto"` a balance below zero keeps the critical colour either
+   * way; Dr / Cr balances (`balance-sign="drcr"`) say their side in text and use the text colour.
    */
   amountTone: 'auto' | 'none' = 'auto';
   /** Heading of the money-out column, e.g. "Debit" or "Withdrawals". Default: the built-in string `out` ("Money out"). */
