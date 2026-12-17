@@ -733,9 +733,9 @@ export const DocumentView = createComponent({
 export const MatchPanel = createComponent({
   tagName: 'cm-match-panel', elementClass: CmMatchPanel, react: React,
   events: {
-    onSelect: 'cm-select' as EventName<CustomEvent<{ id: string }>>,
-    onMatch: 'cm-match' as EventName<CustomEvent<{ left: string; right: string }>>,
-    onSplit: 'cm-split' as EventName<CustomEvent<{ left: string; right: string }>>,
+    onLineSelect: 'cm-line-select' as EventName<CustomEvent<{ id: string }>>,
+    onMatch: 'cm-match' as EventName<CustomEvent<{ line: string; candidate: string }>>,
+    onSplit: 'cm-split' as EventName<CustomEvent<{ line: string; candidate: string }>>,
   },
 });
 

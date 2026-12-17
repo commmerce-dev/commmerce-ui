@@ -7,10 +7,10 @@ import './icon.js';
 
 const strings = defineStrings('matchPanel', {
   ...MONEY_STRINGS,
-  /** Heading of the start column (rename with `left-label`). */
-  leftLabel: 'Bank statement',
-  /** Heading of the end column (rename with `right-label`). */
-  rightLabel: 'Suggested matches in your books',
+  /** Heading of the start column, the lines (rename with `lines-label`). */
+  linesLabel: 'Bank statement',
+  /** Heading of the end column, the candidates (rename with `candidates-label`). */
+  candidatesLabel: 'Suggested matches in your books',
   /** Under the end column's heading, naming the selected line: {line} is its description. */
   forLine: 'For {line}',
   /** The match button. */
@@ -54,38 +54,39 @@ const toCandidates = (v: unknown): MatchCandidate[] => (Array.isArray(v) ? v : [
  * Match button; the best one's button is primary. `split` adds "Split across several" to the best match. Slots take a
  * summary for the top (lines left, difference, a progress bar) and the "Not here? Search or create" content.
  *
- * Selecting a line (click, Enter or Space, the arrow keys) fires `cm-select` so the app can load its candidates into
- * `right`. A server-rendered page can instead give `right` as an object of candidates keyed by line id.
+ * Selecting a line (click, Enter or Space, the arrow keys) fires `cm-line-select` so the app can load its candidates
+ * into `candidates`. A server-rendered page can instead give every line's candidates up front in `candidates-by-line`,
+ * an object keyed by line id.
  * Lines are a list box: one Tab stop, ↑/↓ (Home/End) move the selection. Narrower than 720px it is one column: the
  * lines, then the matches for the selected line.
  * @element cm-match-panel
  * @slot summary - Above the columns: what is left to match, the difference, a cm-progress-bar.
  * @slot more - Under the candidates: "Not here? Search invoices and bills or create a new entry".
- * @fires cm-select - A line was selected. `detail: { id }`.
- * @fires cm-match - Match was pressed. `detail: { left, right }`: the line id and the candidate id.
- * @fires cm-split - "Split across several" was pressed. `detail: { left, right }` (right: the best candidate's id).
+ * @fires cm-line-select - A line was selected. `detail: { id }`: the line's id.
+ * @fires cm-match - Match was pressed. `detail: { line, candidate }`: the line's id and the candidate's id.
+ * @fires cm-split - "Split across several" was pressed. `detail: { line, candidate }` (the best candidate's id).
  * @csspart line - Each line in the start column.
  * @csspart candidate - Each suggested match.
  */
 export class CmMatchPanel extends CmLocalizedElement {
   static properties = {
-    left: { converter: { fromAttribute: (v: string | null) => fromJson<unknown>(v, []) } },
-    right: { converter: { fromAttribute: (v: string | null) => fromJson<unknown>(v, []) } },
+    lines: { converter: { fromAttribute: (v: string | null) => fromJson<unknown>(v, []) } },
+    candidates: { converter: { fromAttribute: (v: string | null) => fromJson<unknown>(v, []) } },
+    candidatesByLine: { attribute: 'candidates-by-line', converter: { fromAttribute: (v: string | null) => fromJson<unknown>(v, null) } },
     selected: { reflect: true },
     split: { type: Boolean, reflect: true },
     loading: { type: Boolean, reflect: true },
     currency: {},
-    leftLabel: { attribute: 'left-label', string: 'leftLabel' },
-    rightLabel: { attribute: 'right-label', string: 'rightLabel' },
+    linesLabel: { attribute: 'lines-label', string: 'linesLabel' },
+    candidatesLabel: { attribute: 'candidates-label', string: 'candidatesLabel' },
   };
 
   /** Lines to match: `[{ "id": "b1", "date": "15 Dec", "description": "IMPS from Harbour Logistics", "amount": 110900 }]` (negative = money out). */
-  left: MatchLine[] = [];
-  /**
-   * Suggested matches for the selected line: `[{ "id": "inv156", "title": "Invoice MRL/26-27/0156", "detail": "Harbour Logistics · 10 Dec", "amount": 110900, "confidence": 96 }]`,
-   * or, rendered up front, an object of them keyed by line id: `{ "b1": [...], "b2": [...] }`.
-   */
-  right: MatchCandidate[] | Record<string, MatchCandidate[]> = [];
+  lines: MatchLine[] = [];
+  /** Suggested matches for the selected line, loaded on `cm-line-select`: `[{ "id": "inv156", "title": "Invoice MRL/26-27/0156", "detail": "Harbour Logistics · 10 Dec", "amount": 110900, "confidence": 96 }]`. */
+  candidates: MatchCandidate[] = [];
+  /** Every line's suggested matches up front (a server-rendered page), keyed by line id: `{ "b1": [...], "b2": [...] }`. A line with an entry here shows it instead of `candidates`. */
+  candidatesByLine: Record<string, MatchCandidate[]> | null = null;
   /** Id of the selected line. Default: the first line. */
   selected = '';
   /** Adds "Split across several" to the best match (fires `cm-split`). */
@@ -94,32 +95,32 @@ export class CmMatchPanel extends CmLocalizedElement {
   loading = false;
   /** ISO 4217 currency code (default `INR`). */
   currency = 'INR';
-  /** Heading of the start column. Default: the built-in string `leftLabel` ("Bank statement"). */
-  leftLabel!: string;
-  /** Heading of the end column. Default: the built-in string `rightLabel` ("Suggested matches in your books"). */
-  rightLabel!: string;
+  /** Heading of the start column. Default: the built-in string `linesLabel` ("Bank statement"). */
+  linesLabel!: string;
+  /** Heading of the end column. Default: the built-in string `candidatesLabel` ("Suggested matches in your books"). */
+  candidatesLabel!: string;
 
   #focusAfter = false;
 
-  get #lines() { return toLines(this.left); }
+  get #lines() { return toLines(this.lines); }
   get #current(): MatchLine | undefined {
     const lines = this.#lines;
     return lines.find((l) => l.id === String(this.selected)) ?? lines[0];
   }
-  /** The candidates shown: for the selected line, best first. */
-  get candidates(): MatchCandidate[] {
-    const r = this.right as unknown;
+  /** The candidates shown for the selected line, best first: its entry in `candidates-by-line`, else `candidates`. */
+  get shownCandidates(): MatchCandidate[] {
+    const by = this.candidatesByLine as unknown;
     const cur = this.#current;
-    const list = Array.isArray(r) ? r : r && typeof r === 'object' && cur ? (r as Record<string, unknown>)[cur.id] : [];
-    return toCandidates(list).sort((a, b) => (b.confidence ?? -1) - (a.confidence ?? -1));
+    const keyed = by && typeof by === 'object' && !Array.isArray(by) && cur ? (by as Record<string, unknown>)[cur.id] : undefined;
+    return toCandidates(Array.isArray(keyed) ? keyed : this.candidates).sort((a, b) => (b.confidence ?? -1) - (a.confidence ?? -1));
   }
 
-  /** Selects the line with this id and fires `cm-select` (as a click does). */
+  /** Selects the line with this id and fires `cm-line-select` (as a click does). */
   select(id: string) {
     const line = this.#lines.find((l) => l.id === String(id));
     if (!line || line.id === this.#current?.id && this.selected) return;
     this.selected = line.id;
-    this.dispatchEvent(new CustomEvent('cm-select', { detail: { id: line.id }, bubbles: true, composed: true }));
+    this.dispatchEvent(new CustomEvent('cm-line-select', { detail: { id: line.id }, bubbles: true, composed: true }));
   }
 
   static styles = [
@@ -215,21 +216,21 @@ export class CmMatchPanel extends CmLocalizedElement {
     return html`<span class=${mvClass(m)} aria-hidden="true">${m.visual}</span><span class="sr">${sign === 'never' ? m.full : m.spoken}</span>`;
   }
 
-  #emit(type: 'cm-match' | 'cm-split', right: string) {
-    const left = this.#current?.id;
-    if (left === undefined) return;
-    this.dispatchEvent(new CustomEvent(type, { detail: { left, right }, bubbles: true, composed: true }));
+  #emit(type: 'cm-match' | 'cm-split', candidate: string) {
+    const line = this.#current?.id;
+    if (line === undefined) return;
+    this.dispatchEvent(new CustomEvent(type, { detail: { line, candidate }, bubbles: true, composed: true }));
   }
 
   render() {
     const lines = this.#lines;
     const cur = this.#current;
-    const cands = cur ? this.candidates : [];
+    const cands = cur ? this.shownCandidates : [];
     return html`
       <div class="summary ${this.#filled.summary ? '' : 'empty'}"><slot name="summary" @slotchange=${this.#onSlot}></slot></div>
       <div class="cols">
         <div class="col">
-          <h3 id="lh">${this.leftLabel}</h3>
+          <h3 id="lh">${this.linesLabel}</h3>
           ${lines.length ? html`<div role="listbox" aria-labelledby="lh">
             ${lines.map((l, i) => {
               const on = l.id === cur?.id;
@@ -244,7 +245,7 @@ export class CmMatchPanel extends CmLocalizedElement {
         </div>
         <div class="arrow" aria-hidden="true"><cm-icon name="arrow-right" size="20"></cm-icon></div>
         <section class="col" aria-labelledby="rh" aria-busy=${this.loading ? 'true' : 'false'}>
-          <h3 id="rh">${this.rightLabel}</h3>
+          <h3 id="rh">${this.candidatesLabel}</h3>
           ${cur ? html`<p class="for">${this.t('forLine', { line: cur.description })}</p>` : nothing}
           ${this.loading ? html`<p class="note">${this.t('loading')}</p>`
             : cur && !cands.length ? html`<p class="note">${this.t('none')}</p>`

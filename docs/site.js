@@ -1127,8 +1127,8 @@ export const reconcileHtml = `<cm-stack gap="16" lang="en-IN">
     <cm-button slot="actions">Rules</cm-button>
   </cm-page-header>
   <cm-match-panel split
-    left='[{"id":"b1","date":"15 Dec","description":"IMPS from Harbour Logistics","amount":110900},{"id":"b2","date":"09 Dec","description":"Payment gateway settlement","amount":402300},{"id":"b3","date":"30 Nov","description":"Bank charges","amount":-590},{"id":"b4","date":"28 Nov","description":"UPI to Metro Courier","amount":-18420}]'
-    right='{"b1":[{"id":"i156","title":"Invoice MRL/26-27/0156","detail":"Harbour Logistics · 10 Dec","amount":110900,"confidence":96},{"id":"i150","title":"Invoice MRL/26-27/0150","detail":"Harbour Logistics · 2 Nov","amount":94400,"confidence":31}],"b2":[{"id":"p81","title":"Gateway payout #pout_Q81","detail":"51 payments, fees ₹2,412","amount":402300,"confidence":99}],"b3":[{"id":"c11","title":"Bank charge, November","detail":"Book to Bank and payment fees","amount":590,"confidence":88}],"b4":[{"id":"mc7731","title":"Bill MC-7731","detail":"Metro Courier Services · 21 Nov","amount":18420,"confidence":92}]}'>
+    lines='[{"id":"b1","date":"15 Dec","description":"IMPS from Harbour Logistics","amount":110900},{"id":"b2","date":"09 Dec","description":"Payment gateway settlement","amount":402300},{"id":"b3","date":"30 Nov","description":"Bank charges","amount":-590},{"id":"b4","date":"28 Nov","description":"UPI to Metro Courier","amount":-18420}]'
+    candidates-by-line='{"b1":[{"id":"i156","title":"Invoice MRL/26-27/0156","detail":"Harbour Logistics · 10 Dec","amount":110900,"confidence":96},{"id":"i150","title":"Invoice MRL/26-27/0150","detail":"Harbour Logistics · 2 Nov","amount":94400,"confidence":31}],"b2":[{"id":"p81","title":"Gateway payout #pout_Q81","detail":"51 payments, fees ₹2,412","amount":402300,"confidence":99}],"b3":[{"id":"c11","title":"Bank charge, November","detail":"Book to Bank and payment fees","amount":590,"confidence":88}],"b4":[{"id":"mc7731","title":"Bill MC-7731","detail":"Metro Courier Services · 21 Nov","amount":18420,"confidence":92}]}'>
     <cm-card slot="summary" variant="compact">
       <cm-grid min-column-width="240px" gap="12">
         <cm-stack gap="4"><strong>14 lines to match</strong><span style="font-size:13px;color:var(--cm-text-tertiary)">Statement closing <cm-amount value="1956420"></cm-amount> · books <cm-amount value="1462230"></cm-amount> · difference <cm-amount value="494190"></cm-amount></span></cm-stack>
@@ -1418,9 +1418,9 @@ export const patterns = [
       'A page header naming the account and the book, with the rules people set for automatic matching as a secondary action.',
       'The [[Match panel|/components/match-panel]]\'s summary slot holds a compact card: how many lines are left, the statement closing balance against the books and the difference, and a [[Progress bar|/components/progress-bar]] of how much of the month is matched.',
       'Bank lines on the start side with money in in green and money out in red; the suggested matches for the selected line on the end side, best first, with how sure each is. Match on the best one is primary; "Split across several" opens your split screen.',
-      'On `cm-match`, record the match on the server, remove the line from `left` and move the selection to the next line. Under the candidates, the `more` slot links to searching your books and creating a new entry.',
+      'On `cm-match`, record the match on the server, remove the line from `lines` and move the selection to the next line. Under the candidates, the `more` slot links to searching your books and creating a new entry.',
       'Below 720px it is one column: the bank lines, then the matches for the selected line.',
     ],
-    notes: ['Here every line\'s candidates are in the page, keyed by line id; a large account loads them on `cm-select` instead and sets `loading` meanwhile.', 'Sample data: names, numbers and companies are invented.', 'The finance components are experimental in 1.32 and web only for now.'],
+    notes: ['Here every line\'s candidates are in the page, in `candidates-by-line`; a large account loads them into `candidates` on `cm-line-select` instead and sets `loading` meanwhile.', 'Sample data: names, numbers and companies are invented.', 'The finance components are experimental in 1.32 and web only for now.'],
   },
 ];

@@ -296,7 +296,7 @@ describe('right-to-left', () => {
     expect(list.left).toBeGreaterThan(sheet.left);
     const rib = dv.shadowRoot!.querySelector('.ribbon')!.getBoundingClientRect();
     expect(rib.left + rib.width / 2).toBeLessThan(sheet.left + sheet.width / 2); // the ribbon moves to the top left corner
-    const mp = await mountRtl<HTMLElement & { updateComplete: Promise<unknown> }>(`<div style="width:1000px"><cm-match-panel left='[{"id":"a","description":"Bank charges","amount":-590}]' right='[{"id":"x","title":"Charge","amount":590,"confidence":90}]'></cm-match-panel></div>`, 'cm-match-panel');
+    const mp = await mountRtl<HTMLElement & { updateComplete: Promise<unknown> }>(`<div style="width:1000px"><cm-match-panel lines='[{"id":"a","description":"Bank charges","amount":-590}]' candidates='[{"id":"x","title":"Charge","amount":590,"confidence":90}]'></cm-match-panel></div>`, 'cm-match-panel');
     const [lcol, rcol] = [...mp.shadowRoot!.querySelectorAll('.col')].map((c) => c.getBoundingClientRect().left);
     expect(lcol).toBeGreaterThan(rcol);
   });

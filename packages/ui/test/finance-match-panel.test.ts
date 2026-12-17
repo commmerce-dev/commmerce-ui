@@ -20,7 +20,7 @@ const RIGHT = JSON.stringify({
 });
 const esc = (s: string) => s.replace(/'/g, '&#39;');
 async function mount(attrs = '', inner = '', lang = 'en-IN', width = 1000) {
-  document.body.innerHTML = `<div lang="${lang}" style="width:${width}px"><button id="before">before</button><cm-match-panel left='${esc(LEFT)}' right='${esc(RIGHT)}' ${attrs}>${inner}</cm-match-panel></div>`;
+  document.body.innerHTML = `<div lang="${lang}" style="width:${width}px"><button id="before">before</button><cm-match-panel lines='${esc(LEFT)}' candidates-by-line='${esc(RIGHT)}' ${attrs}>${inner}</cm-match-panel></div>`;
   const el = document.querySelector('cm-match-panel') as CmMatchPanel;
   await el.updateComplete;
   return el;
@@ -60,20 +60,20 @@ describe('cm-match-panel', () => {
     expect(sr(el).querySelector('.for')!.textContent).toBe('For IMPS from Harbour Logistics');
   });
 
-  it('Match fires cm-match { left, right }; Split fires cm-split', async () => {
+  it('Match fires cm-match { line, candidate }; Split fires cm-split', async () => {
     const el = await mount('split');
     const got: [string, unknown][] = [];
     el.addEventListener('cm-match', (e) => got.push(['match', (e as CustomEvent).detail]));
     el.addEventListener('cm-split', (e) => got.push(['split', (e as CustomEvent).detail]));
     (cands(el)[1].querySelector('button') as HTMLButtonElement).click();
     (cands(el)[0].querySelectorAll('button')[1] as HTMLButtonElement).click();
-    expect(got).toEqual([['match', { left: 'b1', right: 'inv150' }], ['split', { left: 'b1', right: 'inv156' }]]);
+    expect(got).toEqual([['match', { line: 'b1', candidate: 'inv150' }], ['split', { line: 'b1', candidate: 'inv156' }]]);
   });
 
-  it('roving focus: one Tab stop; arrows, Home and End move the selection and fire cm-select', async () => {
+  it('roving focus: one Tab stop; arrows, Home and End move the selection and fire cm-line-select', async () => {
     const el = await mount();
     const selected: string[] = [];
-    el.addEventListener('cm-select', (e) => selected.push((e as CustomEvent).detail.id));
+    el.addEventListener('cm-line-select', (e) => selected.push((e as CustomEvent).detail.id));
     (document.getElementById('before') as HTMLButtonElement).focus();
     await userEvent.tab();
     expect(active(el)).toBe(options(el)[0]);
@@ -97,10 +97,24 @@ describe('cm-match-panel', () => {
     expect(active(el)).toBe(cands(el)[0].querySelector('button'));
   });
 
+  it('its events have their own names: a cm-select from a select in the more slot is not a line selection', async () => {
+    const el = await mount('', '<cm-select slot="more" label="Search in" options=\'[{"label":"Invoices","value":"inv"},{"label":"Bills","value":"bill"}]\'></cm-select>');
+    const seen: string[] = [];
+    for (const type of ['cm-select', 'cm-line-select']) el.addEventListener(type, (e) => seen.push(`${type}:${(e.target as Element).localName}`));
+    options(el)[1].click();
+    el.querySelector('cm-select')!.dispatchEvent(new CustomEvent('cm-select', { detail: { value: 'bill' }, bubbles: true, composed: true }));
+    expect(seen).toEqual(['cm-line-select:cm-match-panel', 'cm-select:cm-select']);
+    // candidates-by-line answers for the lines it has; candidates for the rest.
+    el.candidates = [{ id: 'z', title: 'Loaded' }]; await el.updateComplete;
+    expect(el.shownCandidates.map((c) => c.id)).toEqual(['po81']);
+    el.select('b3'); await el.updateComplete;
+    expect(el.shownCandidates.map((c) => c.id)).toEqual(['z']);
+  });
+
   it('click, Enter and Space select a line', async () => {
     const el = await mount();
     const selected: string[] = [];
-    el.addEventListener('cm-select', (e) => selected.push((e as CustomEvent).detail.id));
+    el.addEventListener('cm-line-select', (e) => selected.push((e as CustomEvent).detail.id));
     options(el)[2].click();
     await el.updateComplete;
     expect(el.selected).toBe('b3');
@@ -113,9 +127,9 @@ describe('cm-match-panel', () => {
     expect(selected).toEqual(['b3', 'b2', 'b1']);
   });
 
-  it('candidates loaded by the app into right (an array) replace the keyed ones; loading shows a busy note', async () => {
+  it('candidates loaded by the app on cm-line-select show for a line without a keyed entry; loading shows a busy note', async () => {
     const el = await mount();
-    el.addEventListener('cm-select', () => { el.loading = true; setTimeout(() => { el.right = [{ id: 'x', title: 'Bill MC-7731', amount: -590, confidence: 88 }]; el.loading = false; }, 20); });
+    el.addEventListener('cm-line-select', () => { el.loading = true; setTimeout(() => { el.candidates = [{ id: 'x', title: 'Bill MC-7731', amount: -590, confidence: 88 }]; el.loading = false; }, 20); });
     options(el)[2].click();
     await el.updateComplete;
     expect(sr(el).querySelector('section')!.getAttribute('aria-busy')).toBe('true');
@@ -134,7 +148,7 @@ describe('cm-match-panel', () => {
   it('a 50–79% confidence bar is drawn like the others (4px), and still shows on a phone', async () => {
     for (const width of [1000, 360]) {
       const el = await mount('', '', 'en-IN', width);
-      el.right = [{ id: 'x', title: 'Bill MC-7731', amount: 590, confidence: 60 }]; await el.updateComplete;
+      el.candidatesByLine = null; el.candidates = [{ id: 'x', title: 'Bill MC-7731', amount: 590, confidence: 60 }]; await el.updateComplete;
       const bar = cands(el)[0].querySelector('.bar') as HTMLElement;
       expect(getComputedStyle(bar).display, `${width}px`).not.toBe('none');
       expect(bar.getBoundingClientRect().height, `${width}px`).toBe(4);
@@ -151,12 +165,12 @@ describe('cm-match-panel', () => {
   });
 
   it('localised text and an empty list', async () => {
-    setStrings({ matchPanel: { sure: '{percent} sicher', match: 'Zuordnen', leftLabel: 'Kontoauszug', empty: 'Alles zugeordnet' } });
+    setStrings({ matchPanel: { sure: '{percent} sicher', match: 'Zuordnen', linesLabel: 'Kontoauszug', empty: 'Alles zugeordnet' } });
     const el = await mount('', '', 'de-DE');
     expect(sr(el).querySelector('#lh')!.textContent).toBe('Kontoauszug');
     expect(cands(el)[0].querySelector('.conf')!.textContent!.replace(/\s/g, ' ').trim()).toBe('96 % sicher');
     expect(cands(el)[0].querySelector('button')!.textContent!.trim()).toBe('Zuordnen');
-    el.left = []; await el.updateComplete;
+    el.lines = []; await el.updateComplete;
     expect(sr(el).querySelector('.note')!.textContent).toBe('Alles zugeordnet');
   });
 });

@@ -88,7 +88,7 @@ describe('built-in text: finance batch B (1.32)', () => {
     expect(li.shadowRoot!.querySelector('.del')!.getAttribute('aria-label')).toBe('Quitar línea 1');
     const tot = await mount<HTMLElement & { updateComplete: Promise<unknown> }>('<cm-totals subtotal="5"></cm-totals>');
     expect(tot.shadowRoot!.querySelector('.total dt')!.textContent).toBe('Total a pagar');
-    const mp = await mount<HTMLElement & { updateComplete: Promise<unknown> }>('<cm-match-panel left=\'[{"id":"a","description":"X","amount":1}]\' right=\'[{"id":"b","title":"Y"}]\'></cm-match-panel>');
+    const mp = await mount<HTMLElement & { updateComplete: Promise<unknown> }>('<cm-match-panel lines=\'[{"id":"a","description":"X","amount":1}]\' candidates=\'[{"id":"b","title":"Y"}]\'></cm-match-panel>');
     expect(mp.shadowRoot!.querySelector('.cand button')!.textContent!.trim()).toBe('Conciliar');
   });
 });
