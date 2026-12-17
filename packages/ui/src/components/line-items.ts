@@ -4,7 +4,7 @@ import { base, define, focusRing } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import { fromJson } from '../chart-shared.js';
 import { formatMoney, moneyWords, mvClass, moneyStyles, MONEY_STRINGS } from '../money.js';
-import { computeTotals, lineAmount, toNumber, type InvoiceLine, type InvoiceTotals } from '../invoice.js';
+import { computeTotals, countedLines, lineAmount, toNumber, type InvoiceLine, type InvoiceTotals } from '../invoice.js';
 import './icon.js';
 
 const strings = defineStrings('lineItems', {
@@ -146,8 +146,10 @@ function toRows(v: unknown, fallbackTax: number): Row[] {
  * as on a native read-only input, is never invalid (`required` and the line checks apply only while editable).
  * A `readonly` line whose quantity, rate or discount came from the app as text that isn't a plain dot decimal
  * (`"1.200,50"`, `"1,5"`) shows that text as given, an em dash for its amount ("Amount unavailable" to screen
- * readers) and a note under the table, and is left out of `lines`, `value` and `totals` (so a cm-totals following it
- * leaves it out too). Nothing is fired for it and the form is still valid: fix the data on the server.
+ * readers) and a note under the table, and is left out of the totals: `totals`, and a cm-totals following it. It is
+ * still submitted as received: it stays in `lines` and `value` (the form value) with its id and that text unchanged
+ * (no `amount`), so a server that syncs lines by id keeps it. Nothing is fired for it and the form is still valid:
+ * fix the data on the server.
  *
  * Amounts are worked out in whole paise, never floating point (see cm-totals for the rounding rule).
  * @element cm-line-items
@@ -228,24 +230,29 @@ export class CmLineItems extends CmLocalizedElement {
     this.requestUpdate('value', old);
   }
 
-  /** The lines, as numbers (lines with neither an item nor a rate are left out). Set it to replace every line. */
+  /**
+   * The lines, as numbers (lines with neither an item nor a rate are left out). Set it to replace every line.
+   * A `readonly` line whose quantity, rate or discount came as text that isn't a plain dot decimal keeps that field's
+   * text exactly as received (a string, so not a number despite the type) and has no `amount`; it is left out of `totals`.
+   */
   get lines(): InvoiceLine[] {
-    return this._rows.filter((r) => !this.#isBlank(r) && !this.#excluded(r)).map((r) => {
-      const line: InvoiceLine = {
-        item: r.item.trim(), quantity: this.#val(r, 'quantity') ?? 0, rate: this.#val(r, 'rate') ?? 0, tax: r.tax,
-      };
+    return this._rows.filter((r) => !this.#isBlank(r)).map((r) => {
+      // Server text a readonly line can't read stays as received, so it goes back to the server unchanged.
+      const keep = this.#excluded(r);
+      const num = (f: NumField) => (keep && r.text!.includes(f) ? r[f] as number : this.#val(r, f) ?? 0);
+      const line: InvoiceLine = { item: r.item.trim(), quantity: num('quantity'), rate: num('rate'), tax: r.tax };
       if (r.id !== undefined) line.id = r.id;
       if (r.description) line.description = r.description;
       if (this.codeLabel || r.code) line.code = r.code.trim();
-      if (this.discount || this.#val(r, 'discount')) line.discount = this.#val(r, 'discount') ?? 0;
-      line.amount = lineAmount(line);
+      if (this.discount || this.#val(r, 'discount') || (keep && r.text!.includes('discount'))) line.discount = num('discount');
+      if (!keep) line.amount = lineAmount(line);
       return line;
     });
   }
   set lines(v: InvoiceLine[]) { this.value = v as unknown as string; }
 
   /** Totals of the lines: CGST + SGST with `supply="intra"`, else one tax per rate. No round off or TDS (cm-totals adds them). */
-  get totals(): InvoiceTotals { return computeTotals(this.lines, { supply: this.supply }); }
+  get totals(): InvoiceTotals { return computeTotals(countedLines(this.lines), { supply: this.supply }); }
 
   get form() { return this.#internals.form; }
   get validity() { return this.#internals.validity; }
@@ -435,7 +442,7 @@ export class CmLineItems extends CmLocalizedElement {
   }
   #blank(): Row { return { key: ++keys, item: '', code: '', quantity: '1', rate: '', tax: this.#defaultTax, discount: '' }; }
   #isBlank(r: Row) { return !r.item.trim() && !filled(r.rate); }
-  /** A readonly line holding server text that isn't a number: shown as given, left out of the lines and totals. */
+  /** A readonly line holding server text that isn't a number: shown and submitted as given, left out of the totals. */
   #excluded(r: Row) { return this.readonly && !!r.text?.length; }
 
   #errors(r: Row): Errors {

@@ -3,7 +3,7 @@ import { base, define } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import { fromJson } from '../chart-shared.js';
 import { formatMoney, moneyWords, mvClass, moneyStyles, toAmount, MONEY_STRINGS } from '../money.js';
-import { computeTotals, toNumber, type InvoiceLine, type InvoiceTotals } from '../invoice.js';
+import { computeTotals, countedLines, toNumber, type InvoiceLine, type InvoiceTotals } from '../invoice.js';
 
 const strings = defineStrings('totals', {
   ...MONEY_STRINGS,
@@ -103,7 +103,9 @@ export class CmTotals extends CmLocalizedElement {
   #target: Element | null = null;
   #timer?: ReturnType<typeof setTimeout>;
   #lastTotal: number | null = null;
-  #onChange = (e: Event) => { this._followed = (e as CustomEvent<{ lines: InvoiceLine[] }>).detail?.lines ?? null; };
+  // A followed cm-line-items' lines are numbers, except a readonly line it couldn't read (its text kept): left out.
+  #onChange = (e: Event) => { this.#setFollowed((e as CustomEvent<{ lines: InvoiceLine[] }>).detail?.lines); };
+  #setFollowed(lines: InvoiceLine[] | undefined | null) { this._followed = Array.isArray(lines) ? countedLines(lines) : null; }
 
   static styles = [
     base,
@@ -159,7 +161,7 @@ export class CmTotals extends CmLocalizedElement {
     }
     this.#target = el;
     el.addEventListener('cm-change', this.#onChange);
-    const read = () => { if (this.#target === el) this._followed = (el as unknown as { lines?: InvoiceLine[] }).lines ?? null; };
+    const read = () => { if (this.#target === el) this.#setFollowed((el as unknown as { lines?: InvoiceLine[] }).lines); };
     if ('lines' in el) read();
     else customElements.whenDefined(el.localName).then(read, () => {});
   }

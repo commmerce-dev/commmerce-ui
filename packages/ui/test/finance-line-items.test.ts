@@ -209,8 +209,8 @@ describe('cm-line-items: readonly', () => {
       const note = sr(li).querySelector('.note')!;
       expect(note.textContent!.trim()).toBe('3 lines have a value that isn’t a number and are left out of the totals.');
       expect(sr(li).querySelector('table')!.getAttribute('aria-describedby')).toBe(note.id);
-      // Left out of the lines, the totals and a following cm-totals: only the good line counts.
-      expect(li.lines.map((l) => l.item)).toEqual(['Good']);
+      // Still in the lines (owner decision), left out only of the totals and a following cm-totals.
+      expect(li.lines.map((l) => l.item)).toEqual(['Good', 'Bad rate', 'Bad discount', 'Bad quantity']);
       expect(li.totals.subtotal).toBe(200);
       expect(tot.totals.subtotal).toBe(200);
       // Still outside constraint validation.
@@ -218,6 +218,41 @@ describe('cm-line-items: readonly', () => {
       expect(li.closest('form')!.checkValidity()).toBe(true);
     });
   }
+
+  // Owner decision (fix6): the line stays in the submitted value with its text exactly as received, so a server
+  // that syncs lines by id never loses it; only the totals leave it out.
+  it('readonly keeps a rejected line in the form value, value and lines, with its original strings and id; totals leave it out', async () => {
+    const given = [
+      { id: 7, item: 'Good', quantity: 2, rate: 100, tax: 18 },
+      { id: 'inv-8', item: 'Bad rate', code: '998316', quantity: 1, rate: '1.200,50', tax: 18 },
+      { id: 9, item: 'Bad discount', quantity: 3, rate: 50, tax: 5, discount: '1,5' },
+      { id: 10, item: 'Bad quantity', quantity: 'zwei', rate: 10, tax: 18 },
+    ];
+    const { li, tot } = await mount(`<form><cm-line-items id="li" name="lines" code-label="SAC" readonly value='${esc(JSON.stringify(given))}'></cm-line-items></form>
+      <cm-totals for="li"></cm-totals>`);
+    const posted = JSON.parse(new FormData(li.closest('form')!).get('lines') as string);
+    expect(posted.map((l: { id: unknown }) => l.id)).toEqual([7, 'inv-8', 9, 10]);
+    expect(posted[1]).toMatchObject({ id: 'inv-8', item: 'Bad rate', code: '998316', quantity: 1, rate: '1.200,50', tax: 18 });
+    expect(posted[2]).toMatchObject({ id: 9, item: 'Bad discount', quantity: 3, rate: 50, tax: 5, discount: '1,5' });
+    expect(posted[3]).toMatchObject({ id: 10, item: 'Bad quantity', quantity: 'zwei', rate: 10, tax: 18 });
+    // No amount is made up for a line that can't be worked out.
+    for (const l of posted.slice(1)) expect(l).not.toHaveProperty('amount');
+    expect(posted[0]).toMatchObject({ id: 7, quantity: 2, rate: 100, amount: 200 });
+    expect(JSON.parse(li.value)).toEqual(posted);
+    expect(li.lines).toEqual(posted);
+    // Round trip: setting the value back changes nothing.
+    const json = li.value; li.value = json; await li.updateComplete;
+    expect(JSON.parse(li.value)).toEqual(posted);
+    // Totals: only the good line (₹200 at 18%), in the component and in a following cm-totals.
+    expect(li.totals.subtotal).toBe(200);
+    expect(li.totals.tax).toBe(36);
+    expect(li.totals.total).toBe(236);
+    await new Promise((r) => requestAnimationFrame(r)); await tot.updateComplete;
+    expect(tot.totals.subtotal).toBe(200);
+    expect(tot.totals.total).toBe(236);
+    expect(li.totals.taxes.map((t) => t.rate)).toEqual([18]); // the 5% line is not counted
+    expect(tot.totals.taxes.map((t) => t.rate)).toEqual([18]);
+  });
 
   it('the note is plural-aware: 1 line, 2 lines; none without rejected text', async () => {
     const { li } = await mount(`<cm-line-items readonly value='${esc(JSON.stringify(REJECTED.slice(0, 2)))}'></cm-line-items>`);

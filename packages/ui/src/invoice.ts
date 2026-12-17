@@ -141,6 +141,14 @@ export function linePaise(line: Pick<InvoiceLine, 'quantity' | 'rate' | 'discoun
 /** A line's amount (quantity × rate − discount), rounded to the paisa. */
 export const lineAmount = (line: Pick<InvoiceLine, 'quantity' | 'rate' | 'discount'>) => rupees(linePaise(line));
 
+/**
+ * The lines from cm-line-items that count towards totals. A readonly line holding server text that isn't a number keeps
+ * that text, as a string, in its `lines` (no other line has a string there): cm-line-items and a cm-totals following it
+ * leave such a line out.
+ */
+export const countedLines = <T extends Pick<InvoiceLine, 'quantity' | 'rate' | 'discount'>>(lines: readonly T[]) =>
+  lines.filter((l) => typeof l.quantity !== 'string' && typeof l.rate !== 'string' && typeof l.discount !== 'string');
+
 /** Totals for `lines`, with the rounding rule at the top of this file. */
 export function computeTotals(lines: readonly Pick<InvoiceLine, 'quantity' | 'rate' | 'discount' | 'tax'>[], opts: TotalsOptions = {}): InvoiceTotals {
   const byRate = new Map<string, { rate: number; taxable: bigint }>();
