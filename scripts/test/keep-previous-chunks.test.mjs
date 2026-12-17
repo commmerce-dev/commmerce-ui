@@ -7,7 +7,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync
 import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { previousLoaderFiles, snapshotPrevious, loaderBuildId } from '../keep-previous-chunks.mjs';
+import { previousLoaderFiles, loaderBuildId, buildVendor } from '../keep-previous-chunks.mjs';
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const put = (root, path, text = '') => { mkdirSync(dirname(join(root, path)), { recursive: true }); writeFileSync(join(root, path), text); };
@@ -37,11 +37,11 @@ test('no previous build (a fresh checkout): nothing to keep', () => {
   assert.deepEqual(previousLoaderFiles(join(tmpdir(), 'no-such-vendor-dir')), []);
 });
 
-test('build-docs keeps the previous loader\'s files instead of wiping them', () => {
+test('build-docs builds docs/vendor in a temporary folder and keeps the previous loader\'s files', () => {
   const src = readFileSync(join(repo, 'scripts/build-docs.mjs'), 'utf8');
-  assert.match(src, /snapshotPrevious\(/);
-  assert.ok(src.indexOf('snapshotPrevious(') < src.indexOf('rmSync(v,'), 'read before docs/vendor is removed');
-  assert.ok(src.indexOf('.restore()') > src.indexOf("copy('packages/ui/dist/chunks', 'chunks')"), 'restored after the new chunks are copied');
+  assert.match(src, /await buildVendor\(v, nextBuild, async \(out\) =>/);
+  assert.doesNotMatch(src, /rmSync\(v,/, 'docs/vendor is never wiped by build-docs itself');
+  assert.doesNotMatch(src, /`\$\{v\}\//, 'every file is written into the temporary folder, not docs/vendor');
   assert.equal(existsSync(join(repo, 'scripts/keep-previous-chunks.mjs')), true);
 });
 
@@ -49,59 +49,103 @@ test('build-docs keeps the previous loader\'s files instead of wiping them', () 
 // "previous" one and drop the folder it had kept. chunks/kept.json records the kept build; it is dropped only when the
 // build id changes a second time.
 /** What scripts/build-docs.mjs does to docs/vendor, with a loader of build `id` (its own file and one shared chunk). */
-function docsBuild(v, id) {
-  const snap = snapshotPrevious(v, id);
-  rmSync(v, { recursive: true, force: true });
-  put(v, 'commmerce-ui.js', `import"./chunks/chunk-CORE.js";const m={ledger:()=>import("./chunks/${id}/ledger.js")};`);
-  put(v, 'chunks/chunk-CORE.js', '');
-  put(v, `chunks/${id}/ledger.js`, `import"../chunk-${id.toUpperCase()}.js";`);
-  put(v, `chunks/chunk-${id.toUpperCase()}.js`, '');
-  return snap.restore();
+function fillBuild(out, id) {
+  put(out, 'commmerce-ui.js', `import"./chunks/chunk-CORE.js";const m={ledger:()=>import("./chunks/${id}/ledger.js")};`);
+  put(out, 'chunks/chunk-CORE.js', '');
+  put(out, `chunks/${id}/ledger.js`, `import"../chunk-${id.toUpperCase()}.js";`);
+  put(out, `chunks/chunk-${id.toUpperCase()}.js`, '');
 }
+const docsBuild = (v, id) => buildVendor(v, id, (out) => fillBuild(out, id));
 const builds = (v) => readdirSync(join(v, 'chunks'), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort();
 
-test('a repeated docs build with the same build id keeps the previous folder; a second new id drops it', () => {
+test('a repeated docs build with the same build id keeps the previous folder; a second new id drops it', async () => {
   const v = mkdtempSync(join(tmpdir(), 'vendor-'));
   try {
-    docsBuild(v, 'b1');
+    await docsBuild(v, 'b1');
     assert.deepEqual(builds(v), ['b1']);
     assert.deepEqual(JSON.parse(readFileSync(join(v, 'chunks/kept.json'), 'utf8')), { build: 'b1', previous: null });
 
-    let r = docsBuild(v, 'b2');
+    let r = await docsBuild(v, 'b2');
     assert.deepEqual(builds(v), ['b1', 'b2']);
     assert.equal(r.manifest.previous.build, 'b1');
     assert.deepEqual([...r.manifest.previous.files].sort(), ['chunks/b1/ledger.js', 'chunks/chunk-B1.js', 'chunks/chunk-CORE.js']);
 
     // The same build id again, twice: b1 (and its shared chunk) stay.
     for (let i = 0; i < 2; i++) {
-      r = docsBuild(v, 'b2');
+      r = await docsBuild(v, 'b2');
       assert.deepEqual(builds(v), ['b1', 'b2']);
       assert.equal(existsSync(join(v, 'chunks/chunk-B1.js')), true);
       assert.equal(r.manifest.previous.build, 'b1');
     }
 
     // The build id changes a second time: b2 is kept, b1 is dropped.
-    r = docsBuild(v, 'b3');
+    r = await docsBuild(v, 'b3');
     assert.deepEqual(builds(v), ['b2', 'b3']);
     assert.equal(existsSync(join(v, 'chunks/chunk-B1.js')), false);
     assert.equal(r.manifest.previous.build, 'b2');
   } finally { rmSync(v, { recursive: true, force: true }); }
 });
 
-test('the manifest names only files under chunks/; a repeated build without one (built before it) keeps the other chunk files once', () => {
+test('the manifest names only files under chunks/; a repeated build without one (built before it) keeps the other chunk files once', async () => {
   const v = mkdtempSync(join(tmpdir(), 'vendor-'));
   try {
-    docsBuild(v, 'b2');
+    await docsBuild(v, 'b2');
     put(v, 'chunks/b1/ledger.js', 'old');
     put(v, 'secret.txt', 'x');
     writeFileSync(join(v, 'chunks/kept.json'), JSON.stringify({ build: 'b2', previous: { build: 'b1', files: ['chunks/b1/ledger.js', 'secret.txt', 'chunks/../secret.txt'] } }));
-    const r = docsBuild(v, 'b2');
+    const r = await docsBuild(v, 'b2');
     assert.deepEqual(r.manifest.previous.files, ['chunks/b1/ledger.js']);
     assert.equal(existsSync(join(v, 'secret.txt')), false);
     // No manifest (docs/vendor from an older build script): the other build's files stay for this one more cycle.
     rmSync(join(v, 'chunks/kept.json'));
-    docsBuild(v, 'b2');
+    await docsBuild(v, 'b2');
     assert.deepEqual(builds(v), ['b1', 'b2']);
     assert.equal(loaderBuildId(readFileSync(join(v, 'commmerce-ui.js'), 'utf8')), 'b2');
   } finally { rmSync(v, { recursive: true, force: true }); }
+});
+
+// Review fix4 low 2: the kept files lived only in memory between wiping docs/vendor and restore(), so a build that
+// failed in between left a loader with no kept.json and no previous folder. The new docs/vendor is now built in a
+// sibling folder and renamed into place at the end; a failure before that leaves docs/vendor as it was.
+/** Every file under `dir` with its contents, as { 'path': 'text' }. */
+const tree = (dir) => Object.fromEntries(readdirSync(dir, { recursive: true, withFileTypes: true }).filter((e) => e.isFile())
+  .map((e) => [join(e.parentPath, e.name).slice(dir.length + 1), readFileSync(join(e.parentPath, e.name), 'utf8')]).sort());
+
+test('a docs build that fails before the swap leaves docs/vendor, kept.json and the kept folder untouched', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'docs-'));
+  const v = join(root, 'vendor');
+  try {
+    await docsBuild(v, 'b1');
+    await docsBuild(v, 'b2');
+    const before = tree(v);
+    assert.ok(before['chunks/kept.json'] && before['chunks/b1/ledger.js'] !== undefined, 'a kept build to lose');
+    for (const step of ['copy', 'restore']) {
+      await assert.rejects(buildVendor(v, 'b3', (out) => {
+        fillBuild(out, 'b3');
+        if (step === 'copy') throw new Error('ENOENT: no such file, packages/ui/dist/custom-elements.json');
+        // A file where restore() must make a folder: the keep step itself fails.
+        writeFileSync(join(out, 'chunks', 'b2'), 'not a folder');
+      }), step === 'copy' ? /custom-elements/ : /ENOTDIR|EEXIST/);
+      assert.deepEqual(tree(v), before, `docs/vendor unchanged after a failed ${step}`);
+      assert.deepEqual(readdirSync(root), ['vendor'], `no temporary folder left after a failed ${step}`);
+    }
+    // The next good build still has the previous build to keep.
+    const r = await docsBuild(v, 'b3');
+    assert.equal(r.manifest.previous.build, 'b2');
+    assert.deepEqual(builds(v), ['b2', 'b3']);
+    assert.deepEqual(readdirSync(root), ['vendor']);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('a temporary folder left by a killed build is removed by the next one; a first build has no docs/vendor to keep', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'docs-'));
+  const v = join(root, 'vendor');
+  try {
+    put(root, 'vendor.next/stale.js', 'x');
+    put(root, 'vendor.old/stale.js', 'x');
+    const r = await docsBuild(v, 'b1');
+    assert.equal(r.manifest.previous, null);
+    assert.deepEqual(readdirSync(root), ['vendor']);
+    assert.equal(existsSync(join(v, 'stale.js')), false);
+  } finally { rmSync(root, { recursive: true, force: true }); }
 });

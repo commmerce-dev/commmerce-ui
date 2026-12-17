@@ -5,6 +5,7 @@ export const releaseNotes = `
   <p>Fixes for line items and the docs build. Not released yet: the version number is set when this ships.</p>
   <ul>
     <li><a href="#/components/line-items">Line items</a>: in <code>readonly</code>, a rate, discount or quantity the server sent as text that isn&rsquo;t a number (<code>"1.200,50"</code>, <code>"1,5"</code>) is shown as given instead of &#8377;0.00 or 0%, the line&rsquo;s amount is a dash (&ldquo;Amount unavailable&rdquo; to screen readers), and a note under the table says how many lines are left out of the totals. Those lines are left out of <code>lines</code>, the form value and the totals, so a following <a href="#/components/totals">Totals</a> matches the note. A readonly control still never blocks its form.</li>
+    <li>Hosted loader (<code>commmerce-ui.js</code>): the docs build writes the new <code>vendor/</code> into a folder beside it and swaps it in only at the end, so a build that fails part way leaves the old one, with <code>chunks/kept.json</code> and the previous build&rsquo;s files, as it was. A cached older loader keeps working after a failed build.</li>
   </ul>
   <h2 id="v1-32-3">v1.32.3</h2>
   <p>Fixes from the review of the 1.32.0 table changes.</p>

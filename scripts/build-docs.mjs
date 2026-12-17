@@ -1,6 +1,6 @@
 // Copies built packages into docs/vendor so the docs site is static and self-contained.
-import { cpSync, mkdirSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
-import { snapshotPrevious, loaderBuildId } from './keep-previous-chunks.mjs';
+import { cpSync, readFileSync, writeFileSync } from 'node:fs';
+import { buildVendor, loaderBuildId } from './keep-previous-chunks.mjs';
 import { execFileSync } from 'node:child_process';
 // Fail the build if the docs content has a syntax error or a component entry is missing a field.
 const { components } = await import('../docs/content.js');
@@ -17,60 +17,59 @@ const v = 'docs/vendor';
 // chunks/kept.json records them, so a repeated build with the same build id keeps them too (scripts/keep-previous-chunks.mjs).
 const nextBuild = loaderBuildId(readFileSync('packages/ui/dist/commmerce-ui.js', 'utf8'));
 if (!nextBuild) throw new Error('docs: packages/ui/dist/commmerce-ui.js has no chunks/<build>/ folder. Run npm run build.');
-const previous = snapshotPrevious(v, nextBuild);
-rmSync(v, { recursive: true, force: true });
-mkdirSync(v, { recursive: true });
-const copy = (from, to) => cpSync(from, `${v}/${to}`, { recursive: true });
-copy('packages/tokens/dist/tokens.css', 'tokens.css');
-copy('packages/tokens/dist/fonts.css', 'fonts.css');
-copy('packages/tokens/dist/fonts', 'fonts'); // self-hosted Poppins: fonts.css points at fonts/*.woff2
-copy('packages/tokens/dist/tokens.json', 'tokens.json');
-copy('packages/ui/dist/cdn.js', 'cdn.js');
-copy('packages/ui/dist/commmerce-ui.js', 'commmerce-ui.js'); // the loader: core components now, the rest on demand
-copy('packages/ui/dist/chunks', 'chunks');
-// Put back the previous build's files this build doesn't have, and write chunks/kept.json.
-const { kept, manifest } = previous.restore();
-if (kept) console.log(`docs: kept ${kept} files of the previous build (${manifest.previous?.build}) in ${v}/chunks for cached loaders`);
-copy('packages/ui/dist/custom-elements.json', 'custom-elements.json');
-copy('packages/app-bridge/dist/app-bridge.js', 'app-bridge.js');
-copy('LICENSE.md', 'LICENSE.txt'); // .txt so the server shows it instead of downloading it
-copy('THIRD_PARTY_NOTICES.txt', 'THIRD_PARTY_NOTICES.txt');
-copy('packages/icons/dist/index.js', 'icons/index.js');
-copy('packages/icons/dist/svg', 'icons/svg');
-// The app starter, so developers outside this (private) repo can download it from the docs.
-// docs/starters.js lists its files (and the PHP starter's) for both this copy and the docs tables.
-const { FRAMEWORK_STARTERS, STARTER_FILES, STARTER_PHP_FILES } = await import('../docs/starters.js');
-for (const [f] of STARTER_FILES) copy(`examples/app-starter/${f}`, `app-starter/${f}`);
-// The React starter: source files only (no node_modules/ or dist/). package-lock.json keeps `npm ci` reproducible.
-for (const f of ['README.md', 'package.json', 'package-lock.json', 'index.html', 'vite.config.mjs', 'playwright.config.js', '.gitignore',
-  'src/main.jsx', 'src/App.jsx', 'src/ProductPanel.jsx', 'src/notify.js', 'src/data.js', 'src/app.css', 'tests/app.spec.js']) {
-  copy(`examples/react-starter/${f}`, `react-starter/${f}`);
-}
-// The Vue, Angular, Svelte and Next.js starters, the same way. docs/starters.js lists their files (the docs link them).
-for (const s of FRAMEWORK_STARTERS) for (const [f] of s.files) copy(`examples/${s.dir}/${f}`, `${s.dir}/${f}`);
-for (const [f] of STARTER_PHP_FILES) copy(`examples/app-starter-php/${f}`, `app-starter-php/${f}`);
-// One version for every published package, and the newest release note must be for that version.
-// This is what keeps the hosted build's /v/<version>/ addresses moving forward with each release.
-const pkgs = ['tokens', 'icons', 'ui', 'ui-react', 'app-bridge', 'cli', 'review'].map((n) => JSON.parse(readFileSync(`packages/${n}/package.json`, 'utf8')));
-const VERSION = pkgs[0].version;
-const mismatch = pkgs.filter((p) => p.version !== VERSION).map((p) => `${p.name}@${p.version}`);
-if (mismatch.length) throw new Error(`docs: package versions differ from ${VERSION}: ${mismatch.join(', ')}`);
-// The Flutter package shares the number (compatibility policy).
-const flutterVersion = readFileSync('flutter/commmerce_ui/pubspec.yaml', 'utf8').match(/^version:\s*(\S+)/m)?.[1];
-if (flutterVersion !== VERSION) throw new Error(`docs: flutter/commmerce_ui/pubspec.yaml is ${flutterVersion}, packages are ${VERSION}. Set the same version.`);
-// Heading ids are the version with dots as dashes: v0-9-0, v1-0-0-rc-1.
-const topId = readFileSync('docs/releases.js', 'utf8').match(/<h2 id="v(\d[\w-]*)"/)?.[1];
-const top = topId?.replace(/-/g, '.');
-if (topId !== VERSION.replace(/\./g, '-')) throw new Error(`docs: newest release note is v${top} but packages are ${VERSION}. Add a release note (docs/releases.js) or bump the versions.`);
-// The loader's first load and cdn.js, compressed, for the docs' performance guidance (scripts/check-size.mjs).
-const SIZES = JSON.parse(execFileSync(process.execPath, ['scripts/check-size.mjs', '--json'], { encoding: 'utf8' }));
-writeFileSync(`${v}/version.js`, `// generated by scripts/build-docs.mjs\nexport const VERSION = '${VERSION}';\nexport const LOADER_KB = ${Math.round(SIZES.loaderFirstLoadKB)}, CDN_KB = ${Math.round(SIZES.cdnKB)};\n`);
+// Everything below is written into a sibling folder (docs/vendor.next) and renamed into place at the end, after the
+// previous build's files are restored there: a step that fails leaves the old docs/vendor, with its chunks/kept.json and
+// kept folder, as it was (review fix4).
+let VERSION; // set inside, logged at the end
+const { kept, manifest } = await buildVendor(v, nextBuild, async (out) => {
+  const copy = (from, to) => cpSync(from, `${out}/${to}`, { recursive: true });
+  copy('packages/tokens/dist/tokens.css', 'tokens.css');
+  copy('packages/tokens/dist/fonts.css', 'fonts.css');
+  copy('packages/tokens/dist/fonts', 'fonts'); // self-hosted Poppins: fonts.css points at fonts/*.woff2
+  copy('packages/tokens/dist/tokens.json', 'tokens.json');
+  copy('packages/ui/dist/cdn.js', 'cdn.js');
+  copy('packages/ui/dist/commmerce-ui.js', 'commmerce-ui.js'); // the loader: core components now, the rest on demand
+  copy('packages/ui/dist/chunks', 'chunks');
+  copy('packages/ui/dist/custom-elements.json', 'custom-elements.json');
+  copy('packages/app-bridge/dist/app-bridge.js', 'app-bridge.js');
+  copy('LICENSE.md', 'LICENSE.txt'); // .txt so the server shows it instead of downloading it
+  copy('THIRD_PARTY_NOTICES.txt', 'THIRD_PARTY_NOTICES.txt');
+  copy('packages/icons/dist/index.js', 'icons/index.js');
+  copy('packages/icons/dist/svg', 'icons/svg');
+  // The app starter, so developers outside this (private) repo can download it from the docs.
+  // docs/starters.js lists its files (and the PHP starter's) for both this copy and the docs tables.
+  const { FRAMEWORK_STARTERS, STARTER_FILES, STARTER_PHP_FILES } = await import('../docs/starters.js');
+  for (const [f] of STARTER_FILES) copy(`examples/app-starter/${f}`, `app-starter/${f}`);
+  // The React starter: source files only (no node_modules/ or dist/). package-lock.json keeps `npm ci` reproducible.
+  for (const f of ['README.md', 'package.json', 'package-lock.json', 'index.html', 'vite.config.mjs', 'playwright.config.js', '.gitignore',
+    'src/main.jsx', 'src/App.jsx', 'src/ProductPanel.jsx', 'src/notify.js', 'src/data.js', 'src/app.css', 'tests/app.spec.js']) {
+    copy(`examples/react-starter/${f}`, `react-starter/${f}`);
+  }
+  // The Vue, Angular, Svelte and Next.js starters, the same way. docs/starters.js lists their files (the docs link them).
+  for (const s of FRAMEWORK_STARTERS) for (const [f] of s.files) copy(`examples/${s.dir}/${f}`, `${s.dir}/${f}`);
+  for (const [f] of STARTER_PHP_FILES) copy(`examples/app-starter-php/${f}`, `app-starter-php/${f}`);
+  // One version for every published package, and the newest release note must be for that version.
+  // This is what keeps the hosted build's /v/<version>/ addresses moving forward with each release.
+  const pkgs = ['tokens', 'icons', 'ui', 'ui-react', 'app-bridge', 'cli', 'review'].map((n) => JSON.parse(readFileSync(`packages/${n}/package.json`, 'utf8')));
+  VERSION = pkgs[0].version;
+  const mismatch = pkgs.filter((p) => p.version !== VERSION).map((p) => `${p.name}@${p.version}`);
+  if (mismatch.length) throw new Error(`docs: package versions differ from ${VERSION}: ${mismatch.join(', ')}`);
+  // The Flutter package shares the number (compatibility policy).
+  const flutterVersion = readFileSync('flutter/commmerce_ui/pubspec.yaml', 'utf8').match(/^version:\s*(\S+)/m)?.[1];
+  if (flutterVersion !== VERSION) throw new Error(`docs: flutter/commmerce_ui/pubspec.yaml is ${flutterVersion}, packages are ${VERSION}. Set the same version.`);
+  // Heading ids are the version with dots as dashes: v0-9-0, v1-0-0-rc-1.
+  const topId = readFileSync('docs/releases.js', 'utf8').match(/<h2 id="v(\d[\w-]*)"/)?.[1];
+  const top = topId?.replace(/-/g, '.');
+  if (topId !== VERSION.replace(/\./g, '-')) throw new Error(`docs: newest release note is v${top} but packages are ${VERSION}. Add a release note (docs/releases.js) or bump the versions.`);
+  // The loader's first load and cdn.js, compressed, for the docs' performance guidance (scripts/check-size.mjs).
+  const SIZES = JSON.parse(execFileSync(process.execPath, ['scripts/check-size.mjs', '--json'], { encoding: 'utf8' }));
+  writeFileSync(`${out}/version.js`, `// generated by scripts/build-docs.mjs\nexport const VERSION = '${VERSION}';\nexport const LOADER_KB = ${Math.round(SIZES.loaderFirstLoadKB)}, CDN_KB = ${Math.round(SIZES.cdnKB)};\n`);
 
-// llms.txt (https://llmstxt.org): a plain map of the docs for coding agents. The deploy serves it at /commmerceui/llms.txt.
-const SITE = 'https://commmerce.com/commmerceui/';
-const route = (path) => `${SITE}#${path.replace(/^\//, '').replace(/\//g, '--')}`;
-const oneLine = (s) => s.replace(/<[^>]+>/g, '').replace(/`/g, '').replace(/\s+/g, ' ').trim();
-writeFileSync(`${v}/llms.txt`, `# Commmerce UI
+  // llms.txt (https://llmstxt.org): a plain map of the docs for coding agents. The deploy serves it at /commmerceui/llms.txt.
+  const SITE = 'https://commmerce.com/commmerceui/';
+  const route = (path) => `${SITE}#${path.replace(/^\//, '').replace(/\//g, '--')}`;
+  const oneLine = (s) => s.replace(/<[^>]+>/g, '').replace(/`/g, '').replace(/\s+/g, ' ').trim();
+  writeFileSync(`${out}/llms.txt`, `# Commmerce UI
 
 > Commmerce UI ${VERSION} is the design system for the Commmerce admin and the apps that run inside it: web components named cm-* (any framework, plus React wrappers), design tokens named --cm-*, icons, App Bridge for apps embedded in the admin, and a Flutter package.
 
@@ -98,20 +97,22 @@ ${components.map((c) => `- [${c.name}](${route(`/components/${c.slug}`)}): \`<${
 - [Versioning and stability](${route('/releases/stability')})
 `);
 
-// llms-full.txt: the same docs as text in one file, from the CLI's bundled data (the CLI build renders the guide pages
-// from app.js, so this matches the site). pages.json is also served for the remote MCP server's get_docs.
-const { componentText, pageText } = await import('../packages/cli/lib/docs.mjs');
-const { components: cliComponents } = await import('../packages/cli/lib/components.mjs');
-const { pages: cliPages } = await import('../packages/cli/lib/pages.mjs');
-copy('packages/cli/dist/pages.json', 'pages.json');
-// The page templates, served for the remote MCP server's get_template.
-copy('packages/cli/dist/templates.json', 'templates.json');
-writeFileSync(`${v}/llms-full.txt`, [
-  `# Commmerce UI ${VERSION}: full docs as text\n\n> Every component (API, examples, rules) and every guide page (get started, apps, patterns, foundations, releases) of ${SITE}. Map: ${SITE}llms.txt. The same text is in the CLI (npx @commmerce/cli docs <topic>) and the MCP tools get_component and get_docs.`,
-  ...cliPages().filter((p) => p.path !== '/releases').map((p) => pageText(p, 'full')),
-  ...cliComponents().map((c) => componentText(c, 'full')),
-  `# Release notes\n\nSee ${route('/releases')} (not included here: it grows with every release).`,
-].join('\n\n---\n\n'));
+  // llms-full.txt: the same docs as text in one file, from the CLI's bundled data (the CLI build renders the guide pages
+  // from app.js, so this matches the site). pages.json is also served for the remote MCP server's get_docs.
+  const { componentText, pageText } = await import('../packages/cli/lib/docs.mjs');
+  const { components: cliComponents } = await import('../packages/cli/lib/components.mjs');
+  const { pages: cliPages } = await import('../packages/cli/lib/pages.mjs');
+  copy('packages/cli/dist/pages.json', 'pages.json');
+  // The page templates, served for the remote MCP server's get_template.
+  copy('packages/cli/dist/templates.json', 'templates.json');
+  writeFileSync(`${out}/llms-full.txt`, [
+    `# Commmerce UI ${VERSION}: full docs as text\n\n> Every component (API, examples, rules) and every guide page (get started, apps, patterns, foundations, releases) of ${SITE}. Map: ${SITE}llms.txt. The same text is in the CLI (npx @commmerce/cli docs <topic>) and the MCP tools get_component and get_docs.`,
+    ...cliPages().filter((p) => p.path !== '/releases').map((p) => pageText(p, 'full')),
+    ...cliComponents().map((c) => componentText(c, 'full')),
+    `# Release notes\n\nSee ${route('/releases')} (not included here: it grows with every release).`,
+  ].join('\n\n---\n\n'));
+});
+if (kept) console.log(`docs: kept ${kept} files of the previous build (${manifest.previous?.build}) in ${v}/chunks for cached loaders`);
 
 // docs/index.html is page content only: claude.ai adds the document skeleton when it is published.
 // dev.html wraps it the same way for local testing (standards mode, same as hosted).
