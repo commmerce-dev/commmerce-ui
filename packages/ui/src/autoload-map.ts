@@ -75,6 +75,7 @@ export const lazyComponents: Record<string, () => Promise<unknown>> = {
   'cm-message-thread': () => import('./components/message-thread.js'),
   'cm-metric': () => import('./components/metric.js'),
   'cm-mobile-menu': () => import('./components/mobile-menu.js'),
+  'cm-money-tile': () => import('./components/money-tile.js'),
   'cm-nav-item': () => import('./components/nav-item.js'),
   'cm-nested-item': () => import('./components/nested-list.js'),
   'cm-nested-list': () => import('./components/nested-list.js'),

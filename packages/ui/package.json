@@ -103,6 +103,7 @@
     "./dist/components/metric.js",
     "./dist/components/mobile-menu.js",
     "./dist/components/modal.js",
+    "./dist/components/money-tile.js",
     "./dist/components/nav-item.js",
     "./dist/components/nested-list.js",
     "./dist/components/notification-panel.js",
