@@ -96,6 +96,8 @@ export type { DonutSegment } from './components/donut-chart.js';
 export { CmBarList } from './components/bar-list.js';
 export type { BarListItem } from './components/bar-list.js';
 export type { ChartFormat } from './chart-shared.js';
+export { CmAmount } from './components/amount.js';
+export type { MoneyNotation, MoneySign, MoneyTone, FinKind } from './money.js';
 export { CmBottomSheet } from './components/bottom-sheet.js';
 export { CmNotificationPanel, CmNotificationItem } from './components/notification-panel.js';
 export type { NotificationItem } from './components/notification-panel.js';
