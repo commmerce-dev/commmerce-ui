@@ -78,7 +78,7 @@ const toPair = (v: unknown): [number, number] | null => {
  * Give `rows` and `columns` as JSON attributes, or in a child `<script type="application/json">` holding
  * `{ "columns": […], "rows": […] }`.
  * @element cm-report-table
- * @fires cm-group-toggle - A group was collapsed or expanded. `detail: { row, index, expanded }`.
+ * @fires cm-toggle - A group was collapsed or expanded. `detail: { open, row, index }` (`open` as in every cm-toggle: true when expanded).
  * @csspart table - The `<table>`.
  */
 export class CmReportTable extends CmLocalizedElement {
@@ -214,7 +214,7 @@ export class CmReportTable extends CmLocalizedElement {
     const open = expanded ?? closed.has(index);
     if (open) closed.delete(index); else closed.add(index);
     this._collapsed = closed;
-    this.dispatchEvent(new CustomEvent('cm-group-toggle', { detail: { row: rows[index], index, expanded: open }, bubbles: true, composed: true }));
+    this.dispatchEvent(new CustomEvent('cm-toggle', { detail: { open, row: rows[index], index }, bubbles: true, composed: true }));
   }
 
   private _money(v: number, sign: 'auto' | 'never' = 'auto') {

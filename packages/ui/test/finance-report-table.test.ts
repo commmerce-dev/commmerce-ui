@@ -127,7 +127,7 @@ describe('cm-report-table: collapsible groups', () => {
     expect(btn.getAttribute('aria-expanded')).toBe('true');
     expect(btn.getAttribute('aria-controls')).toBe('r1 r2 r3'); // every line it hides
     const events: any[] = [];
-    el.addEventListener('cm-group-toggle', (e) => events.push((e as CustomEvent).detail));
+    el.addEventListener('cm-toggle', (e) => events.push((e as CustomEvent).detail));
     btn.focus();
     await userEvent.keyboard('{Enter}');
     await el.updateComplete;
@@ -136,7 +136,8 @@ describe('cm-report-table: collapsible groups', () => {
     expect(row(el, 'Northwind Retail Pvt Ltd').hidden).toBe(true);
     expect(row(el, 'Total income').hidden).toBe(false); // the subtotal stays
     expect(row(el, 'Salaries and PF').hidden).toBe(false);
-    expect(events).toEqual([expect.objectContaining({ index: 0, expanded: false })]);
+    // The detail has `open`, like every other cm-toggle (accordion, action menu, nested list, setup guide).
+    expect(events).toEqual([{ open: false, index: 0, row: expect.objectContaining({ label: 'Income', type: 'group' }) }]);
     await userEvent.keyboard(' ');
     await el.updateComplete;
     expect(btn.getAttribute('aria-expanded')).toBe('true');

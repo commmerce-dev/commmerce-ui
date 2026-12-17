@@ -35,6 +35,8 @@ declare module '../localize.js' { interface CmStrings { ledger: typeof strings }
 
 /** One line of the register. Amounts are numbers; `date` is ISO (`2026-11-03`) or text shown as given. */
 export interface LedgerRow {
+  /** The app's own id for the line (a transaction id), kept as given and sent back in `cm-row-action`. */
+  id?: string | number;
   date?: string;
   description: string;
   /** A second, quieter line: an invoice number, "TDS 10% held". */
@@ -47,7 +49,7 @@ export interface LedgerRow {
   status?: string;
   /** Links the description, e.g. to the transaction or the bill. */
   href?: string;
-  /** Links the "Find match" action instead of firing `cm-ledger-action` (for pages without script). */
+  /** Links the "Find match" action instead of firing `cm-row-action` (for pages without script). */
   actionHref?: string;
 }
 /** The opening or closing edge of the register. */
@@ -56,6 +58,7 @@ export interface LedgerEdge { date?: string; balance?: number | null; label?: st
 const toRows = (v: unknown): LedgerRow[] => (Array.isArray(v) ? v : [])
   .filter((r) => r && typeof r === 'object')
   .map((r: Record<string, unknown>) => ({
+    id: typeof r.id === 'string' || typeof r.id === 'number' ? r.id : undefined,
     date: r.date == null ? undefined : String(r.date),
     description: String(r.description ?? ''),
     detail: r.detail == null || r.detail === '' ? undefined : String(r.detail),
@@ -90,7 +93,8 @@ type Entry =
  * Give the lines as JSON in `rows`, or in a child `<script type="application/json">` (Django's `json_script`), which can
  * also hold `opening` and `closing`: `{ "opening": {…}, "rows": […], "closing": {…} }`.
  * @element cm-ledger
- * @fires cm-ledger-action - "Find match" was pressed on a line. `detail: { row, index }` (index in `rows`).
+ * @fires cm-row-action - "Find match" was pressed on a line. `detail: { action: 'match', row, id, index }`: `id` is the line's
+ *   own `id` (undefined without one), `index` its place in `rows`. The same event and keys as cm-data-table's row actions.
  * @csspart table - The `<table>`.
  * @cssprop --cm-ledger-sticky-top - How far from the top the heading row sticks, e.g. under a sticky app header (default 0px).
  */
@@ -283,7 +287,7 @@ export class CmLedger extends CmLocalizedElement {
   private _action(row: LedgerRow, index: number) {
     const href = safeHref(row.actionHref);
     if (href) return html`<a class="act" href=${href}>${this.actionLabel}</a>`;
-    return html`<button class="act" type="button" @click=${() => this.dispatchEvent(new CustomEvent('cm-ledger-action', { detail: { row, index }, bubbles: true, composed: true }))}>${this.actionLabel}</button>`;
+    return html`<button class="act" type="button" @click=${() => this.dispatchEvent(new CustomEvent('cm-row-action', { detail: { action: 'match', row, id: row.id, index }, bubbles: true, composed: true }))}>${this.actionLabel}</button>`;
   }
 
   private _status(row: LedgerRow, index: number) {

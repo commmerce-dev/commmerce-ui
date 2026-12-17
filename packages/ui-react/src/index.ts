@@ -711,7 +711,7 @@ export const AgingBar = createComponent({ tagName: 'cm-aging-bar', elementClass:
 /** An account register or party statement with opening and closing rows, month breaks and a running balance (since 1.32). */
 export const Ledger = createComponent({
   tagName: 'cm-ledger', elementClass: CmLedger, react: React,
-  events: { onLedgerAction: 'cm-ledger-action' as EventName<CustomEvent<{ row: LedgerRow; index: number }>> },
+  events: { onRowAction: 'cm-row-action' as EventName<CustomEvent<{ action: 'match'; row: LedgerRow; id: LedgerRow['id']; index: number }>> },
 });
 
 /** Invoice or bill lines edited in place, a form control that submits them as JSON (since 1.32). `onChange` is `cm-change`: `detail` is `{ lines, totals }`. */
@@ -742,5 +742,5 @@ export const MatchPanel = createComponent({
 /** A financial statement: indented lines, collapsible groups, subtotals, a double-ruled total and a change column (since 1.32). */
 export const ReportTable = createComponent({
   tagName: 'cm-report-table', elementClass: CmReportTable, react: React,
-  events: { onGroupToggle: 'cm-group-toggle' as EventName<CustomEvent<{ row: ReportRow; index: number; expanded: boolean }>> },
+  events: { onToggle: 'cm-toggle' as EventName<CustomEvent<{ open: boolean; row: ReportRow; index: number }>> },
 });

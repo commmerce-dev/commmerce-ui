@@ -28,7 +28,7 @@ const bal = (tr: HTMLElement) => clean(spoken(tr.querySelector('.c-bal')!));
 const ROWS = JSON.stringify([
   { date: '2026-11-03', description: 'NEFT from Bluepeak Foods LLP', detail: 'Invoice MRL/26-27/0141', in: 236000, status: 'matched' },
   { date: '2026-11-05', description: 'Brightline Office Rentals', detail: 'Rent, November · TDS 10% held', out: 108000, status: 'matched', href: '/txn/2' },
-  { date: '2026-11-30', description: 'Bank charges', out: 590, status: 'unmatched' },
+  { id: 'txn-3', date: '2026-11-30', description: 'Bank charges', out: 590, status: 'unmatched' },
   { date: '2026-12-02', description: 'NEFT from Northwind Retail Pvt Ltd', in: 212400, status: 'matched' },
   { date: '2026-12-04', description: 'Pixel & Co Design', out: 100000, balance: 1888030, status: 'matched' },
   { date: '2026-12-09', description: 'Razorpay settlement', in: 402300, status: 'unmatched' },
@@ -158,19 +158,31 @@ describe('cm-ledger: balances', () => {
 });
 
 describe('cm-ledger: status and action', () => {
-  it('matched shows a dot and text; unmatched a "Find match" button that fires cm-ledger-action with the row', async () => {
+  it('matched shows a dot and text; unmatched a "Find match" button that fires cm-row-action with the row and its id', async () => {
     const el = await mount(LEDGER);
     const lines = all(el, 'tr.line');
     expect(clean(spoken(lines[0].querySelector('.status')!))).toBe('Matched');
     expect(clean(spoken(lines[2].querySelector('.status')!))).toBe('Not matched, Find match');
     let detail: any = null;
-    el.addEventListener('cm-ledger-action', (e) => { detail = (e as CustomEvent).detail; });
+    el.addEventListener('cm-row-action', (e) => { detail = (e as CustomEvent).detail; });
     const btn = lines[2].querySelector('button') as HTMLButtonElement;
     btn.focus();
     expect(el.shadowRoot!.activeElement).toBe(btn);
     btn.click();
     expect(detail.index).toBe(2);
     expect(detail.row.description).toBe('Bank charges');
+    // The app's own id, as given (cm-data-table's cm-row-action has the same action, row and index).
+    expect(detail.id).toBe('txn-3');
+    expect(detail.row.id).toBe('txn-3');
+    expect(detail.action).toBe('match');
+    // Ids are kept as given: numbers stay numbers; a line without one has none.
+    el.rows = [{ id: 42, description: 'A', out: 5, status: 'unmatched' }, { description: 'B', out: 5, status: 'unmatched' }] as any; await el.updateComplete;
+    const [b42, bNone] = all(el, 'tr.line button') as HTMLButtonElement[];
+    b42.click();
+    expect(detail.id).toBe(42);
+    bNone.click();
+    expect(detail.id).toBeUndefined();
+    expect(detail.index).toBe(1);
   });
 
   it('status-label and action-label rename; actionHref makes the action a link; no statuses, no column', async () => {
