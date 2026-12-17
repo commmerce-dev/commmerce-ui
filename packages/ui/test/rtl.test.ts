@@ -283,6 +283,19 @@ describe('right-to-left', () => {
     expect(tr.querySelector('th')!.getBoundingClientRect().left).toBeGreaterThan(tr.querySelector('td')!.getBoundingClientRect().left);
   });
 
+  it('cm-totals: the "on ₹…" taxable amount is its own left-to-right run, so a credit note\'s minus stays left of the digits', async () => {
+    const tot = await mountRtl<HTMLElement & { updateComplete: Promise<unknown>; lines: unknown }>(`<div style="width:400px" lang="en-IN"><cm-totals supply="inter"></cm-totals></div>`, 'cm-totals');
+    tot.lines = [{ quantity: 1, rate: -1000, tax: 18 }, { quantity: 1, rate: -200, tax: 5 }];
+    await tot.updateComplete;
+    const on = tot.shadowRoot!.querySelector('.on')!;
+    const mv = on.querySelector('.mv.ltr') as HTMLElement;
+    expect(mv).not.toBeNull();
+    expect(mv.textContent).toBe('\u2212₹200.00'); // the 5% line comes first
+    expect(getComputedStyle(mv).direction).toBe('ltr');
+    expect(getComputedStyle(mv).unicodeBidi).toBe('isolate');
+    expect(on.textContent!.replace(/\s+/g, ' ').trim()).toBe('on \u2212₹200.00');
+  });
+
   it('finance batch B (1.32): line items, totals, document view and match panel lay out from the right', async () => {
     const li = await mountRtl<HTMLElement & { updateComplete: Promise<unknown> }>(`<div style="width:900px"><cm-line-items value='[{"item":"Support","quantity":2,"rate":100,"tax":18}]'></cm-line-items></div>`, 'cm-line-items');
     const tr = li.shadowRoot!.querySelector('tbody tr')!;

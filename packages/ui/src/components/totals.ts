@@ -192,6 +192,13 @@ export class CmTotals extends CmLocalizedElement {
   /** A rate as a percentage; rates have 2 decimals, so half of one (CGST, SGST) can have 3 (0.125% of the 0.25% slab). */
   #pct(rate: number, digits = 2) { return this.formatNumber(rate / 100, { style: 'percent', maximumFractionDigits: digits }); }
 
+  /** "on ₹1,000.00": the translated string around the amount, drawn in its own isolated run as #amount draws it. */
+  #on(taxable: number) {
+    const m = this.#money(taxable);
+    const [before, after = ''] = this.t('on', { amount: '\uE000' }).split('\uE000');
+    return html`<span class="on">${before}<span class=${mvClass(m)}>${m.visual}</span>${after}</span>`;
+  }
+
   updated() {
     // One polite message per pause: typing a quantity digit by digit is announced once, with the final total.
     const total = this.totals.total;
@@ -208,7 +215,7 @@ export class CmTotals extends CmLocalizedElement {
     const generic = this.taxLabel || (this.supply !== 'intra' && this.supply !== 'inter') ? (this.taxLabel || this.t('tax')) : '';
     const row = (label: unknown, value: unknown, cls = '') => html`<div class="row ${cls}" part=${cls === 'total' ? 'total' : nothing}><dt>${label}</dt><dd>${value}</dd></div>`;
     const taxRows = t.taxes.filter((x) => x.rate).flatMap((x) => {
-      const on = several ? html`<span class="on">${this.t('on', { amount: this.#money(x.taxable).visual })}</span>` : nothing;
+      const on = several ? this.#on(x.taxable) : nothing;
       if (generic) return [row(html`${this.t('taxLine', { name: generic, rate: this.#pct(x.rate) })}${on}`, this.#amount(x.tax))];
       if (this.supply === 'intra') {
         const half = this.#pct(x.rate / 2, 3);
