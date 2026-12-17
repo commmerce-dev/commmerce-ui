@@ -422,8 +422,14 @@ export class CmLineItems extends CmLocalizedElement {
   connectedCallback() {
     super.connectedCallback();
     if (!this.#valueSet && !this._rows.length) this._rows = this.readonly ? [] : [this.#blank()];
-    // A web font that arrives after the first fit wraps the text differently.
-    if (!this.#native) document.fonts?.ready.then(() => { if (this.isConnected) this.#fit(); }, () => {});
+    if (!this.#native) {
+      // Watched from every connection, so an element moved in the page (no new render) keeps fitting its width.
+      let width = -1;
+      this.#resize ??= new ResizeObserver(([e]) => { const w = e.contentRect.width; if (w !== width) { width = w; this.#fit(); } });
+      this.#resize.observe(this);
+      // A web font that arrives after the first fit wraps the text differently.
+      document.fonts?.ready.then(() => { if (this.isConnected) this.#fit(); }, () => {});
+    }
   }
 
   attributeChangedCallback(name: string, old: string | null, value: string | null) {
@@ -476,11 +482,6 @@ export class CmLineItems extends CmLocalizedElement {
       t.style.blockSize = `${t.scrollHeight + t.offsetHeight - t.clientHeight}px`;
       this.#fitted.set(t, t.value);
     }
-    if (!this.#resize && list.length) {
-      let width = 0;
-      this.#resize = new ResizeObserver(([e]) => { const w = e.contentRect.width; if (w !== width) { width = w; this.#fit(); } });
-      this.#resize.observe(this);
-    }
   }
   #resize?: ResizeObserver;
   /** Each item field's text when it was last fitted. */
@@ -496,7 +497,7 @@ export class CmLineItems extends CmLocalizedElement {
   /** Checked once per element (tests turn it off to try the fallback). */
   #native = fieldSizing();
 
-  disconnectedCallback() { super.disconnectedCallback(); this.#resize?.disconnect(); this.#resize = undefined; }
+  disconnectedCallback() { super.disconnectedCallback(); this.#resize?.disconnect(); }
 
   get #isDisabled() { return this.disabled || this.#formDisabled; }
   get #rates(): number[] {

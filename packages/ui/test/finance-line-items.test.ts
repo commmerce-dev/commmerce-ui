@@ -731,6 +731,25 @@ describe('long item text (retainer lines)', () => {
     expect(third.scrollHeight).toBeLessThanOrEqual(third.clientHeight + 1);
   });
 
+  it('fallback: moved to another place in the page, it still refits when its width changes', async () => {
+    withoutFieldSizing();
+    const { li } = await mount(`<div id="a" style="width:900px"><cm-line-items value='${esc(LONG_LINES)}'></cm-line-items></div><div id="b" style="width:900px"></div>`);
+    const frames = async () => { for (let i = 0; i < 3; i++) await new Promise((r) => requestAnimationFrame(r)); };
+    await frames();
+    // A move: disconnected and connected again, with no new render (fonts long loaded, so nothing else refits).
+    vi.spyOn(document.fonts, 'ready', 'get').mockReturnValue(new Promise<FontFaceSet>(() => {}));
+    document.getElementById('b')!.append(li);
+    await frames();
+    document.getElementById('b')!.style.width = '620px';
+    await frames();
+    const ta = field(li, 0, 'item');
+    expect(ta.scrollHeight).toBeLessThanOrEqual(ta.clientHeight + 1); // no text hidden under the cut
+    document.getElementById('b')!.style.width = '900px';
+    await frames();
+    expect(ta.scrollHeight).toBeLessThanOrEqual(ta.clientHeight + 1);
+    expect(ta.clientHeight - ta.scrollHeight).toBeLessThan(4); // and no empty lines left from the narrow width
+  });
+
   it('readonly: the item text wraps instead of being cut', async () => {
     const { li } = await mount(`<div style="width:900px"><cm-line-items readonly value='${esc(LONG_LINES)}'></cm-line-items></div>`);
     const text = sr(li).querySelector('tbody tr .c-item .text') as HTMLElement;
