@@ -27,7 +27,8 @@ function firstLoad(entry, seen = new Set()) {
 
 const loader = [...firstLoad(join(dist, 'commmerce-ui.js'))];
 const first = loader.reduce((n, f) => n + gz(f), 0);
-const chunks = readdirSync(join(dist, 'chunks')).map((f) => join(dist, 'chunks', f));
+// On-demand component files sit in a folder per build (chunks/<build>/, scripts/build-loader.mjs); shared chunks in chunks/.
+const chunks = readdirSync(join(dist, 'chunks'), { recursive: true, withFileTypes: true }).filter((d) => d.isFile()).map((d) => join(d.parentPath, d.name));
 const onDemand = chunks.filter((f) => !loader.includes(f));
 const all = gz(join(dist, 'cdn.js'));
 const result = { loaderFirstLoadKB: kb(first), budgetKB: BUDGET_KB, cdnKB: kb(all), onDemandFiles: onDemand.length, onDemandKB: kb(onDemand.reduce((n, f) => n + gz(f), 0)) };

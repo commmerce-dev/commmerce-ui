@@ -1,7 +1,7 @@
 // Writes packages/ui/src/autoload-map.ts for the hosted loader (commmerce-ui.js, src/autoload.ts):
 //   - CORE: the component files loaded with the page, the everyday building blocks of a screen;
 //   - every other cm-* tag maps to a dynamic import of its component file, loaded the first time a page uses it
-//     (scripts/build-loader.mjs builds each of those files as dist/chunks/<file>.js, a fixed name, to keep the map small).
+//     (scripts/build-loader.mjs builds each of those files as dist/chunks/<build>/<file>.js, a fixed name in a folder per build).
 // Each component file registers its own tags (define('cm-...')), so a new component is picked up automatically: it
 // loads on demand unless it is added to CORE. Keep CORE small: scripts/check-size.mjs fails the build when the
 // loader's first load grows past its budget.
@@ -29,7 +29,7 @@ const dir = join(root, 'packages/ui/src/components');
 const out = join(root, 'packages/ui/src/autoload-map.ts');
 
 const componentFiles = () => readdirSync(dir).filter((f) => f.endsWith('.ts') && !f.endsWith('.d.ts')).map((f) => f.replace(/\.ts$/, '')).sort();
-/** Component files loaded on demand (not in CORE): scripts/build-loader.mjs builds each as chunks/<file>.js. */
+/** Component files loaded on demand (not in CORE): scripts/build-loader.mjs builds each as chunks/<build>/<file>.js. */
 export const lazyFiles = () => componentFiles().filter((f) => !CORE.includes(f));
 // Run as a script: write the map. (scripts/build-loader.mjs imports lazyFiles only.)
 if (process.argv[1] === fileURLToPath(import.meta.url)) writeMap();
