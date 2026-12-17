@@ -108,6 +108,26 @@ describe('cm-line-items: tax list', () => {
   });
 });
 
+describe('cm-line-items: supply', () => {
+  it('supply="intra": cm-change\'s totals are worked out as CGST + SGST, the same as a cm-totals with supply="intra"', async () => {
+    // 5% of ₹10.10: IGST 0.505 → ₹0.51; CGST and SGST 0.2525 → ₹0.25 each, ₹0.50 in all.
+    const { li, tot } = await mount(`<cm-line-items id="li" supply="intra" value='[{"item":"A","quantity":1,"rate":10.10,"tax":5}]'></cm-line-items><cm-totals for="li" supply="intra"></cm-totals>`);
+    expect(li.supply).toBe('intra');
+    expect(li.totals.tax).toBe(0.5);
+    expect(li.totals.taxes[0]).toMatchObject({ cgst: 0.25, sgst: 0.25 });
+    expect(li.totals.tax).toBe(tot.totals.tax);
+    let detail: any = null;
+    li.addEventListener('cm-change', (e) => { detail = (e as CustomEvent).detail; });
+    const q = field(li, 0, 'quantity');
+    q.value = '1'; q.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+    expect(detail.totals.tax).toBe(0.5);
+    expect(detail.totals.total).toBe(tot.totals.total);
+    // Without supply (or supply="inter"): one tax per rate, IGST.
+    li.supply = ''; await li.updateComplete;
+    expect(li.totals.tax).toBe(0.51);
+  });
+});
+
 describe('cm-totals: rates', () => {
   it('the 0.25% slab: CGST and SGST each read 0.125%, not a rounded 0.13%', async () => {
     const { tot } = await mount('<cm-totals subtotal="100000" tax-rate="0.25" supply="intra"></cm-totals>');

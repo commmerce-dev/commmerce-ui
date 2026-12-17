@@ -122,7 +122,7 @@ function toRows(v: unknown, fallbackTax: number): Row[] {
  *
  * Amounts are worked out in whole paise, never floating point (see cm-totals for the rounding rule).
  * @element cm-line-items
- * @fires cm-change - The lines changed (typed, picked, added, removed, undone). `detail: { lines, totals }`.
+ * @fires cm-change - The lines changed (typed, picked, added, removed, undone). `detail: { lines, totals }` (totals on the `supply` basis).
  * @csspart table - The table of lines.
  * @csspart add - The "Add line" button.
  */
@@ -139,6 +139,7 @@ export class CmLineItems extends CmLocalizedElement {
     discount: { type: Boolean, reflect: true },
     itemOptions: { attribute: 'item-options', converter: { fromAttribute: (v: string | null) => fromJson<unknown>(v, []) } },
     currency: {},
+    supply: { reflect: true },
     readonly: { type: Boolean, reflect: true },
     disabled: { type: Boolean, reflect: true },
     required: { type: Boolean, reflect: true },
@@ -163,6 +164,12 @@ export class CmLineItems extends CmLocalizedElement {
   itemOptions: LineItemOption[] = [];
   /** ISO 4217 currency code of the rates and amounts (default `INR`). */
   currency = 'INR';
+  /**
+   * Place of supply for the totals in `cm-change` and `totals`, as on cm-totals: `intra` works tax out as CGST + SGST
+   * (each half rounded on its own), `inter` or empty (default) as one tax per rate. Set it to what the page's
+   * cm-totals shows, so the totals your app stores are the ones on screen to the paisa.
+   */
+  supply = '';
   /** Shows the lines as text, without fields or buttons (an invoice that was sent). */
   readonly = false;
   /** Disables every field; the lines are not submitted. */
@@ -208,8 +215,8 @@ export class CmLineItems extends CmLocalizedElement {
   }
   set lines(v: InvoiceLine[]) { this.value = v as unknown as string; }
 
-  /** Totals of the lines, with one tax per rate (cm-totals splits CGST and SGST). */
-  get totals(): InvoiceTotals { return computeTotals(this.lines); }
+  /** Totals of the lines: CGST + SGST with `supply="intra"`, else one tax per rate. No round off or TDS (cm-totals adds them). */
+  get totals(): InvoiceTotals { return computeTotals(this.lines, { supply: this.supply }); }
 
   get form() { return this.#internals.form; }
   get validity() { return this.#internals.validity; }
