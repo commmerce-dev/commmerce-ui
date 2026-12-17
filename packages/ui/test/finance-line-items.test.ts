@@ -78,6 +78,34 @@ describe('invoice arithmetic: whole paise, no float drift', () => {
     expect(toNumber('12abc')).toBeNull();
     expect(toNumber('')).toBeNull();
   });
+
+  it('refuses numbers too big to work out in paise (toFixed writes 1e21 and up as "1e+21", which BigInt can\'t read)', () => {
+    expect(toNumber('1'.repeat(22))).toBeNull();
+    expect(toNumber(1e21)).toBeNull();
+    expect(toNumber(-1e21)).toBeNull();
+    expect(toNumber(1e13)).toBeNull(); // ₹10 lakh crore and up: past exact paise in a number
+    expect(toNumber('9999999999999.99')).toBe(9999999999999.99);
+    // The arithmetic itself never throws, whatever it is given.
+    expect(() => lineAmount({ quantity: 1, rate: 1e21 })).not.toThrow();
+    expect(() => computeTotals([{ quantity: 1e25, rate: 1, tax: 18 }])).not.toThrow();
+  });
+});
+
+describe('cm-line-items: huge numbers', () => {
+  it('22 digits typed into Rate, or 1e21 from the server, show "Rate must be a number" and the component keeps working', async () => {
+    const { li } = await mount(`<cm-line-items value='[{"item":"A","quantity":1,"rate":1e21,"tax":18}]'></cm-line-items>`);
+    expect(li.lines[0].rate).toBe(0);
+    expect(li.checkValidity()).toBe(false);
+    expect(li.validationMessage).toBe('Rate must be a number');
+    const rate = field(li, 0, 'rate');
+    rate.value = '1'.repeat(22); rate.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+    await li.updateComplete;
+    expect(li.validationMessage).toBe('Rate must be a number');
+    rate.value = '250'; rate.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+    await li.updateComplete;
+    expect(li.lines[0]).toMatchObject({ rate: 250, amount: 250 });
+    expect(li.checkValidity()).toBe(true);
+  });
 });
 
 describe('cm-line-items: readonly', () => {

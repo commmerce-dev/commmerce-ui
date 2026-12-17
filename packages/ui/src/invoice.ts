@@ -75,20 +75,28 @@ export interface TotalsOptions {
   tdsRate?: number | null;
 }
 
-/** A number from a field or attribute, or null. Commas, spaces and underscores (grouping) are ignored. */
+/**
+ * The largest quantity, rate or amount read (exclusive): ₹10 lakh crore. Up to it a sum of a few lines stays exact in
+ * paise as a JavaScript number (2^53 paise is about ₹90 lakh crore); toFixed would write 1e21 and up as "1e+21".
+ */
+export const MAX_NUMBER = 1e13;
+const inRange = (n: number) => (Number.isFinite(n) && Math.abs(n) < MAX_NUMBER ? n : null);
+
+/** A number from a field or attribute, or null (also for MAX_NUMBER and up). Commas, spaces and underscores (grouping) are ignored. */
 export function toNumber(v: unknown, decimalComma = false): number | null {
-  if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+  if (typeof v === 'number') return inRange(v);
   if (v === null || v === undefined) return null;
   let s = String(v).trim().replace(/[\s_  ']/g, '').replace(/−/g, '-');
   if (!s) return null;
   s = decimalComma ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
   if (!/^[-+]?(\d+\.?\d*|\.\d+)$/.test(s)) return null;
-  const n = Number(s);
-  return Number.isFinite(n) ? n : null;
+  return inRange(Number(s));
 }
 
 /** `n` scaled by 10^digits and rounded half away from zero, as a BigInt: scaled(33.33, 2) = 3333n. */
 function scaled(n: number, digits: number): bigint {
+  // Past what toFixed writes as digits (callers that skip toNumber): nothing, rather than a BigInt SyntaxError.
+  if (!Number.isFinite(n) || Math.abs(n) >= 1e21) return 0n;
   // Through the decimal string, so 1.005 × 100 is 100.5 (→ 101), not 100.49999999999999.
   const [int, frac = ''] = Math.abs(n).toFixed(digits + 2).split('.');
   const whole = BigInt(int + frac.slice(0, digits));
