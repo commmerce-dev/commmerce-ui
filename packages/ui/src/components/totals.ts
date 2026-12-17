@@ -47,6 +47,13 @@ declare module '../localize.js' { interface CmStrings { totals: typeof strings }
  *
  * Point it at a [cm-line-items](#/components/line-items) with `for="<its id>"` and it follows every edit; or give it
  * `lines` (JSON, the same shape), or a `subtotal` and `tax-rate` (a server-rendered page that has the numbers).
+ * With `for` it updates on the line items' `cm-change`, which follows the person's edits only: setting the line
+ * items' `lines` or `value` from code fires nothing, so dispatch the event after doing so:
+ * ```js
+ * lineItems.lines = saved;
+ * lineItems.dispatchEvent(new CustomEvent('cm-change', { bubbles: true, detail: { lines: lineItems.lines, totals: lineItems.totals } }));
+ * ```
+ * or leave `for` off and set this element's `lines` (while `for` is set, the followed lines win over `lines`).
  *
  * Every amount is worked out in whole paise, never floating point: tax per rate on the sum of the lines at that rate,
  * rounded to the paisa (half away from zero); CGST and SGST each half the rate, rounded on their own, so they are equal

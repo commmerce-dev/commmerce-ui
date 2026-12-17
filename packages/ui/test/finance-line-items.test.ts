@@ -790,6 +790,27 @@ describe('cm-totals', () => {
     expect(byLabel('Round off').classList.contains('neg')).toBe(false); // +£0.48 on −£1,200.48
   });
 
+  it('lines set from code fire no cm-change; the documented dispatch brings a for-linked cm-totals up to date', async () => {
+    const { li, tot } = await mount(`<cm-line-items id="li" value='${esc(LINES)}'></cm-line-items><cm-totals for="li" supply="inter"></cm-totals>`);
+    let fired = 0;
+    li.addEventListener('cm-change', () => fired++);
+    li.lines = [{ item: 'Support hours', quantity: 2, rate: 1000, tax: 18 }];
+    li.value = JSON.stringify([{ item: 'Support hours', quantity: 1, rate: 1000, tax: 18 }]);
+    await li.updateComplete; await tot.updateComplete;
+    expect(fired).toBe(0);
+    expect(tot.totals.subtotal).toBe(245600); // still the old lines
+    // cm-totals' own lines don't count while `for` is set: the followed lines win.
+    tot.lines = [{ quantity: 1, rate: 1000, tax: 18 }]; await tot.updateComplete;
+    expect(tot.totals.subtotal).toBe(245600);
+    // The snippet in the docs:
+    li.dispatchEvent(new CustomEvent('cm-change', { bubbles: true, detail: { lines: li.lines, totals: li.totals } }));
+    await tot.updateComplete;
+    expect(tot.totals.subtotal).toBe(1000);
+    // Without `for`, cm-totals' own lines are used.
+    tot.for = ''; tot.lines = [{ quantity: 3, rate: 1000, tax: 18 }]; await tot.updateComplete;
+    expect(tot.totals.subtotal).toBe(3000);
+  });
+
   it('a bill: you hold the TDS and pay the rest', async () => {
     const { tot } = await mount('<cm-totals subtotal="108000" tax-rate="18" supply="intra" tds-rate="10" tds-label="194I" tds-by="you"></cm-totals>');
     expect(totalsText(tot).slice(-2)).toEqual(['You will hold TDS 10% (194I)=−₹10,800.00', 'You will pay=₹1,16,640.00']);

@@ -147,6 +147,13 @@ function toRows(v: unknown, fallbackTax: number): Row[] {
  * It is a form control: inside a `<form>` it submits the lines as one JSON value under `name`, so a server-rendered
  * page (Django, Rails, PHP) gets them with the rest of the form. Give the starting lines as JSON in `value`. Every
  * change fires `cm-change` with the lines and their totals; point a [cm-totals](#/components/totals) at it with `for`.
+ * Events follow the person's edits: setting `lines` or `value` from code does not fire `cm-change`, so a cm-totals
+ * following it with `for` keeps the old totals. After setting lines from code, fire the event yourself:
+ * ```js
+ * lineItems.lines = saved;
+ * lineItems.dispatchEvent(new CustomEvent('cm-change', { bubbles: true, detail: { lines: lineItems.lines, totals: lineItems.totals } }));
+ * ```
+ * or remove `for` from the cm-totals and set its own `lines`.
  * Lines with neither an item nor a rate are left out of the value. `readonly` shows the lines without fields, and,
  * as on a native read-only input, is never invalid (`required` and the line checks apply only while editable).
  * A `readonly` line whose quantity, rate or discount came from the app as text that isn't a plain dot decimal
@@ -233,7 +240,7 @@ export class CmLineItems extends CmLocalizedElement {
   #valueSet = false;
   #formDisabled = false;
 
-  /** The lines as JSON (the form value). Set it to replace every line. */
+  /** The lines as JSON (the form value). Set it to replace every line (no `cm-change` is fired; see the class notes). */
   get value(): string { return JSON.stringify(this.lines); }
   set value(v: string) {
     const old = this.value;
@@ -244,7 +251,8 @@ export class CmLineItems extends CmLocalizedElement {
   }
 
   /**
-   * The lines, as numbers (lines with neither an item nor a rate are left out). Set it to replace every line.
+   * The lines, as numbers (lines with neither an item nor a rate are left out). Set it to replace every line (this
+   * fires no `cm-change`: dispatch one for a cm-totals that follows with `for`).
    * A `readonly` line whose quantity, rate or discount came as text that isn't a plain dot decimal keeps that field's
    * text exactly as received (a string, so not a number despite the type) and has no `amount`; it is left out of `totals`.
    */
