@@ -222,4 +222,20 @@ describe('cm-report-table: keyboard scrolling', () => {
     expect(scroll.hasAttribute('tabindex')).toBe(false);
     expect(scroll.hasAttribute('role')).toBe(false);
   });
+
+  it('without a label, an overflowing scroller is still named: the built-in string region ("Report"), translatable', async () => {
+    const wide = `<cm-report-table columns='["FY27","FY26","FY25","FY24"]'
+      rows='[{"label":"A very long account name for a narrow screen","values":[123456789,123456789,123456789,123456789]}]'></cm-report-table>`;
+    let el = await mount(wide, 'lang="en-IN"', 320);
+    await frames(); await el.updateComplete;
+    let scroll = el.shadowRoot!.querySelector('.scroll') as HTMLElement;
+    expect(scroll.getAttribute('role')).toBe('region');
+    expect(scroll.getAttribute('aria-label')).toBe('Report');
+    expect(el.shadowRoot!.querySelector('table')!.hasAttribute('aria-label')).toBe(false); // the table itself stays as it was
+    setStrings({ reportTable: { region: 'Informe' } }, 'es');
+    el = await mount(wide, 'lang="es"', 320);
+    await frames(); await el.updateComplete;
+    scroll = el.shadowRoot!.querySelector('.scroll') as HTMLElement;
+    expect(scroll.getAttribute('aria-label')).toBe('Informe');
+  });
 });

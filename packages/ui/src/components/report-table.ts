@@ -25,6 +25,8 @@ const strings = defineStrings('reportTable', {
   noBase: 'No comparison',
   /** Shown when there are no rows. */
   empty: 'No data for this period',
+  /** Name of the sideways scroller (a region with a Tab stop) when the table is too wide and has no `label`. */
+  region: 'Report',
 });
 declare module '../localize.js' { interface CmStrings { reportTable: typeof strings } }
 
@@ -103,7 +105,7 @@ export class CmReportTable extends CmLocalizedElement {
   columns: ReportColumn[] = [];
   /** Two value columns to compare, `"0,1"`: adds a Change column, (column 0 − column 1) ÷ column 1 as a percentage. */
   compare = '';
-  /** What the statement is, e.g. "Profit and loss, Meridian Labs, 1 Apr to 15 Dec 2026". Names the table for screen readers. */
+  /** What the statement is, e.g. "Profit and loss, Meridian Labs, 1 Apr to 15 Dec 2026". Names the table for screen readers (and its sideways scroller, which is otherwise named by the built-in string `region`, "Report"). */
   label = '';
   /** ISO 4217 currency code (default `INR`); `currency=""` for plain numbers. */
   currency = 'INR';
@@ -296,7 +298,7 @@ export class CmReportTable extends CmLocalizedElement {
     const ownedBy = (g: number) => meta.map((m, i) => (m.owner === g ? `r${i}` : '')).filter(Boolean).join(' ');
     const total = nCols + 1 + (compare ? 1 : 0);
     const o = this._overflows;
-    return html`<div class="scroll" tabindex=${o ? '0' : nothing} role=${o ? 'region' : nothing} aria-label=${o && this.label ? this.label : nothing}><table part="table" aria-label=${this.label || nothing}>
+    return html`<div class="scroll" tabindex=${o ? '0' : nothing} role=${o ? 'region' : nothing} aria-label=${o ? this.label || this.t('region') : nothing}><table part="table" aria-label=${this.label || nothing}>
       ${this.label ? html`<caption>${this.label}</caption>` : nothing}
       <thead><tr>
         <th scope="col" class="first">${this.labelHeading}</th>
