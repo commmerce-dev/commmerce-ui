@@ -102,9 +102,9 @@ export class CmMatchPanel extends CmLocalizedElement {
 
   #focusAfter = false;
 
-  get #lines() { return toLines(this.lines); }
+  get #lineList() { return toLines(this.lines); }
   get #current(): MatchLine | undefined {
-    const lines = this.#lines;
+    const lines = this.#lineList;
     return lines.find((l) => l.id === String(this.selected)) ?? lines[0];
   }
   /** The candidates shown for the selected line, best first: its entry in `candidates-by-line`, else `candidates`. */
@@ -117,7 +117,7 @@ export class CmMatchPanel extends CmLocalizedElement {
 
   /** Selects the line with this id and fires `cm-line-select` (as a click does). */
   select(id: string) {
-    const line = this.#lines.find((l) => l.id === String(id));
+    const line = this.#lineList.find((l) => l.id === String(id));
     if (!line || line.id === this.#current?.id && this.selected) return;
     this.selected = line.id;
     this.dispatchEvent(new CustomEvent('cm-line-select', { detail: { id: line.id }, bubbles: true, composed: true }));
@@ -189,7 +189,7 @@ export class CmMatchPanel extends CmLocalizedElement {
   }
 
   #onKey(e: KeyboardEvent, index: number) {
-    const lines = this.#lines;
+    const lines = this.#lineList;
     let next = -1;
     if (e.key === 'ArrowDown') next = Math.min(lines.length - 1, index + 1);
     else if (e.key === 'ArrowUp') next = Math.max(0, index - 1);
@@ -223,7 +223,7 @@ export class CmMatchPanel extends CmLocalizedElement {
   }
 
   render() {
-    const lines = this.#lines;
+    const lines = this.#lineList;
     const cur = this.#current;
     const cands = cur ? this.shownCandidates : [];
     return html`
