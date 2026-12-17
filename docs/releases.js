@@ -1,13 +1,14 @@
 // Release notes, newest first. Cloud build sessions add an entry here when a batch ships
 // (an <h2 id="vX-Y-Z"> heading and a list). Plain HTML; internal links use href="#/path".
 export const releaseNotes = `
-  <h2 id="unreleased">Unreleased (next: v1.32.2)</h2>
-  <p>Fixes for line items, totals and the hosted loader. Not released yet: the version number is set when this ships.</p>
+  <h2 id="v1-32-2">v1.32.2</h2>
+  <p>Fixes for line items, totals and the hosted loader.</p>
   <ul>
     <li><a href="#/components/line-items">Line items</a>: a number sent as a string in <code>value</code>, <code>lines</code> or a saved item is read only as a plain dot decimal (<code>"1200.50"</code>). Anything else, such as <code>"1.200,50"</code> or <code>"1,5"</code>, stays as text and the field says it must be a number, instead of being read as 1.2005 or 15. What people type is still read in the page language.</li>
     <li><a href="#/components/line-items">Line items</a>: a <code>readonly</code> quantity is written in the page language's own digits (Marathi, Egyptian Arabic), like the rate and amount beside it.</li>
     <li><a href="#/components/totals">Totals</a>: the amount in &ldquo;on &#8377;1,000.00&rdquo; under each tax rate is drawn like every other amount, so a credit note's negative amount is red and screen readers hear &ldquo;minus&rdquo;.</li>
     <li>Hosted loader (<code>commmerce-ui.js</code>): the docs build records the previous build's files in <code>vendor/chunks/kept.json</code>, so rebuilding the same release no longer drops them and a cached older loader keeps working until the next release after that.</li>
+    <li>Starters: the React, Svelte and Vue starters use Vite 6.4.6 and the Angular starter Vite 8.3.7, which fix a dev-server security hole (a dev server open to the network could be made to run code).</li>
   </ul>
   <h2 id="v1-32-1">v1.32.1</h2>
   <p>A colour option for party statements.</p>
