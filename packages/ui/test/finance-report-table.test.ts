@@ -79,6 +79,20 @@ describe('cm-report-table: structure', () => {
   });
 });
 
+describe('cm-report-table: negative="parentheses"', () => {
+  it('draws a negative value in brackets without the minus, still read as "minus"; the change column keeps its sign', async () => {
+    const el = await mount(REPORT);
+    el.negative = 'parentheses'; await el.updateComplete;
+    expect(el.getAttribute('negative')).toBe('parentheses');
+    const cell = row(el, 'Net profit').querySelectorAll('td')[1];
+    expect(drawn(cell)).toBe('(₹7,33,400)');
+    expect(spoken(cell)).toBe('minus ₹7,33,400');
+    expect(row(el, 'Sales of services').querySelectorAll('td')[0].textContent).toBe('₹48,26,400');
+    const change = row(el, 'Travel').querySelector('.chg [aria-hidden]')!.textContent!;
+    expect(change.startsWith('−') || change.startsWith('+')).toBe(true);
+  });
+});
+
 describe('cm-report-table: change column', () => {
   it('computes column 0 against column 1 and colours by the row\'s sentiment', async () => {
     const el = await mount(REPORT);

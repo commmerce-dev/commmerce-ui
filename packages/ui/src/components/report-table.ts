@@ -89,6 +89,7 @@ export class CmReportTable extends CmLocalizedElement {
     label: {},
     currency: {},
     decimals: { type: Number },
+    negative: { reflect: true },
     labelHeading: { attribute: 'label-heading', string: 'account' },
     changeLabel: { attribute: 'change-label', string: 'change' },
     _collapsed: { state: true },
@@ -107,6 +108,8 @@ export class CmReportTable extends CmLocalizedElement {
   currency = 'INR';
   /** Digits after the decimal point (default: the currency's own, 2 for INR). Statements usually use `decimals="0"`. */
   decimals?: number;
+  /** How negative amounts are drawn: `minus` (default, −₹1,34,840) or `parentheses` ((₹1,34,840), common in Indian statements). The change column keeps its sign. Screen readers hear "minus" either way. */
+  negative: 'minus' | 'parentheses' = 'minus';
   /** Heading of the first column. Default: the built-in string `account` ("Account"). */
   labelHeading!: string;
   /** Heading of the change column. Default: the built-in string `change` ("Change"). */
@@ -220,7 +223,9 @@ export class CmReportTable extends CmLocalizedElement {
   private _value(v: number | null | undefined) {
     if (v === null || v === undefined) return nothing;
     const m = this._money(v);
-    return m.spoken === m.visual ? m.visual : html`<span class=${m.negative ? 'neg' : ''} aria-hidden="true">${m.visual}</span><span class="sr">${m.spoken}</span>`;
+    // Parentheses: the amount without its sign, in brackets: (₹1,34,840). The spoken text still says "minus".
+    const visual = m.negative && this.negative === 'parentheses' ? `(${m.visual.replace(MINUS, '')})` : m.visual;
+    return m.spoken === visual ? visual : html`<span class=${m.negative ? 'neg' : ''} aria-hidden="true">${visual}</span><span class="sr">${m.spoken}</span>`;
   }
 
   private _change(row: ReportRow, good: 'up' | 'down', pair: [number, number]) {

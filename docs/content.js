@@ -3725,14 +3725,14 @@ ${outreachEvents}
       {"label":"Total expenses","type":"subtotal","values":[5445830,4544820]},
       {"label":"Net profit","type":"total","values":[1031290,658080]}]'></cm-report-table>
 </cm-card>` },
-      { title: 'GST summary', description: 'One column, no comparison; a negative net line gets a minus.',
-        html: `<cm-report-table label="GST summary, November" label-heading="GSTR-3B" decimals="0" columns='["November"]'
+      { title: 'GST summary', description: 'One column, no comparison. `negative="parentheses"` draws the input credit in brackets, as Indian statements often do; screen readers still hear "minus".',
+        html: `<cm-report-table label="GST summary, November" label-heading="GSTR-3B" decimals="0" negative="parentheses" columns='["November"]'
   rows='[{"label":"Output tax","type":"group"},{"label":"CGST","level":2,"values":[98420]},{"label":"SGST","level":2,"values":[98420]},{"label":"IGST","level":2,"values":[56240]},{"label":"Total output tax","type":"subtotal","values":[253080]},
     {"label":"Input tax credit","type":"group"},{"label":"CGST","level":2,"values":[-62100]},{"label":"SGST","level":2,"values":[-62100]},{"label":"IGST","level":2,"values":[-10640]},{"label":"Total input credit","type":"subtotal","values":[-134840]},
     {"label":"Net GST payable","type":"total","values":[118240]}]'></cm-report-table>` },
     ],
     do: ['Use groups for the statement\'s sections, levels 2 and 3 for accounts and sub-accounts, a subtotal per group and one total.', 'Set `good: "down"` on expense and liability groups.', 'Link accounts to their ledger with `href` so people can drill down.', 'Use `decimals="0"` for statements in whole rupees.'],
-    dont: ['Don\'t use it for lists of records: use [[Data table|/components/data-table]].', 'Don\'t compute subtotals in the browser: pass the numbers your books hold, so the report matches them to the paisa.'],
+    dont: ['Don\'t mix minus signs and brackets on one page: pick `negative="parentheses"` for every statement or none.', 'Don\'t use it for lists of records: use [[Data table|/components/data-table]].', 'Don\'t compute subtotals in the browser: pass the numbers your books hold, so the report matches them to the paisa.'],
     content: ['Group headings and totals are sentence case: "Income", "Total expenses", "Net profit".', 'Column headings name the period: "This year", "FY 2025-26", "November".'],
     a11y: ['A real table named by `label`: column headings, and each line\'s label as its row heading.', 'Group headings are buttons with `aria-expanded` and `aria-controls` (the lines they hide); Enter or Space collapse and expand them, and `cm-group-toggle` fires.', 'The change reads in words: "Up 23.3%, good", "Down 6.7%, bad", "No change", "No comparison" (strings `reportTable.*`). Negative amounts read "minus".'],
     keyboard: [['Tab', 'Moves through group headings and drill-down links.'], ['Enter or Space', 'Collapses or expands the focused group.']],
