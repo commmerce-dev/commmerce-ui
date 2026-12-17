@@ -86,6 +86,7 @@ export const lazyComponents: Record<string, () => Promise<unknown>> = {
   'cm-option-group': () => import('./components/option-group.js'),
   'cm-pagination': () => import('./components/pagination.js'),
   'cm-progress-bar': () => import('./components/progress-bar.js'),
+  'cm-report-table': () => import('./components/report-table.js'),
   'cm-report-tile': () => import('./components/report-tile.js'),
   'cm-report-tiles': () => import('./components/report-tile.js'),
   'cm-save-bar': () => import('./components/save-bar.js'),

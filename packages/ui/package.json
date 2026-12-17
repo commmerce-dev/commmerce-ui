@@ -115,6 +115,7 @@
     "./dist/components/pagination.js",
     "./dist/components/progress-bar.js",
     "./dist/components/radio.js",
+    "./dist/components/report-table.js",
     "./dist/components/report-tile.js",
     "./dist/components/resource-list.js",
     "./dist/components/save-bar.js",
