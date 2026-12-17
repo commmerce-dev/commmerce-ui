@@ -48,11 +48,12 @@ const noiseRow = (i) => `<tr><td>Ravi Stores ${i}</td>
 const TABLE_NOISE = tablePage('<th>Customer</th><th>Notes</th><th>Signals</th><th>Active</th><th>IP</th><th>Since</th><th>Total</th><th>Phone</th><th>Last call</th><th>State</th><th>Seen</th><th data-sort="date">Changed</th>',
   [1, 2, 3, 4].map(noiseRow).join(''));
 
-// Amounts and look-alikes in narrow columns that really wrap (nd@ review of #79): "1 250,00 €" is an amount and must be
-// reported; "12 Mar", "No 12" and a phone number are not amounts and must not be.
+// Amounts and look-alikes in narrow columns that really wrap (nd@ reviews of #79 and #81): "1 250,00 €" and "12 Nos"
+// are amounts and must be reported; "12 Mar", "No 12", "INV 1042", "Q3 2026" and phone numbers (spaced or not) are not
+// amounts and must not be.
 const narrow = (t, extra = '') => `<td style="width:48px;max-width:48px;${extra}">${t}</td>`;
-const amountRow = (i) => `<tr><td>Order ${i}: ${'placed from the store front with a long note about delivery. '.repeat(12)}</td>${narrow(`1 25${i},00 &euro;`)}${narrow(`1${i} Mar`)}${narrow(`No 1${i}`)}${narrow(`+91987654321${i}`, 'word-break:break-all')}</tr>`;
-const TABLE_AMOUNTS = tablePage('<th>Order</th><th>Amount</th><th>Day</th><th>Ref</th><th>Phone</th>', [1, 2, 3, 4].map(amountRow).join(''));
+const amountRow = (i) => `<tr><td>Order ${i}: ${'placed from the store front with a long note about delivery. '.repeat(12)}</td>${narrow(`1 25${i},00 &euro;`)}${narrow(`1${i} Mar`)}${narrow(`No 1${i}`)}${narrow(`+91987654321${i}`, 'word-break:break-all')}${narrow(`+91 98765 4321${i}`)}${narrow(`Q${i} 2026`)}${narrow(`INV 104${i}`)}${narrow(`1${i} Nos`)}</tr>`;
+const TABLE_AMOUNTS = tablePage('<th>Order</th><th>Amount</th><th>Day</th><th>Ref</th><th>Phone</th><th>Mobile</th><th>Quarter</th><th>Invoice</th><th>Qty</th>', [1, 2, 3, 4].map(amountRow).join(''));
 
 before(async () => {
   // The built cdn.js is served at a hosted-build address (/commmerceui/v/1.0.0/) so the version is detected.
@@ -131,9 +132,8 @@ test('tables: no false alarms for comments with dates, lists, controls, IPs, two
   assert.deepEqual(r.findings.filter((f) => f.check === 'table-layout'), [], JSON.stringify(r.findings.filter((f) => f.check === 'table-layout'), null, 1));
 });
 
-test('tables: an amount grouped with spaces wraps and is reported; dates without a year, "No 12" and phone numbers are not amounts', async () => {
+test('tables: amounts grouped with spaces or with a unit are reported when they wrap; dates without a year, "No 12", invoice numbers, quarters and phone numbers are not amounts', async () => {
   const r = await checkPage(`${site.base}/table-amounts`, { widths: [1280], axe: false });
   const problems = r.findings.filter((f) => f.check === 'table-layout').map((f) => f.problem);
-  assert.equal(problems.length, 1, JSON.stringify(problems, null, 1));
-  assert.match(problems[0], /^Numbers in column "Amount" wrap/);
+  assert.deepEqual(problems.map((p) => p.replace(/ wrap .*/, '')), ['Numbers in column "Amount"', 'Numbers in column "Qty"'], JSON.stringify(problems, null, 1));
 });

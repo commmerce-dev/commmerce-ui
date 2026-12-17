@@ -118,13 +118,15 @@ function inspect({ tags, native }) {
     const D = String.raw`\d{1,2}\.?\s+\p{L}{3,12}\.?,?\s+\d{4}|\p{L}{3,12}\.?\s+\d{1,2},?\s+\d{4}|\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?)?|\d{1,2}[/.]\d{1,2}[/.]\d{2,4}`;
     const DATE = new RegExp(String.raw`^(?:(?:${D})(?:,?\s+(?:at\s+)?${T})?|${T})$`, 'iu');
     // An amount: digits grouped with , . or no-break spaces ("1,25,000.50", "1.250,50"), or with plain spaces only in
-    // groups of exactly three ("1 250,00 €"), so "+91 98765 43210" is not one. Letters around it only when they are a
-    // currency (ISO code in capitals, "Rs.") or a short unit, so "12 Mar", "No 12" and "Q3 2026" are not amounts. Ten or
-    // more digits with no grouping are an ID or a phone number ("+919876543210").
-    const PRE = String.raw`\p{Sc}|\p{Lu}{3}|Rs\.?`;
-    const POST = String.raw`%|\p{Sc}|\p{Lu}{3}|[kKMB]|L|Cr|kg|g|ml|pcs`;
-    const DIGITS = String.raw`\p{Nd}{1,3}(?: \p{Nd}{3}){1,6}(?:[.,]\p{Nd}{1,4})?|\p{Nd}[\p{Nd}.,  ]{0,30}`;
-    const AMOUNT = new RegExp(String.raw`^[-+−(]?\s?(?:${PRE})?\s?(?:${DIGITS})\s?(?:${POST})?\)?$`, 'u');
+    // groups of exactly three ("1 250,00 €"; not after a leading 0), so "+91 98765 43210" and "080 123 456" are not one.
+    // Letters around it only when they are a currency (a real ISO code, "Rs.", "kr", "R$") or a unit ("12 Nos", "5 Kg",
+    // "1.5 Lakh", "1,250.00 Dr"), any case, so "12 Mar", "No 12", "INV 1042" and "Q3 2026" are not amounts. Ten or more
+    // digits with no grouping are an ID or a phone number ("+919876543210").
+    const ISO = 'INR|USD|EUR|GBP|AED|SAR|QAR|KWD|OMR|BHD|JPY|CNY|HKD|SGD|MYR|THB|IDR|PHP|VND|KRW|AUD|NZD|CAD|CHF|SEK|NOK|DKK|PLN|CZK|HUF|TRY|ZAR|BRL|MXN|ARS|CLP|COP|EGP|NGN|KES|BDT|PKR|LKR|NPR|ILS|RUB|UAH';
+    const PRE = String.raw`\p{L}{0,2}\p{Sc}|${ISO}|Rs\.?|kr`;
+    const POST = String.raw`%|\p{Sc}|${ISO}|Rs\.?|Dr\.?|Cr\.?|Lakhs?|Nos?\.?|pcs?\.?|kr|zł|Kč|TL|Dh|kg|mg|g|ml|km|cm|mm|m|l|hrs?|[kmbl]`;
+    const DIGITS = String.raw`(?!0\p{Nd})\p{Nd}{1,3}(?: \p{Nd}{3}){1,6}(?:[.,]\p{Nd}{1,4})?|\p{Nd}[\p{Nd}.,  ]{0,30}`;
+    const AMOUNT = new RegExp(String.raw`^[-+−(]?\s?(?:${PRE})?\s?(?:${DIGITS})\s?(?:${POST})?\)?$`, 'iu');
     const NUMBER = { test: (/** @type {string} */ t) => AMOUNT.test(t) && !/^\+?\p{Nd}{10,}$/u.test(t) };
     // Inline text only: a cell with a picture, a control, a list, a block or a clamp ([data-lines]) has no "lines of
     // text" to count, so it is never called squeezed or wrapping.
