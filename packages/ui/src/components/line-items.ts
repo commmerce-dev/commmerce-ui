@@ -148,7 +148,8 @@ function toRows(v: unknown, fallbackTax: number): Row[] {
  * (`"1.200,50"`, `"1,5"`) shows that text as given, an em dash for its amount ("Amount unavailable" to screen
  * readers) and a note under the table, and is left out of the totals: `totals`, and a cm-totals following it. It is
  * still submitted as received: it stays in `lines` and `value` (the form value) with its id and that text unchanged
- * (no `amount`), so a server that syncs lines by id keeps it. Nothing is fired for it and the form is still valid:
+ * (no `amount`), so a server that syncs lines by id keeps it. A rejected discount shows the Discount column even
+ * without `discount`. Nothing is fired for it and the form is still valid:
  * fix the data on the server.
  *
  * Amounts are worked out in whole paise, never floating point (see cm-totals for the rounding rule).
@@ -526,6 +527,8 @@ export class CmLineItems extends CmLocalizedElement {
     const options = Array.isArray(this.itemOptions) ? this.itemOptions.filter((o) => o && o.label) : [];
     const lab = (s: string) => html`<span class="lab" aria-hidden="true">${s}</span>`;
     const excluded = ro ? rows.filter((r) => !this.#isBlank(r) && this.#excluded(r)).length : 0;
+    // A rejected discount needs a cell to be seen, so readonly shows the column for it even without `discount`.
+    const disc = this.discount || (ro && rows.some((r) => !this.#isBlank(r) && !!r.text?.includes('discount')));
     // Server text in a readonly line is shown as given, never as ₹0.00 or 0%.
     const given = (r: Row, f: NumField, n: (v: number) => unknown) => (r.text?.includes(f) ? String(r[f]) : n(this.#val(r, f) ?? 0));
     return html`
@@ -535,7 +538,7 @@ export class CmLineItems extends CmLocalizedElement {
           <th role="columnheader" class="c-qty num">${t.qty}</th>
           <th role="columnheader" class="c-rate num">${t.rate}</th>
           <th role="columnheader" class="c-tax">${t.tax}</th>
-          ${this.discount ? html`<th role="columnheader" class="c-disc num">${t.disc}</th>` : nothing}
+          ${disc ? html`<th role="columnheader" class="c-disc num">${t.disc}</th>` : nothing}
           <th role="columnheader" class="c-amt num">${t.amt}</th>
           ${ro ? nothing : html`<th role="columnheader" class="c-act"><span class="sr">${this.t('actions')}</span></th>`}
         </tr></thead>
@@ -550,7 +553,7 @@ export class CmLineItems extends CmLocalizedElement {
                 <td role="cell" class="c-qty num">${lab(t.qty)}<span class="text">${this.#shown(r, 'quantity')}</span></td>
                 <td role="cell" class="c-rate num">${lab(t.rate)}<span class="text">${given(r, 'rate', (n) => this.#money(n))}</span></td>
                 <td role="cell" class="c-tax">${lab(t.tax)}<span class="text">${taxText}</span></td>
-                ${this.discount ? html`<td role="cell" class="c-disc num">${lab(t.disc)}<span class="text">${filled(r.discount) ? given(r, 'discount', (n) => this.#rateText(n)) : ''}</span></td>` : nothing}
+                ${disc ? html`<td role="cell" class="c-disc num">${lab(t.disc)}<span class="text">${filled(r.discount) ? given(r, 'discount', (n) => this.#rateText(n)) : ''}</span></td>` : nothing}
                 <td role="cell" class="c-amt num amt">${lab(t.amt)}${this.#excluded(r) ? html`<span aria-hidden="true">\u2014</span><span class="sr">${this.t('amountUnavailable')}</span>` : amount}</td>
               </tr>`;
             }

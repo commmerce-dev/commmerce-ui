@@ -254,6 +254,24 @@ describe('cm-line-items: readonly', () => {
     expect(tot.totals.taxes.map((t) => t.rate)).toEqual([18]);
   });
 
+  // Review fix5 low 3: without the discount column, a rejected discount had no cell, so the bad value couldn't be seen.
+  it('readonly without `discount` shows the discount column when a line has rejected discount text, and only then', async () => {
+    const { li } = await mount(`<cm-line-items readonly value='${esc(JSON.stringify(REJECTED))}'></cm-line-items>`);
+    const heads = () => [...sr(li).querySelectorAll('thead th')].map((th) => th.textContent!.trim());
+    expect(heads()).toContain('Discount');
+    expect(rows(li)[2].querySelector('td.c-disc .text')!.textContent).toBe('1,5');
+    // Every line has the cell, so the columns line up; lines without a discount leave it empty.
+    for (const r of rows(li)) expect(r.querySelectorAll('td').length).toBe(heads().length);
+    expect(rows(li)[0].querySelector('td.c-disc .text')!.textContent).toBe('');
+    // Only rejected discount text brings the column: a rejected rate doesn't, nor a valid discount.
+    li.value = JSON.stringify([REJECTED[0], REJECTED[1], { item: 'Valid discount', quantity: 1, rate: 50, tax: 18, discount: 10 }]); await li.updateComplete;
+    expect(heads()).not.toContain('Discount');
+    expect(sr(li).querySelector('td.c-disc')).toBeNull();
+    // Editable mode follows `discount` only, as before.
+    li.value = JSON.stringify(REJECTED); li.readonly = false; await li.updateComplete;
+    expect(heads()).not.toContain('Discount');
+  });
+
   it('the note is plural-aware: 1 line, 2 lines; none without rejected text', async () => {
     const { li } = await mount(`<cm-line-items readonly value='${esc(JSON.stringify(REJECTED.slice(0, 2)))}'></cm-line-items>`);
     expect(sr(li).querySelector('.note')!.textContent!.trim()).toBe('1 line has a value that isn’t a number and is left out of the totals.');
