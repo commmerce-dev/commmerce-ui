@@ -63,7 +63,7 @@ list doesn't name is not checked, so add a row whenever a component pairs two co
 
 ## Components
 
-All 103 elements, by what they are for. Each one's attributes, events, slots, keyboard behaviour and examples are on its
+All 112 elements, by what they are for. Each one's attributes, events, slots, keyboard behaviour and examples are on its
 docs page (https://commmerce.com/commmerceui/), in `packages/ui/dist/custom-elements.json`, and through
 `npx @commmerce/cli docs <name>`.
 
@@ -74,6 +74,7 @@ docs page (https://commmerce.com/commmerceui/), in `packages/ui/dist/custom-elem
 | Forms and pages | `cm-page`, `cm-page-header`, `cm-layout` + `cm-layout-section`, `cm-stack`, `cm-grid`, `cm-card`, `cm-save-bar`, `cm-action-bar`, `cm-info-panel` + `cm-info-item`, `cm-accordion`, `cm-stepper`, `cm-setup-guide` + `cm-setup-step` |
 | Lists and data | `cm-resource-list` + `cm-resource-item`, `cm-data-table`, `cm-table-header`, `cm-pagination`, `cm-status-tabs`, `cm-nested-list` + `cm-nested-item`, `cm-board` + `cm-board-column` + `cm-board-card`, `cm-calendar` + `cm-calendar-event`, `cm-timeline` + `cm-timeline-item`, `cm-report-tiles` + `cm-report-tile`, `cm-metric` |
 | Charts | `cm-chart`, `cm-donut-chart`, `cm-bar-list`, `cm-sparkline` |
+| Finance (experimental, web only) | `cm-amount`, `cm-money-tile`, `cm-aging-bar`, `cm-ledger`, `cm-report-table`, `cm-line-items`, `cm-totals`, `cm-document-view`, `cm-match-panel` |
 | Admin frame and navigation | `cm-app-frame`, `cm-header-bar`, `cm-side-navigation` + `cm-nav-item`, `cm-bottom-navigation`, `cm-mobile-menu`, `cm-link-tabs`, `cm-account-menu`, `cm-global-search`, `cm-command-palette`, `cm-notification-panel` + `cm-notification-item`, `cm-flash-offer-bar` |
 | Overlays | `cm-modal`, `cm-side-panel`, `cm-filter-panel`, `cm-bottom-sheet`, `cm-tooltip` |
 | Feedback and status | `cm-banner`, `cm-toast` + `cm-toast-region` (`showToast()`), `cm-badge`, `cm-tag`, `cm-spinner`, `cm-agent`, `cm-progress-bar`, `cm-skeleton`, `cm-skeleton-display`, `cm-empty-state` |
