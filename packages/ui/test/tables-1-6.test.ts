@@ -784,4 +784,20 @@ describe('data table: hand-written table columns (1.32)', () => {
     dt.style.setProperty('--cm-data-table-cell-min-width', '0px');
     expect(span().getBoundingClientRect().width).toBeLessThan(159);
   });
+
+  it('a column with a width: its wrapped text fills exactly that width, smaller or larger than the min', async () => {
+    document.body.innerHTML = '<div style="inline-size: 760px"><cm-data-table></cm-data-table></div>';
+    const dt = document.querySelector('cm-data-table') as CmDataTable;
+    dt.columns = [{ key: 'title', label: 'Article', lines: 2, width: 100 }, { key: 'words', label: 'Their words', lines: 3, width: 300 }, { key: 'total', label: 'Total', type: 'money' }];
+    dt.rows = [{ title: TITLE, words: LONG, total: 'Rs. 1,250' }];
+    await settle(dt);
+    const [narrow, wide] = [...dt.shadowRoot!.querySelectorAll<HTMLElement>('tbody .t.lines')];
+    const inner = (el: HTMLElement) => { const td = el.closest('td')!; const cs = getComputedStyle(td); return td.clientWidth - parseFloat(cs.paddingInlineStart) - parseFloat(cs.paddingInlineEnd); };
+    // 100px: the 160px min would overflow the cell; the column's width wins.
+    expect(narrow.getBoundingClientRect().width).toBeLessThanOrEqual(100.5);
+    expect(Math.abs(narrow.getBoundingClientRect().width - inner(narrow))).toBeLessThan(1);
+    // 300px: wider than the default min; the text uses all of it.
+    expect(Math.abs(wide.getBoundingClientRect().width - inner(wide))).toBeLessThan(1);
+    expect(wide.getBoundingClientRect().width).toBeGreaterThan(200);
+  });
 });
