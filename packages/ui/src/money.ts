@@ -3,7 +3,7 @@
 // Numbers go through the component's formatNumber() (its locale); the words (minus, Dr, Cr, L, Cr) come from each
 // component's own strings, passed in as `words`.
 
-/** How an amount is written: in full, or short (₹12.45 L, ₹1.20 Cr in Indian English; $1.2M, €12K elsewhere). */
+/** How an amount is written: in full, or short (₹12.45 L, ₹1.20 Cr in Indian English; $1.2M, €12K elsewhere). Compact is ignored with sign `drcr`. */
 export type MoneyNotation = 'standard' | 'compact';
 /** Sign: `auto` shows a minus on negatives, `always` adds + to positives, `never` drops it, `drcr` writes Dr / Cr instead. */
 export type MoneySign = 'auto' | 'always' | 'never' | 'drcr';
@@ -109,7 +109,9 @@ export function formatMoney(value: number, opts: MoneyOptions, format: Format, w
   const negative = value < 0 && abs >= 0.5 * 10 ** -shownDigits;
   const full = fmt(abs, base);
   let body = full;
-  if (opts.notation === 'compact') {
+  // Compact never pairs with Dr/Cr: in Indian English "₹1.20 Cr Cr" would read as crore and credit at once, so a
+  // drcr amount is always written in full (decision for 1.32; documented on cm-amount).
+  if (opts.notation === 'compact' && opts.sign !== 'drcr') {
     if (isIndianEnglish(opts.locale)) {
       const d = dec ?? 2;
       const round = (n: number) => Math.round(n * 10 ** d) / 10 ** d;

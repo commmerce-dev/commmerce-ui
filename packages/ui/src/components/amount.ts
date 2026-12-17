@@ -40,14 +40,18 @@ export class CmAmount extends CmLocalizedElement {
   value: number | null = null;
   /** ISO 4217 currency code (default `INR`). Set `currency=""` for a plain number. */
   currency = 'INR';
-  /** `standard` (default) writes every digit; `compact` is short: ₹12.45 L and ₹1.20 Cr in `en-IN`, the language's own short form elsewhere ($1.2M). */
+  /**
+   * `standard` (default) writes every digit; `compact` is short: ₹12.45 L and ₹1.20 Cr in `en-IN`, the language's own
+   * short form elsewhere ($1.2M). With `sign="drcr"` the amount is always written in full, so "Cr" only ever means credit.
+   */
   notation: MoneyNotation = 'standard';
   /** Digits after the decimal point. Default: the currency's own (2 for INR) in full; 2 for lakh and crore, none below a lakh, in compact. */
   decimals: number | null = null;
   /**
    * `auto` (default) draws − before a negative amount; `always` also draws + before a positive one (changes);
    * `never` drops the sign (a column already headed "Money out"); `drcr` writes "Dr" after a positive amount and "Cr"
-   * after a negative one, for ledger and party balances (debit-positive, as in accounting).
+   * after a negative one, for ledger and party balances (debit-positive, as in accounting). Dr/Cr amounts are always
+   * written in full, even with `notation="compact"` (crore is also written Cr).
    */
   sign: MoneySign = 'auto';
   /** Colour: `auto` (default) draws negative amounts in red; `in` green (money received), `out` red (money paid), `none` the text colour. */

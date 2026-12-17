@@ -101,6 +101,17 @@ describe('cm-amount: formatting', () => {
     expect(el.text).toBe(`1,200.00${NB}Cr`);
   });
 
+  it('compact with sign="drcr" writes the full amount, so "Cr" only ever means credit, never crore', async () => {
+    const el = await mount('<cm-amount value="-12000000" notation="compact" sign="drcr"></cm-amount>');
+    expect(el.text).toBe(`₹1,20,00,000.00${NB}Cr`);
+    expect(said(el)).toBe('₹1,20,00,000.00 credit');
+    expect(drawn(el)!.hasAttribute('title')).toBe(false);
+    el.value = 1245000; await el.updateComplete;
+    expect(el.text).toBe(`₹12,45,000.00${NB}Dr`);
+    el.sign = 'auto'; await el.updateComplete; // compact again without Dr/Cr
+    expect(el.text).toBe(`₹12.45${NB}L`);
+  });
+
   it('tone: in is green, out is red, none keeps the text colour', async () => {
     const el = await mount('<cm-amount value="2500" tone="in"></cm-amount>');
     expect(drawn(el)!.className).toBe('success');
