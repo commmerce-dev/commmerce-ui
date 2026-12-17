@@ -33,14 +33,19 @@ const TABLE_BAD = tablePage('<th>When</th><th>Article</th><th>Helpful</th><th>Re
   feedbackRows({ date: '', wrap: (t) => t, blank: '' }));
 const TABLE_GOOD = tablePage('<th data-type="date">When</th><th>Article</th><th>Helpful</th><th>Their words</th>',
   feedbackRows({ date: '', wrap: (t, n) => `<div data-lines="${n}">${t}</div>`, blank: null }).replace(/<td><\/td>/g, '').replace(/<td>null<\/td>/g, ''));
-// Things that must NOT be reported (nd@ review of #74): comments that mention dates or versions, a list of signals,
-// controls, IP addresses, a deliberate two-line date cell, and a date column whose cells opt out with data-type="text".
+// Things that must NOT be reported (nd@ reviews of #74 and #79): comments that mention dates or versions (clamped and
+// plain), a list of signals, controls, IP addresses, a deliberate two-line date cell, a date column whose cells opt out
+// with data-type="text", a padded <code> date and a footnote <sup> (their boxes sit above their text), phone numbers,
+// and a narrow column where one date wraps among text cells (not a date column).
 const noiseRow = (i) => `<tr><td>Ravi Stores ${i}</td>
   <td><div data-lines="3">Called on 12 Mar 2026 at 10:30, asked about v1.2.10 and the 10.0.0.12 printer. ${'Long note. '.repeat(30)}</div></td>
   <td><ul style="margin:0;padding:0"><li><div data-lines="1">Stopped paying</div></li><li><div data-lines="1">No orders</div></li><li><div data-lines="1">Low stock</div></li><li><div data-lines="1">Support tickets</div></li></ul></td>
   <td><cm-toggle accessible-label="Active"></cm-toggle></td><td>10.0.0.${i}</td>
+  <td><code style="padding:4px 8px;border:2px solid #999;line-height:1;white-space:nowrap">2026-11-1${i}</code></td><td>1,25${i}<sup>*</sup></td><td>+91 98765 4321${i}</td>
+  <td>Spoke to the owner on 12 Mar 2026 about ${'their renewal and the new store. '.repeat(6)}</td>
+  <td style="width:56px;max-width:56px">${i === 1 ? '18 Nov 2026' : 'Waiting on reply'}</td>
   <td><div>18 Nov 2026</div><div>9:22 PM</div></td><td data-type="text">18 Nov 2026 at 9:22 PM by Priya Sharma</td></tr>`;
-const TABLE_NOISE = tablePage('<th>Customer</th><th>Notes</th><th>Signals</th><th>Active</th><th>IP</th><th>Seen</th><th data-sort="date">Changed</th>',
+const TABLE_NOISE = tablePage('<th>Customer</th><th>Notes</th><th>Signals</th><th>Active</th><th>IP</th><th>Since</th><th>Total</th><th>Phone</th><th>Last call</th><th>State</th><th>Seen</th><th data-sort="date">Changed</th>',
   [1, 2, 3, 4].map(noiseRow).join(''));
 
 before(async () => {

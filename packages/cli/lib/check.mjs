@@ -117,7 +117,9 @@ function inspect({ tags, native }) {
     const T = String.raw`\d{1,2}[:.]\d{2}(?::\d{2})?(?:\s?[ap]\.?m\.?)?`;
     const D = String.raw`\d{1,2}\.?\s+\p{L}{3,12}\.?,?\s+\d{4}|\p{L}{3,12}\.?\s+\d{1,2},?\s+\d{4}|\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?)?|\d{1,2}[/.]\d{1,2}[/.]\d{2,4}`;
     const DATE = new RegExp(String.raw`^(?:(?:${D})(?:,?\s+(?:at\s+)?${T})?|${T})$`, 'iu');
-    const NUMBER = /^[-+−(]?\s?(?:\p{Sc}|\p{L}{1,3}\.?)?\s?\p{Nd}[\p{Nd}.,   ]{0,30}\s?(?:%|\p{Sc}|\p{L}{1,3}\.?)?\)?$/u;
+        // Digits may be grouped with no-break spaces (U+00A0, U+202F) but not plain spaces, so "+91 98765 43210" and
+    // "Q3 2026" are not amounts.
+    const NUMBER = /^[-+−(]?\s?(?:\p{Sc}|\p{L}{1,3}\.?)?\s?\p{Nd}[\p{Nd}.,\u00a0\u202f]{0,30}\s?(?:%|\p{Sc}|\p{L}{1,3}\.?)?\)?$/u;
     // Inline text only: a cell with a picture, a control, a list, a block or a clamp ([data-lines]) has no "lines of
     // text" to count, so it is never called squeezed or wrapping.
     const INLINE = new Set(['a', 'span', 'strong', 'b', 'em', 'i', 'code', 'small', 'time', 'abbr', 'bdi', 'bdo', 'mark', 'sub', 'sup', 'u', 's', 'data', 'q', 'cite', 'kbd', 'samp', 'var']);
@@ -125,10 +127,22 @@ function inspect({ tags, native }) {
       if ([...cell.querySelectorAll('*')].some((el) => !INLINE.has(el.localName))) return null;
       const text = (cell.textContent ?? '').trim();
       if (!text) return null;
-      const range = document.createRange(); range.selectNodeContents(cell);
-      const tops = [];
-      for (const r of range.getClientRects()) if (r.width > 0 && r.height > 0 && !tops.some((t) => Math.abs(t - r.top) < 2)) tops.push(r.top);
-      return tops.length;
+      // Rects of the text only: a range over the whole cell also returns each inline element's border box, and a
+      // padded <code> or a <sup> sits higher than its text. Rects that overlap vertically by more than half the
+      // smaller one's height are one line.
+      const lines = [];
+      const walk = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+      const range = document.createRange();
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+        if (!n.textContent?.trim()) continue;
+        range.selectNodeContents(n);
+        for (const r of range.getClientRects()) {
+          if (r.width <= 0 || r.height <= 0) continue;
+          const line = lines.find((l) => Math.min(l.bottom, r.bottom) - Math.max(l.top, r.top) > Math.min(l.bottom - l.top, r.height) / 2);
+          if (line) { line.top = Math.min(line.top, r.top); line.bottom = Math.max(line.bottom, r.bottom); } else lines.push({ top: r.top, bottom: r.bottom });
+        }
+      }
+      return lines.length || null;
     };
     [...document.querySelectorAll('table')].filter(visible).slice(0, 10).forEach((table, tableIndex) => {
       const body = [...table.tBodies].flatMap((b) => [...b.rows]).filter((r) => r.cells.length > 1).slice(0, 50);
