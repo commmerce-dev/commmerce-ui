@@ -7,7 +7,6 @@
 // unversioned /vendor/ copy) never loads a newer component file with a second copy of Lit and the localisation
 // registry: it asks for its own build's folder, and gets those files or a 404, which load() reports and retries.
 //   node scripts/build-loader.mjs     (the ui build runs this after gen-autoload.mjs)
-import { build } from 'esbuild';
 import { createHash } from 'node:crypto';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, dirname, relative } from 'node:path';
@@ -25,6 +24,7 @@ export function buildId(files, loaderPath) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) await main();
 
 async function main() {
+  const { build } = await import('esbuild'); // loaded here so the tests can import buildId() without esbuild installed
   const ui = join(dirname(fileURLToPath(import.meta.url)), '..', 'packages/ui');
   const dist = join(ui, 'dist');
   const PLACEHOLDER = 'cmbuild0000';

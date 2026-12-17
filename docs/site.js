@@ -961,7 +961,7 @@ export function LeadPage({ lead, activity }) {
 // data; names and companies are invented.
 export const financeDashboardHtml = `<cm-stack gap="16" lang="en-IN">
   <cm-page-header heading="Good morning" description="Everything you own and owe, across all three books.">
-    <div slot="actions"><cm-button variant="secondary" icon="upload">Add a document</cm-button> <cm-button variant="primary" icon="plus">New invoice</cm-button></div>
+    <cm-button-group slot="actions"><cm-button variant="secondary" icon="upload">Add a document</cm-button><cm-button variant="primary" icon="plus">New invoice</cm-button></cm-button-group>
   </cm-page-header>
   <cm-grid min-column-width="160px" gap="12">
     <cm-money-tile label="Cash in banks" value="4030000" kind="bank" icon="building" hint="5 accounts · updated 9:40" href="#banks"></cm-money-tile>
