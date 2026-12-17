@@ -91,6 +91,19 @@ describe('invoice arithmetic: whole paise, no float drift', () => {
   });
 });
 
+describe('cm-totals: rates', () => {
+  it('the 0.25% slab: CGST and SGST each read 0.125%, not a rounded 0.13%', async () => {
+    const { tot } = await mount('<cm-totals subtotal="100000" tax-rate="0.25" supply="intra"></cm-totals>');
+    const text = totalsText(tot);
+    expect(text).toContain('CGST 0.125%=₹125.00');
+    expect(text).toContain('SGST 0.125%=₹125.00');
+    tot.taxRate = 18 as any; await tot.updateComplete;
+    expect(totalsText(tot)).toContain('CGST 9%=₹9,000.00');
+    tot.supply = 'inter'; tot.taxRate = 0.25 as any; await tot.updateComplete;
+    expect(totalsText(tot)).toContain('IGST 0.25%=₹250.00');
+  });
+});
+
 describe('cm-line-items: huge numbers', () => {
   it('22 digits typed into Rate, or 1e21 from the server, show "Rate must be a number" and the component keeps working', async () => {
     const { li } = await mount(`<cm-line-items value='[{"item":"A","quantity":1,"rate":1e21,"tax":18}]'></cm-line-items>`);

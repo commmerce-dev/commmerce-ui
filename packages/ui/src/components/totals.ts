@@ -189,7 +189,8 @@ export class CmTotals extends CmLocalizedElement {
       : html`<span class="${mvClass(m)} ${m.negative ? 'neg' : ''}" aria-hidden="true">${m.visual}</span><span class="sr">${m.spoken}</span>`;
   }
 
-  #pct(rate: number) { return this.formatNumber(rate / 100, { style: 'percent', maximumFractionDigits: 2 }); }
+  /** A rate as a percentage; rates have 2 decimals, so half of one (CGST, SGST) can have 3 (0.125% of the 0.25% slab). */
+  #pct(rate: number, digits = 2) { return this.formatNumber(rate / 100, { style: 'percent', maximumFractionDigits: digits }); }
 
   updated() {
     // One polite message per pause: typing a quantity digit by digit is announced once, with the final total.
@@ -210,7 +211,7 @@ export class CmTotals extends CmLocalizedElement {
       const on = several ? html`<span class="on">${this.t('on', { amount: this.#money(x.taxable).visual })}</span>` : nothing;
       if (generic) return [row(html`${this.t('taxLine', { name: generic, rate: this.#pct(x.rate) })}${on}`, this.#amount(x.tax))];
       if (this.supply === 'intra') {
-        const half = this.#pct(x.rate / 2);
+        const half = this.#pct(x.rate / 2, 3);
         return [row(html`${this.t('cgst', { rate: half })}${on}`, this.#amount(x.cgst ?? 0)), row(html`${this.t('sgst', { rate: half })}${on}`, this.#amount(x.sgst ?? 0))];
       }
       return [row(html`${this.t('igst', { rate: this.#pct(x.rate) })}${on}`, this.#amount(x.tax))];
