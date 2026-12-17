@@ -270,6 +270,19 @@ describe('right-to-left', () => {
     expect(Math.round((Math.atan2(m.b, m.a) * 180) / Math.PI)).toBe(-90); // mirrored, then turned a quarter anticlockwise
   });
 
+  it('finance (1.32): aging bar starts at the right; ledger and report table put their label columns on the right', async () => {
+    const bar = await mountRtl<HTMLElement & { updateComplete: Promise<unknown> }>(`<div style="width:500px"><cm-aging-bar buckets="[500, 300, 200]"></cm-aging-bar></div>`, 'cm-aging-bar');
+    await nextFrame(); await bar.updateComplete;
+    const segs = [...bar.shadowRoot!.querySelectorAll('.seg')].map((s) => s.getBoundingClientRect().left);
+    expect(segs[0]).toBeGreaterThan(segs[2]);
+    const led = await mountRtl<HTMLElement & { updateComplete: Promise<unknown> }>(`<div style="width:900px"><cm-ledger rows='[{"date":"2026-12-01","description":"Rent","out":5000}]'></cm-ledger></div>`, 'cm-ledger');
+    const line = led.shadowRoot!.querySelector('tr.line')!;
+    expect(line.querySelector('.date')!.getBoundingClientRect().left).toBeGreaterThan(line.querySelector('.c-bal')!.getBoundingClientRect().left);
+    const rep = await mountRtl<HTMLElement & { updateComplete: Promise<unknown> }>(`<div style="width:700px"><cm-report-table columns='["FY"]' rows='[{"label":"Cash","values":[10]}]'></cm-report-table></div>`, 'cm-report-table');
+    const tr = rep.shadowRoot!.querySelector('tbody tr')!;
+    expect(tr.querySelector('th')!.getBoundingClientRect().left).toBeGreaterThan(tr.querySelector('td')!.getBoundingClientRect().left);
+  });
+
   it('charts: time still runs left to right and the arrows are not mirrored; legend, tooltip text and bar names follow the page', async () => {
     const el = await mountRtl<HTMLElement & { updateComplete: Promise<unknown> }>(`<div style="width:600px"><cm-chart label="Orders" labels="Mon,Tue,Wed"
       series='[{"name":"Online","values":[1,2,3]},{"name":"Shop","values":[3,2,1]}]'></cm-chart></div>`, 'cm-chart');

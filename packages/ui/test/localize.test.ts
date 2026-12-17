@@ -55,6 +55,24 @@ describe('built-in text: English defaults', () => {
   });
 });
 
+describe('built-in text: finance (1.32)', () => {
+  it('cm-amount, cm-money-tile, cm-aging-bar, cm-ledger and cm-report-table have their own namespaces', async () => {
+    const d = getDefaultStrings();
+    expect(d.amount.minus).toBe('minus {amount}');
+    expect(d.moneyTile.up).toBe('Up {change}');
+    expect(d.agingBar.over90).toBe('Over 90 days');
+    expect(d.ledger.out).toBe('Money out');
+    expect(d.reportTable.change).toBe('Change');
+    setStrings({ ledger: { out: 'Retiros', in: 'Depósitos' } }, 'es');
+    document.documentElement.lang = 'es-MX';
+    const led = await mount<HTMLElement & { outLabel: string; updateComplete: Promise<unknown> }>('<cm-ledger rows=\'[{"description":"A","out":1}]\'></cm-ledger>');
+    expect(led.outLabel).toBe('Retiros');
+    expect([...led.shadowRoot!.querySelectorAll('thead th')].map((t) => t.textContent!.trim()).slice(2, 4)).toEqual(['Retiros', 'Depósitos']);
+    const amt = await mount<HTMLElement & { text: string; updateComplete: Promise<unknown> }>('<cm-amount value="-5" currency="EUR"></cm-amount>');
+    expect(amt.shadowRoot!.querySelector('.sr')!.textContent).toBe('minus EUR\u00a05.00'); // es-MX writes euros this way
+  });
+});
+
 describe('built-in text: per component', () => {
   it('existing label properties still win, and an explicit empty string stays empty', async () => {
     const bar = await mount<CmSaveBar>('<cm-save-bar open save-label="Publish" message=""></cm-save-bar>');
