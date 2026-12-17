@@ -56,6 +56,16 @@ function sampleValue(type: string): unknown {
   return undefined;
 }
 
+// Properties the element normalises when set (they read back in their own form, not the object given): cm-line-items
+// reads `value` as JSON lines and gives the lines back as a new, worked-out array. Checked by content instead.
+const NORMALISED: Record<string, { sample: unknown; check: (got: unknown) => void }> = {
+  'cm-line-items.value': {
+    sample: '[{"item":"A","quantity":2,"rate":3,"tax":0}]',
+    check: (got) => expect(JSON.parse(got as string)).toMatchObject([{ item: 'A', quantity: 2, rate: 3, tax: 0, amount: 6 }]),
+  },
+  'cm-line-items.lines': { sample: [], check: (got) => expect(got).toEqual([]) },
+};
+
 const tagOf = (Wrapper: React.ComponentType<any>) => render(React.createElement(Wrapper)).firstElementChild!.localName;
 
 describe('React wrappers', () => {
@@ -87,11 +97,14 @@ describe('React wrappers', () => {
       it('passes every primitive property through to the element', () => {
         const values: Record<string, unknown> = {};
         for (const p of props) {
-          const v = sampleValue(p.type!.text);
-          if (v !== undefined) values[p.name] = v;
+          const v = NORMALISED[`${tag}.${p.name}`] ? NORMALISED[`${tag}.${p.name}`].sample : sampleValue(p.type!.text);
+          if (v !== undefined && typeof v !== 'object') values[p.name] = v;
         }
         const el = render(React.createElement(Wrapper, values)).firstElementChild as any;
-        for (const [k, v] of Object.entries(values)) expect(el[k], `${tag}.${k}`).toBe(v);
+        for (const [k, v] of Object.entries(values)) {
+          const n = NORMALISED[`${tag}.${k}`];
+          if (n) n.check(el[k]); else expect(el[k], `${tag}.${k}`).toBe(v);
+        }
       });
 
       it('passes array and object properties by reference, not as attributes', () => {
@@ -102,7 +115,8 @@ describe('React wrappers', () => {
         }
         const el = render(React.createElement(Wrapper, values)).firstElementChild as any;
         for (const [k, v] of Object.entries(values)) {
-          expect(el[k], `${tag}.${k}`).toBe(v);
+          const n = NORMALISED[`${tag}.${k}`];
+          if (n) n.check(el[k]); else expect(el[k], `${tag}.${k}`).toBe(v);
           expect(el.getAttribute(k)).toBeNull();
         }
       });
