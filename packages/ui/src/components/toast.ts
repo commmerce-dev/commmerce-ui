@@ -570,4 +570,8 @@ export async function undoable(doIt: () => unknown, undoIt: () => unknown, optio
   return reason;
 }
 
+// On-demand components (cm-line-items) reach undoable() through the registered cm-toast class instead of importing
+// this file, which would move the toast code out of the hosted loader's first file into a shared chunk.
+(CmToast as unknown as { undoable: typeof undoable }).undoable = undoable;
+
 declare global { interface HTMLElementTagNameMap { 'cm-toast': CmToast; 'cm-toast-region': CmToastRegion } }

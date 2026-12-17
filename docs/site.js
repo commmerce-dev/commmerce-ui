@@ -957,6 +957,188 @@ export function LeadPage({ lead, activity }) {
   );
 }`;
 
+// Finance dashboard (1.32): one person's money across banks, cards, loans, customers, vendors and tax, in INR. Sample
+// data; names and companies are invented.
+export const financeDashboardHtml = `<cm-stack gap="16" lang="en-IN">
+  <cm-page-header heading="Good morning" description="Everything you own and owe, across all three books.">
+    <cm-button-group slot="actions"><cm-button variant="secondary" icon="upload">Add a document</cm-button><cm-button variant="primary" icon="plus">New invoice</cm-button></cm-button-group>
+  </cm-page-header>
+  <cm-grid min-column-width="160px" gap="12">
+    <cm-money-tile label="Cash in banks" value="4030000" kind="bank" icon="building" hint="5 accounts · updated 9:40" href="#banks"></cm-money-tile>
+    <cm-money-tile label="Card dues" value="397000" kind="card" icon="credit-card" hint="Next bill 22 Dec" href="#cards"></cm-money-tile>
+    <cm-money-tile label="Loans left" value="4184000" kind="loan" icon="key" hint="EMI ₹48,300 on 5 Jan" href="#loans"></cm-money-tile>
+    <cm-money-tile label="Owed to you" value="1337000" kind="customer" icon="users" hint="₹5.54 L overdue" href="#customers"></cm-money-tile>
+    <cm-money-tile label="You owe vendors" value="520000" kind="vendor" icon="truck" hint="₹60,420 overdue" href="#vendors"></cm-money-tile>
+    <cm-money-tile label="Tax due this month" value="197270" kind="tax" icon="shield" hint="3 filings by 20 Dec" href="#tax"></cm-money-tile>
+  </cm-grid>
+  <cm-grid min-column-width="320px" gap="16">
+    <cm-card heading="Money in and out" description="All books, last 6 months" variant="compact">
+      <cm-chart type="bar" format="currency" currency="INR" label="Money in and out by month" labels="Jul,Aug,Sep,Oct,Nov,Dec"
+        series='[{"name":"Money in","values":[1640000,1480000,1790000,1920000,1850000,1610000],"color":3},{"name":"Money out","values":[1390000,1240000,1460000,1530000,1480000,1290000],"color":2}]'></cm-chart>
+    </cm-card>
+    <cm-card heading="Where personal money went" description="December so far" variant="compact">
+      <cm-donut-chart format="currency" currency="INR" center-label="Spent" label="Personal spending by category, December"
+        segments='[{"name":"Home and EMI","value":48300},{"name":"Travel","value":26800},{"name":"Food and groceries","value":21400},{"name":"Shopping","value":18900},{"name":"Bills and utilities","value":9600},{"name":"Health","value":7200}]'></cm-donut-chart>
+    </cm-card>
+  </cm-grid>
+  <cm-grid min-column-width="320px" gap="16">
+    <cm-card heading="Owed to you" description="₹13.37 L across 6 customers" variant="compact">
+      <cm-button slot="actions" variant="tertiary" href="#customers">All customers</cm-button>
+      <cm-aging-bar label="Owed to you" kind="customer" buckets="[783000, 54200, 212000, 118000, 169360]"></cm-aging-bar>
+    </cm-card>
+    <cm-card heading="You owe" description="₹5.20 L across 5 vendors" variant="compact">
+      <cm-button slot="actions" variant="tertiary" href="#vendors">All vendors</cm-button>
+      <cm-aging-bar label="You owe" kind="vendor" buckets="[460000, 42000, 18420, 0, 0]"></cm-aging-bar>
+    </cm-card>
+  </cm-grid>
+  <cm-grid min-column-width="320px" gap="16">
+    <cm-card heading="Card spending by category" description="All cards, December" variant="compact">
+      <cm-bar-list label="Card spending by category, December" format="currency" currency="INR" color="7"
+        items='[{"label":"Software and cloud","value":96400},{"label":"Travel","value":68200},{"label":"Food and dining","value":41800},{"label":"Shopping","value":38900},{"label":"Fuel","value":14300}]'></cm-bar-list>
+    </cm-card>
+    <cm-card heading="Recent bank lines" description="Current account ·· 0932" variant="compact">
+      <cm-ledger label="Current account, recent lines" group-by="none" opening='{"date":"2026-12-01","balance":1480820}'
+        rows='[{"date":"2026-12-02","description":"NEFT from Northwind Retail Pvt Ltd","in":212400,"status":"matched"},{"date":"2026-12-04","description":"Pixel and Co Design","out":100000,"status":"matched"},{"date":"2026-12-09","description":"Payment gateway settlement","in":402300,"status":"unmatched"}]'></cm-ledger>
+    </cm-card>
+  </cm-grid>
+</cm-stack>`;
+
+const INVOICE_LINES = '[{"item":"Retail analytics platform, December","code":"998314","quantity":1,"rate":150000,"tax":18},{"item":"Store dashboard set-up, 4 locations","code":"998313","quantity":4,"rate":18500,"tax":18},{"item":"Support hours","code":"998316","quantity":12,"rate":1800,"tax":18}]';
+
+export const invoiceViewHtml = `<cm-stack gap="16" lang="en-IN">
+  <style>
+    .iv-list { display: flex; flex-direction: column; }
+    .iv-list a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; padding: 12px 16px; color: inherit; text-decoration: none; border-block-end: 1px solid var(--cm-border-subtle); border-inline-start: 3px solid transparent; }
+    .iv-list a[aria-current="page"] { background: var(--cm-bg-hover); border-inline-start-color: var(--cm-fin-customer); }
+    .iv-list b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .iv-list small { font-size: 12px; color: var(--cm-text-tertiary); }
+    .iv-list .a { font-weight: 600; font-variant-numeric: tabular-nums; text-align: end; }
+    .iv-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: 1; }
+    .iv-bar h2 { margin: 0; margin-inline-end: auto; font-size: 18px; }
+    .iv { font-size: 13px; line-height: 18px; color: var(--cm-text-default); }
+    .iv-top { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 24px; margin-block-end: 24px; }
+    .iv-k { font-size: 12px; color: var(--cm-text-tertiary); }
+    .iv-items { inline-size: 100%; border-collapse: collapse; margin-block: 16px; font-variant-numeric: tabular-nums; }
+    .iv-items th { background: var(--cm-bg-panel-header); color: var(--cm-text-on-dark); font-size: 12px; font-weight: 600; padding: 8px; text-align: start; white-space: nowrap; }
+    .iv-items td { padding: 8px; border-block-end: 1px solid var(--cm-border-subtle); vertical-align: top; }
+    .iv-items .r { text-align: end; }
+    .iv-kv { display: flex; justify-content: space-between; gap: 12px; padding-block: 4px; }
+    .iv > .iv-top:first-child { padding-inline-end: 56px; } /* room for the status ribbon */
+  @media (max-width: 560px) { .iv-items .iv-code, .iv-items .iv-n { display: none; } .iv-items { font-size: 12px; } .iv-items th, .iv-items td { padding: 8px 4px; } }
+  </style>
+  <cm-page-header heading="Invoices">
+    <cm-button slot="actions" variant="primary" icon="plus">New invoice</cm-button>
+  </cm-page-header>
+  <cm-document-view paper status="Sent" status-tone="attention" list-label="Invoices">
+    <div slot="list">
+      <div style="padding:12px;border-block-end:1px solid var(--cm-border-subtle)"><cm-search size="small" label="Search invoices" placeholder="Search invoices"></cm-search></div>
+      <nav class="iv-list" aria-label="Invoices">
+        <a href="#/patterns/invoice-view" aria-current="page"><b>Northwind Retail Pvt Ltd</b><span class="a">₹2,89,808</span><small>MRL/26-27/0158 · 15 Dec</small><span><cm-badge tone="attention">Sent</cm-badge></span></a>
+        <a href="#/patterns/invoice-view"><b>Sunrise Diagnostics</b><span class="a">₹1,00,000</span><small>MRL/26-27/0157 · 12 Dec</small><span><cm-badge tone="information">Part paid</cm-badge></span></a>
+        <a href="#/patterns/invoice-view"><b>Harbour Logistics</b><span class="a">₹1,10,900</span><small>MRL/26-27/0156 · 10 Dec</small><span><cm-badge tone="success">Paid</cm-badge></span></a>
+        <a href="#/patterns/invoice-view"><b>Bluepeak Foods LLP</b><span class="a">₹3,18,900</span><small>MRL/26-27/0155 · 6 Dec</small><span><cm-badge tone="attention">Sent</cm-badge></span></a>
+        <a href="#/patterns/invoice-view"><b>Arcadia Interiors</b><span class="a">₹1,18,000</span><small>MRL/26-27/0149 · 2 Sep</small><span><cm-badge tone="critical">Overdue</cm-badge></span></a>
+      </nav>
+    </div>
+    <div slot="toolbar" class="iv-bar">
+      <h2>MRL/26-27/0158</h2>
+      <cm-badge tone="attention">Sent · due 14 Jan</cm-badge>
+      <cm-button-group label="Invoice actions" overflow="menu">
+        <cm-button size="slim" icon="edit">Edit</cm-button>
+        <cm-button size="slim" icon="send">Send again</cm-button>
+        <cm-button size="slim" icon="download">PDF</cm-button>
+        <cm-button size="slim" variant="primary" icon="rupee">Record payment</cm-button>
+      </cm-button-group>
+    </div>
+    <div class="iv" data-cm-theme="light">
+      <div class="iv-top">
+        <div><div style="font-size:18px;font-weight:600">Meridian Labs Pvt Ltd</div><div class="iv-k">No. 14, 3rd Cross, Indiranagar, Bengaluru 560038<br>GSTIN 29AAKCM4821Q1Z3</div></div>
+        <div style="text-align:end"><div style="font-size:24px;font-weight:600;line-height:32px">Tax invoice</div><div class="iv-k"># MRL/26-27/0158</div></div>
+      </div>
+      <div class="iv-top">
+        <div><div class="iv-k">Bill to</div><b>Northwind Retail Pvt Ltd</b><div class="iv-k">Plot 22, MIDC Andheri East, Mumbai 400093<br>GSTIN 27AAFCN7731L1ZP · Place of supply Maharashtra (27)</div></div>
+        <div style="display:grid;grid-template-columns:auto auto;gap:4px 16px;align-content:start"><span class="iv-k">Invoice date</span><span>15 Dec 2026</span><span class="iv-k">Terms</span><span>Net 30</span><span class="iv-k">Due date</span><span>14 Jan 2027</span></div>
+      </div>
+      <table class="iv-items">
+        <thead><tr><th class="iv-n">#</th><th>Item</th><th class="iv-code">HSN/SAC</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Amount</th></tr></thead>
+        <tbody>
+          <tr><td class="iv-n">1</td><td>Retail analytics platform, December</td><td class="iv-code">998314</td><td class="r">1</td><td class="r">1,50,000.00</td><td class="r">1,50,000.00</td></tr>
+          <tr><td class="iv-n">2</td><td>Store dashboard set-up, 4 locations</td><td class="iv-code">998313</td><td class="r">4</td><td class="r">18,500.00</td><td class="r">74,000.00</td></tr>
+          <tr><td class="iv-n">3</td><td>Support hours</td><td class="iv-code">998316</td><td class="r">12</td><td class="r">1,800.00</td><td class="r">21,600.00</td></tr>
+        </tbody>
+      </table>
+      <cm-totals supply="inter" style="max-width:320px;margin-inline-start:auto" lines='${INVOICE_LINES}'></cm-totals>
+      <p class="iv-k" style="margin:16px 0 0">Two lakh eighty-nine thousand eight hundred and eight rupees only. Pay to ICICI Bank, current account ending 0932, IFSC ICIC0000932.</p>
+    </div>
+    <cm-card slot="aside" heading="Payment" variant="compact">
+      <div class="iv-kv"><span>Total</span><cm-amount value="289808" decimals="0"></cm-amount></div>
+      <div class="iv-kv"><span>Received</span><cm-amount value="0" decimals="0"></cm-amount></div>
+      <div class="iv-kv"><span>TDS expected (10%, 194J)</span><cm-amount value="24560" decimals="0"></cm-amount></div>
+      <div class="iv-kv" style="font-weight:600;border-block-start:1px solid var(--cm-border-subtle);margin-block-start:4px;padding-block-start:8px"><span>Balance</span><cm-amount value="289808" decimals="0"></cm-amount></div>
+    </cm-card>
+    <cm-card slot="aside" heading="Customer" variant="compact">
+      <div class="iv-kv"><span>Also owes</span><cm-amount value="212400" decimals="0" tone="out"></cm-amount></div>
+      <div class="iv-kv"><span>Usually pays in</span><span>41 days</span></div>
+      <a href="#/components/ledger">Open ledger</a>
+    </cm-card>
+    <cm-card slot="aside" heading="History" variant="compact">
+      <cm-timeline label="Invoice history">
+        <cm-timeline-item heading="Viewed by customer" time="16 Dec, 11:02"></cm-timeline-item>
+        <cm-timeline-item heading="Emailed to accounts@northwind.example" time="15 Dec, 18:40"></cm-timeline-item>
+        <cm-timeline-item heading="Created" time="15 Dec, 18:31"></cm-timeline-item>
+      </cm-timeline>
+    </cm-card>
+  </cm-document-view>
+</cm-stack>`;
+
+export const createInvoiceHtml = `<form method="post" action="#/patterns/create-an-invoice" lang="en-IN">
+  <cm-stack gap="16">
+    <cm-page-header heading="New invoice" description="Meridian Labs Pvt Ltd · next number MRL/26-27/0159"></cm-page-header>
+    <cm-card heading="Customer and dates">
+      <cm-grid min-column-width="200px" gap="16">
+        <cm-combobox label="Customer" name="customer" value="Northwind Retail Pvt Ltd" options='["Northwind Retail Pvt Ltd","Bluepeak Foods LLP","Harbour Logistics","Sunrise Diagnostics"]'></cm-combobox>
+        <cm-text-field label="Invoice number" name="number" value="MRL/26-27/0159"></cm-text-field>
+        <cm-date-picker label="Invoice date" name="date" value="2026-12-17"></cm-date-picker>
+        <cm-select label="Terms" name="terms" value="30" options='[{"label":"Due on receipt","value":"0"},{"label":"Net 15","value":"15"},{"label":"Net 30","value":"30"},{"label":"Net 45","value":"45"}]'></cm-select>
+      </cm-grid>
+      <p style="margin:12px 0 0;font-size:12px;color:var(--cm-text-tertiary)">Place of supply Maharashtra (27): IGST applies because it is outside Karnataka.</p>
+    </cm-card>
+    <cm-card heading="Items">
+      <cm-line-items id="new-lines" name="lines" code-label="SAC" required
+        item-options='[{"label":"Support hours","code":"998316","rate":1800,"tax":18},{"label":"Store dashboard set-up","code":"998313","rate":18500,"tax":18},{"label":"Retail analytics platform","code":"998314","rate":150000,"tax":18}]'
+        value='${INVOICE_LINES}'></cm-line-items>
+      <cm-grid min-column-width="280px" gap="24" style="margin-block-start:16px;padding-block-start:16px;border-block-start:1px solid var(--cm-border-subtle)">
+        <cm-stack gap="12">
+          <cm-text-field label="Note to customer" name="note" multiline rows="3" value="Thank you for your business."></cm-text-field>
+          <cm-checkbox name="tds" checked>Customer holds TDS (10%, 194J)</cm-checkbox>
+        </cm-stack>
+        <cm-totals for="new-lines" supply="inter" tds-rate="10" tds-label="194J" round></cm-totals>
+      </cm-grid>
+    </cm-card>
+    <cm-stack direction="inline" gap="8" justify="end" wrap>
+      <cm-button type="submit" name="action" value="draft">Save as draft</cm-button>
+      <cm-button type="submit" variant="primary" icon="send" name="action" value="send">Save and send</cm-button>
+    </cm-stack>
+  </cm-stack>
+</form>`;
+
+export const reconcileHtml = `<cm-stack gap="16" lang="en-IN">
+  <cm-page-header heading="Reconcile" description="ICICI Current · Meridian Labs. Pick a bank line, then confirm what it pays.">
+    <cm-button slot="actions">Rules</cm-button>
+  </cm-page-header>
+  <cm-match-panel split
+    lines='[{"id":"b1","date":"15 Dec","description":"IMPS from Harbour Logistics","amount":110900},{"id":"b2","date":"09 Dec","description":"Payment gateway settlement","amount":402300},{"id":"b3","date":"30 Nov","description":"Bank charges","amount":-590},{"id":"b4","date":"28 Nov","description":"UPI to Metro Courier","amount":-18420}]'
+    candidates-by-line='{"b1":[{"id":"i156","title":"Invoice MRL/26-27/0156","detail":"Harbour Logistics · 10 Dec","amount":110900,"confidence":96},{"id":"i150","title":"Invoice MRL/26-27/0150","detail":"Harbour Logistics · 2 Nov","amount":94400,"confidence":31}],"b2":[{"id":"p81","title":"Gateway payout #pout_Q81","detail":"51 payments, fees ₹2,412","amount":402300,"confidence":99}],"b3":[{"id":"c11","title":"Bank charge, November","detail":"Book to Bank and payment fees","amount":590,"confidence":88}],"b4":[{"id":"mc7731","title":"Bill MC-7731","detail":"Metro Courier Services · 21 Nov","amount":18420,"confidence":92}]}'>
+    <cm-card slot="summary" variant="compact">
+      <cm-grid min-column-width="240px" gap="12">
+        <cm-stack gap="4"><strong>14 lines to match</strong><span style="font-size:13px;color:var(--cm-text-tertiary)">Statement closing <cm-amount value="1956420"></cm-amount> · books <cm-amount value="1462230"></cm-amount> · difference <cm-amount value="494190"></cm-amount></span></cm-stack>
+        <cm-progress-bar label="Matched this month" value="78" show-value></cm-progress-bar>
+      </cm-grid>
+    </cm-card>
+    <p slot="more" style="margin:0;font-size:13px">Not here? <a href="#/patterns/reconcile-a-bank-account">Search invoices and bills</a> or <a href="#/patterns/reconcile-a-bank-account">create a new entry</a>.</p>
+  </cm-match-panel>
+</cm-stack>`;
+
 export const patterns = [
   {
     slug: 'admin-frame', name: 'Admin frame: header, navigation and page', kind: 'example',
@@ -1183,5 +1365,62 @@ export const patterns = [
       'Design for the admin\'s content width at desktop and for 390px phones (the width the review tools test); every ready component already adapts.',
     ],
     notes: ['Try it: open a review, type a reply (the save bar above the frame appears), save, then delete the review. Watch the admin address above the frame.', 'This page plays the admin with App Bridge\'s reference host; your app\'s code is exactly what runs in the frame. Before relying on App Bridge in a store, confirm with support that your store\'s admin is connected (see [[App Bridge|/apps/app-bridge]]).'],
+  },
+  {
+    slug: 'finance-dashboard', name: 'Finance dashboard', kind: 'example',
+    task: 'See everything one person owns and owes, across personal and business books, and what needs attention first.',
+    uses: ['money-tile', 'aging-bar', 'chart', 'donut-chart', 'bar-list', 'ledger', 'amount', 'grid', 'card', 'page-header'],
+    html: financeDashboardHtml,
+    layout: [
+      'A page header with the two actions people take most (add a document, new invoice), then the money strip: six [[Money tiles|/components/money-tile]] in `cm-grid min-column-width="160px"`, one per kind of money, each linking to its page. Six sit on one row on a wide screen and wrap on narrower ones.',
+      'Each kind of money keeps one colour everywhere (`--cm-fin-*`, see [[Colour|/foundations/colors]]): the tile\'s top edge and chip, its chart series (`"color": 3` for money in, the customer colour; `2` for money out, the vendor colour; `7` for cards), its aging bar and its ledger.',
+      'Then pairs of compact cards in `cm-grid min-column-width="320px"`: money in and out by month ([[Chart|/components/chart]], bars) beside where personal money went ([[Donut chart|/components/donut-chart]]); receivables beside payables ([[Aging bar|/components/aging-bar]], each card linking to its full list); card spending by category ([[Bar list|/components/bar-list]]) beside the latest bank lines ([[Ledger|/components/ledger]]).',
+      'Headline amounts are compact (₹40.30 L); tables and statements show full amounts. Screen readers always hear the full amount.',
+      'Red and green keep their meaning across the page: money out and overdue are red, money in is green. Kind colours are never used for text.',
+      'On phones every grid drops to one column; the ledger switches to two-line rows and nothing scrolls sideways.',
+    ],
+    notes: ['Sample data: names, numbers and companies are invented. The page uses `lang="en-IN"`, so amounts use lakh and crore.', 'The finance components are experimental in 1.32: their attributes may still change in a minor release. Web only for now: there are no Flutter widgets for them yet.'],
+  },
+  {
+    slug: 'invoice-view', name: 'Invoice view', kind: 'example',
+    task: 'Open an invoice from the list, read it as the customer sees it, and act on it: send it again, download it, record a payment.',
+    uses: ['document-view', 'totals', 'amount', 'search', 'badge', 'button-group', 'card', 'timeline', 'page-header'],
+    html: invoiceViewHtml,
+    layout: [
+      '[[Document view|/components/document-view]] holds the screen: the invoice list on the start side (a search, then one link per invoice with the customer, amount, number, date and a status badge), the open invoice\'s toolbar, the paper preview and an aside of three compact cards (Payment, Customer, History).',
+      'The toolbar starts with the invoice number and its status badge, then the actions in a [[Button group|/components/button-group]] that moves extra actions into a More menu when space runs out; the one action people take most (Record payment) is primary.',
+      'The paper preview is the light-DOM recipe from the Document view page: letterhead with GSTIN, Tax invoice and number, bill to with the place of supply, dates and terms, the item table with HSN/SAC, [[Totals|/components/totals]] (IGST for an inter-state invoice), the amount in words and the bank details. `data-cm-theme="light"` keeps it a white printed page in the dark theme.',
+      '`status="Sent"` draws the ribbon on the paper in the same word as the toolbar badge. Colours: attention for sent, success for paid, information for part paid, critical for overdue.',
+      'Below 820px the list hides behind "Back to list" and the cards drop under the paper; at 1400px and wider the cards sit beside it.',
+    ],
+    notes: ['Sample data: names, numbers and companies are invented; amounts in Indian English (`lang="en-IN"`).', 'For an invoice your app renders as a PDF, put an `<iframe>` or page images in the default slot instead of the paper recipe, and leave out `paper`.', 'The finance components are experimental in 1.32 and web only for now.'],
+  },
+  {
+    slug: 'create-an-invoice', name: 'Create an invoice', kind: 'example',
+    task: 'Write an invoice: pick the customer, enter the lines, see GST and TDS worked out, and save it as a draft or send it.',
+    uses: ['line-items', 'totals', 'combobox', 'text-field', 'date-picker', 'select', 'checkbox', 'card', 'grid', 'page-header', 'button'],
+    html: createInvoiceHtml,
+    layout: [
+      'A plain `<form method="post">`: every field, [[Line items|/components/line-items]] included, submits with the page, so a Django view reads `request.POST["lines"]` as JSON next to the customer, number, date and terms, and the button pressed (`action=draft` or `send`).',
+      'First card, Customer and dates: customer ([[Combobox|/components/combobox]]), invoice number, date and terms in `cm-grid min-column-width="200px"`, with the place of supply under them in supporting text. When the customer changes, set `supply` on the totals: `intra` when their state is yours (CGST + SGST), `inter` otherwise (IGST).',
+      'Second card, Items: the lines with SAC codes and saved items, then a rule, the note to the customer and the TDS checkbox on the start side, and [[Totals|/components/totals]] on the end side, following the lines with `for`. Toggle `tds-rate` from the checkbox.',
+      'Save as draft and Save and send at the end, the primary one last. Validation messages show under the lines\' fields when Save is pressed, and focus moves to the first one.',
+      'On a phone the cards are full width, each line becomes a stacked block, and fields are 16px so iOS does not zoom.',
+    ],
+    notes: ['Work the totals out again on the server with the same rule (see Totals) before saving: the browser\'s numbers are for display.', 'Sample data: names, numbers and companies are invented.', 'The finance components are experimental in 1.32 and web only for now.'],
+  },
+  {
+    slug: 'reconcile-a-bank-account', name: 'Reconcile a bank account', kind: 'example',
+    task: 'Go through the bank statement line by line and confirm which invoice, bill or payout each line pays, until books and bank agree.',
+    uses: ['match-panel', 'progress-bar', 'amount', 'card', 'grid', 'page-header'],
+    html: reconcileHtml,
+    layout: [
+      'A page header naming the account and the book, with the rules people set for automatic matching as a secondary action.',
+      'The [[Match panel|/components/match-panel]]\'s summary slot holds a compact card: how many lines are left, the statement closing balance against the books and the difference, and a [[Progress bar|/components/progress-bar]] of how much of the month is matched.',
+      'Bank lines on the start side with money in in green and money out in red; the suggested matches for the selected line on the end side, best first, with how sure each is. Match on the best one is primary; "Split across several" opens your split screen.',
+      'On `cm-match`, record the match on the server, remove the line from `lines` and move the selection to the next line. Under the candidates, the `more` slot links to searching your books and creating a new entry.',
+      'Below 720px it is one column: the bank lines, then the matches for the selected line.',
+    ],
+    notes: ['Here every line\'s candidates are in the page, in `candidates-by-line`; a large account loads them into `candidates` on `cm-line-select` instead and sets `loading` meanwhile.', 'Sample data: names, numbers and companies are invented.', 'The finance components are experimental in 1.32 and web only for now.'],
   },
 ];

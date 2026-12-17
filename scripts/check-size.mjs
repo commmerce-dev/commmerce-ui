@@ -27,7 +27,8 @@ function firstLoad(entry, seen = new Set()) {
 
 const loader = [...firstLoad(join(dist, 'commmerce-ui.js'))];
 const first = loader.reduce((n, f) => n + gz(f), 0);
-const chunks = readdirSync(join(dist, 'chunks')).map((f) => join(dist, 'chunks', f));
+// On-demand component files sit in a folder per build (chunks/<build>/, scripts/build-loader.mjs); shared chunks in chunks/.
+const chunks = readdirSync(join(dist, 'chunks'), { recursive: true, withFileTypes: true }).filter((d) => d.isFile()).map((d) => join(d.parentPath, d.name));
 const onDemand = chunks.filter((f) => !loader.includes(f));
 const all = gz(join(dist, 'cdn.js'));
 const result = { loaderFirstLoadKB: kb(first), budgetKB: BUDGET_KB, cdnKB: kb(all), onDemandFiles: onDemand.length, onDemandKB: kb(onDemand.reduce((n, f) => n + gz(f), 0)) };
@@ -36,7 +37,7 @@ if (process.argv.includes('--json')) { console.log(JSON.stringify(result)); proc
 console.log(`commmerce-ui.js first load: ${result.loaderFirstLoadKB} KB compressed (${loader.length} files; budget ${BUDGET_KB} KB)`);
 console.log(`on demand: ${onDemand.length} files, ${result.onDemandKB} KB in all; cdn.js (everything): ${result.cdnKB} KB`);
 const biggest = onDemand.map((f) => [f.split('/').pop(), gz(f)]).sort((a, b) => b[1] - a[1]).slice(0, 8);
-console.log(`largest on demand: ${biggest.map(([f, n]) => `${f.replace(/-[A-Z0-9]+\.js$/, '')} ${kb(n)} KB`).join(', ')}`);
+console.log(`largest on demand: ${biggest.map(([f, n]) => `${f.replace(/(-[A-Z0-9]+)?\.js$/, '')} ${kb(n)} KB`).join(', ')}`);
 if (first > BUDGET_KB * 1024) {
   console.error(`\ncommmerce-ui.js first load is over budget. Load the new component on demand (leave it out of CORE in scripts/gen-autoload.mjs), or make the core smaller.`);
   process.exit(1);

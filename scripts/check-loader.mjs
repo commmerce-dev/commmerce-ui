@@ -57,8 +57,8 @@ for (const name of browsers) {
       const used = [...new Set([...document.querySelectorAll('*')].map((e) => e.localName).filter((n) => n.startsWith('cm-')))];
       return { used, undefined: used.filter((t) => !customElements.get(t)), empty: used.filter((t) => customElements.get(t) && !document.querySelector(t).shadowRoot) };
     });
-    const lazyFiles = chunks.filter((c) => /^(calendar|data-table|date-picker|signature-field)-/.test(c));
-    console.log(`${name} ${path}: ${r.used.length} components, ${chunks.length} chunk files (${lazyFiles.map((c) => c.replace(/-[A-Z0-9]+\.js$/, '')).join(', ') || 'no on-demand ones'})`);
+    const lazyFiles = chunks.filter((c) => /^(calendar|data-table|date-picker|signature-field)\.js$/.test(c));
+    console.log(`${name} ${path}: ${r.used.length} components, ${chunks.length} chunk files (${lazyFiles.map((c) => c.replace(/\.js$/, '')).join(', ') || 'no on-demand ones'})`);
     if (r.undefined.length) fail(`${name} ${path}: not registered: ${r.undefined.join(', ')}`);
     if (r.empty.length) fail(`${name} ${path}: registered but not rendered: ${r.empty.join(', ')}`);
     if (errors.length) fail(`${name} ${path}: errors: ${errors.slice(0, 3).join(' | ')}`);

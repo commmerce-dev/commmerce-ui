@@ -3569,6 +3569,348 @@ ${outreachEvents}
     a11y: ['A native modal `<dialog>` named "Notifications"; the page behind is inert. Esc, the close button and the backdrop fire a cancelable `cm-close`; focus returns to the bell.', 'Unread notifications start with "Unread:" for screen readers, not only bold text. The kind icon is decorative; the words say what happened. A second line is read after the label, separated by a comma.', '"Mark all read" is a real button in the header. When it disappears (nothing unread any more), focus moves to the panel instead of being lost.', 'While `loading`, the placeholder rows are hidden from screen readers and "Loading" is announced through a polite status region.', 'Choosing a notification fires a cancelable `cm-select` (cancel it to route in a single-page app), then closes.', 'Kind icons are line icons in the tone colours on 24px tiles; rows are at least 40px tall with 13px text and 12px times in tabular numbers.'],
     related: ['header-bar', 'banner', 'badge'],
   },
+  {
+    slug: 'amount', tag: 'cm-amount', react: 'Amount', name: 'Amount', group: 'Finance', status: 'experimental', webOnly: true,
+    responsive: ['Inline text that never wraps inside an amount. Use `notation="compact"` where space is short (tiles, chart labels, phone rows): ₹12.45 L instead of ₹12,45,000.00.'],
+    summary: 'An amount of money formatted for the page language: Indian digit grouping, lakh and crore, Dr / Cr balances, a minus screen readers hear, and a foreign amount with its rupee value.',
+    lead: 'Since 1.32. Numbers come from `Intl` in the element\'s language, so `en-IN` groups as ₹12,45,000.00 and `en-US` as ₹1,245,000.00. `notation="compact"` writes ₹12.45 L and ₹1.20 Cr in Indian English and the language\'s own short form elsewhere ($1.2M). `sign` picks the minus (U+2212, the width of a digit), a plus for changes, none, or Dr / Cr for ledger balances; `tone` colours money in green and money out or negatives red. `original-value` and `original-currency` put a foreign bill\'s amount first: "$1,200.00 · ₹1,00,320". Screen readers always hear the full amount with the sign in words.',
+    examples: [
+      { title: 'Full and compact', description: 'The same amounts in full and compact. Point at a compact amount to see it in full.',
+        html: `<cm-stack gap="8">
+  <span>Balance <cm-amount value="1956420"></cm-amount></span>
+  <span>Net worth <cm-amount value="3147000" notation="compact"></cm-amount>, loans <cm-amount value="-4184000" notation="compact"></cm-amount>, mutual funds <cm-amount value="12000000" notation="compact"></cm-amount></span>
+  <span>Below a lakh, compact writes the rupees in full: <cm-amount value="54200" notation="compact"></cm-amount></span>
+</cm-stack>` },
+      { title: 'Signs, Dr / Cr and tone', description: '`sign="drcr"` for party balances; `tone="in"` and `"out"` for money received and paid.',
+        html: `<cm-stack gap="8">
+  <span>Customer balance <cm-amount value="270200" sign="drcr"></cm-amount>, advance from customer <cm-amount value="-15000" sign="drcr"></cm-amount></span>
+  <span>Received <cm-amount value="236000" tone="in" sign="always"></cm-amount>, paid <cm-amount value="-108000" tone="out"></cm-amount></span>
+  <span>Change on last month <cm-amount value="684000" notation="compact" sign="always" tone="in"></cm-amount></span>
+</cm-stack>` },
+      { title: 'A foreign bill', description: 'The bill\'s own amount first, then what it is in the book\'s currency.',
+        html: `<span>Acme Software Inc, licence renewal <cm-amount value="100320" decimals="0" original-value="1200" original-currency="USD"></cm-amount></span>` },
+    ],
+    do: ['Pass numbers, not formatted text, so grouping follows the page language (`lang="en-IN"` for lakh and crore).', 'Use compact for headlines and tight spaces, the full amount in tables, statements and documents.', 'Use `sign="drcr"` for party and ledger balances, and say once on the page which side is Dr.', 'Set `decimals="0"` for whole-rupee reports.'],
+    dont: ['Don\'t write "Rs." or "₹" in your own text next to an amount: the currency is part of it.', 'Don\'t use a hyphen for negative amounts in your own markup: use cm-amount, which draws a real minus and says "minus".', 'Don\'t colour amounts with the finance kind colours: red and green mean money out and in.'],
+    content: ['Lakh and crore are written L and Cr in Indian English, with two decimals: ₹12.45 L, ₹1.20 Cr.', 'A Dr / Cr amount (`sign="drcr"`) is always written in full, even with `notation="compact"`: "Cr" then only ever means credit, never crore (₹1,20,00,000.00 Cr, not ₹1.20 Cr Cr).', 'A foreign amount always shows its currency first, then the converted value: "$1,200.00 · ₹1,00,320".'],
+    a11y: ['The drawn text is hidden from screen readers, which hear the full amount instead: "minus ₹41,84,000.00", "₹1,200.00 debit", never "L" or "Dr" (which reads as "doctor").', 'A compact amount shows the full amount as a tooltip on hover.', 'Colour never carries meaning alone: the minus, plus, Dr and Cr are words or signs too. Built-in words are strings (`amount.*`: `minus`, `plus`, `debit`, `credit`, `lakh`, `crore`).'],
+    related: ['money-tile', 'ledger', 'report-table'],
+  },
+  {
+    slug: 'money-tile', tag: 'cm-money-tile', react: 'MoneyTile', name: 'Money tile', group: 'Finance', status: 'experimental', webOnly: true,
+    responsive: ['Fills the width it is given. Put a row in `cm-grid min-column-width="160px"`: six tiles sit on one row on a wide screen and wrap to two or three on a tablet and two on a phone.', 'The amount is 24px, 20px on phones and in a tile 200px wide or less. Labels and hints wrap.'],
+    summary: 'A dashboard headline for one kind of money: "Cash in banks ₹40.30 L", with the kind\'s colour, an icon, a change and a hint, linking to the page behind it.',
+    lead: 'Since 1.32. The headline numbers a person checks first: cash in banks, card dues, loans left, money owed to you and by you, tax due. `kind` colours the top edge and the icon chip with the kind\'s `--cm-fin-*` colour, so the tile matches its section, chart series and ledger. The amount is a compact [[Amount|/components/amount]] that screen readers hear in full. `change` and `trend` work as in [[Metric|/components/metric]]; with `href` the whole tile is one link. There is no container: use [[Grid|/components/grid]].',
+    examples: [
+      { title: 'The money strip', description: 'Six kinds of money in a `cm-grid min-column-width="160px"`. Resize the example to see the row wrap.',
+        html: `<cm-grid min-column-width="160px" gap="12">
+  <cm-money-tile label="Cash in banks" value="4030000" kind="bank" icon="building" hint="5 accounts · updated 9:40" href="#/components/money-tile"></cm-money-tile>
+  <cm-money-tile label="Card dues" value="397000" kind="card" icon="credit-card" hint="Next bill 22 Dec" href="#/components/money-tile"></cm-money-tile>
+  <cm-money-tile label="Loans left" value="4184000" kind="loan" icon="key" hint="EMI ₹48,300 on 5 Jan" href="#/components/money-tile"></cm-money-tile>
+  <cm-money-tile label="Owed to you" value="1337000" kind="customer" icon="users" hint="₹5.54 L overdue" href="#/components/money-tile"></cm-money-tile>
+  <cm-money-tile label="You owe vendors" value="520000" kind="vendor" icon="truck" hint="₹60,420 overdue" href="#/components/money-tile"></cm-money-tile>
+  <cm-money-tile label="Tax due this month" value="197270" kind="tax" icon="shield" hint="3 filings by 20 Dec" href="#/components/money-tile"></cm-money-tile>
+</cm-grid>` },
+      { title: 'With a change', description: 'Set `trend-sentiment="negative"` when a rise is bad news, as for card dues.',
+        html: `<cm-grid min-column-width="200px" gap="12">
+  <cm-money-tile label="Net worth" value="3147000" icon="trending-up" change="+₹6.84 L" trend="up" hint="vs 30 days ago"></cm-money-tile>
+  <cm-money-tile label="Card dues" value="397000" kind="card" icon="credit-card" change="+₹42,000" trend="up" trend-sentiment="negative" hint="vs last month"></cm-money-tile>
+  <cm-money-tile label="Overdue from customers" value="554000" kind="customer" icon="users" tone="out" hint="4 invoices"></cm-money-tile>
+</cm-grid>` },
+    ],
+    do: ['Show the five or six numbers a person checks first, in a fixed order, each linking to its page.', 'Use the same `kind` as the section the tile opens, so colours match across the product.', 'Say in the hint what the number needs next: "₹5.54 L overdue", "3 filings by 20 Dec".', 'Set `trend-sentiment` whenever up is not good news (dues, money you owe).'],
+    dont: ['Don\'t put buttons or links inside a linked tile: the whole tile is one link.', 'Don\'t use it for numbers that are not money: use [[Metric|/components/metric]].', 'Don\'t invent kinds: unknown kinds get no colour.'],
+    content: ['Labels are two to four words in sentence case: "Cash in banks", "You owe vendors".', 'Hints are one short line without a full stop.'],
+    a11y: ['With `href` the tile is a single link named by the label and the full amount ("Cash in banks ₹40,30,000.00"); the change and hint are its description.', 'The icon chip is decorative. The change arrow\'s meaning is read in words ("Up +₹42,000, bad", strings `moneyTile.*`).', 'Only relative, `#`, http(s), `mailto:` and `tel:` links are followed.'],
+    related: ['amount', 'metric', 'grid', 'aging-bar'],
+  },
+  {
+    slug: 'aging-bar', tag: 'cm-aging-bar', react: 'AgingBar', name: 'Aging bar', group: 'Finance', status: 'experimental', webOnly: true,
+    responsive: ['As wide as its container. The legend shows five buckets across, three across in a space 480px wide or less.', 'Amounts show inside segments only when they fit; every amount is always in the legend and the text alternative.', '`compact` is a 12px bar for a table cell.'],
+    summary: 'Money owed to you or by you, split by how long it has been due: not due, 1–30, 31–60, 61–90 and over 90 days.',
+    lead: 'Since 1.32. One bar in tints of the kind\'s colour (`kind="customer"` for receivables, `"vendor"` for payables), oldest last and in red, with each bucket\'s amount under it. A segment shows its compact amount inside when it fits. Pass five numbers for the standard buckets, or `{ "label", "value" }` objects for your own. `compact` draws a slim bar with no amounts for a table cell, one per customer or vendor.',
+    examples: [
+      { title: 'Receivables and payables', description: 'The dashboard pair. Each bar is one image for screen readers, read with every bucket in full.',
+        html: `<cm-grid min-column-width="280px" gap="16">
+  <cm-card heading="Owed to you" description="₹13.37 L across 6 customers">
+    <cm-aging-bar label="Owed to you" kind="customer" buckets="[783000, 54200, 212000, 118000, 169360]"></cm-aging-bar>
+  </cm-card>
+  <cm-card heading="You owe" description="₹5.20 L across 5 vendors">
+    <cm-aging-bar label="You owe" kind="vendor" buckets="[460000, 42000, 18420, 0, 0]"></cm-aging-bar>
+  </cm-card>
+</cm-grid>` },
+      { title: 'In a table, one bar per customer', description: '`compact` bars in a column; the amounts are in the columns beside them.',
+        html: `<cm-data-table label="Customers with money owed">
+  <table>
+    <thead><tr><th>Customer</th><th style="width:40%">Age of what is open</th><th data-type="money">Open</th></tr></thead>
+    <tbody>
+      <tr><td>Northwind Retail Pvt Ltd</td><td><cm-aging-bar compact kind="customer" label="Northwind Retail" buckets="[212400, 0, 54000, 0, 0]"></cm-aging-bar></td><td data-type="money"><cm-amount value="266400" decimals="0"></cm-amount></td></tr>
+      <tr><td>Arcadia Interiors</td><td><cm-aging-bar compact kind="customer" label="Arcadia Interiors" buckets="[0, 0, 38000, 52000, 118400]"></cm-aging-bar></td><td data-type="money"><cm-amount value="208400" decimals="0"></cm-amount></td></tr>
+      <tr><td>Bluepeak Foods LLP</td><td><cm-aging-bar compact kind="customer" label="Bluepeak Foods" buckets="[236000, 54200, 0, 0, 0]"></cm-aging-bar></td><td data-type="money"><cm-amount value="290200" decimals="0"></cm-amount></td></tr>
+    </tbody>
+  </table>
+</cm-data-table>` },
+      { title: 'Your own buckets', description: 'Any number of buckets; the last is red.',
+        html: `<cm-aging-bar label="GST input credit by age" kind="tax" buckets='[{"label":"This month","value":212880},{"label":"Last month","value":86400},{"label":"Older","value":12300}]'></cm-aging-bar>` },
+    ],
+    do: ['Use `customer` for money owed to you and `vendor` for money you owe.', 'Name the bar with `label`; it starts the text alternative.', 'Put the total in the card description, and link the card to the full list.'],
+    dont: ['Don\'t use it for parts of a total that have no order: use [[Donut chart|/components/donut-chart]] or [[Bar list|/components/bar-list]].', 'Don\'t add your own colours: the tints and the red last bucket carry the meaning together with the legend.'],
+    content: ['Bucket names are short: "Not due", "1–30 days", "Over 90 days" (en dashes between numbers).'],
+    a11y: ['The bar is one image (`role="img"`) whose text names every bucket with its full amount and the total: "Owed to you: Not due ₹7,83,000.00, 1–30 days ₹54,200.00, … Total ₹13,36,560.00". The legend shows the same amounts and is hidden from screen readers so they aren\'t read twice.', 'Amounts inside segments are `text-default` on a tint of at most 60% of the kind colour (AA in both themes, checked on every token build). Each segment has a tooltip with its bucket and full amount.', 'Bucket names and the text alternative are strings (`agingBar.*`).'],
+    related: ['money-tile', 'amount', 'chart'],
+  },
+  {
+    slug: 'ledger', tag: 'cm-ledger', react: 'Ledger', name: 'Ledger', group: 'Finance', status: 'experimental', webOnly: true,
+    responsive: ['Wider than 640px (its own width, not the window\'s): a table with Date, Details, Money out, Money in, Balance and an optional status column. The heading row sticks while the page scrolls (`--cm-ledger-sticky-top` under a sticky header).', '640px or less: each line becomes date and details on one line, then the amount and the balance under them, each with a small label. Nothing scrolls sideways at 360px.'],
+    summary: 'An account register or party statement: dated lines with money out, money in and a running balance, between an opening and a closing balance, with a heading for each month.',
+    lead: 'Since 1.32. Lines come from `rows` (JSON) or a child `<script type="application/json">`, which suits server-rendered pages (Django\'s `json_script`). The balance is counted on from `opening` for lines that don\'t carry one; `increases="out"` counts the other way, for a card, a loan or a customer\'s statement. A heading row starts each month (`group-by="none"` turns it off). Rename the money columns with `out-label` and `in-label` ("Debit", "Credit"), and use `balance-sign="drcr"` for party balances. With Dr / Cr, `normal-balance` says which side a positive balance is on: `debit` (the default) for a bank account, cash or a customer, `credit` for a card, a loan or a vendor, so what you owe reads Cr. It is separate from `increases`: a card is `increases="out" normal-balance="credit"`. Lines with a `status` add a status column: matched lines show a green dot, unmatched lines a "Find match" action that fires `cm-row-action` with `{ action: \'match\', row, id, index }` (give each line your own `id`), or links to `actionHref`.',
+    examples: [
+      { title: 'Bank account register', description: 'Opening and closing balances, month headings, a running balance from the opening, and the match column.',
+        html: `<cm-card heading="Current account ·· 0932" description="Meridian Labs · 1 Nov to 15 Dec 2026" flush>
+  <cm-ledger label="Current account register, 1 Nov to 15 Dec 2026" status-label="Match"
+    opening='{"date":"2026-11-01","balance":1648210}' closing='{"date":"2026-12-15"}'
+    rows='[{"date":"2026-11-03","description":"NEFT from Bluepeak Foods LLP","detail":"Invoice MRL/26-27/0141","in":236000,"status":"matched"},
+      {"date":"2026-11-05","description":"Brightline Office Rentals","detail":"Rent, November · TDS 10% held","out":108000,"status":"matched"},
+      {"date":"2026-11-07","description":"Salary run, October","detail":"15 people","out":884200,"status":"matched"},
+      {"date":"2026-11-20","description":"GST payment, October","detail":"Challan CPIN 2611…4410","out":96820,"status":"matched"},
+      {"id":"t-1105","date":"2026-11-30","description":"Bank charges","detail":"GST included","out":590,"status":"unmatched"},
+      {"date":"2026-12-02","description":"NEFT from Northwind Retail Pvt Ltd","detail":"Invoice MRL/26-27/0152","in":212400,"status":"matched"},
+      {"id":"t-1142","date":"2026-12-09","description":"Payment gateway settlement","detail":"51 payments","in":402300,"status":"unmatched"},
+      {"id":"t-1150","date":"2026-12-15","description":"IMPS from Harbour Logistics","in":110900,"status":"unmatched"}]'></cm-ledger>
+</cm-card>` },
+      { title: 'Customer statement with Dr / Cr', description: 'Invoices raise what the customer owes (`increases="out"`), payments lower it; balances read Dr and Cr.',
+        html: `<cm-ledger label="Statement, Arcadia Interiors" out-label="Invoiced" in-label="Received" increases="out" balance-sign="drcr" group-by="none" decimals="0"
+  opening='{"date":"2026-10-01","balance":0}' closing='{"date":"2026-12-15"}'
+  rows='[{"date":"2026-10-04","description":"Invoice MRL/26-27/0118","out":118400,"href":"#/components/ledger"},
+    {"date":"2026-11-02","description":"Invoice MRL/26-27/0139","out":52000,"href":"#/components/ledger"},
+    {"date":"2026-11-18","description":"Payment by NEFT","in":100000},
+    {"date":"2026-12-01","description":"Invoice MRL/26-27/0150","out":38000,"href":"#/components/ledger"}]'></cm-ledger>` },
+      { title: 'Credit card with Dr / Cr', description: 'Spending raises what you owe (`increases="out"`), and what you owe is a credit (`normal-balance="credit"`): the balance reads Cr. A payment bigger than the balance leaves you in credit, which reads Dr.',
+        html: `<cm-ledger label="Corporate card ·· 4417, December" out-label="Spent" in-label="Paid" increases="out" normal-balance="credit" balance-sign="drcr" group-by="none"
+  opening='{"date":"2026-12-01","balance":41250}' closing='{"date":"2026-12-15"}'
+  rows='[{"date":"2026-12-02","description":"Cloud hosting","detail":"USD 312.00","out":26150},
+    {"date":"2026-12-05","description":"Payment from current account","in":41250},
+    {"date":"2026-12-09","description":"Flights, Bengaluru to Pune","out":11840},
+    {"date":"2026-12-12","description":"Design software","out":4130}]'></cm-ledger>` },
+      { title: 'Vendor statement with Dr / Cr', description: 'Bills raise what you owe the vendor, payments lower it. The bills sit in the column renamed "Billed", which raises the balance (`increases="in"`, the default); what you owe is a credit (`normal-balance="credit"`), so it reads Cr.',
+        html: `<cm-ledger label="Statement, Brightline Office Rentals" in-label="Billed" out-label="Paid" normal-balance="credit" balance-sign="drcr" group-by="none" decimals="0"
+  opening='{"date":"2026-10-01","balance":0}' closing='{"date":"2026-12-15"}'
+  rows='[{"date":"2026-10-01","description":"Bill BOR/2610","detail":"Rent, October: ₹1,08,000 + GST 18%","in":127440,"href":"#/components/ledger"},
+    {"date":"2026-10-05","description":"Payment by NEFT","out":116640},
+    {"date":"2026-10-05","description":"TDS held","detail":"10% of the rent before GST","out":10800},
+    {"date":"2026-11-01","description":"Bill BOR/2611","detail":"Rent, November: ₹1,08,000 + GST 18%","in":127440,"href":"#/components/ledger"},
+    {"date":"2026-11-05","description":"Payment by NEFT","out":116640},
+    {"date":"2026-11-05","description":"TDS held","detail":"10% of the rent before GST","out":10800},
+    {"date":"2026-12-01","description":"Bill BOR/2612","detail":"Rent, December: ₹1,08,000 + GST 18%","in":127440,"href":"#/components/ledger"}]'></cm-ledger>` },
+      { title: 'From a script element', description: 'Server-rendered: the lines, opening and closing in one JSON block inside the element.',
+        html: `<cm-ledger label="Cash in hand, December">
+  <script type="application/json">{"opening":{"date":"2026-12-01","balance":12500},"rows":[{"date":"2026-12-03","description":"Office supplies","out":1840},{"date":"2026-12-08","description":"Cash withdrawal","in":10000},{"date":"2026-12-12","description":"Courier","out":420}],"closing":{"date":"2026-12-15"}}</script>
+</cm-ledger>` },
+    ],
+    do: ['Give lines oldest first, with ISO dates (`2026-11-03`), so months and the running balance come out right.', 'Pass the bank\'s balance on lines that have one; the ledger counts on from there.', 'Link each description to the transaction or document behind it.', 'Use `out-label` and `in-label` for the words your users know: "Debit" and "Credit" on a bank statement, "Invoiced" and "Received" on a customer statement.', 'With `balance-sign="drcr"`, set `normal-balance="credit"` on cards, loans and vendor statements, so what you owe reads Cr.'],
+    dont: ['Don\'t sort newest first: the running balance reads top to bottom.', 'Don\'t put actions other than matching in the status column; open the line to act on it.', 'Don\'t use it for lists of documents (invoices, bills): use [[Data table|/components/data-table]].'],
+    content: ['Descriptions name the other party or what happened: "NEFT from Bluepeak Foods LLP", "Bank charges". The detail line gives the reference: "Invoice MRL/26-27/0141".'],
+    a11y: ['A real table named by `label`, with column headings, the description as each line\'s row heading, and a row-group heading per month. The table, rows and cells carry explicit roles, so the phone layout keeps its table semantics.', 'Negative balances are drawn with a minus sign and read as "minus"; Dr and Cr are read as "debit" and "credit".', 'Status is a dot and text; unmatched lines read "Not matched," before the "Find match" button. Money out and in are coloured, but the column (or, on phones, a small label) says which is which.', 'Every heading and status word is a string (`ledger.*`).'],
+    related: ['amount', 'report-table', 'data-table'],
+  },
+  {
+    slug: 'report-table', tag: 'cm-report-table', react: 'ReportTable', name: 'Report table', group: 'Finance', status: 'experimental', webOnly: true,
+    responsive: ['As wide as its container. When the columns don\'t fit (a phone), the table scrolls sideways inside itself and the first column stays pinned, so each line keeps its name; the page never scrolls sideways.', 'Printed: no fills or colours, black rules, every collapsed group shown.'],
+    summary: 'A financial statement, such as profit and loss, balance sheet, GST summary or trial balance, with indented lines, collapsible groups, subtotals, a double-ruled total and a change column.',
+    lead: 'Since 1.32. `rows` are lines with a `label`, an indent `level` (1 to 3), a `type` (`group`, `row`, `subtotal` or `total`) and one number per column in `values`; `href` makes the label a drill-down link. Group headings collapse the lines under them (their subtotal stays). `compare="0,1"` adds a Change column, column 0 against column 1 as a percentage, coloured by whether the change is good news: set `good: "down"` on an expense group and its lines and subtotal follow. Numbers are right-aligned in tabular numerals; negatives get a real minus.',
+    examples: [
+      { title: 'Profit and loss, this year against last', description: 'Collapse a group with its heading. Expenses rising is bad, so Salaries is red and Travel green.',
+        html: `<cm-card heading="Profit and loss" description="Meridian Labs Pvt Ltd · 1 Apr to 15 Dec 2026, compared with the same period last year" flush>
+  <cm-report-table label="Profit and loss, 1 Apr to 15 Dec 2026" decimals="0" compare="0,1"
+    columns='[{"label":"This year"},{"label":"Last year"}]'
+    rows='[{"label":"Income","type":"group"},
+      {"label":"Sales of services","level":2,"values":[4826400,3912800],"href":"#/components/report-table"},
+      {"label":"Northwind Retail Pvt Ltd","level":3,"values":[1384200,1022000]},
+      {"label":"Bluepeak Foods LLP","level":3,"values":[1106800,846000]},
+      {"label":"Other customers","level":3,"values":[2335400,2044800]},
+      {"label":"Platform sales","level":2,"values":[1612300,1248900],"href":"#/components/report-table"},
+      {"label":"Interest on deposits","level":2,"values":[38420,41200]},
+      {"label":"Total income","type":"subtotal","values":[6477120,5202900]},
+      {"label":"Expenses","type":"group","good":"down"},
+      {"label":"Salaries and PF","level":2,"values":[3624800,3018400],"href":"#/components/report-table"},
+      {"label":"Rent","level":2,"values":[648000,600000]},
+      {"label":"Cloud and software","level":2,"values":[538200,402600]},
+      {"label":"Design and contractors","level":2,"values":[412600,288000]},
+      {"label":"Travel","level":2,"values":[96400,118200]},
+      {"label":"Bank and payment fees","level":2,"values":[41830,33620]},
+      {"label":"Depreciation","level":2,"values":[84000,84000]},
+      {"label":"Total expenses","type":"subtotal","values":[5445830,4544820]},
+      {"label":"Net profit","type":"total","values":[1031290,658080]}]'></cm-report-table>
+</cm-card>` },
+      { title: 'GST summary', description: 'One column, no comparison. `negative="parentheses"` draws the input credit in brackets, as Indian statements often do; screen readers still hear "minus".',
+        html: `<cm-report-table label="GST summary, November" label-heading="GSTR-3B" decimals="0" negative="parentheses" columns='["November"]'
+  rows='[{"label":"Output tax","type":"group"},{"label":"CGST","level":2,"values":[98420]},{"label":"SGST","level":2,"values":[98420]},{"label":"IGST","level":2,"values":[56240]},{"label":"Total output tax","type":"subtotal","values":[253080]},
+    {"label":"Input tax credit","type":"group"},{"label":"CGST","level":2,"values":[-62100]},{"label":"SGST","level":2,"values":[-62100]},{"label":"IGST","level":2,"values":[-10640]},{"label":"Total input credit","type":"subtotal","values":[-134840]},
+    {"label":"Net GST payable","type":"total","values":[118240]}]'></cm-report-table>` },
+    ],
+    do: ['Use groups for the statement\'s sections, levels 2 and 3 for accounts and sub-accounts, a subtotal per group and one total.', 'Set `good: "down"` on expense and liability groups.', 'Link accounts to their ledger with `href` so people can drill down.', 'Use `decimals="0"` for statements in whole rupees.'],
+    dont: ['Don\'t mix minus signs and brackets on one page: pick `negative="parentheses"` for every statement or none.', 'Don\'t use it for lists of records: use [[Data table|/components/data-table]].', 'Don\'t compute subtotals in the browser: pass the numbers your books hold, so the report matches them to the paisa.'],
+    content: ['Group headings and totals are sentence case: "Income", "Total expenses", "Net profit".', 'Column headings name the period: "This year", "FY 2025-26", "November".'],
+    a11y: ['A real table named by `label`: column headings, and each line\'s label as its row heading. When it is too wide for its space, the scroller becomes a region with a Tab stop named by `label`, or by the built-in string `reportTable.region` ("Report") when there is none: give every statement a `label`.', 'Group headings are buttons with `aria-expanded` and `aria-controls` (the lines they hide); Enter or Space collapse and expand them, and `cm-toggle` fires with `{ open, row, index }`. It bubbles, and cm-accordion, cm-action-menu, cm-nested-list and cm-setup-guide fire `cm-toggle` too, so a listener on an ancestor checks `event.target` (`if (e.target.localName === \'cm-report-table\')`).', 'The change reads in words: "Up 23.3%, good", "Down 6.7%, bad", "No change", "No comparison" (strings `reportTable.*`). Negative amounts read "minus".'],
+    keyboard: [['Tab', 'Moves through group headings and drill-down links.'], ['Enter or Space', 'Collapses or expands the focused group.']],
+    related: ['ledger', 'amount', 'data-table'],
+  },
+  {
+    slug: 'line-items', tag: 'cm-line-items', react: 'LineItems', name: 'Line items', group: 'Finance', status: 'experimental', webOnly: true,
+    responsive: ['Wider than 560px (its own width): a table with Item and description, Qty, Rate, Tax, an optional Discount, Amount and a remove button per line.', '560px or less: each line is a block: the item across the top, then quantity and rate, tax and discount side by side with small labels, then the amount and the remove button. Nothing scrolls sideways at 360px.', 'On touch screens fields are 44px tall with 16px text, so iOS Safari does not zoom in when one is tapped.'],
+    summary: 'The lines of an invoice or bill, edited in place: item, quantity, rate, tax and discount, with each amount worked out as you type. A form control that submits the lines as JSON.',
+    lead: 'Since 1.32. Starting lines come from `value` (JSON). Each line has an item (with an HSN/SAC code under it when `code-label` is set), a quantity, a rate, a tax rate from `tax-rates` (default the GST slabs 0, 5, 12, 18 and 28%) and, with `discount`, a percentage off. Amounts are worked out in whole paise, never floating point. Inside a `<form>` the lines are submitted as one JSON value under `name`, so a Django, Rails or PHP page reads them with the rest of the form (`json.loads(request.POST["lines"])`); `form.reset()` goes back to `value`. Every change fires `cm-change` with `{ lines, totals }`. Point a [[Totals|/components/totals]] at it with `for`, and give both the same `supply` (`intra` for CGST + SGST): the totals in the event then match what Totals shows to the paisa (round off and TDS are only on Totals). `item-options` offers saved items that fill a line when picked; `readonly` shows the lines without fields.',
+    examples: [
+      { title: 'A new invoice', description: 'Type in any field; the totals follow. Enter in the tax field of the last line adds a line. Remove a line and Undo it from the toast.',
+        html: `<cm-line-items id="inv-lines" name="lines" code-label="SAC" lang="en-IN"
+  item-options='[{"label":"Support hours","code":"998316","rate":1800,"tax":18},{"label":"Store dashboard set-up","code":"998313","rate":18500,"tax":18},{"label":"Printed brochures, 100","code":"4911","rate":4200,"tax":12}]'
+  value='[{"item":"Retail analytics platform, December","code":"998314","quantity":1,"rate":150000,"tax":18},
+    {"item":"Store dashboard set-up, 4 locations","code":"998313","quantity":4,"rate":18500,"tax":18},
+    {"item":"Support hours","code":"998316","quantity":12,"rate":1800,"tax":18}]'></cm-line-items>
+<cm-totals for="inv-lines" supply="inter" tds-rate="10" tds-label="194J" round lang="en-IN" style="max-width:380px;margin-inline-start:auto;margin-block-start:16px"></cm-totals>` },
+      { title: 'With discounts, another tax', description: '`discount` adds a Discount column; `tax-rates` and `tax-label` for VAT.',
+        html: `<cm-line-items discount tax-label="VAT" tax-rates="[0, 5, 20]" currency="GBP" lang="en-GB"
+  value='[{"item":"Annual licence, 10 seats","quantity":1,"rate":2400,"tax":20,"discount":15},{"item":"Training day","quantity":2,"rate":650,"tax":20}]'></cm-line-items>` },
+      { title: 'Read-only', description: 'A sent invoice: the same lines as text.',
+        html: `<cm-line-items readonly code-label="SAC" lang="en-IN" value='[{"item":"Retail analytics platform, December","code":"998314","quantity":1,"rate":150000,"tax":18},{"item":"Support hours","code":"998316","quantity":12,"rate":1800,"tax":18}]'></cm-line-items>` },
+    ],
+    do: ['Read the submitted JSON on the server and work the totals out again there: the browser\'s numbers are for display.', 'Set `code-label="HSN/SAC"` (or `"SAC"` for services) on Indian GST invoices.', 'Offer the items people sell often as `item-options`, with their code, rate and tax.', 'Pair it with [[Totals|/components/totals]] and switch `supply` when the place of supply changes.'],
+    dont: ['Don\'t put it in a card that scrolls sideways: it stacks its lines on narrow screens by itself.', 'Don\'t send amounts formatted for a language in `value` (`"1.200,50"`): send numbers (`"rate": 150000`) or dot-decimal strings (`"rate": "1200.50"`, as Django writes a Decimal), which are read the same in every language.', 'Don\'t use it for documents that can\'t change: use `readonly`, or a plain table in the paper preview.'],
+    content: ['Item names say what was sold and for when: "Retail analytics platform, December".', 'Column headings and messages are built-in strings (`lineItems.*`): "Qty", "Rate", "Quantity must be more than 0", "Rate must be a number".'],
+    a11y: ['A real table named by `label` ("Line items"), with column headings; every field is named by its column and line ("Rate, line 3"), and so is each remove button ("Remove line 2").', 'A wrong value shows its message under the field once the field is left, and on every field when the form is submitted; the field is `aria-invalid` and described by the message. The form will not submit until they are fixed.', 'After a line is removed focus moves to the next line\'s remove button (or the line above, or Add line); Undo puts the line back and focuses its item.'],
+    keyboard: [['Tab', 'Moves through each line\'s fields in order: item, code, quantity, rate, tax, discount, remove; then the next line.'], ['Enter', 'In the last field of the last line (tax, or discount when shown), adds a line and moves to its item.']],
+    related: ['totals', 'document-view', 'amount'],
+  },
+  {
+    slug: 'totals', tag: 'cm-totals', react: 'Totals', name: 'Totals', group: 'Finance', status: 'experimental', webOnly: true,
+    responsive: ['A column of label and amount rows as wide as its container; put it at the end of the lines with `max-width: 380px; margin-inline-start: auto`. On a phone it takes the full width.'],
+    summary: 'The totals of an invoice or bill: sub total, GST as CGST and SGST or IGST per rate, round off, total, and the TDS a customer holds back.',
+    lead: 'Since 1.32. `supply="intra"` (the customer is in your state) shows CGST and SGST at half the rate each; `supply="inter"` (another state, or an export) shows IGST; with several rates there is a line per rate with the amount it is worked out on. Elsewhere set `tax-label` ("VAT") for one tax line per rate. `tds-rate` and `tds-label` add "Customer will hold TDS 10% (194J)" and "You will receive" (on a bill, `tds-by="you"`: "You will hold TDS", "You will pay"). `round` rounds the total to the rupee and shows the Round off line. It follows a [[Line items|/components/line-items]] with `for`, or takes `lines`, or a `subtotal` and `tax-rate` from the server.',
+    examples: [
+      { title: 'Inter-state: IGST, TDS, round off', description: 'An invoice from Karnataka to Maharashtra.',
+        html: `<cm-totals lang="en-IN" supply="inter" tds-rate="10" tds-label="194J" round style="max-width:380px"
+  lines='[{"quantity":1,"rate":150000,"tax":18},{"quantity":4,"rate":18500,"tax":18},{"quantity":12,"rate":1800,"tax":18}]'></cm-totals>` },
+      { title: 'Intra-state with two rates', description: 'CGST and SGST per rate, each with what it is worked out on.',
+        html: `<cm-totals lang="en-IN" supply="intra" round style="max-width:380px"
+  lines='[{"quantity":2,"rate":4200,"tax":12},{"quantity":10,"rate":1800,"tax":18},{"quantity":3,"rate":33.33,"tax":18}]'></cm-totals>` },
+      { title: 'A bill with TDS you hold', description: 'Rent: you hold 10% TDS under 194-I and pay the rest.',
+        html: `<cm-totals lang="en-IN" supply="intra" subtotal="108000" tax-rate="18" tds-rate="10" tds-label="194-I" tds-by="you" style="max-width:380px"></cm-totals>` },
+    ],
+    do: ['Pass `supply` from the place of supply on the invoice, and change it when that changes.', 'Store and print the numbers your server works out with the same rule (below), so the invoice matches your books to the paisa.', 'Show TDS only when the customer has said they deduct it.'],
+    dont: ['Don\'t add CGST and SGST yourself, or round each line: tax is worked out per rate on the sum of the lines.', 'Don\'t use it for a statement of several invoices: use [[Report table|/components/report-table]].'],
+    content: ['Rounding rule: amounts are whole paise. A line is quantity × rate less its discount, rounded to the paisa. Tax is worked out per rate on the sum of the lines at that rate, rounded to the paisa; CGST and SGST are each half the rate, rounded on their own, so they are always equal (and may differ by a paisa from IGST on the same lines). TDS is the TDS rate on the sub total, before GST. `round` rounds the total to the nearest rupee. Halves round away from zero: 0.5 paisa up to 1 paisa, 50 paise up to a rupee.', 'Labels are built-in strings (`totals.*`): "Sub total", "CGST {rate}", "Round off", "Customer will hold TDS {rate}{section}", "You will receive".'],
+    a11y: ['The rows are a description list inside a group named "Totals"; negative amounts (TDS, a round down) are drawn with a minus and read as "minus".', 'When the total changes, one polite live region inside the component says "Total ₹2,89,808.00" once, a second after the typing stops, never once per key.'],
+    related: ['line-items', 'amount', 'document-view'],
+  },
+  {
+    slug: 'document-view', tag: 'cm-document-view', react: 'DocumentView', name: 'Document view', group: 'Finance', status: 'experimental', webOnly: true,
+    responsive: ['It follows its own width (container queries), not the window\'s. 820px and wider: the list (320px, `--cm-document-view-list-width`) beside the document; the list scrolls on its own, without a scrollbar.', 'Below 820px: one pane at a time. The document shows with a "Back to list" control; pressing it shows the list (`view="list"`). The aside drops below the document.', '1400px and wider: the aside (280px) sits beside the paper. Printed: only the document, without the shadow.'],
+    summary: 'A split view for invoices, bills and other documents: the list, the open document with its toolbar and a corner status ribbon, and payment, customer and history boxes beside it.',
+    lead: 'Since 1.32. Four slots: `list` (a [[Resource list|/components/resource-list]] or links), `toolbar` (the document number, a status badge and the actions), the default slot (the document: an HTML preview, page images or an `<iframe>` of the PDF your app makes) and `aside` (cards). `status` and `status-tone` draw a ribbon across the document\'s corner ("Sent", "Paid", "Overdue"). `paper` draws the document as a white sheet with dark ink that stays white in the dark theme, like printed paper. The paper invoice below is a recipe with classes in the example, not a component: copy it and change it to match your invoice.',
+    examples: [
+      { title: 'Invoice with a paper preview', description: 'A recipe for the invoice itself: letterhead, bill to, the items, totals, the amount in words and bank details. `data-cm-theme="light"` on the sheet keeps its colours light in the dark theme. Narrow the window to see Back to list.',
+        html: `<style>
+  .inv-list { display: flex; flex-direction: column; }
+  .inv-list a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; padding: 12px 16px; color: inherit; text-decoration: none; border-block-end: 1px solid var(--cm-border-subtle); border-inline-start: 3px solid transparent; }
+  .inv-list a[aria-current="page"] { background: var(--cm-bg-hover); border-inline-start-color: var(--cm-fin-customer); }
+  .inv-list b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .inv-list small { font-size: 12px; color: var(--cm-text-tertiary); }
+  .inv-list .a { font-weight: 600; font-variant-numeric: tabular-nums; text-align: end; }
+  .inv-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: 1; }
+  .inv-bar h2 { margin: 0; margin-inline-end: auto; font-size: 18px; }
+  .inv { font-size: 13px; line-height: 18px; color: var(--cm-text-default); }
+  .inv-top { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 24px; margin-block-end: 24px; }
+  .inv-firm { font-size: 18px; font-weight: 600; }
+  .inv-k { font-size: 12px; color: var(--cm-text-tertiary); }
+  .inv-title { margin: 0; font-size: 24px; font-weight: 600; }
+  .inv-dates { display: grid; grid-template-columns: auto auto; gap: 4px 16px; align-content: start; }
+  .inv-items { inline-size: 100%; border-collapse: collapse; margin-block: 16px; font-variant-numeric: tabular-nums; }
+  .inv-items th { background: var(--cm-bg-panel-header); color: var(--cm-text-on-dark); font-size: 12px; font-weight: 600; padding: 8px; text-align: start; white-space: nowrap; }
+  .inv-items td { padding: 8px; border-block-end: 1px solid var(--cm-border-subtle); vertical-align: top; }
+  .inv-items .r { text-align: end; }
+  .inv-totals { margin-inline-start: auto; max-inline-size: 320px; }
+  .inv-words { margin: 16px 0 0; font-size: 12px; color: var(--cm-text-tertiary); }
+  .inv > .inv-top:first-child { padding-inline-end: 56px; } /* room for the status ribbon */
+  @media (max-width: 560px) { .inv-items .inv-code, .inv-items .inv-n { display: none; } .inv-items { font-size: 12px; } .inv-items th, .inv-items td { padding: 8px 4px; } }
+</style>
+<cm-document-view lang="en-IN" paper status="Sent" status-tone="attention" list-label="Invoices">
+  <nav slot="list" class="inv-list" aria-label="Invoices">
+    <a href="#/components/document-view" aria-current="page"><b>Northwind Retail Pvt Ltd</b><span class="a">₹2,89,808</span><small>MRL/26-27/0158 · 15 Dec</small><span><cm-badge tone="attention">Sent</cm-badge></span></a>
+    <a href="#/components/document-view"><b>Sunrise Diagnostics</b><span class="a">₹1,00,000</span><small>MRL/26-27/0157 · 12 Dec</small><span><cm-badge tone="information">Part paid</cm-badge></span></a>
+    <a href="#/components/document-view"><b>Harbour Logistics</b><span class="a">₹1,10,900</span><small>MRL/26-27/0156 · 10 Dec</small><span><cm-badge tone="success">Paid</cm-badge></span></a>
+    <a href="#/components/document-view"><b>Arcadia Interiors</b><span class="a">₹1,18,000</span><small>MRL/26-27/0149 · 2 Sep</small><span><cm-badge tone="critical">Overdue</cm-badge></span></a>
+  </nav>
+  <div slot="toolbar" class="inv-bar">
+    <h2>MRL/26-27/0158</h2>
+    <cm-badge tone="attention">Sent · due 14 Jan</cm-badge>
+    <cm-button size="slim" icon="edit">Edit</cm-button>
+    <cm-button size="slim" icon="download">PDF</cm-button>
+    <cm-button size="slim" variant="primary" icon="rupee">Record payment</cm-button>
+  </div>
+  <div class="inv" data-cm-theme="light">
+    <div class="inv-top">
+      <div><div class="inv-firm">Meridian Labs Pvt Ltd</div><div class="inv-k">No. 14, 3rd Cross, Indiranagar, Bengaluru 560038<br>GSTIN 29AAKCM4821Q1Z3</div></div>
+      <div style="text-align:end"><h3 class="inv-title">Tax invoice</h3><div class="inv-k"># MRL/26-27/0158</div></div>
+    </div>
+    <div class="inv-top">
+      <div><div class="inv-k">Bill to</div><b>Northwind Retail Pvt Ltd</b><div class="inv-k">Plot 22, MIDC Andheri East, Mumbai 400093<br>GSTIN 27AAFCN7731L1ZP · Place of supply Maharashtra (27)</div></div>
+      <div class="inv-dates"><span class="inv-k">Invoice date</span><span>15 Dec 2026</span><span class="inv-k">Terms</span><span>Net 30</span><span class="inv-k">Due date</span><span>14 Jan 2027</span></div>
+    </div>
+    <table class="inv-items">
+      <thead><tr><th class="inv-n">#</th><th>Item</th><th class="inv-code">HSN/SAC</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Amount</th></tr></thead>
+      <tbody>
+        <tr><td class="inv-n">1</td><td>Retail analytics platform, December</td><td class="inv-code">998314</td><td class="r">1</td><td class="r">1,50,000.00</td><td class="r">1,50,000.00</td></tr>
+        <tr><td class="inv-n">2</td><td>Store dashboard set-up, 4 locations</td><td class="inv-code">998313</td><td class="r">4</td><td class="r">18,500.00</td><td class="r">74,000.00</td></tr>
+        <tr><td class="inv-n">3</td><td>Support hours</td><td class="inv-code">998316</td><td class="r">12</td><td class="r">1,800.00</td><td class="r">21,600.00</td></tr>
+      </tbody>
+    </table>
+    <cm-totals class="inv-totals" supply="inter" lines='[{"quantity":1,"rate":150000,"tax":18},{"quantity":4,"rate":18500,"tax":18},{"quantity":12,"rate":1800,"tax":18}]'></cm-totals>
+    <p class="inv-words">Two lakh eighty-nine thousand eight hundred and eight rupees only. Pay to ICICI Bank, current account ending 0932, IFSC ICIC0000932.</p>
+  </div>
+  <cm-card slot="aside" heading="Payment" variant="compact">
+    <cm-stack gap="4"><span>Total <cm-amount value="289808"></cm-amount></span><span>Received <cm-amount value="0"></cm-amount></span><span>TDS expected (10%, 194J) <cm-amount value="24560"></cm-amount></span><strong>Balance <cm-amount value="289808"></cm-amount></strong></cm-stack>
+  </cm-card>
+  <cm-card slot="aside" heading="History" variant="compact">
+    <cm-stack gap="4"><span>Viewed by customer · 16 Dec, 11:02</span><span>Emailed to accounts@northwind.example · 15 Dec, 18:40</span><span>Created · 15 Dec, 18:31</span></cm-stack>
+  </cm-card>
+</cm-document-view>` },
+      { title: 'A PDF your app made', description: 'Without `paper`, the default slot is just the document area: here an image of a scanned bill, with a ribbon.',
+        html: `<cm-document-view status="Overdue" status-tone="critical" style="--cm-document-view-height: 360px">
+  <nav slot="list" aria-label="Bills" style="padding:12px 16px"><a href="#/components/document-view" aria-current="page">Brightline Office Rentals · ₹1,27,440</a></nav>
+  <div slot="toolbar"><strong>Bill BOR/1126</strong></div>
+  <div style="display:grid;place-items:center;min-height:240px;background:var(--cm-bg-surface);border:1px dashed var(--cm-border-input);border-radius:var(--cm-radius-sm)">Your app's &lt;iframe&gt; or &lt;img&gt; of the PDF goes here</div>
+</cm-document-view>` },
+    ],
+    do: ['Keep the list pane to what helps pick the next document: the party, the amount, the number and date, the status.', 'Use a status badge in the toolbar and the same word on the ribbon.', 'On narrow screens, call `showDocument()` when a list item opens without a page load.'],
+    dont: ['Don\'t make the paper dark in the dark theme: invoices are printed and sent as PDFs, and should look like them.', 'Don\'t put more than three cards in the aside.', 'Don\'t write the ribbon in capitals: sentence case, like every label.'],
+    content: ['Ribbon words are short: "Sent", "Paid", "Part paid", "Overdue", "Draft", "Void".'],
+    a11y: ['The list pane, the document (an `article` named "Document") and the aside ("Details") are named regions; rename the list with `list-label`.', 'The ribbon is read as "Status: Sent".', '"Back to list" is a real button; after it, focus moves to the list.'],
+    related: ['totals', 'line-items', 'resource-list'],
+  },
+  {
+    slug: 'match-panel', tag: 'cm-match-panel', react: 'MatchPanel', name: 'Match panel', group: 'Finance', status: 'experimental', webOnly: true,
+    responsive: ['It follows its own width. 720px and wider: the lines to match, an arrow, and the suggested matches side by side.', 'Below 720px: one column, the lines and then the matches for the selected line, which the matches heading names ("For IMPS from Harbour Logistics"). Nothing scrolls sideways at 360px.'],
+    summary: 'Bank reconciliation: statement lines on one side, and the entries in your books that may match the selected line on the other, with how sure each suggestion is.',
+    lead: 'Since 1.32. `lines` holds the lines to match (`id`, `date`, `description`, `amount`: negative for money out); `candidates` the suggested matches for the selected line (`id`, `title`, `detail`, `amount`, `confidence` 0 to 100), best first. Selecting a line fires `cm-line-select` with its id so your app can load candidates into `candidates` (set `loading` meanwhile). A server-rendered page can instead give every line\'s candidates up front in `candidates-by-line`, an object keyed by line id. Each candidate has a Match button (`cm-match` with `{ line, candidate }`, the two ids); the best one\'s is primary, and `split` adds "Split across several" (`cm-split`). The `summary` slot sits on top (lines left, the difference, a [[Progress bar|/components/progress-bar]]) and the `more` slot under the candidates.',
+    examples: [
+      { title: 'Reconcile a current account', description: 'Pick a line with the arrow keys; the matches follow. Candidates for every line are in the page (an object keyed by line id).',
+        html: `<cm-match-panel lang="en-IN" split
+  lines='[{"id":"b1","date":"15 Dec","description":"IMPS from Harbour Logistics","amount":110900},{"id":"b2","date":"09 Dec","description":"Payment gateway settlement","amount":402300},{"id":"b3","date":"30 Nov","description":"Bank charges","amount":-590},{"id":"b4","date":"28 Nov","description":"UPI to Metro Courier","amount":-18420}]'
+  candidates-by-line='{"b1":[{"id":"i156","title":"Invoice MRL/26-27/0156","detail":"Harbour Logistics · 10 Dec","amount":110900,"confidence":96},{"id":"i150","title":"Invoice MRL/26-27/0150","detail":"Harbour Logistics · 2 Nov","amount":94400,"confidence":31}],
+    "b2":[{"id":"p81","title":"Gateway payout #pout_Q81","detail":"51 payments, fees ₹2,412","amount":402300,"confidence":99}],
+    "b3":[{"id":"c11","title":"Bank charge, November","detail":"Book to Bank and payment fees","amount":590,"confidence":88}],
+    "b4":[{"id":"mc7731","title":"Bill MC-7731","detail":"Metro Courier Services · 21 Nov","amount":18420,"confidence":92}]}'>
+  <cm-stack slot="summary" gap="8"><strong>14 lines to match</strong><cm-progress-bar label="Matched this month" value="78" show-value style="max-width:320px"></cm-progress-bar></cm-stack>
+  <p slot="more" style="margin:0;font-size:13px">Not here? <a href="#/components/match-panel">Search invoices and bills</a> or <a href="#/components/match-panel">create a new entry</a>.</p>
+</cm-match-panel>` },
+    ],
+    do: ['Sort the lines the way the statement does, and keep matched lines out of `lines`.', 'Give every candidate a `confidence` from your matching rules, so the best one is first and primary.', 'Load candidates on `cm-line-select` and set `loading` until they arrive, or render them all up front in `candidates-by-line`.'],
+    dont: ['Don\'t match automatically above some confidence without showing it: let people confirm.', 'Don\'t put actions other than matching on a candidate; "create a new entry" goes in the `more` slot.'],
+    content: ['Confidence reads "96% sure" (string `matchPanel.sure`). Titles name the document: "Invoice MRL/26-27/0156", "Bill MC-7731".'],
+    a11y: ['The lines are a list box named by its heading: one Tab stop, with the selected line `aria-selected`. Amounts are read with their sign in words ("plus ₹1,10,900.00").', 'Each Match button is named by its candidate ("Match Invoice MRL/26-27/0156"). While `loading`, the matches are `aria-busy`.'],
+    keyboard: [['Tab', 'Moves to the selected line, then to the Match buttons.'], ['↑ / ↓', 'Selects the line above or below (fires `cm-line-select`).'], ['Home / End', 'Selects the first or last line.'], ['Enter or Space', 'Selects the focused line.']],
+    related: ['ledger', 'amount', 'progress-bar'],
+  },
 ];
 
 // Components that are not usable yet. Every entry gets a status page at #components--<slug>, so no
@@ -3578,4 +3920,4 @@ ${outreachEvents}
 export const planned = [
 ];
 
-export const groupsOrder = ['Actions', 'Forms', 'Layout', 'Lists', 'Charts', 'Feedback', 'Overlays', 'Navigation', 'Marketplace', 'Images and icons'];
+export const groupsOrder = ['Actions', 'Forms', 'Layout', 'Lists', 'Charts', 'Finance', 'Feedback', 'Overlays', 'Navigation', 'Marketplace', 'Images and icons'];

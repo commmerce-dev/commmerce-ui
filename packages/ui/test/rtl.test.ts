@@ -270,6 +270,104 @@ describe('right-to-left', () => {
     expect(Math.round((Math.atan2(m.b, m.a) * 180) / Math.PI)).toBe(-90); // mirrored, then turned a quarter anticlockwise
   });
 
+  it('finance (1.32): aging bar starts at the right; ledger and report table put their label columns on the right', async () => {
+    const bar = await mountRtl<HTMLElement & { updateComplete: Promise<unknown> }>(`<div style="width:500px"><cm-aging-bar buckets="[500, 300, 200]"></cm-aging-bar></div>`, 'cm-aging-bar');
+    await nextFrame(); await bar.updateComplete;
+    const segs = [...bar.shadowRoot!.querySelectorAll('.seg')].map((s) => s.getBoundingClientRect().left);
+    expect(segs[0]).toBeGreaterThan(segs[2]);
+    const led = await mountRtl<HTMLElement & { updateComplete: Promise<unknown> }>(`<div style="width:900px"><cm-ledger rows='[{"date":"2026-12-01","description":"Rent","out":5000}]'></cm-ledger></div>`, 'cm-ledger');
+    const line = led.shadowRoot!.querySelector('tr.line')!;
+    expect(line.querySelector('.date')!.getBoundingClientRect().left).toBeGreaterThan(line.querySelector('.c-bal')!.getBoundingClientRect().left);
+    const rep = await mountRtl<HTMLElement & { updateComplete: Promise<unknown> }>(`<div style="width:700px"><cm-report-table columns='["FY"]' rows='[{"label":"Cash","values":[10]}]'></cm-report-table></div>`, 'cm-report-table');
+    const tr = rep.shadowRoot!.querySelector('tbody tr')!;
+    expect(tr.querySelector('th')!.getBoundingClientRect().left).toBeGreaterThan(tr.querySelector('td')!.getBoundingClientRect().left);
+  });
+
+  it('cm-totals: the "on ₹…" taxable amount is its own left-to-right run, so a credit note\'s minus stays left of the digits', async () => {
+    const tot = await mountRtl<HTMLElement & { updateComplete: Promise<unknown>; lines: unknown }>(`<div style="width:400px" lang="en-IN"><cm-totals supply="inter"></cm-totals></div>`, 'cm-totals');
+    tot.lines = [{ quantity: 1, rate: -1000, tax: 18 }, { quantity: 1, rate: -200, tax: 5 }];
+    await tot.updateComplete;
+    const on = tot.shadowRoot!.querySelector('.on')!;
+    const mv = on.querySelector('.mv.ltr') as HTMLElement;
+    expect(mv).not.toBeNull();
+    expect(mv.textContent).toBe('\u2212₹200.00'); // the 5% line comes first
+    expect(getComputedStyle(mv).direction).toBe('ltr');
+    expect(getComputedStyle(mv).unicodeBidi).toBe('isolate');
+    expect(on.textContent!.replace(/\s+/g, ' ').trim()).toBe('on \u2212₹200.00');
+  });
+
+  it('finance batch B (1.32): line items, totals, document view and match panel lay out from the right', async () => {
+    const li = await mountRtl<HTMLElement & { updateComplete: Promise<unknown> }>(`<div style="width:900px"><cm-line-items value='[{"item":"Support","quantity":2,"rate":100,"tax":18}]'></cm-line-items></div>`, 'cm-line-items');
+    const tr = li.shadowRoot!.querySelector('tbody tr')!;
+    expect(tr.querySelector('.c-item')!.getBoundingClientRect().left).toBeGreaterThan(tr.querySelector('.c-amt')!.getBoundingClientRect().left);
+    const tot = await mountRtl<HTMLElement & { updateComplete: Promise<unknown> }>(`<div style="width:400px"><cm-totals subtotal="100" tax-rate="18" supply="inter"></cm-totals></div>`, 'cm-totals');
+    const row = tot.shadowRoot!.querySelector('.row')!;
+    expect(row.querySelector('dt')!.getBoundingClientRect().left).toBeGreaterThan(row.querySelector('dd')!.getBoundingClientRect().left);
+    const dv = await mountRtl<HTMLElement & { updateComplete: Promise<unknown> }>(`<div style="width:1100px"><cm-document-view status="Paid" status-tone="success"><nav slot="list">List</nav><div>Doc</div></cm-document-view></div>`, 'cm-document-view');
+    await nextFrame();
+    const list = dv.shadowRoot!.querySelector('.list')!.getBoundingClientRect(), sheet = dv.shadowRoot!.querySelector('.page')!.getBoundingClientRect();
+    expect(list.left).toBeGreaterThan(sheet.left);
+    const rib = dv.shadowRoot!.querySelector('.ribbon')!.getBoundingClientRect();
+    expect(rib.left + rib.width / 2).toBeLessThan(sheet.left + sheet.width / 2); // the ribbon moves to the top left corner
+    const mp = await mountRtl<HTMLElement & { updateComplete: Promise<unknown> }>(`<div style="width:1000px"><cm-match-panel lines='[{"id":"a","description":"Bank charges","amount":-590}]' candidates='[{"id":"x","title":"Charge","amount":590,"confidence":90}]'></cm-match-panel></div>`, 'cm-match-panel');
+    const [lcol, rcol] = [...mp.shadowRoot!.querySelectorAll('.col')].map((c) => c.getBoundingClientRect().left);
+    expect(lcol).toBeGreaterThan(rcol);
+  });
+
+  it('finance (1.32): signs sit left of the digits in an RTL page; RTL-script languages get the sign where Intl puts it', async () => {
+    /** Every drawn text with a sign before or after a digit, in el's shadow root and those nested in it (not the spoken copies). */
+    const signed = (root: ShadowRoot): Text[] => {
+      const out: Text[] = [];
+      const walk = (n: Node) => {
+        if (n instanceof Element && n.classList.contains('sr')) return;
+        if (n.nodeType === Node.TEXT_NODE && /[−+-]/.test(n.textContent!) && /\p{Nd}/u.test(n.textContent!)) out.push(n as Text);
+        if (n instanceof Element && n.shadowRoot) walk(n.shadowRoot);
+        n.childNodes.forEach(walk);
+      };
+      walk(root);
+      return out;
+    };
+    /** Where the sign and the first digit of a text are drawn. */
+    const place = (t: Text) => {
+      const s = t.textContent!, r = document.createRange();
+      const at = (i: number) => { r.setStart(t, i); r.setEnd(t, i + 1); return r.getBoundingClientRect(); };
+      return { sign: at(s.search(/[−+-]/)), digit: at(s.search(/\p{Nd}/u)), text: s };
+    };
+    const cases: [string, string, number][] = [
+      ['cm-amount', '<cm-amount value="-124500"></cm-amount>', 1],
+      ['cm-amount', '<cm-amount value="-124500" notation="compact"></cm-amount>', 1],
+      ['cm-ledger', `<cm-ledger opening='{"balance":100}' rows='[{"date":"2026-12-01","description":"Rent","out":5000}]'></cm-ledger>`, 1],
+      ['cm-report-table', `<cm-report-table compare="0,1" columns='["FY27","FY26"]' rows='[{"label":"Loss","values":[-1200,-1000]},{"label":"Sales","values":[1500,1000]}]'></cm-report-table>`, 4],
+      ['cm-aging-bar', `<cm-aging-bar buckets='[{"label":"Not due","value":500},{"label":"Advance","value":-300}]'></cm-aging-bar>`, 1],
+      ['cm-totals', '<cm-totals subtotal="1000" tax-rate="18" supply="inter" tds-rate="10"></cm-totals>', 1],
+      ['cm-money-tile', '<cm-money-tile label="Cash" value="-5000" notation="standard"></cm-money-tile>', 1],
+    ];
+    for (const lang of ['en-IN', 'he', 'ar-AE', 'fa']) {
+      for (const [tag, markup, count] of cases) {
+        const el = await mountRtl<HTMLElement & { updateComplete: Promise<unknown> }>(`<div lang="${lang}" style="width:700px">${markup}</div>`, tag);
+        await nextFrame(); await el.updateComplete;
+        const inner = el.shadowRoot!.querySelector('cm-amount') as (HTMLElement & { updateComplete: Promise<unknown> }) | null;
+        if (inner) await inner.updateComplete;
+        const texts = signed(el.shadowRoot!);
+        expect(texts.length, `${lang} ${tag}`).toBeGreaterThanOrEqual(count);
+        if (lang !== 'en-IN' && markup.includes('compact')) {
+          // Intl's own compact text in a right-to-left language decides where its sign goes (he puts it after an RLM).
+          expect(texts[0].textContent).toBe(new Intl.NumberFormat(lang, { style: 'currency', currency: 'INR', notation: 'compact', minimumFractionDigits: 0, maximumFractionDigits: 1 }).format(-124500));
+          continue;
+        }
+        for (const t of texts) {
+          const p = place(t);
+          expect(p.sign.left, `${lang} ${tag}: "${p.text}"`).toBeLessThan(p.digit.left);
+        }
+      }
+    }
+    // Arabic digits (ar-EG): the sign is where Intl puts it for that language (at the start, so on the right), not a
+    // minus prefixed by hand.
+    const el = await mountRtl<HTMLElement & { updateComplete: Promise<unknown> }>('<div lang="ar-EG"><cm-amount value="-1200"></cm-amount></div>', 'cm-amount');
+    const intl = new Intl.NumberFormat('ar-EG', { style: 'currency', currency: 'INR' }).format(-1200);
+    expect(el.shadowRoot!.querySelector('[part="value"]')!.textContent).toBe(intl);
+  });
+
   it('charts: time still runs left to right and the arrows are not mirrored; legend, tooltip text and bar names follow the page', async () => {
     const el = await mountRtl<HTMLElement & { updateComplete: Promise<unknown> }>(`<div style="width:600px"><cm-chart label="Orders" labels="Mon,Tue,Wed"
       series='[{"name":"Online","values":[1,2,3]},{"name":"Shop","values":[3,2,1]}]'></cm-chart></div>`, 'cm-chart');

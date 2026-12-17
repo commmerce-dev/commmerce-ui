@@ -1,0 +1,506 @@
+// 1.32 finance: cm-line-items (form control), cm-totals and the paise arithmetic (src/invoice.ts).
+import { describe, it, expect, beforeEach, afterEach, beforeAll, afterAll } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import '@commmerce/tokens/tokens.css';
+import '../src/index.js';
+import { resetStrings, setStrings } from '../src/index.js';
+import type { CmLineItems, CmTotals } from '../src/index.js';
+import { computeTotals, lineAmount, toNumber } from '../src/invoice.js';
+
+const LINES = JSON.stringify([
+  { id: 7, item: 'Retail analytics platform, December', code: '998314', quantity: 1, rate: 150000, tax: 18 },
+  { item: 'Store dashboard set-up', code: '998313', quantity: 4, rate: 18500, tax: 18 },
+  { item: 'Support hours', code: '998316', quantity: 12, rate: 1800, tax: 18 },
+]);
+const esc = (s: string) => s.replace(/'/g, '&#39;');
+async function mount(markup: string, lang = 'en-IN') {
+  document.body.innerHTML = `<div lang="${lang}">${markup}</div>`;
+  const li = document.querySelector('cm-line-items') as CmLineItems | null;
+  const tot = document.querySelector('cm-totals') as CmTotals | null;
+  await li?.updateComplete; await tot?.updateComplete;
+  await new Promise((r) => requestAnimationFrame(r));
+  await tot?.updateComplete;
+  return { li: li!, tot: tot! };
+}
+const sr = (el: Element) => el.shadowRoot!;
+const rows = (li: CmLineItems) => [...sr(li).querySelectorAll('tbody tr')];
+const field = (li: CmLineItems, row: number, f: string) => sr(li).querySelector(`tbody tr:nth-child(${row + 1}) [data-f="${f}"]`) as HTMLInputElement;
+const active = (li: CmLineItems) => sr(li).activeElement as HTMLElement | null;
+// Spaces inside numbers (no-break, narrow no-break) differ between ICU versions: read them all as a plain space.
+const totalsText = (t: CmTotals) => [...sr(t).querySelectorAll('.row')].map((r) => `${r.querySelector('dt')!.textContent!.trim()}=${(r.querySelector('dd [aria-hidden]') ?? r.querySelector('dd'))!.textContent}`.replace(/[\s\u00a0\u202f]+/g, ' '));
+
+beforeAll(async () => { await page.viewport(1280, 800); });
+afterAll(async () => { await page.viewport(414, 896); });
+beforeEach(() => { document.body.innerHTML = ''; resetStrings(); });
+afterEach(() => { resetStrings(); document.querySelectorAll('cm-toast-region').forEach((r) => r.remove()); });
+
+describe('invoice arithmetic: whole paise, no float drift', () => {
+  it('3 × ₹33.33 at 18% is ₹99.99 + ₹18.00, IGST and CGST/SGST', () => {
+    const lines = [{ quantity: 3, rate: 33.33, tax: 18 }];
+    expect(lineAmount(lines[0])).toBe(99.99);
+    const inter = computeTotals(lines, { supply: 'inter' });
+    expect(inter).toMatchObject({ subtotal: 99.99, tax: 18, total: 117.99 });
+    expect(inter.taxes).toEqual([{ rate: 18, taxable: 99.99, tax: 18 }]);
+    const intra = computeTotals(lines, { supply: 'intra' });
+    expect(intra.taxes[0]).toMatchObject({ cgst: 9, sgst: 9, tax: 18 });
+    expect(intra.total).toBe(117.99);
+  });
+
+  it('sums that drift in floating point come out exact: 0.1 + 0.2, ten lines of ₹0.10', () => {
+    expect(computeTotals([{ quantity: 1, rate: 0.1, tax: 0 }, { quantity: 1, rate: 0.2, tax: 0 }]).subtotal).toBe(0.3);
+    expect(computeTotals(Array.from({ length: 10 }, () => ({ quantity: 1, rate: 0.1, tax: 0 }))).subtotal).toBe(1);
+    expect(lineAmount({ quantity: 1.005, rate: 100 })).toBe(100.5);
+    expect(lineAmount({ quantity: 3, rate: 1.005 })).toBe(3.03); // rate is read to the paisa (1.01), half away from zero
+  });
+
+  it('tax per rate on the sum at that rate; CGST and SGST are each half rounded on their own', () => {
+    const t = computeTotals([{ quantity: 1, rate: 10.05, tax: 5 }, { quantity: 1, rate: 100, tax: 18 }, { quantity: 1, rate: 50, tax: 0 }], { supply: 'intra' });
+    expect(t.taxes.map((x) => x.rate)).toEqual([0, 5, 18]);
+    // 5% of 10.05 = 0.5025: CGST 2.5% = 0.25125 → 0.25 each, 0.50 in all
+    expect(t.taxes[1]).toMatchObject({ taxable: 10.05, cgst: 0.25, sgst: 0.25, tax: 0.5 });
+    expect(t.taxes[2]).toMatchObject({ cgst: 9, sgst: 9 });
+    expect(t.tax).toBe(18.5);
+  });
+
+  it('discounts, round off (50 paise rounds up) and TDS on the sub total', () => {
+    const t = computeTotals([{ quantity: 2, rate: 1000, tax: 18, discount: 10 }], { round: true, tdsRate: 10 });
+    expect(t).toMatchObject({ subtotal: 1800, discount: 200, tax: 324, roundOff: 0, total: 2124, tds: 180, net: 1944 });
+    const r = computeTotals([{ quantity: 1, rate: 100.5, tax: 0 }], { round: true });
+    expect(r).toMatchObject({ roundOff: 0.5, total: 101 });
+    const d = computeTotals([{ quantity: 1, rate: 100.49, tax: 0 }], { round: true });
+    expect(d).toMatchObject({ roundOff: -0.49, total: 100 });
+  });
+
+  it('reads numbers typed with grouping, a decimal comma or a minus sign', () => {
+    expect(toNumber('1,50,000')).toBe(150000);
+    expect(toNumber('1.234,5', true)).toBe(1234.5);
+    expect(toNumber('−5')).toBe(-5);
+    expect(toNumber('12abc')).toBeNull();
+    expect(toNumber('')).toBeNull();
+  });
+
+  it('reads direction marks and other scripts\' digits and decimal signs: "\u200e-5", "١٢٫٥", "१२.५", "۱٬۲۰۰"', () => {
+    expect(toNumber('\u200e-5')).toBe(-5);
+    expect(toNumber('\u061c-5')).toBe(-5);
+    expect(toNumber('\u200f\u22125')).toBe(-5);
+    expect(toNumber('\u200e\u22125')).toBe(-5);
+    expect(toNumber('١٢٫٥')).toBe(12.5);
+    expect(toNumber('१२.५')).toBe(12.5);
+    expect(toNumber('১২০০.৫')).toBe(1200.5);
+    expect(toNumber('۱٬۲۰۰٫۵')).toBe(1200.5);
+    expect(toNumber('١٢٫٥', true)).toBe(12.5);
+  });
+
+  it('refuses numbers too big to work out in paise (toFixed writes 1e21 and up as "1e+21", which BigInt can\'t read)', () => {
+    expect(toNumber('1'.repeat(22))).toBeNull();
+    expect(toNumber(1e21)).toBeNull();
+    expect(toNumber(-1e21)).toBeNull();
+    expect(toNumber(1e13)).toBeNull(); // ₹10 lakh crore and up: past exact paise in a number
+    expect(toNumber('9999999999999.99')).toBe(9999999999999.99);
+    // The arithmetic itself never throws, whatever it is given.
+    expect(() => lineAmount({ quantity: 1, rate: 1e21 })).not.toThrow();
+    expect(() => computeTotals([{ quantity: 1e25, rate: 1, tax: 18 }])).not.toThrow();
+  });
+});
+
+describe('cm-line-items: tax list', () => {
+  it('the list shows the line\'s tax after a saved item changes it, even on an option picked before', async () => {
+    const { li } = await mount(`<cm-line-items item-options='[{"label":"Support hours","rate":1800,"tax":18}]' value='[{"item":"Old","quantity":1,"rate":100,"tax":12}]'></cm-line-items>`);
+    const tax = field(li, 0, 'tax') as unknown as HTMLSelectElement;
+    const pick = async (v: string) => { tax.value = v; tax.dispatchEvent(new Event('change', { bubbles: true })); await li.updateComplete; };
+    await pick('18');
+    await pick('5');
+    expect(li.lines[0].tax).toBe(5);
+    const item = field(li, 0, 'item');
+    item.value = 'Support hours'; item.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+    await li.updateComplete;
+    expect(li.lines[0].tax).toBe(18);
+    expect(tax.value).toBe('18');
+    expect(tax.selectedOptions[0].textContent).toBe('GST 18%');
+  });
+});
+
+describe('cm-line-items: supply', () => {
+  it('supply="intra": cm-change\'s totals are worked out as CGST + SGST, the same as a cm-totals with supply="intra"', async () => {
+    // 5% of ₹10.10: IGST 0.505 → ₹0.51; CGST and SGST 0.2525 → ₹0.25 each, ₹0.50 in all.
+    const { li, tot } = await mount(`<cm-line-items id="li" supply="intra" value='[{"item":"A","quantity":1,"rate":10.10,"tax":5}]'></cm-line-items><cm-totals for="li" supply="intra"></cm-totals>`);
+    expect(li.supply).toBe('intra');
+    expect(li.totals.tax).toBe(0.5);
+    expect(li.totals.taxes[0]).toMatchObject({ cgst: 0.25, sgst: 0.25 });
+    expect(li.totals.tax).toBe(tot.totals.tax);
+    let detail: any = null;
+    li.addEventListener('cm-change', (e) => { detail = (e as CustomEvent).detail; });
+    const q = field(li, 0, 'quantity');
+    q.value = '1'; q.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+    expect(detail.totals.tax).toBe(0.5);
+    expect(detail.totals.total).toBe(tot.totals.total);
+    // Without supply (or supply="inter"): one tax per rate, IGST.
+    li.supply = ''; await li.updateComplete;
+    expect(li.totals.tax).toBe(0.51);
+  });
+});
+
+describe('cm-totals: rates', () => {
+  it('the 0.25% slab: CGST and SGST each read 0.125%, not a rounded 0.13%', async () => {
+    const { tot } = await mount('<cm-totals subtotal="100000" tax-rate="0.25" supply="intra"></cm-totals>');
+    const text = totalsText(tot);
+    expect(text).toContain('CGST 0.125%=₹125.00');
+    expect(text).toContain('SGST 0.125%=₹125.00');
+    tot.taxRate = 18 as any; await tot.updateComplete;
+    expect(totalsText(tot)).toContain('CGST 9%=₹9,000.00');
+    tot.supply = 'inter'; tot.taxRate = 0.25 as any; await tot.updateComplete;
+    expect(totalsText(tot)).toContain('IGST 0.25%=₹250.00');
+  });
+});
+
+describe('cm-line-items: huge numbers', () => {
+  it('22 digits typed into Rate, or 1e21 from the server, show "Rate must be a number" and the component keeps working', async () => {
+    const { li } = await mount(`<cm-line-items value='[{"item":"A","quantity":1,"rate":1e21,"tax":18}]'></cm-line-items>`);
+    expect(li.lines[0].rate).toBe(0);
+    expect(li.checkValidity()).toBe(false);
+    expect(li.validationMessage).toBe('Rate must be a number');
+    const rate = field(li, 0, 'rate');
+    rate.value = '1'.repeat(22); rate.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+    await li.updateComplete;
+    expect(li.validationMessage).toBe('Rate must be a number');
+    rate.value = '250'; rate.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+    await li.updateComplete;
+    expect(li.lines[0]).toMatchObject({ rate: 250, amount: 250 });
+    expect(li.checkValidity()).toBe(true);
+  });
+});
+
+describe('cm-line-items: readonly', () => {
+  it('a readonly control never blocks its form, as a native read-only input doesn\'t', async () => {
+    const { li } = await mount(`<form><cm-line-items name="lines" readonly required value='[{"item":"Old line","quantity":0,"rate":10,"tax":18}]'></cm-line-items></form>`);
+    expect(li.checkValidity()).toBe(true);
+    expect(li.validity.valid).toBe(true);
+    li.value = '[]'; await li.updateComplete;
+    expect(li.checkValidity()).toBe(true); // required, no lines
+    expect(li.closest('form')!.checkValidity()).toBe(true);
+    li.readonly = false; await li.updateComplete;
+    expect(li.checkValidity()).toBe(false); // editable again: required applies
+  });
+});
+
+describe('cm-line-items: decimal-comma languages', () => {
+  it('lang="de": numbers from the server keep their value, are shown with a decimal comma, and submit unchanged', async () => {
+    const { li } = await mount(`<form><cm-line-items name="lines" discount value='[{"item":"Beratung","quantity":1.5,"rate":1200.5,"tax":18,"discount":2.5}]'></cm-line-items></form>`, 'de');
+    expect(li.lines[0]).toMatchObject({ quantity: 1.5, rate: 1200.5, discount: 2.5 });
+    expect(field(li, 0, 'quantity').value).toBe('1,5');
+    expect(field(li, 0, 'rate').value).toBe('1200,5');
+    expect(field(li, 0, 'discount').value).toBe('2,5');
+    expect(li.lines[0].amount).toBe(1755.73); // 1.5 × 1200.5 = 1800.75, less 2.5%
+    expect(JSON.parse(new FormData(li.closest('form')!).get('lines') as string)[0]).toMatchObject({ quantity: 1.5, rate: 1200.5 });
+    expect(li.checkValidity()).toBe(true);
+    // Typed in the field, the German way.
+    const q = field(li, 0, 'quantity');
+    q.value = '2,25'; q.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+    await li.updateComplete;
+    expect(li.lines[0].quantity).toBe(2.25);
+    expect(li.lines[0].rate).toBe(1200.5);
+  });
+
+  it('lang="de": numeric strings from the server (Django writes a Decimal as "1200.50") are read with a dot decimal', async () => {
+    const { li } = await mount(`<form><cm-line-items name="lines" discount value='[{"item":"Beratung","quantity":"1.5","rate":"1200.50","tax":"18","discount":"2.5"}]'></cm-line-items></form>`, 'de');
+    expect(li.lines[0]).toMatchObject({ quantity: 1.5, rate: 1200.5, discount: 2.5, tax: 18 });
+    expect(field(li, 0, 'quantity').value).toBe('1,5');
+    expect(field(li, 0, 'rate').value).toBe('1200,5');
+    expect(li.lines[0].amount).toBe(1755.73);
+    expect(JSON.parse(new FormData(li.closest('form')!).get('lines') as string)[0]).toMatchObject({ quantity: 1.5, rate: 1200.5 });
+    // The lines property and a saved item, the same.
+    li.lines = [{ item: 'Stunde', quantity: '2' as unknown as number, rate: '99.50' as unknown as number, tax: 19 }];
+    await li.updateComplete;
+    expect(li.lines[0]).toMatchObject({ quantity: 2, rate: 99.5 });
+    li.itemOptions = [{ label: 'Lizenz', rate: '1200.50' as unknown as number, tax: '19' as unknown as number }];
+    li.addLine(); await li.updateComplete;
+    const item = field(li, 1, 'item');
+    item.value = 'Lizenz'; item.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+    await li.updateComplete;
+    expect(li.lines[1]).toMatchObject({ rate: 1200.5, tax: 19 });
+    expect(field(li, 1, 'rate').value).toBe('1200,5');
+    // Text that isn't a dot-decimal number stays text, and is shown as given.
+    li.value = '[{"item":"X","quantity":1,"rate":"abc"}]';
+    await li.updateComplete;
+    expect(field(li, 0, 'rate').value).toBe('abc');
+    expect(li.checkValidity()).toBe(false);
+  });
+
+  it('lang="de": a saved item\'s rate fills the field with a decimal comma and keeps its value', async () => {
+    const { li } = await mount(`<cm-line-items item-options='[{"label":"Stunde","rate":99.5,"tax":19}]'></cm-line-items>`, 'de');
+    const item = field(li, 0, 'item');
+    item.value = 'Stunde'; item.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+    await li.updateComplete;
+    expect(li.lines[0].rate).toBe(99.5);
+    expect(field(li, 0, 'rate').value).toBe('99,5');
+  });
+
+  for (const lang of ['mr', 'ar-EG']) {
+    it(`lang="${lang}": a server number is shown in Latin digits and stays editable; the language's own digits are read when typed`, async () => {
+      const { li } = await mount(`<form><cm-line-items name="lines" value='[{"item":"Seva","quantity":2,"rate":1200.5,"tax":18},{"item":"Credit","quantity":1,"rate":-5,"tax":0}]'></cm-line-items></form>`, lang);
+      const rate = field(li, 0, 'rate');
+      expect(rate.value).toBe('1200.5');
+      expect(field(li, 1, 'rate').value).toMatch(/^[\u200e\u200f\u061c]?-5$/); // Intl may put a direction mark before the minus
+      // The person appends a digit to the rate as shown.
+      rate.value += '5'; rate.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+      await li.updateComplete;
+      expect(li.lines[0].rate).toBe(1200.55);
+      expect(li.checkValidity()).toBe(true);
+      // Typing into the negative rate as shown (direction mark and all) keeps it a number.
+      const neg = field(li, 1, 'rate');
+      neg.value = `${neg.value}0`; neg.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+      await li.updateComplete;
+      expect(li.lines[1].rate).toBe(-50);
+      // The language's own digits, typed.
+      const digits = lang === 'mr' ? '१२.५' : '١٢٫٥';
+      const q = field(li, 0, 'quantity');
+      q.value = digits; q.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+      await li.updateComplete;
+      expect(li.lines[0].quantity).toBe(12.5);
+      expect(li.checkValidity()).toBe(true);
+    });
+  }
+
+  it('readonly in lang="de" shows the quantity in German', async () => {
+    const { li } = await mount(`<cm-line-items readonly value='[{"item":"Beratung","quantity":1.5,"rate":10,"tax":19}]'></cm-line-items>`, 'de');
+    expect(sr(li).querySelector('.c-qty .text')!.textContent).toBe('1,5');
+  });
+});
+
+describe('cm-line-items', () => {
+  it('starts from the value attribute and works out each amount', async () => {
+    const { li } = await mount(`<cm-line-items code-label="SAC" value='${esc(LINES)}'></cm-line-items>`);
+    expect(rows(li)).toHaveLength(3);
+    expect(field(li, 0, 'item').value).toBe('Retail analytics platform, December');
+    expect(field(li, 0, 'code').value).toBe('998314');
+    expect(rows(li).map((r) => r.querySelector('.c-amt span:last-child')!.textContent)).toEqual(['₹1,50,000.00', '₹74,000.00', '₹21,600.00']);
+    expect(li.lines[0]).toMatchObject({ id: 7, item: 'Retail analytics platform, December', code: '998314', quantity: 1, rate: 150000, tax: 18, amount: 150000 });
+    expect(li.totals.subtotal).toBe(245600);
+  });
+
+  it('submits the lines as one JSON value under its name, and form.reset() brings back the start', async () => {
+    document.body.innerHTML = `<form lang="en-IN"><cm-line-items name="lines" value='${esc(LINES)}'></cm-line-items></form>`;
+    const li = document.querySelector('cm-line-items') as CmLineItems;
+    await li.updateComplete;
+    const form = document.querySelector('form')!;
+    const sent = JSON.parse(new FormData(form).get('lines') as string);
+    expect(sent).toHaveLength(3);
+    expect(sent[1]).toEqual({ item: 'Store dashboard set-up', quantity: 4, rate: 18500, tax: 18, code: '998313', amount: 74000 });
+    field(li, 1, 'quantity').focus();
+    await userEvent.keyboard('{Backspace}5');
+    await li.updateComplete;
+    expect(JSON.parse(new FormData(form).get('lines') as string)[1].quantity).toBe(5);
+    form.reset();
+    await li.updateComplete;
+    expect(JSON.parse(new FormData(form).get('lines') as string)[1].quantity).toBe(4);
+  });
+
+  it('fires cm-change with the lines and totals as you type; a blank line is left out', async () => {
+    const { li } = await mount('<cm-line-items></cm-line-items>');
+    expect(rows(li)).toHaveLength(1);
+    expect(li.value).toBe('[]');
+    let detail: { lines: unknown[]; totals: { subtotal: number } } | null = null;
+    li.addEventListener('cm-change', (e) => { detail = (e as CustomEvent).detail; });
+    field(li, 0, 'item').focus();
+    await userEvent.keyboard('Support hours');
+    await userEvent.tab();
+    await userEvent.keyboard('{Control>}a{/Control}3');
+    await userEvent.tab();
+    await userEvent.keyboard('1,800');
+    await li.updateComplete;
+    expect(detail!.lines).toEqual([{ item: 'Support hours', quantity: 3, rate: 1800, tax: 18, amount: 5400 }]);
+    expect(detail!.totals.subtotal).toBe(5400);
+  });
+
+  it('Tab goes through each line\'s fields in order; Enter in the last field of the last line adds a line', async () => {
+    const { li } = await mount(`<cm-line-items code-label="SAC" discount value='${esc(LINES)}'></cm-line-items>`);
+    field(li, 0, 'item').focus();
+    const order: string[] = [];
+    for (let i = 0; i < 7; i++) { order.push(active(li)!.dataset.f ?? active(li)!.className); await userEvent.tab(); }
+    expect(order).toEqual(['item', 'code', 'quantity', 'rate', 'tax', 'discount', 'del']);
+    expect(active(li)!.dataset.f).toBe('item');
+    expect(active(li)!.getAttribute('aria-label')).toBe('Item and description, line 2');
+    field(li, 2, 'discount').focus();
+    await userEvent.keyboard('{Enter}');
+    await li.updateComplete;
+    expect(rows(li)).toHaveLength(4);
+    expect(active(li)).toBe(field(li, 3, 'item'));
+    // Enter elsewhere adds nothing
+    field(li, 1, 'discount').focus();
+    await userEvent.keyboard('{Enter}');
+    expect(rows(li)).toHaveLength(4);
+  });
+
+  it('removing a line moves focus to the next line\'s remove button, and Undo in the toast puts it back', async () => {
+    const { li } = await mount(`<cm-line-items value='${esc(LINES)}'></cm-line-items>`);
+    const del = sr(li).querySelector('tbody tr:nth-child(2) .del') as HTMLButtonElement;
+    expect(del.getAttribute('aria-label')).toBe('Remove line 2');
+    del.click();
+    await li.updateComplete; await li.updateComplete;
+    expect(rows(li)).toHaveLength(2);
+    expect(active(li)).toBe(sr(li).querySelector('tbody tr:nth-child(2) .del'));
+    expect(li.lines.map((l) => l.item)).toEqual(['Retail analytics platform, December', 'Support hours']);
+    await new Promise((r) => setTimeout(r, 400)); // a new toast region waits before it shows its first toast
+    const toast = document.querySelector('cm-toast') as HTMLElement & { message: string };
+    expect(toast.message).toBe('Line 2 removed');
+    const undo = toast.shadowRoot!.querySelector('button, cm-button') as HTMLElement;
+    undo.click();
+    await new Promise((r) => setTimeout(r, 50));
+    await li.updateComplete;
+    expect(li.lines.map((l) => l.item)).toEqual(['Retail analytics platform, December', 'Store dashboard set-up', 'Support hours']);
+    expect(active(li)).toBe(field(li, 1, 'item'));
+  });
+
+  it('the last line removed sends focus to Add line; undo="off" removes without a toast', async () => {
+    const { li } = await mount(`<cm-line-items undo="off" value='${esc(JSON.stringify([{ item: 'Courier', quantity: 1, rate: 420, tax: 18 }]))}'></cm-line-items>`);
+    (sr(li).querySelector('.del') as HTMLButtonElement).click();
+    await li.updateComplete; await li.updateComplete;
+    expect(rows(li)).toHaveLength(0);
+    expect(active(li)).toBe(sr(li).querySelector('.add'));
+    expect(document.querySelector('cm-toast')).toBeNull();
+  });
+
+  it('shows localised messages for a quantity of 0 and a rate that is not a number, and blocks the submit', async () => {
+    document.body.innerHTML = `<form lang="en-IN"><cm-line-items name="l"></cm-line-items><button>Save</button></form>`;
+    const li = document.querySelector('cm-line-items') as CmLineItems;
+    await li.updateComplete;
+    field(li, 0, 'item').focus();
+    await userEvent.keyboard('Courier');
+    await userEvent.tab();
+    await userEvent.keyboard('{Control>}a{/Control}0');
+    await userEvent.tab();
+    await userEvent.keyboard('abc');
+    await userEvent.tab();
+    await li.updateComplete;
+    expect(li.checkValidity()).toBe(false);
+    expect(li.validationMessage).toBe('Quantity must be more than 0');
+    const msgs = [...sr(li).querySelectorAll('.msg')].map((m) => m.textContent);
+    expect(msgs).toEqual(['Quantity must be more than 0', 'Rate must be a number']);
+    expect(field(li, 0, 'rate').getAttribute('aria-invalid')).toBe('true');
+    expect(field(li, 0, 'rate').getAttribute('aria-describedby')).toBe(sr(li).querySelectorAll('.msg')[1].id);
+    let submitted = false;
+    document.querySelector('form')!.addEventListener('submit', (e) => { submitted = true; e.preventDefault(); });
+    (document.querySelector('form button') as HTMLButtonElement).click();
+    expect(submitted).toBe(false);
+    setStrings({ lineItems: { quantityPositive: 'La cantidad debe ser mayor que 0' } });
+    await li.updateComplete;
+    expect(sr(li).querySelector('.msg')!.textContent).toBe('La cantidad debe ser mayor que 0');
+  });
+
+  it('picking a saved item fills code, rate and tax', async () => {
+    const opts = esc(JSON.stringify([{ label: 'Support hours', code: '998316', rate: 1800, tax: 18 }, { label: 'Printed brochure', code: '4911', rate: 85, tax: 12 }]));
+    const { li } = await mount(`<cm-line-items code-label="HSN/SAC" item-options='${opts}'></cm-line-items>`);
+    const item = field(li, 0, 'item');
+    expect(item.getAttribute('list')).toBe('saved');
+    expect([...sr(li).querySelectorAll('datalist option')].map((o) => (o as HTMLOptionElement).value)).toEqual(['Support hours', 'Printed brochure']);
+    item.value = 'Printed brochure';
+    item.dispatchEvent(new Event('input', { bubbles: true }));
+    await li.updateComplete;
+    expect(li.lines).toEqual([{ item: 'Printed brochure', code: '4911', quantity: 1, rate: 85, tax: 12, amount: 85 }]);
+    expect((field(li, 0, 'tax') as unknown as HTMLSelectElement).value).toBe('12');
+  });
+
+  it('tax rates come from tax-rates, named by tax-label', async () => {
+    const { li } = await mount('<cm-line-items tax-rates="[0, 7.5, 20]" tax-label="VAT"></cm-line-items>', 'en-GB');
+    const opts = [...sr(li).querySelectorAll('select option')].map((o) => o.textContent);
+    expect(opts).toEqual(['VAT 0%', 'VAT 7.5%', 'VAT 20%']);
+  });
+
+  it('readonly shows the lines as text with no fields or buttons', async () => {
+    const { li } = await mount(`<cm-line-items readonly code-label="SAC" value='${esc(LINES)}'></cm-line-items>`);
+    expect(sr(li).querySelector('input, select, button')).toBeNull();
+    expect(rows(li)[0].textContent).toContain('SAC 998314');
+    expect(rows(li)[0].textContent).toContain('GST 18%');
+  });
+
+  it('a11y: a named table with column headings, each field named by column and line', async () => {
+    const { li } = await mount(`<cm-line-items label="Invoice lines" value='${esc(LINES)}'></cm-line-items>`);
+    const table = sr(li).querySelector('table')!;
+    expect(table.getAttribute('aria-label')).toBe('Invoice lines');
+    expect([...table.querySelectorAll('thead th')].map((t) => t.textContent!.trim())).toEqual(['Item and description', 'Qty', 'Rate', 'Tax', 'Amount', 'Actions']);
+    expect(field(li, 2, 'rate').getAttribute('aria-label')).toBe('Rate, line 3');
+    expect(field(li, 2, 'tax').getAttribute('aria-label')).toBe('Tax, line 3');
+  });
+
+  it('phone: each line is a stacked block with labels, inputs 16px on touch, and nothing scrolls sideways at 360px', async () => {
+    await page.viewport(360, 740);
+    try {
+      const { li } = await mount(`<cm-line-items code-label="SAC" discount value='${esc(LINES)}'></cm-line-items>`);
+      expect(getComputedStyle(rows(li)[0]).display).toBe('grid');
+      expect(getComputedStyle(sr(li).querySelector('.lab')!).display).toBe('block');
+      expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(360);
+      expect(li.getBoundingClientRect().width).toBeLessThanOrEqual(360);
+      for (const r of rows(li)) expect(r.scrollWidth).toBeLessThanOrEqual(r.clientWidth + 1);
+      const fontSize = getComputedStyle(field(li, 0, 'rate')).fontSize;
+      expect(['14px', '16px']).toContain(fontSize);
+      if (matchMedia('(pointer: coarse)').matches) expect(fontSize).toBe('16px');
+    } finally { await page.viewport(1280, 800); }
+  });
+
+  it('numbers are right-aligned in tabular figures', async () => {
+    const { li } = await mount(`<cm-line-items value='${esc(LINES)}'></cm-line-items>`);
+    expect(getComputedStyle(field(li, 0, 'rate')).textAlign).toBe('end');
+    expect(getComputedStyle(sr(li).querySelector('table')!).fontVariantNumeric).toContain('tabular-nums');
+  });
+});
+
+describe('cm-totals', () => {
+  it('follows a cm-line-items with for=, IGST for inter-state supply, TDS and what you will receive', async () => {
+    const { li, tot } = await mount(`<cm-line-items id="li" value='${esc(LINES)}'></cm-line-items>
+      <cm-totals for="li" supply="inter" tds-rate="10" tds-label="194J" round></cm-totals>`);
+    expect(totalsText(tot)).toEqual([
+      'Sub total=₹2,45,600.00', 'IGST 18%=₹44,208.00', 'Round off=₹0.00', 'Total=₹2,89,808.00',
+      'Customer will hold TDS 10% (194J)=−₹24,560.00', 'You will receive=₹2,65,248.00',
+    ]);
+    field(li, 2, 'quantity').focus();
+    await userEvent.keyboard('{Control>}a{/Control}13');
+    await li.updateComplete; await tot.updateComplete;
+    expect(tot.totals.subtotal).toBe(247400);
+  });
+
+  it('intra-state supply splits each rate into CGST and SGST at half the rate', async () => {
+    const { tot } = await mount(`<cm-totals supply="intra" lines='[{"quantity":3,"rate":33.33,"tax":18}]'></cm-totals>`);
+    expect(totalsText(tot)).toEqual(['Sub total=₹99.99', 'CGST 9%=₹9.00', 'SGST 9%=₹9.00', 'Total=₹117.99']);
+  });
+
+  it('several rates: one line per rate with the amount it is worked out on; 0% has no tax line', async () => {
+    const { tot } = await mount(`<cm-totals supply="inter" lines='[{"quantity":1,"rate":1000,"tax":5},{"quantity":2,"rate":500,"tax":18},{"quantity":1,"rate":200,"tax":0}]'></cm-totals>`);
+    // "on ₹1,000.00" is a second line under the label
+    expect(totalsText(tot)).toEqual(['Sub total=₹2,200.00', 'IGST 5%on ₹1,000.00=₹50.00', 'IGST 18%on ₹1,000.00=₹180.00', 'Total=₹2,430.00']);
+  });
+
+  it('round off: rounds the total to the rupee; tax-label for other countries; subtotal and tax-rate without lines', async () => {
+    const { tot } = await mount('<cm-totals subtotal="1000.4" tax-rate="20" tax-label="VAT" currency="GBP" round></cm-totals>', 'en-GB');
+    expect(totalsText(tot)).toEqual(['Sub total=£1,000.40', 'VAT 20%=£200.08', 'Round off=−£0.48', 'Total=£1,200.00']);
+    tot.taxLabel = ''; tot.supply = ''; await tot.updateComplete;
+    expect(totalsText(tot)[1]).toBe('Tax 20%=£200.08');
+  });
+
+  it('a bill: you hold the TDS and pay the rest', async () => {
+    const { tot } = await mount('<cm-totals subtotal="108000" tax-rate="18" supply="intra" tds-rate="10" tds-label="194I" tds-by="you"></cm-totals>');
+    expect(totalsText(tot).slice(-2)).toEqual(['You will hold TDS 10% (194I)=−₹10,800.00', 'You will pay=₹1,16,640.00']);
+  });
+
+  it('announces a changed total once, politely, after the typing stops', async () => {
+    const { li, tot } = await mount(`<cm-line-items id="li" value='${esc(LINES)}'></cm-line-items><cm-totals for="li" supply="inter"></cm-totals>`);
+    const live = sr(tot).querySelector('[role="status"]')!;
+    expect(live.getAttribute('aria-live')).toBe('polite');
+    expect(sr(tot).querySelectorAll('[aria-live]')).toHaveLength(1);
+    expect(live.textContent).toBe('');
+    field(li, 2, 'quantity').focus();
+    await userEvent.keyboard('{Control>}a{/Control}1');
+    await userEvent.keyboard('4');
+    await tot.updateComplete;
+    expect(live.textContent).toBe('');
+    await new Promise((r) => setTimeout(r, 1200));
+    await tot.updateComplete;
+    expect(live.textContent).toBe('Total ₹2,94,056.00'); // 14 support hours: 2,49,200 + 18% IGST
+  });
+
+  it('localised labels, and the group is named', async () => {
+    setStrings({ totals: { subtotal: 'Zwischensumme', total: 'Gesamt' } });
+    const { tot } = await mount('<cm-totals subtotal="100" tax-rate="19" tax-label="MwSt." currency="EUR"></cm-totals>', 'de-DE');
+    expect(totalsText(tot)).toEqual(['Zwischensumme=100,00 €', 'MwSt. 19 %=19,00 €', 'Gesamt=119,00 €']);
+    expect(sr(tot).querySelector('[role="group"]')!.getAttribute('aria-label')).toBe('Totals');
+  });
+});

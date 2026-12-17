@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { createComponent, type EventName } from '@lit/react';
-import { CmButton, CmButtonGroup, CmTextField, CmCheckbox, CmRadio, CmRadioGroup, CmToggle, CmSelect, CmSearch, CmCombobox, CmGlobalSearch, CmCommandPalette, CmDatePicker, CmDateRangePicker, CmTimePicker, CmFileUpload, CmSlider, CmCodeField, CmMediaGallery, CmColorField, CmColorPicker, CmSignatureField, CmOptionGroup, CmSegmentedControl, CmTag, CmBadge, CmCard, CmBanner, CmIcon, CmPageHeader, CmActionBar, CmSaveBar, CmInfoPanel, CmInfoItem, CmAccordion, CmEmptyState, CmSkeleton, CmSkeletonDisplay, CmComment, CmCommentBox, CmTimeline, CmTimelineItem, CmSmartTip, CmSmartTips, CmSetupGuide, CmSetupStep, CmStepper, CmMessageThread, CmMessage, CmMessageComposer, CmMessageActivity, CmConfirmation, CmPagination, CmStatusTabs, CmTableHeader, CmDataTable, CmResourceList, CmResourceItem, CmNestedList, CmNestedItem, CmReportTile, CmReportTiles, CmNavItem, CmSideNavigation, CmHeaderBar, CmBottomNavigation, CmMobileMenu, CmFlashOfferBar, CmLinkTabs, CmAppCard, CmModal, CmSidePanel, CmFilterPanel, CmMenuItem, CmActionMenu, CmAccountMenu, CmSparkline, CmChart, CmDonutChart, CmBarList, CmBottomSheet, CmNotificationPanel, CmNotificationItem, CmAvatar, CmThumbnail, CmTooltip, CmToast, CmToastRegion, CmSpinner, CmAgent, CmProgressBar, CmStack, CmGrid, CmLayout, CmLayoutSection, CmPage, CmAppFrame, CmMetric, CmBoard, CmBoardColumn, CmBoardCard, CmCalendar, CmCalendarEvent } from '@commmerce/ui';
-import type { CloseReason, FilterValues, MenuItem, NotificationItem, ToastDismissReason, GlobalSearchGroup, GlobalSearchItem, CommandPaletteGroup, CommandPaletteItem, BoardMoveDetail, CalendarMoveDetail, CalendarRange, CalendarAddDetail, MediaGalleryItem, MediaReorderDetail } from '@commmerce/ui';
+import { CmButton, CmButtonGroup, CmTextField, CmCheckbox, CmRadio, CmRadioGroup, CmToggle, CmSelect, CmSearch, CmCombobox, CmGlobalSearch, CmCommandPalette, CmDatePicker, CmDateRangePicker, CmTimePicker, CmFileUpload, CmSlider, CmCodeField, CmMediaGallery, CmColorField, CmColorPicker, CmSignatureField, CmOptionGroup, CmSegmentedControl, CmTag, CmBadge, CmCard, CmBanner, CmIcon, CmPageHeader, CmActionBar, CmSaveBar, CmInfoPanel, CmInfoItem, CmAccordion, CmEmptyState, CmSkeleton, CmSkeletonDisplay, CmComment, CmCommentBox, CmTimeline, CmTimelineItem, CmSmartTip, CmSmartTips, CmSetupGuide, CmSetupStep, CmStepper, CmMessageThread, CmMessage, CmMessageComposer, CmMessageActivity, CmConfirmation, CmPagination, CmStatusTabs, CmTableHeader, CmDataTable, CmResourceList, CmResourceItem, CmNestedList, CmNestedItem, CmReportTile, CmReportTiles, CmNavItem, CmSideNavigation, CmHeaderBar, CmBottomNavigation, CmMobileMenu, CmFlashOfferBar, CmLinkTabs, CmAppCard, CmModal, CmSidePanel, CmFilterPanel, CmMenuItem, CmActionMenu, CmAccountMenu, CmSparkline, CmChart, CmDonutChart, CmBarList, CmAmount, CmMoneyTile, CmAgingBar, CmLedger, CmReportTable, CmLineItems, CmTotals, CmDocumentView, CmMatchPanel, CmBottomSheet, CmNotificationPanel, CmNotificationItem, CmAvatar, CmThumbnail, CmTooltip, CmToast, CmToastRegion, CmSpinner, CmAgent, CmProgressBar, CmStack, CmGrid, CmLayout, CmLayoutSection, CmPage, CmAppFrame, CmMetric, CmBoard, CmBoardColumn, CmBoardCard, CmCalendar, CmCalendarEvent } from '@commmerce/ui';
+import type { LedgerRow, ReportRow, LineItemsChangeDetail, CloseReason, FilterValues, MenuItem, NotificationItem, ToastDismissReason, GlobalSearchGroup, GlobalSearchItem, CommandPaletteGroup, CommandPaletteItem, BoardMoveDetail, CalendarMoveDetail, CalendarRange, CalendarAddDetail, MediaGalleryItem, MediaReorderDetail } from '@commmerce/ui';
 // Every public type of @commmerce/ui (event details such as MenuItem, CloseReason, NavItem, FilterValues, option and
 // column shapes), so React code never has to import types from the element package itself (review R50).
 export type * from '@commmerce/ui';
@@ -698,3 +698,49 @@ export const DonutChart = createComponent({ tagName: 'cm-donut-chart', elementCl
 
 /** A ranked list with a bar behind each name, scaled to the largest value (since 1.27.0). */
 export const BarList = createComponent({ tagName: 'cm-bar-list', elementClass: CmBarList, react: React });
+
+/** An amount of money: lakh and crore, Dr / Cr, a spoken minus, a foreign amount with its rupee value (since 1.32). */
+export const Amount = createComponent({ tagName: 'cm-amount', elementClass: CmAmount, react: React });
+
+/** A dashboard headline for one kind of money, with its colour, icon, change and hint (since 1.32). */
+export const MoneyTile = createComponent({ tagName: 'cm-money-tile', elementClass: CmMoneyTile, react: React });
+
+/** Receivables or payables by age, in shades of the kind's colour (since 1.32). */
+export const AgingBar = createComponent({ tagName: 'cm-aging-bar', elementClass: CmAgingBar, react: React });
+
+/** An account register or party statement with opening and closing rows, month breaks and a running balance (since 1.32). */
+export const Ledger = createComponent({
+  tagName: 'cm-ledger', elementClass: CmLedger, react: React,
+  events: { onRowAction: 'cm-row-action' as EventName<CustomEvent<{ action: 'match'; row: LedgerRow; id: LedgerRow['id']; index: number }>> },
+});
+
+/** Invoice or bill lines edited in place, a form control that submits them as JSON (since 1.32). `onChange` is `cm-change`: `detail` is `{ lines, totals }`. */
+export const LineItems = createComponent({
+  tagName: 'cm-line-items', elementClass: CmLineItems, react: React,
+  events: { onChange: 'cm-change' as EventName<CustomEvent<LineItemsChangeDetail>> },
+});
+
+/** Invoice totals: sub total, GST as CGST + SGST or IGST per rate, round off, TDS and what you will receive (since 1.32). */
+export const Totals = createComponent({ tagName: 'cm-totals', elementClass: CmTotals, react: React });
+
+/** A split view for invoices and bills: list, toolbar, the document (paper with a status ribbon) and an aside (since 1.32). */
+export const DocumentView = createComponent({
+  tagName: 'cm-document-view', elementClass: CmDocumentView, react: React,
+  events: { onViewChange: 'cm-view-change' as EventName<CustomEvent<{ view: 'document' | 'list' }>> },
+});
+
+/** Bank reconciliation: lines to match, suggested matches with how sure each is, Match and Split (since 1.32). */
+export const MatchPanel = createComponent({
+  tagName: 'cm-match-panel', elementClass: CmMatchPanel, react: React,
+  events: {
+    onLineSelect: 'cm-line-select' as EventName<CustomEvent<{ id: string }>>,
+    onMatch: 'cm-match' as EventName<CustomEvent<{ line: string; candidate: string }>>,
+    onSplit: 'cm-split' as EventName<CustomEvent<{ line: string; candidate: string }>>,
+  },
+});
+
+/** A financial statement: indented lines, collapsible groups, subtotals, a double-ruled total and a change column (since 1.32). */
+export const ReportTable = createComponent({
+  tagName: 'cm-report-table', elementClass: CmReportTable, react: React,
+  events: { onToggle: 'cm-toggle' as EventName<CustomEvent<{ open: boolean; row: ReportRow; index: number }>> },
+});

@@ -57,6 +57,8 @@
     "./dist/components/action-bar.js",
     "./dist/components/action-menu.js",
     "./dist/components/agent.js",
+    "./dist/components/aging-bar.js",
+    "./dist/components/amount.js",
     "./dist/components/app-card.js",
     "./dist/components/app-frame.js",
     "./dist/components/avatar.js",
@@ -82,6 +84,7 @@
     "./dist/components/data-table.js",
     "./dist/components/date-picker.js",
     "./dist/components/date-range-picker.js",
+    "./dist/components/document-view.js",
     "./dist/components/donut-chart.js",
     "./dist/components/empty-state.js",
     "./dist/components/file-upload.js",
@@ -93,7 +96,10 @@
     "./dist/components/icon.js",
     "./dist/components/info-panel.js",
     "./dist/components/layout.js",
+    "./dist/components/ledger.js",
+    "./dist/components/line-items.js",
     "./dist/components/link-tabs.js",
+    "./dist/components/match-panel.js",
     "./dist/components/media-gallery.js",
     "./dist/components/menu-item.js",
     "./dist/components/message-activity.js",
@@ -102,6 +108,7 @@
     "./dist/components/metric.js",
     "./dist/components/mobile-menu.js",
     "./dist/components/modal.js",
+    "./dist/components/money-tile.js",
     "./dist/components/nav-item.js",
     "./dist/components/nested-list.js",
     "./dist/components/notification-panel.js",
@@ -111,6 +118,7 @@
     "./dist/components/pagination.js",
     "./dist/components/progress-bar.js",
     "./dist/components/radio.js",
+    "./dist/components/report-table.js",
     "./dist/components/report-tile.js",
     "./dist/components/resource-list.js",
     "./dist/components/save-bar.js",
@@ -138,14 +146,15 @@
     "./dist/components/timeline.js",
     "./dist/components/toast.js",
     "./dist/components/toggle.js",
-    "./dist/components/tooltip.js"
+    "./dist/components/tooltip.js",
+    "./dist/components/totals.js"
   ],
   "customElements": "dist/custom-elements.json",
   "publishConfig": {
     "access": "public"
   },
   "scripts": {
-    "build": "node ../../scripts/gen-autoload.mjs && node ../../scripts/sync-side-effects.mjs && tsc -p tsconfig.json && node -e \"require('fs').rmSync('dist/chunks',{recursive:true,force:true})\" && esbuild src/index.ts --bundle --minify --format=esm --target=es2021 --outfile=dist/cdn.js && esbuild src/autoload.ts --bundle --splitting --minify --format=esm --target=es2021 --outdir=dist --entry-names=commmerce-ui --chunk-names=chunks/[name]-[hash] && cem analyze --litelement --globs \"src/components/*.ts\" \"src/localize.ts\" \"src/overlay.ts\" --outdir dist",
+    "build": "node ../../scripts/gen-autoload.mjs && node ../../scripts/sync-side-effects.mjs && tsc -p tsconfig.json && esbuild src/index.ts --bundle --minify --format=esm --target=es2021 --outfile=dist/cdn.js && node ../../scripts/build-loader.mjs && cem analyze --litelement --globs \"src/components/*.ts\" \"src/localize.ts\" \"src/overlay.ts\" --outdir dist",
     "test": "vitest run"
   },
   "dependencies": {

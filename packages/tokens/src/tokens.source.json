@@ -757,6 +757,70 @@
      "dark": "{icon-default}"
     },
     "usage": "Chart: the folded \"Other\" slice or row and the previous-period comparison line (since 1.25)."
+   },
+   {
+    "name": "fin-bank",
+    "value": {
+     "light": "{chart-1}",
+     "dark": "{chart-1}"
+    },
+    "usage": "Finance: bank accounts, deposits and cash (since 1.32; = chart-1). One colour per kind of money, for section chips, money tiles, aging bars, chart series and ledgers. Marks and tints only: text drawn on it sits on a tint of at most 60% over bg-surface (text-default passes AA there, checked in contrast.mjs); never text in this colour. Money out/in and overdue stay text-critical / text-success."
+   },
+   {
+    "name": "fin-card",
+    "value": {
+     "light": "{chart-7}",
+     "dark": "{chart-7}"
+    },
+    "usage": "Finance: credit cards and card dues (since 1.32; = chart-7). One colour per kind of money, for section chips, money tiles, aging bars, chart series and ledgers. Marks and tints only: text drawn on it sits on a tint of at most 60% over bg-surface (text-default passes AA there, checked in contrast.mjs); never text in this colour. Money out/in and overdue stay text-critical / text-success."
+   },
+   {
+    "name": "fin-loan",
+    "value": {
+     "light": "{chart-8}",
+     "dark": "{chart-8}"
+    },
+    "usage": "Finance: loans and EMIs (since 1.32; = chart-8). One colour per kind of money, for section chips, money tiles, aging bars, chart series and ledgers. Marks and tints only: text drawn on it sits on a tint of at most 60% over bg-surface (text-default passes AA there, checked in contrast.mjs); never text in this colour. Money out/in and overdue stay text-critical / text-success."
+   },
+   {
+    "name": "fin-invest",
+    "value": {
+     "light": "{chart-6}",
+     "dark": "{chart-6}"
+    },
+    "usage": "Finance: investments: mutual funds, PPF, stocks (since 1.32; = chart-6). One colour per kind of money, for section chips, money tiles, aging bars, chart series and ledgers. Marks and tints only: text drawn on it sits on a tint of at most 60% over bg-surface (text-default passes AA there, checked in contrast.mjs); never text in this colour. Money out/in and overdue stay text-critical / text-success."
+   },
+   {
+    "name": "fin-customer",
+    "value": {
+     "light": "{chart-3}",
+     "dark": "{chart-3}"
+    },
+    "usage": "Finance: customers and money owed to you (receivables, invoices) (since 1.32; = chart-3). One colour per kind of money, for section chips, money tiles, aging bars, chart series and ledgers. Marks and tints only: text drawn on it sits on a tint of at most 60% over bg-surface (text-default passes AA there, checked in contrast.mjs); never text in this colour. Money out/in and overdue stay text-critical / text-success."
+   },
+   {
+    "name": "fin-vendor",
+    "value": {
+     "light": "{chart-2}",
+     "dark": "{chart-2}"
+    },
+    "usage": "Finance: vendors and money you owe (payables, bills) (since 1.32; = chart-2). One colour per kind of money, for section chips, money tiles, aging bars, chart series and ledgers. Marks and tints only: text drawn on it sits on a tint of at most 60% over bg-surface (text-default passes AA there, checked in contrast.mjs); never text in this colour. Money out/in and overdue stay text-critical / text-success."
+   },
+   {
+    "name": "fin-tax",
+    "value": {
+     "light": "{chart-4}",
+     "dark": "{chart-4}"
+    },
+    "usage": "Finance: tax and compliance: GST, TDS, filings (since 1.32; = chart-4). One colour per kind of money, for section chips, money tiles, aging bars, chart series and ledgers. Marks and tints only: text drawn on it sits on a tint of at most 60% over bg-surface (text-default passes AA there, checked in contrast.mjs); never text in this colour. Money out/in and overdue stay text-critical / text-success."
+   },
+   {
+    "name": "fin-people",
+    "value": {
+     "light": "{chart-5}",
+     "dark": "{chart-5}"
+    },
+    "usage": "Finance: people and payroll: salaries, PF, ESI (since 1.32; = chart-5). One colour per kind of money, for section chips, money tiles, aging bars, chart series and ledgers. Marks and tints only: text drawn on it sits on a tint of at most 60% over bg-surface (text-default passes AA there, checked in contrast.mjs); never text in this colour. Money out/in and overdue stay text-critical / text-success."
    }
   ]
  },
