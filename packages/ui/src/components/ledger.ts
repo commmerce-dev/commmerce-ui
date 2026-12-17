@@ -265,7 +265,7 @@ export class CmLedger extends CmLocalizedElement {
     return { entries, hasStatus: rows.some((r) => r.status) };
   }
 
-  private _money(v: number, sign: 'never' | 'auto' | 'drcr') {
+  private _money(v: number, sign: 'auto' | 'drcr') {
     return formatMoney(v, { currency: this.currency ?? '', decimals: this.decimals ?? null, sign, locale: this.locale }, (n, o) => this.formatNumber(n, o), moneyWords((k, vars) => this.t(k, vars)));
   }
 
@@ -315,8 +315,10 @@ export class CmLedger extends CmLocalizedElement {
     }
     const { row, index } = e;
     const href = safeHref(row.href);
-    const out = row.out ? this._money(row.out, 'never') : null;
-    const inn = row.in ? this._money(row.in, 'never') : null;
+    // The column says which way money moved, so a plain amount has no sign; a negative one (a reversal) keeps its
+    // minus, as the running balance counts it.
+    const out = row.out ? this._money(row.out, 'auto') : null;
+    const inn = row.in ? this._money(row.in, 'auto') : null;
     return html`<tr class="line" role="row">
       <td class="date" role="cell">${this._date(e.when, row.date)}</td>
       <th class="desc" scope="row" role="rowheader">${href ? html`<a href=${href}>${row.description}</a>` : row.description}${row.detail ? html`<span class="detail">${row.detail}</span>` : nothing}</th>

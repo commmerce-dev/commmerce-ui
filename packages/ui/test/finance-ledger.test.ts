@@ -141,6 +141,16 @@ describe('cm-ledger: balances', () => {
     expect(all(card, 'tr.line').map(bal)).toEqual(['₹5,000.00', 'minus ₹3,000.00']);
   });
 
+  it('a negative line amount (a reversal) keeps its minus, so the line agrees with its balance', async () => {
+    const el = await mount(`<cm-ledger rows='[{"date":"2026-12-01","description":"Reversal of bank charges","out":-500},{"date":"2026-12-02","description":"Refund to customer","in":-200}]' opening='{"balance":1000}'></cm-ledger>`);
+    const [rev, refund] = all(el, 'tr.line');
+    expect(clean(spoken(rev.querySelector('.c-out')!))).toBe('minus ₹500.00');
+    expect(rev.querySelector('.c-out [aria-hidden="true"]:not(.lab)')!.textContent).toBe('−₹500.00');
+    expect(bal(rev)).toBe('₹1,500.00');
+    expect(clean(spoken(refund.querySelector('.c-in')!))).toBe('minus ₹200.00');
+    expect(bal(refund)).toBe('₹1,300.00');
+  });
+
   it('without an opening, lines without a balance show none', async () => {
     const el = await mount(`<cm-ledger rows='[{"date":"2026-12-01","description":"A","out":5},{"date":"2026-12-02","description":"B","in":5,"balance":100},{"date":"2026-12-03","description":"C","in":5}]'></cm-ledger>`);
     expect(all(el, 'tr.line').map(bal)).toEqual(['', '₹100.00', '₹105.00']);
