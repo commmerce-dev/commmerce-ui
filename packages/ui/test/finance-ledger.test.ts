@@ -120,12 +120,14 @@ describe('cm-ledger: balances', () => {
     const rows = `[{"date":"2026-12-01","description":"Invoice 101","out":5000},{"date":"2026-12-05","description":"Receipt","in":8000}]`;
     const toned = await mount(`<cm-ledger increases="out" rows='${rows}' opening='{"balance":0}'></cm-ledger>`);
     expect(toned.amountTone).toBe('auto');
-    expect(toned.shadowRoot!.querySelector('tr.line .c-out')!.classList.contains('out')).toBe(true);
-    expect(toned.shadowRoot!.querySelector('tr.line .c-in')!.classList.contains('in')).toBe(true);
+    const tl = all(toned, 'tr.line');
+    expect(tl[0].querySelector('.c-out')!.classList.contains('out')).toBe(true);
+    expect(tl[1].querySelector('.c-in')!.classList.contains('in')).toBe(true);
     const plain = await mount(`<cm-ledger increases="out" amount-tone="none" rows='${rows}' opening='{"balance":0}'></cm-ledger>`);
     expect(plain.amountTone).toBe('none');
-    const outCell = plain.shadowRoot!.querySelector('tr.line .c-out')!;
-    const inCell = plain.shadowRoot!.querySelector('tr.line .c-in')!;
+    const pl = all(plain, 'tr.line');
+    const outCell = pl[0].querySelector('.c-out')!;
+    const inCell = pl[1].querySelector('.c-in')!;
     expect(outCell.classList.contains('out')).toBe(false);
     expect(inCell.classList.contains('in')).toBe(false);
     const ink = getComputedStyle(plain.shadowRoot!.querySelector('tr.line th.desc')!).color;
