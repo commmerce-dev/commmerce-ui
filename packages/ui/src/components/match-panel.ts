@@ -129,7 +129,7 @@ export class CmMatchPanel extends CmLocalizedElement {
       :host { display: block; container-type: inline-size; font-size: var(--cm-font-size-14); line-height: var(--cm-line-height-14); color: var(--cm-text-default); }
       .summary:not(.empty) { margin-block-end: var(--cm-space-16); }
       .cols { display: grid; grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1fr); align-items: start; }
-      .mid { display: flex; justify-content: center; padding-block-start: var(--cm-space-32); color: var(--cm-icon-default); }
+      .arrow { display: flex; justify-content: center; padding-block-start: var(--cm-space-32); color: var(--cm-icon-default); }
       h3 { margin: 0 0 var(--cm-space-8); font-size: var(--cm-font-size-13); line-height: 18px; font-weight: 600; color: var(--cm-text-tertiary); }
       .for { margin: calc(-1 * var(--cm-space-4)) 0 var(--cm-space-8); font-size: var(--cm-font-size-12); line-height: 16px; color: var(--cm-text-tertiary); overflow-wrap: anywhere; }
       [role='listbox'] { display: flex; flex-direction: column; gap: var(--cm-space-8); border-radius: var(--cm-radius-md); }
@@ -173,7 +173,7 @@ export class CmMatchPanel extends CmLocalizedElement {
       .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; user-select: none; }
       @container (max-width: 719.98px) {
         .cols { grid-template-columns: minmax(0, 1fr); gap: var(--cm-space-16); }
-        .mid { display: none; }
+        .arrow { display: none; }
       }
       @media (forced-colors: active) { .item[aria-selected='true'] { outline: 2px solid Highlight; } .bar > i { background: CanvasText; } }
     `,
@@ -242,7 +242,7 @@ export class CmMatchPanel extends CmLocalizedElement {
             })}
           </div>` : html`<p class="note">${this.t('empty')}</p>`}
         </div>
-        <div class="mid" aria-hidden="true"><cm-icon name="arrow-right" size="20"></cm-icon></div>
+        <div class="arrow" aria-hidden="true"><cm-icon name="arrow-right" size="20"></cm-icon></div>
         <section class="col" aria-labelledby="rh" aria-busy=${this.loading ? 'true' : 'false'}>
           <h3 id="rh">${this.rightLabel}</h3>
           ${cur ? html`<p class="for">${this.t('forLine', { line: cur.description })}</p>` : nothing}

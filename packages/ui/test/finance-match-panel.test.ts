@@ -131,12 +131,22 @@ describe('cm-match-panel', () => {
     expect(slots).toEqual([['summary', 1], ['more', 1]]);
   });
 
+  it('a 50–79% confidence bar is drawn like the others (4px), and still shows on a phone', async () => {
+    for (const width of [1000, 360]) {
+      const el = await mount('', '', 'en-IN', width);
+      el.right = [{ id: 'x', title: 'Bill MC-7731', amount: 590, confidence: 60 }]; await el.updateComplete;
+      const bar = cands(el)[0].querySelector('.bar') as HTMLElement;
+      expect(getComputedStyle(bar).display, `${width}px`).not.toBe('none');
+      expect(bar.getBoundingClientRect().height, `${width}px`).toBe(4);
+    }
+  });
+
   it('phone: one column, the lines then the candidates; nothing scrolls sideways at 360px', async () => {
     const el = await mount('', '', 'en-IN', 360);
     const list = sr(el).querySelector('[role="listbox"]')!.getBoundingClientRect();
     const right = sr(el).querySelector('section')!.getBoundingClientRect();
     expect(right.top).toBeGreaterThanOrEqual(list.bottom);
-    expect(getComputedStyle(sr(el).querySelector('.mid')!).display).toBe('none');
+    expect(getComputedStyle(sr(el).querySelector('.arrow')!).display).toBe('none');
     expect(el.scrollWidth).toBeLessThanOrEqual(360);
   });
 
