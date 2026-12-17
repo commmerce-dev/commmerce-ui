@@ -1,6 +1,13 @@
 // Release notes, newest first. Cloud build sessions add an entry here when a batch ships
 // (an <h2 id="vX-Y-Z"> heading and a list). Plain HTML; internal links use href="#/path".
 export const releaseNotes = `
+  <h2 id="v1-32-3">v1.32.3</h2>
+  <p>Fixes from the review of the 1.32.0 table changes.</p>
+  <ul>
+    <li><a href="#/components/data-table">Data table</a>: the minimum width of wrapped text (<code>[data-lines]</code> in a hand-written table, and wrapped columns in the <code>columns</code> API) is never more than its maximum width or 45% of the table, so a narrow table or a small <code>--cm-data-table-cell-max-width</code> no longer pushes the row sideways. In phone cards (<code>mobile="cards"</code>) wrapped text fills the card.</li>
+    <li><a href="#/components/data-table">Data table</a>: <code>data-type="text"</code> on a cell keeps it out of its column's date or number type, and the docs now say that <code>data-sort</code> also keeps a column on one line.</li>
+    <li><code>commmerce check</code>: the table check counts lines from the text alone, calls a column dates or numbers only when most of its cells hold nothing else, and skips clamped, block and control cells. It no longer reports comments that mention a date, versions, IP or phone numbers, a padded <code>&lt;code&gt;</code> date or a footnote as wrapping dates or amounts. Its advice fits tables outside <code>cm-data-table</code>.</li>
+  </ul>
   <h2 id="v1-32-2">v1.32.2</h2>
   <p>Fixes for line items, totals and the hosted loader.</p>
   <ul>
