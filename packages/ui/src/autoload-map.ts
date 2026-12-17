@@ -72,6 +72,7 @@ export const lazyComponents: Record<string, () => Promise<unknown>> = {
   'cm-ledger': () => import('./components/ledger.js'),
   'cm-line-items': () => import('./components/line-items.js'),
   'cm-link-tabs': () => import('./components/link-tabs.js'),
+  'cm-match-panel': () => import('./components/match-panel.js'),
   'cm-media-gallery': () => import('./components/media-gallery.js'),
   'cm-message': () => import('./components/message-thread.js'),
   'cm-message-activity': () => import('./components/message-activity.js'),

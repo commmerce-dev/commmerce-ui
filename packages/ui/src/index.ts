@@ -110,6 +110,8 @@ export type { LineItemOption, LineItemsChangeDetail } from './components/line-it
 export { CmTotals } from './components/totals.js';
 export { CmDocumentView } from './components/document-view.js';
 export type { DocumentStatusTone } from './components/document-view.js';
+export { CmMatchPanel } from './components/match-panel.js';
+export type { MatchLine, MatchCandidate } from './components/match-panel.js';
 export type { InvoiceLine, InvoiceTotals, TaxBreakdown } from './invoice.js';
 export type { MoneyNotation, MoneySign, MoneyTone, FinKind } from './money.js';
 export { CmBottomSheet } from './components/bottom-sheet.js';

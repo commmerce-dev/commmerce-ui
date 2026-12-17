@@ -99,6 +99,7 @@
     "./dist/components/ledger.js",
     "./dist/components/line-items.js",
     "./dist/components/link-tabs.js",
+    "./dist/components/match-panel.js",
     "./dist/components/media-gallery.js",
     "./dist/components/menu-item.js",
     "./dist/components/message-activity.js",
