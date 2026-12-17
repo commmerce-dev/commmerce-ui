@@ -78,7 +78,7 @@ const toPair = (v: unknown): [number, number] | null => {
  * Give `rows` and `columns` as JSON attributes, or in a child `<script type="application/json">` holding
  * `{ "columns": […], "rows": […] }`.
  * @element cm-report-table
- * @fires cm-toggle - A group was collapsed or expanded. `detail: { open, row, index }` (`open` as in every cm-toggle: true when expanded).
+ * @fires cm-toggle - A group was collapsed or expanded. `detail: { open, row, index }` (`open` as in every cm-toggle: true when expanded). It bubbles, and cm-accordion, cm-action-menu, cm-nested-list and cm-setup-guide fire `cm-toggle` too: a listener on an ancestor should check `event.target` (a table inside an accordion section reaches the accordion's listener).
  * @csspart table - The `<table>`.
  */
 export class CmReportTable extends CmLocalizedElement {
