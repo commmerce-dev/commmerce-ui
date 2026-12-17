@@ -116,6 +116,25 @@ describe('cm-ledger: balances', () => {
     expect(lines.map(bal)).toEqual(['₹5,000.00', 'minus ₹3,000.00']);
   });
 
+  it('amount-tone="none" draws money out and in in the text colour; a negative balance stays critical', async () => {
+    const rows = `[{"date":"2026-12-01","description":"Invoice 101","out":5000},{"date":"2026-12-05","description":"Receipt","in":8000}]`;
+    const toned = await mount(`<cm-ledger increases="out" rows='${rows}' opening='{"balance":0}'></cm-ledger>`);
+    expect(toned.amountTone).toBe('auto');
+    expect(toned.shadowRoot!.querySelector('tr.line .c-out')!.classList.contains('out')).toBe(true);
+    expect(toned.shadowRoot!.querySelector('tr.line .c-in')!.classList.contains('in')).toBe(true);
+    const plain = await mount(`<cm-ledger increases="out" amount-tone="none" rows='${rows}' opening='{"balance":0}'></cm-ledger>`);
+    expect(plain.amountTone).toBe('none');
+    const outCell = plain.shadowRoot!.querySelector('tr.line .c-out')!;
+    const inCell = plain.shadowRoot!.querySelector('tr.line .c-in')!;
+    expect(outCell.classList.contains('out')).toBe(false);
+    expect(inCell.classList.contains('in')).toBe(false);
+    const ink = getComputedStyle(plain.shadowRoot!.querySelector('tr.line th.desc')!).color;
+    expect(getComputedStyle(outCell).color).toBe(ink);
+    // The receipt takes the balance below zero (5,000 owed, 8,000 received): that balance keeps the critical colour.
+    const lines = all(plain, 'tr.line');
+    expect(lines[1].querySelector('.c-bal .neg')).not.toBeNull();
+  });
+
   it('normal-balance: a debit account (bank, customer) reads a positive balance Dr; a credit account (card, loan, vendor) reads what is owed Cr', async () => {
     // A card: spending raises what is owed (increases="out"), and what is owed is a credit balance.
     const card = await mount(`<cm-ledger increases="out" normal-balance="credit" balance-sign="drcr" rows='[{"date":"2026-12-01","description":"Card spend","out":5000},{"date":"2026-12-05","description":"Payment","in":8000}]' opening='{"balance":0}'></cm-ledger>`);
