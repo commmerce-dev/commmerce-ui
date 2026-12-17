@@ -117,7 +117,7 @@ function inspect({ tags, native }) {
     const T = String.raw`\d{1,2}[:.]\d{2}(?::\d{2})?(?:\s?[ap]\.?m\.?)?`;
     const D = String.raw`\d{1,2}\.?\s+\p{L}{3,12}\.?,?\s+\d{4}|\p{L}{3,12}\.?\s+\d{1,2},?\s+\d{4}|\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?)?|\d{1,2}[/.]\d{1,2}[/.]\d{2,4}`;
     const DATE = new RegExp(String.raw`^(?:(?:${D})(?:,?\s+(?:at\s+)?${T})?|${T})$`, 'iu');
-        // Digits may be grouped with no-break spaces (U+00A0, U+202F) but not plain spaces, so "+91 98765 43210" and
+    // Digits may be grouped with no-break spaces (U+00A0, U+202F) but not plain spaces, so "+91 98765 43210" and
     // "Q3 2026" are not amounts.
     const NUMBER = /^[-+−(]?\s?(?:\p{Sc}|\p{L}{1,3}\.?)?\s?\p{Nd}[\p{Nd}.,\u00a0\u202f]{0,30}\s?(?:%|\p{Sc}|\p{L}{1,3}\.?)?\)?$/u;
     // Inline text only: a cell with a picture, a control, a list, a block or a clamp ([data-lines]) has no "lines of
