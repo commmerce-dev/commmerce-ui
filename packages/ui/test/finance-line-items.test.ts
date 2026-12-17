@@ -661,6 +661,23 @@ describe('cm-totals', () => {
     expect(totalsText(tot)[1]).toBe('Tax 20%=£200.08');
   });
 
+  it('round off is routine: never drawn in the critical tone, negative or not, but still heard with "minus"', async () => {
+    const { tot } = await mount('<cm-totals subtotal="1000.4" tax-rate="20" tax-label="VAT" currency="GBP" round></cm-totals>', 'en-GB');
+    const round = [...sr(tot).querySelectorAll('.row')].find((r) => r.querySelector('dt')!.textContent!.trim() === 'Round off')!;
+    const shown = round.querySelector('dd [aria-hidden="true"]')!;
+    expect(shown.textContent!.replace(/[\s\u00a0\u202f]+/g, ' ')).toBe('−£0.48');
+    expect(shown.classList.contains('neg')).toBe(false);
+    expect(getComputedStyle(shown).color).toBe(getComputedStyle(round.querySelector('dd')!).color);
+    expect(round.querySelector('.sr')!.textContent).toMatch(/^minus /);
+    // A credit note's negative amounts keep the critical tone.
+    tot.subtotal = -1000.4; await tot.updateComplete;
+    const all = [...sr(tot).querySelectorAll('.row')];
+    const byLabel = (l: string) => all.find((r) => r.querySelector('dt')!.textContent!.trim().startsWith(l))!.querySelector('dd .mv')!;
+    expect(byLabel('Sub total').classList.contains('neg')).toBe(true);
+    expect(byLabel('Total').classList.contains('neg')).toBe(true);
+    expect(byLabel('Round off').classList.contains('neg')).toBe(false); // +£0.48 on −£1,200.48
+  });
+
   it('a bill: you hold the TDS and pay the rest', async () => {
     const { tot } = await mount('<cm-totals subtotal="108000" tax-rate="18" supply="intra" tds-rate="10" tds-label="194I" tds-by="you"></cm-totals>');
     expect(totalsText(tot).slice(-2)).toEqual(['You will hold TDS 10% (194I)=−₹10,800.00', 'You will pay=₹1,16,640.00']);

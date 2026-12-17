@@ -50,7 +50,8 @@ declare module '../localize.js' { interface CmStrings { totals: typeof strings }
  *
  * Every amount is worked out in whole paise, never floating point: tax per rate on the sum of the lines at that rate,
  * rounded to the paisa (half away from zero); CGST and SGST each half the rate, rounded on their own, so they are equal;
- * TDS on the sub total (before GST); `round` rounds the total to the rupee and shows the difference as Round off.
+ * TDS on the sub total (before GST); `round` rounds the total to the rupee and shows the difference as Round off,
+ * drawn in the text colour even when it is negative (it is routine; screen readers still hear "minus").
  * Screen readers hear a changed total once the typing stops (one polite live region, inside the component).
  * @element cm-totals
  * @csspart total - The total row.
@@ -185,10 +186,11 @@ export class CmTotals extends CmLocalizedElement {
     return formatMoney(v, { currency: this.currency ?? '', locale: this.locale }, (n, o) => this.formatNumber(n, o), moneyWords((k, vars) => this.t(k, vars)));
   }
 
-  #amount(v: number) {
+  /** An amount; negative ones are drawn in the critical tone unless `tone` is false (Round off is routine, never red). */
+  #amount(v: number, tone = true) {
     const m = this.#money(v);
     return m.spoken === m.visual ? html`<span class=${mvClass(m)}>${m.visual}</span>`
-      : html`<span class="${mvClass(m)} ${m.negative ? 'neg' : ''}" aria-hidden="true">${m.visual}</span><span class="sr">${m.spoken}</span>`;
+      : html`<span class="${mvClass(m)} ${m.negative && tone ? 'neg' : ''}" aria-hidden="true">${m.visual}</span><span class="sr">${m.spoken}</span>`;
   }
 
   /** A rate as a percentage; rates have 2 decimals, so half of one (CGST, SGST) can have 3 (0.125% of the 0.25% slab). */
@@ -230,7 +232,7 @@ export class CmTotals extends CmLocalizedElement {
     return html`<div role="group" aria-label=${this.label}><dl>
         ${row(this.t('subtotal'), this.#amount(t.subtotal), 'sub')}
         ${taxRows}
-        ${this.round ? row(this.t('roundOff'), this.#amount(t.roundOff)) : nothing}
+        ${this.round ? row(this.t('roundOff'), this.#amount(t.roundOff, false), 'round') : nothing}
         ${row(this.t('total'), this.#amount(t.total), 'total')}
         ${tdsRate ? html`${row(this.t(you ? 'tdsYou' : 'tdsCustomer', { rate: this.#pct(tdsRate), section }), this.#amount(-t.tds))}${row(this.t(you ? 'pay' : 'receive'), this.#amount(t.net), 'net')}` : nothing}
       </dl></div>

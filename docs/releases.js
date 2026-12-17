@@ -1,6 +1,11 @@
 // Release notes, newest first. Cloud build sessions add an entry here when a batch ships
 // (an <h2 id="vX-Y-Z"> heading and a list). Plain HTML; internal links use href="#/path".
 export const releaseNotes = `
+  <h2 id="unreleased">Unreleased (next: v1.32.5)</h2>
+  <p>Changes for invoice forms. Not released yet: the version number is set when this ships.</p>
+  <ul>
+    <li><a href="#/components/totals">Totals</a>: the Round off row is never drawn in the critical colour, negative or not: rounding is routine. Screen readers still hear &ldquo;minus&rdquo;, and a credit note&rsquo;s other negative amounts are red as before.</li>
+  </ul>
   <h2 id="v1-32-4">v1.32.4</h2>
   <p>Fixes for line items and the docs build.</p>
   <ul>
