@@ -3738,6 +3738,162 @@ ${outreachEvents}
     keyboard: [['Tab', 'Moves through group headings and drill-down links.'], ['Enter or Space', 'Collapses or expands the focused group.']],
     related: ['ledger', 'amount', 'data-table'],
   },
+  {
+    slug: 'line-items', tag: 'cm-line-items', react: 'LineItems', name: 'Line items', group: 'Finance', status: 'experimental', webOnly: true,
+    responsive: ['Wider than 560px (its own width): a table with Item and description, Qty, Rate, Tax, an optional Discount, Amount and a remove button per line.', '560px or less: each line is a block: the item across the top, then quantity and rate, tax and discount side by side with small labels, then the amount and the remove button. Nothing scrolls sideways at 360px.', 'On touch screens fields are 44px tall with 16px text, so iOS Safari does not zoom in when one is tapped.'],
+    summary: 'The lines of an invoice or bill, edited in place: item, quantity, rate, tax and discount, with each amount worked out as you type. A form control that submits the lines as JSON.',
+    lead: 'Since 1.32. Starting lines come from `value` (JSON). Each line has an item (with an HSN/SAC code under it when `code-label` is set), a quantity, a rate, a tax rate from `tax-rates` (default the GST slabs 0, 5, 12, 18 and 28%) and, with `discount`, a percentage off. Amounts are worked out in whole paise, never floating point. Inside a `<form>` the lines are submitted as one JSON value under `name`, so a Django, Rails or PHP page reads them with the rest of the form (`json.loads(request.POST["lines"])`); `form.reset()` goes back to `value`. Every change fires `cm-change` with `{ lines, totals }`. Point a [[Totals|/components/totals]] at it with `for`. `item-options` offers saved items that fill a line when picked; `readonly` shows the lines without fields.',
+    examples: [
+      { title: 'A new invoice', description: 'Type in any field; the totals follow. Enter in the tax field of the last line adds a line. Remove a line and Undo it from the toast.',
+        html: `<cm-line-items id="inv-lines" name="lines" code-label="SAC" lang="en-IN"
+  item-options='[{"label":"Support hours","code":"998316","rate":1800,"tax":18},{"label":"Store dashboard set-up","code":"998313","rate":18500,"tax":18},{"label":"Printed brochures, 100","code":"4911","rate":4200,"tax":12}]'
+  value='[{"item":"Retail analytics platform, December","code":"998314","quantity":1,"rate":150000,"tax":18},
+    {"item":"Store dashboard set-up, 4 locations","code":"998313","quantity":4,"rate":18500,"tax":18},
+    {"item":"Support hours","code":"998316","quantity":12,"rate":1800,"tax":18}]'></cm-line-items>
+<cm-totals for="inv-lines" supply="inter" tds-rate="10" tds-label="194J" round lang="en-IN" style="max-width:380px;margin-inline-start:auto;margin-block-start:16px"></cm-totals>` },
+      { title: 'With discounts, another tax', description: '`discount` adds a Discount column; `tax-rates` and `tax-label` for VAT.',
+        html: `<cm-line-items discount tax-label="VAT" tax-rates="[0, 5, 20]" currency="GBP" lang="en-GB"
+  value='[{"item":"Annual licence, 10 seats","quantity":1,"rate":2400,"tax":20,"discount":15},{"item":"Training day","quantity":2,"rate":650,"tax":20}]'></cm-line-items>` },
+      { title: 'Read-only', description: 'A sent invoice: the same lines as text.',
+        html: `<cm-line-items readonly code-label="SAC" lang="en-IN" value='[{"item":"Retail analytics platform, December","code":"998314","quantity":1,"rate":150000,"tax":18},{"item":"Support hours","code":"998316","quantity":12,"rate":1800,"tax":18}]'></cm-line-items>` },
+    ],
+    do: ['Read the submitted JSON on the server and work the totals out again there: the browser\'s numbers are for display.', 'Set `code-label="HSN/SAC"` (or `"SAC"` for services) on Indian GST invoices.', 'Offer the items people sell often as `item-options`, with their code, rate and tax.', 'Pair it with [[Totals|/components/totals]] and switch `supply` when the place of supply changes.'],
+    dont: ['Don\'t put it in a card that scrolls sideways: it stacks its lines on narrow screens by itself.', 'Don\'t format the rate as text in `value`: pass numbers (`"rate": 150000`).', 'Don\'t use it for documents that can\'t change: use `readonly`, or a plain table in the paper preview.'],
+    content: ['Item names say what was sold and for when: "Retail analytics platform, December".', 'Column headings and messages are built-in strings (`lineItems.*`): "Qty", "Rate", "Quantity must be more than 0", "Rate must be a number".'],
+    a11y: ['A real table named by `label` ("Line items"), with column headings; every field is named by its column and line ("Rate, line 3"), and so is each remove button ("Remove line 2").', 'A wrong value shows its message under the field once the field is left, and on every field when the form is submitted; the field is `aria-invalid` and described by the message. The form will not submit until they are fixed.', 'After a line is removed focus moves to the next line\'s remove button (or the line above, or Add line); Undo puts the line back and focuses its item.'],
+    keyboard: [['Tab', 'Moves through each line\'s fields in order: item, code, quantity, rate, tax, discount, remove; then the next line.'], ['Enter', 'In the last field of the last line (tax, or discount when shown), adds a line and moves to its item.']],
+    related: ['totals', 'document-view', 'amount'],
+  },
+  {
+    slug: 'totals', tag: 'cm-totals', react: 'Totals', name: 'Totals', group: 'Finance', status: 'experimental', webOnly: true,
+    responsive: ['A column of label and amount rows as wide as its container; put it at the end of the lines with `max-width: 380px; margin-inline-start: auto`. On a phone it takes the full width.'],
+    summary: 'The totals of an invoice or bill: sub total, GST as CGST and SGST or IGST per rate, round off, total, and the TDS a customer holds back.',
+    lead: 'Since 1.32. `supply="intra"` (the customer is in your state) shows CGST and SGST at half the rate each; `supply="inter"` (another state, or an export) shows IGST; with several rates there is a line per rate with the amount it is worked out on. Elsewhere set `tax-label` ("VAT") for one tax line per rate. `tds-rate` and `tds-label` add "Customer will hold TDS 10% (194J)" and "You will receive" (on a bill, `tds-by="you"`: "You will hold TDS", "You will pay"). `round` rounds the total to the rupee and shows the Round off line. It follows a [[Line items|/components/line-items]] with `for`, or takes `lines`, or a `subtotal` and `tax-rate` from the server.',
+    examples: [
+      { title: 'Inter-state: IGST, TDS, round off', description: 'An invoice from Karnataka to Maharashtra.',
+        html: `<cm-totals lang="en-IN" supply="inter" tds-rate="10" tds-label="194J" round style="max-width:380px"
+  lines='[{"quantity":1,"rate":150000,"tax":18},{"quantity":4,"rate":18500,"tax":18},{"quantity":12,"rate":1800,"tax":18}]'></cm-totals>` },
+      { title: 'Intra-state with two rates', description: 'CGST and SGST per rate, each with what it is worked out on.',
+        html: `<cm-totals lang="en-IN" supply="intra" round style="max-width:380px"
+  lines='[{"quantity":2,"rate":4200,"tax":12},{"quantity":10,"rate":1800,"tax":18},{"quantity":3,"rate":33.33,"tax":18}]'></cm-totals>` },
+      { title: 'A bill with TDS you hold', description: 'Rent: you hold 10% TDS under 194-I and pay the rest.',
+        html: `<cm-totals lang="en-IN" supply="intra" subtotal="108000" tax-rate="18" tds-rate="10" tds-label="194-I" tds-by="you" style="max-width:380px"></cm-totals>` },
+    ],
+    do: ['Pass `supply` from the place of supply on the invoice, and change it when that changes.', 'Store and print the numbers your server works out with the same rule (below), so the invoice matches your books to the paisa.', 'Show TDS only when the customer has said they deduct it.'],
+    dont: ['Don\'t add CGST and SGST yourself, or round each line: tax is worked out per rate on the sum of the lines.', 'Don\'t use it for a statement of several invoices: use [[Report table|/components/report-table]].'],
+    content: ['Rounding rule: amounts are whole paise. A line is quantity × rate less its discount, rounded to the paisa. Tax is worked out per rate on the sum of the lines at that rate, rounded to the paisa; CGST and SGST are each half the rate, rounded on their own, so they are always equal (and may differ by a paisa from IGST on the same lines). TDS is the TDS rate on the sub total, before GST. `round` rounds the total to the nearest rupee. Halves round away from zero: 0.5 paisa up to 1 paisa, 50 paise up to a rupee.', 'Labels are built-in strings (`totals.*`): "Sub total", "CGST {rate}", "Round off", "Customer will hold TDS {rate}{section}", "You will receive".'],
+    a11y: ['The rows are a description list inside a group named "Totals"; negative amounts (TDS, a round down) are drawn with a minus and read as "minus".', 'When the total changes, one polite live region inside the component says "Total ₹2,89,808.00" once, a second after the typing stops, never once per key.'],
+    related: ['line-items', 'amount', 'document-view'],
+  },
+  {
+    slug: 'document-view', tag: 'cm-document-view', react: 'DocumentView', name: 'Document view', group: 'Finance', status: 'experimental', webOnly: true,
+    responsive: ['It follows its own width (container queries), not the window\'s. 820px and wider: the list (320px, `--cm-document-view-list-width`) beside the document; the list scrolls on its own, without a scrollbar.', 'Below 820px: one pane at a time. The document shows with a "Back to list" control; pressing it shows the list (`view="list"`). The aside drops below the document.', '1400px and wider: the aside (280px) sits beside the paper. Printed: only the document, without the shadow.'],
+    summary: 'A split view for invoices, bills and other documents: the list, the open document with its toolbar and a corner status ribbon, and payment, customer and history boxes beside it.',
+    lead: 'Since 1.32. Four slots: `list` (a [[Resource list|/components/resource-list]] or links), `toolbar` (the document number, a status badge and the actions), the default slot (the document: an HTML preview, page images or an `<iframe>` of the PDF your app makes) and `aside` (cards). `status` and `status-tone` draw a ribbon across the document\'s corner ("Sent", "Paid", "Overdue"). `paper` draws the document as a white sheet with dark ink that stays white in the dark theme, like printed paper. The paper invoice below is a recipe with classes in the example, not a component: copy it and change it to match your invoice.',
+    examples: [
+      { title: 'Invoice with a paper preview', description: 'A recipe for the invoice itself: letterhead, bill to, the items, totals, the amount in words and bank details. `data-cm-theme="light"` on the sheet keeps its colours light in the dark theme. Narrow the window to see Back to list.',
+        html: `<style>
+  .inv-list { display: flex; flex-direction: column; }
+  .inv-list a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; padding: 12px 16px; color: inherit; text-decoration: none; border-block-end: 1px solid var(--cm-border-subtle); border-inline-start: 3px solid transparent; }
+  .inv-list a[aria-current="page"] { background: var(--cm-bg-hover); border-inline-start-color: var(--cm-fin-customer); }
+  .inv-list b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .inv-list small { font-size: 12px; color: var(--cm-text-tertiary); }
+  .inv-list .a { font-weight: 600; font-variant-numeric: tabular-nums; text-align: end; }
+  .inv-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: 1; }
+  .inv-bar h2 { margin: 0; margin-inline-end: auto; font-size: 18px; }
+  .inv { font-size: 13px; line-height: 18px; color: var(--cm-text-default); }
+  .inv-top { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 24px; margin-block-end: 24px; }
+  .inv-firm { font-size: 18px; font-weight: 600; }
+  .inv-k { font-size: 12px; color: var(--cm-text-tertiary); }
+  .inv-title { margin: 0; font-size: 24px; font-weight: 600; }
+  .inv-dates { display: grid; grid-template-columns: auto auto; gap: 4px 16px; align-content: start; }
+  .inv-items { inline-size: 100%; border-collapse: collapse; margin-block: 16px; font-variant-numeric: tabular-nums; }
+  .inv-items th { background: var(--cm-bg-panel-header); color: var(--cm-text-on-dark); font-size: 12px; font-weight: 600; padding: 8px; text-align: start; white-space: nowrap; }
+  .inv-items td { padding: 8px; border-block-end: 1px solid var(--cm-border-subtle); vertical-align: top; }
+  .inv-items .r { text-align: end; }
+  .inv-totals { margin-inline-start: auto; max-inline-size: 320px; }
+  .inv-words { margin: 16px 0 0; font-size: 12px; color: var(--cm-text-tertiary); }
+  .inv > .inv-top:first-child { padding-inline-end: 56px; } /* room for the status ribbon */
+  @media (max-width: 560px) { .inv-items .inv-code, .inv-items .inv-n { display: none; } .inv-items { font-size: 12px; } .inv-items th, .inv-items td { padding: 8px 4px; } }
+</style>
+<cm-document-view lang="en-IN" paper status="Sent" status-tone="attention" list-label="Invoices">
+  <nav slot="list" class="inv-list" aria-label="Invoices">
+    <a href="#/components/document-view" aria-current="page"><b>Northwind Retail Pvt Ltd</b><span class="a">₹2,89,808</span><small>MRL/26-27/0158 · 15 Dec</small><span><cm-badge tone="attention">Sent</cm-badge></span></a>
+    <a href="#/components/document-view"><b>Sunrise Diagnostics</b><span class="a">₹1,00,000</span><small>MRL/26-27/0157 · 12 Dec</small><span><cm-badge tone="information">Part paid</cm-badge></span></a>
+    <a href="#/components/document-view"><b>Harbour Logistics</b><span class="a">₹1,10,900</span><small>MRL/26-27/0156 · 10 Dec</small><span><cm-badge tone="success">Paid</cm-badge></span></a>
+    <a href="#/components/document-view"><b>Arcadia Interiors</b><span class="a">₹1,18,000</span><small>MRL/26-27/0149 · 2 Sep</small><span><cm-badge tone="critical">Overdue</cm-badge></span></a>
+  </nav>
+  <div slot="toolbar" class="inv-bar">
+    <h2>MRL/26-27/0158</h2>
+    <cm-badge tone="attention">Sent · due 14 Jan</cm-badge>
+    <cm-button size="slim" icon="edit">Edit</cm-button>
+    <cm-button size="slim" icon="download">PDF</cm-button>
+    <cm-button size="slim" variant="primary" icon="rupee">Record payment</cm-button>
+  </div>
+  <div class="inv" data-cm-theme="light">
+    <div class="inv-top">
+      <div><div class="inv-firm">Meridian Labs Pvt Ltd</div><div class="inv-k">No. 14, 3rd Cross, Indiranagar, Bengaluru 560038<br>GSTIN 29AAKCM4821Q1Z3</div></div>
+      <div style="text-align:end"><h3 class="inv-title">Tax invoice</h3><div class="inv-k"># MRL/26-27/0158</div></div>
+    </div>
+    <div class="inv-top">
+      <div><div class="inv-k">Bill to</div><b>Northwind Retail Pvt Ltd</b><div class="inv-k">Plot 22, MIDC Andheri East, Mumbai 400093<br>GSTIN 27AAFCN7731L1ZP · Place of supply Maharashtra (27)</div></div>
+      <div class="inv-dates"><span class="inv-k">Invoice date</span><span>15 Dec 2026</span><span class="inv-k">Terms</span><span>Net 30</span><span class="inv-k">Due date</span><span>14 Jan 2027</span></div>
+    </div>
+    <table class="inv-items">
+      <thead><tr><th class="inv-n">#</th><th>Item</th><th class="inv-code">HSN/SAC</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Amount</th></tr></thead>
+      <tbody>
+        <tr><td class="inv-n">1</td><td>Retail analytics platform, December</td><td class="inv-code">998314</td><td class="r">1</td><td class="r">1,50,000.00</td><td class="r">1,50,000.00</td></tr>
+        <tr><td class="inv-n">2</td><td>Store dashboard set-up, 4 locations</td><td class="inv-code">998313</td><td class="r">4</td><td class="r">18,500.00</td><td class="r">74,000.00</td></tr>
+        <tr><td class="inv-n">3</td><td>Support hours</td><td class="inv-code">998316</td><td class="r">12</td><td class="r">1,800.00</td><td class="r">21,600.00</td></tr>
+      </tbody>
+    </table>
+    <cm-totals class="inv-totals" supply="inter" lines='[{"quantity":1,"rate":150000,"tax":18},{"quantity":4,"rate":18500,"tax":18},{"quantity":12,"rate":1800,"tax":18}]'></cm-totals>
+    <p class="inv-words">Two lakh eighty-nine thousand eight hundred and eight rupees only. Pay to ICICI Bank, current account ending 0932, IFSC ICIC0000932.</p>
+  </div>
+  <cm-card slot="aside" heading="Payment" variant="compact">
+    <cm-stack gap="4"><span>Total <cm-amount value="289808"></cm-amount></span><span>Received <cm-amount value="0"></cm-amount></span><span>TDS expected (10%, 194J) <cm-amount value="24560"></cm-amount></span><strong>Balance <cm-amount value="289808"></cm-amount></strong></cm-stack>
+  </cm-card>
+  <cm-card slot="aside" heading="History" variant="compact">
+    <cm-stack gap="4"><span>Viewed by customer · 16 Dec, 11:02</span><span>Emailed to accounts@northwind.example · 15 Dec, 18:40</span><span>Created · 15 Dec, 18:31</span></cm-stack>
+  </cm-card>
+</cm-document-view>` },
+      { title: 'A PDF your app made', description: 'Without `paper`, the default slot is just the document area: here an image of a scanned bill, with a ribbon.',
+        html: `<cm-document-view status="Overdue" status-tone="critical" style="--cm-document-view-height: 360px">
+  <nav slot="list" aria-label="Bills" style="padding:12px 16px"><a href="#/components/document-view" aria-current="page">Brightline Office Rentals · ₹1,27,440</a></nav>
+  <div slot="toolbar"><strong>Bill BOR/1126</strong></div>
+  <div style="display:grid;place-items:center;min-height:240px;background:var(--cm-bg-surface);border:1px dashed var(--cm-border-input);border-radius:var(--cm-radius-sm)">Your app's &lt;iframe&gt; or &lt;img&gt; of the PDF goes here</div>
+</cm-document-view>` },
+    ],
+    do: ['Keep the list pane to what helps pick the next document: the party, the amount, the number and date, the status.', 'Use a status badge in the toolbar and the same word on the ribbon.', 'On narrow screens, call `showDocument()` when a list item opens without a page load.'],
+    dont: ['Don\'t make the paper dark in the dark theme: invoices are printed and sent as PDFs, and should look like them.', 'Don\'t put more than three cards in the aside.', 'Don\'t write the ribbon in capitals: sentence case, like every label.'],
+    content: ['Ribbon words are short: "Sent", "Paid", "Part paid", "Overdue", "Draft", "Void".'],
+    a11y: ['The list pane, the document (an `article` named "Document") and the aside ("Details") are named regions; rename the list with `list-label`.', 'The ribbon is read as "Status: Sent".', '"Back to list" is a real button; after it, focus moves to the list.'],
+    related: ['totals', 'line-items', 'resource-list'],
+  },
+  {
+    slug: 'match-panel', tag: 'cm-match-panel', react: 'MatchPanel', name: 'Match panel', group: 'Finance', status: 'experimental', webOnly: true,
+    responsive: ['It follows its own width. 720px and wider: the lines to match, an arrow, and the suggested matches side by side.', 'Below 720px: one column, the lines and then the matches for the selected line, which the matches heading names ("For IMPS from Harbour Logistics"). Nothing scrolls sideways at 360px.'],
+    summary: 'Bank reconciliation: statement lines on one side, and the entries in your books that may match the selected line on the other, with how sure each suggestion is.',
+    lead: 'Since 1.32. `left` holds the lines to match (`id`, `date`, `description`, `amount`: negative for money out); `right` the candidates for the selected line (`id`, `title`, `detail`, `amount`, `confidence` 0 to 100), best first. Selecting a line fires `cm-select` with its id so your app can load candidates into `right` (set `loading` meanwhile). A server-rendered page can instead give `right` as an object keyed by line id. Each candidate has a Match button (`cm-match` with `{ left, right }`); the best one\'s is primary, and `split` adds "Split across several" (`cm-split`). The `summary` slot sits on top (lines left, the difference, a [[Progress bar|/components/progress-bar]]) and the `more` slot under the candidates.',
+    examples: [
+      { title: 'Reconcile a current account', description: 'Pick a line with the arrow keys; the matches follow. Candidates for every line are in the page (an object keyed by line id).',
+        html: `<cm-match-panel lang="en-IN" split
+  left='[{"id":"b1","date":"15 Dec","description":"IMPS from Harbour Logistics","amount":110900},{"id":"b2","date":"09 Dec","description":"Payment gateway settlement","amount":402300},{"id":"b3","date":"30 Nov","description":"Bank charges","amount":-590},{"id":"b4","date":"28 Nov","description":"UPI to Metro Courier","amount":-18420}]'
+  right='{"b1":[{"id":"i156","title":"Invoice MRL/26-27/0156","detail":"Harbour Logistics · 10 Dec","amount":110900,"confidence":96},{"id":"i150","title":"Invoice MRL/26-27/0150","detail":"Harbour Logistics · 2 Nov","amount":94400,"confidence":31}],
+    "b2":[{"id":"p81","title":"Gateway payout #pout_Q81","detail":"51 payments, fees ₹2,412","amount":402300,"confidence":99}],
+    "b3":[{"id":"c11","title":"Bank charge, November","detail":"Book to Bank and payment fees","amount":590,"confidence":88}],
+    "b4":[{"id":"mc7731","title":"Bill MC-7731","detail":"Metro Courier Services · 21 Nov","amount":18420,"confidence":92}]}'>
+  <cm-stack slot="summary" gap="8"><strong>14 lines to match</strong><cm-progress-bar label="Matched this month" value="78" show-value style="max-width:320px"></cm-progress-bar></cm-stack>
+  <p slot="more" style="margin:0;font-size:13px">Not here? <a href="#/components/match-panel">Search invoices and bills</a> or <a href="#/components/match-panel">create a new entry</a>.</p>
+</cm-match-panel>` },
+    ],
+    do: ['Sort the lines the way the statement does, and keep matched lines out of `left`.', 'Give every candidate a `confidence` from your matching rules, so the best one is first and primary.', 'Load candidates on `cm-select` and set `loading` until they arrive, or render them all up front keyed by line id.'],
+    dont: ['Don\'t match automatically above some confidence without showing it: let people confirm.', 'Don\'t put actions other than matching on a candidate; "create a new entry" goes in the `more` slot.'],
+    content: ['Confidence reads "96% sure" (string `matchPanel.sure`). Titles name the document: "Invoice MRL/26-27/0156", "Bill MC-7731".'],
+    a11y: ['The lines are a list box named by its heading: one Tab stop, with the selected line `aria-selected`. Amounts are read with their sign in words ("plus ₹1,10,900.00").', 'Each Match button is named by its candidate ("Match Invoice MRL/26-27/0156"). While `loading`, the matches are `aria-busy`.'],
+    keyboard: [['Tab', 'Moves to the selected line, then to the Match buttons.'], ['↑ / ↓', 'Selects the line above or below (fires `cm-select`).'], ['Home / End', 'Selects the first or last line.'], ['Enter or Space', 'Selects the focused line.']],
+    related: ['ledger', 'amount', 'progress-bar'],
+  },
 ];
 
 // Components that are not usable yet. Every entry gets a status page at #components--<slug>, so no
