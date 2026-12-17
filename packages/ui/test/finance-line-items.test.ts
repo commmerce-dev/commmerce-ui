@@ -509,6 +509,22 @@ describe('cm-totals', () => {
     expect(totalsText(tot)).toEqual(['Sub total=₹2,200.00', 'IGST 5%on ₹1,000.00=₹50.00', 'IGST 18%on ₹1,000.00=₹180.00', 'Total=₹2,430.00']);
   });
 
+  it('a credit note: "on −₹1,000.00" is drawn like every other amount (isolated, neg) and heard with "minus"', async () => {
+    const { tot } = await mount(`<cm-totals supply="inter" lines='[{"quantity":1,"rate":-1000,"tax":5},{"quantity":-2,"rate":500,"tax":18}]'></cm-totals>`);
+    const ons = [...sr(tot).querySelectorAll('.on')];
+    expect(ons).toHaveLength(2);
+    for (const on of ons) {
+      const shown = on.querySelector('[aria-hidden="true"]')!;
+      expect(shown.classList.contains('mv')).toBe(true);
+      expect(shown.classList.contains('neg')).toBe(true);
+      expect(shown.textContent!.replace(/[\s  ]+/g, ' ')).toBe('−₹1,000.00');
+      expect(on.querySelector('.sr')!.textContent).toMatch(/^minus /);
+      expect(on.textContent!.startsWith('on ')).toBe(true);
+    }
+    // The amount it isolates is the same span the tax amount uses.
+    expect(getComputedStyle(ons[0].querySelector('.mv')!).unicodeBidi).toBe(getComputedStyle(sr(tot).querySelector('dd .mv')!).unicodeBidi);
+  });
+
   it('round off: rounds the total to the rupee; tax-label for other countries; subtotal and tax-rate without lines', async () => {
     const { tot } = await mount('<cm-totals subtotal="1000.4" tax-rate="20" tax-label="VAT" currency="GBP" round></cm-totals>', 'en-GB');
     expect(totalsText(tot)).toEqual(['Sub total=£1,000.40', 'VAT 20%=£200.08', 'Round off=−£0.48', 'Total=£1,200.00']);

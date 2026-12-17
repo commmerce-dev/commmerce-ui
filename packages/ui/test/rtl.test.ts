@@ -293,7 +293,10 @@ describe('right-to-left', () => {
     expect(mv.textContent).toBe('\u2212₹200.00'); // the 5% line comes first
     expect(getComputedStyle(mv).direction).toBe('ltr');
     expect(getComputedStyle(mv).unicodeBidi).toBe('isolate');
-    expect(on.textContent!.replace(/\s+/g, ' ').trim()).toBe('on \u2212₹200.00');
+    // What is drawn: "on" and the isolated amount; screen readers get the spoken form with "minus" (review fix3).
+    const drawn = [...on.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE || (n instanceof HTMLElement && !n.classList.contains('sr'))).map((n) => n.textContent).join('');
+    expect(drawn.replace(/\s+/g, ' ').trim()).toBe('on \u2212₹200.00');
+    expect(on.querySelector('.sr')!.textContent).toBe('minus ₹200.00');
   });
 
   it('finance batch B (1.32): line items, totals, document view and match panel lay out from the right', async () => {
