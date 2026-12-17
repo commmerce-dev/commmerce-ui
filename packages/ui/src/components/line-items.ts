@@ -62,17 +62,21 @@ export interface LineItemOption {
 /** Detail of `cm-change`. */
 export interface LineItemsChangeDetail { lines: InvoiceLine[]; totals: InvoiceTotals }
 
-/** One line as edited: the fields keep the text typed, so "1." or "1,50,000" is not rewritten while typing. */
+/**
+ * One line as edited: the fields keep the text typed, so "1." or "1,50,000" is not rewritten while typing. A number
+ * given by the app (in `value`, `lines` or a saved item) stays a number until its field is edited: it is shown in the
+ * page language's format ("1,5" in German) and never read back from that text.
+ */
 interface Row {
   key: number;
   id?: string | number;
   item: string;
   description?: string;
   code: string;
-  quantity: string;
-  rate: string;
+  quantity: string | number;
+  rate: string | number;
   tax: number;
-  discount: string;
+  discount: string | number;
 }
 type Field = 'item' | 'code' | 'quantity' | 'rate' | 'tax' | 'discount';
 type Errors = Partial<Record<Field, 'quantityPositive' | 'rateNumber' | 'discountRange' | 'itemMissing'>>;
@@ -82,7 +86,9 @@ const DEFAULT_RATES = [0, 5, 12, 18, 28];
 let keys = 0;
 
 const str = (v: unknown) => (v === null || v === undefined ? '' : String(v));
-const numText = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? String(v) : str(v));
+const numOrText = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : str(v));
+/** A number field has something in it. */
+const filled = (v: string | number) => typeof v === 'number' || v.trim() !== '';
 /** Lines from JSON or objects, lenient about names (qty, price, hsn). */
 function toRows(v: unknown, fallbackTax: number): Row[] {
   const list = typeof v === 'string' ? fromJson<unknown>(v, []) : v;
@@ -94,10 +100,10 @@ function toRows(v: unknown, fallbackTax: number): Row[] {
       item: str(l.item ?? l.label ?? l.name),
       description: typeof l.description === 'string' && l.description ? l.description : undefined,
       code: str(l.code ?? l.hsn ?? l.sac),
-      quantity: numText(l.quantity ?? l.qty ?? 1),
-      rate: numText(l.rate ?? l.price),
+      quantity: numOrText(l.quantity ?? l.qty ?? 1),
+      rate: numOrText(l.rate ?? l.price),
       tax: tax ?? fallbackTax,
-      discount: numText(l.discount),
+      discount: numOrText(l.discount),
     };
   });
 }
@@ -371,9 +377,12 @@ export class CmLineItems extends CmLocalizedElement {
     return r.includes(18) ? 18 : r[r.length - 1] ?? 0;
   }
   get #decimalComma() { return this.formatNumber(1.5).includes(','); }
-  #num(s: string) { return toNumber(s, this.#decimalComma); }
+  /** A number field's value: a number as given, or the text typed read in the page language. */
+  #num(v: string | number) { return typeof v === 'number' ? toNumber(v) : toNumber(v, this.#decimalComma); }
+  /** A number field's text: a number as given is written in the page language, without grouping ("1200,5" in German). */
+  #text(v: string | number) { return typeof v === 'number' ? this.formatNumber(v, { useGrouping: false, maximumFractionDigits: 10 }) : v; }
   #blank(): Row { return { key: ++keys, item: '', code: '', quantity: '1', rate: '', tax: this.#defaultTax, discount: '' }; }
-  #isBlank(r: Row) { return !r.item.trim() && !r.rate.trim(); }
+  #isBlank(r: Row) { return !r.item.trim() && !filled(r.rate); }
 
   #errors(r: Row): Errors {
     if (this.#isBlank(r)) return {};
@@ -382,7 +391,7 @@ export class CmLineItems extends CmLocalizedElement {
     const q = this.#num(r.quantity);
     if (q === null || q <= 0) e.quantity = 'quantityPositive';
     if (this.#num(r.rate) === null) e.rate = 'rateNumber';
-    if (this.discount && r.discount.trim()) {
+    if (this.discount && filled(r.discount)) {
       const d = this.#num(r.discount);
       if (d === null || d < 0 || d > 100) e.discount = 'discountRange';
     }
@@ -405,7 +414,7 @@ export class CmLineItems extends CmLocalizedElement {
       const opt = (Array.isArray(this.itemOptions) ? this.itemOptions : []).find((o) => o && o.label === value);
       if (opt) {
         if (opt.code !== undefined) next.code = String(opt.code);
-        if (typeof opt.rate === 'number') next.rate = String(opt.rate);
+        if (typeof opt.rate === 'number') next.rate = opt.rate;
         if (typeof opt.tax === 'number') next.tax = opt.tax;
         if (opt.description) next.description = opt.description;
       }
@@ -436,7 +445,8 @@ export class CmLineItems extends CmLocalizedElement {
     const err = errs[field];
     const shown = err && (this._showAll || this._touched.has(`${row.key}:${field}`));
     const id = `e${row.key}-${field}`;
-    return html`<input data-f=${field} class=${extra.num ? 'num' : field === 'code' ? 'code' : ''} .value=${row[field] as string}
+    const value = row[field] as string | number;
+    return html`<input data-f=${field} class=${extra.num ? 'num' : field === 'code' ? 'code' : ''} .value=${this.#text(value)}
         aria-label=${this.t('cell', { column, line: index + 1 })} placeholder=${extra.placeholder ?? nothing}
         inputmode=${extra.mode ?? nothing} list=${extra.list ?? nothing} autocomplete="off" ?disabled=${this.#isDisabled}
         aria-invalid=${shown ? 'true' : nothing} aria-describedby=${shown ? id : nothing}
@@ -471,10 +481,10 @@ export class CmLineItems extends CmLocalizedElement {
             if (ro) {
               return html`<tr role="row">
                 <td role="cell" class="c-item"><span class="text">${r.item}</span>${r.description ? html`<span class="text sub">${r.description}</span>` : nothing}${this.codeLabel && r.code ? html`<span class="text sub">${this.codeLabel} ${r.code}</span>` : nothing}</td>
-                <td role="cell" class="c-qty num">${lab(t.qty)}<span class="text">${r.quantity}</span></td>
+                <td role="cell" class="c-qty num">${lab(t.qty)}<span class="text">${this.#text(r.quantity)}</span></td>
                 <td role="cell" class="c-rate num">${lab(t.rate)}<span class="text">${this.#money(this.#num(r.rate) ?? 0)}</span></td>
                 <td role="cell" class="c-tax">${lab(t.tax)}<span class="text">${taxText}</span></td>
-                ${this.discount ? html`<td role="cell" class="c-disc num">${lab(t.disc)}<span class="text">${r.discount ? this.#rateText(this.#num(r.discount) ?? 0) : ''}</span></td>` : nothing}
+                ${this.discount ? html`<td role="cell" class="c-disc num">${lab(t.disc)}<span class="text">${filled(r.discount) ? this.#rateText(this.#num(r.discount) ?? 0) : ''}</span></td>` : nothing}
                 <td role="cell" class="c-amt num amt">${lab(t.amt)}${amount}</td>
               </tr>`;
             }

@@ -80,6 +80,39 @@ describe('invoice arithmetic: whole paise, no float drift', () => {
   });
 });
 
+describe('cm-line-items: decimal-comma languages', () => {
+  it('lang="de": numbers from the server keep their value, are shown with a decimal comma, and submit unchanged', async () => {
+    const { li } = await mount(`<form><cm-line-items name="lines" discount value='[{"item":"Beratung","quantity":1.5,"rate":1200.5,"tax":18,"discount":2.5}]'></cm-line-items></form>`, 'de');
+    expect(li.lines[0]).toMatchObject({ quantity: 1.5, rate: 1200.5, discount: 2.5 });
+    expect(field(li, 0, 'quantity').value).toBe('1,5');
+    expect(field(li, 0, 'rate').value).toBe('1200,5');
+    expect(field(li, 0, 'discount').value).toBe('2,5');
+    expect(li.lines[0].amount).toBe(1755.73); // 1.5 × 1200.5 = 1800.75, less 2.5%
+    expect(JSON.parse(new FormData(li.closest('form')!).get('lines') as string)[0]).toMatchObject({ quantity: 1.5, rate: 1200.5 });
+    expect(li.checkValidity()).toBe(true);
+    // Typed in the field, the German way.
+    const q = field(li, 0, 'quantity');
+    q.value = '2,25'; q.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+    await li.updateComplete;
+    expect(li.lines[0].quantity).toBe(2.25);
+    expect(li.lines[0].rate).toBe(1200.5);
+  });
+
+  it('lang="de": a saved item\'s rate fills the field with a decimal comma and keeps its value', async () => {
+    const { li } = await mount(`<cm-line-items item-options='[{"label":"Stunde","rate":99.5,"tax":19}]'></cm-line-items>`, 'de');
+    const item = field(li, 0, 'item');
+    item.value = 'Stunde'; item.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+    await li.updateComplete;
+    expect(li.lines[0].rate).toBe(99.5);
+    expect(field(li, 0, 'rate').value).toBe('99,5');
+  });
+
+  it('readonly in lang="de" shows the quantity in German', async () => {
+    const { li } = await mount(`<cm-line-items readonly value='[{"item":"Beratung","quantity":1.5,"rate":10,"tax":19}]'></cm-line-items>`, 'de');
+    expect(sr(li).querySelector('.c-qty .text')!.textContent).toBe('1,5');
+  });
+});
+
 describe('cm-line-items', () => {
   it('starts from the value attribute and works out each amount', async () => {
     const { li } = await mount(`<cm-line-items code-label="SAC" value='${esc(LINES)}'></cm-line-items>`);
