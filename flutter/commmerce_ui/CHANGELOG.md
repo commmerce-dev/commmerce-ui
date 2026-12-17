@@ -3,6 +3,10 @@
 The Flutter package shares its version number with the Commmerce UI web packages. Full release notes:
 https://commmerce.com/blog/commmerceui/#releases
 
+## 1.32.1
+
+- No Flutter changes.
+
 ## 1.32.0
 
 - Tokens: the eight finance colours (`finBank`, `finCard`, `finLoan`, `finInvest`, `finCustomer`, `finVendor`, `finTax`, `finPeople`) come with the regenerated tokens. The finance components (amount, money tile, aging bar, ledger, report table, line items, totals, document view, match panel) are web only for now.
