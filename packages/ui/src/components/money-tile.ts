@@ -120,7 +120,7 @@ export class CmMoneyTile extends CmLocalizedElement {
       .change.flat cm-icon { transform: rotate(180deg); }
       .hint { font-size: var(--cm-font-size-12); line-height: 16px; color: var(--cm-text-tertiary); overflow-wrap: anywhere; }
       .hint:not(.on) { display: none; }
-      .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+      .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; user-select: none; }
       @container (max-width: 200px) { .value { font-size: var(--cm-type-heading-lg-resp-size); } }
       @media (max-width: 640px) { .value { font-size: var(--cm-type-heading-lg-resp-size); } }
       @media (forced-colors: active) { .tile { border-block-start-color: CanvasText; } .change { color: CanvasText; } }

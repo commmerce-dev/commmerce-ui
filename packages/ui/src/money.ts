@@ -86,11 +86,13 @@ export interface Money {
 /**
  * Styles for a drawn amount: `<span class="mv ltr">`. An amount is its own bidi run, so in a right-to-left page the
  * sign stays left of the digits ("−₹1,200.00", not "₹1,200.00−"); `ltr` (Money.ltr) is left off for right-to-left
- * languages, whose Intl text carries its own direction marks.
+ * languages, whose Intl text carries its own direction marks. The spoken copy of an amount (`.sr`) is never
+ * selected, so copying a ledger or a statement gives what is drawn, not "−₹1,200.00minus ₹1,200.00".
  */
 export const moneyStyles = css`
   .mv { unicode-bidi: isolate; }
   .mv.ltr { direction: ltr; }
+  .sr { user-select: none; }
 `;
 
 /** The class of a drawn amount's span. */

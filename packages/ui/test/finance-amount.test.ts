@@ -153,3 +153,32 @@ describe('cm-amount: built-in text', () => {
     expect(el.text).toBe(`₹10.00${NB}D`);
   });
 });
+
+describe('finance: copying', () => {
+  /** What selecting everything in el's shadow root (as a drag across it does) would copy. */
+  const copied = (el: Element) => {
+    const root = el.shadowRoot!;
+    const first = root.firstElementChild!, last = root.lastElementChild!;
+    const sel = getSelection()!;
+    sel.setBaseAndExtent(first, 0, last, last.childNodes.length);
+    const s = sel.toString();
+    sel.removeAllRanges();
+    return s.replace(/\s+/g, ' ').trim();
+  };
+  it('selecting an amount copies what is drawn, not the spoken copy as well', async () => {
+    document.body.innerHTML = `<div lang="en-IN">
+      <cm-amount value="-124500"></cm-amount>
+      <cm-ledger opening='{"balance":-10}' rows='[{"date":"2026-12-01","description":"Rent","out":-5000}]'></cm-ledger>
+      <cm-report-table compare="0,1" columns='["FY27","FY26"]' rows='[{"label":"Loss","values":[-1200,-1000]}]'></cm-report-table>
+      <cm-money-tile label="Cash" value="5000" change="12%" trend="up"></cm-money-tile></div>`;
+    const els = [...document.querySelectorAll('cm-amount, cm-ledger, cm-report-table, cm-money-tile')] as (HTMLElement & { updateComplete: Promise<unknown> })[];
+    await Promise.all(els.map((e) => e.updateComplete));
+    const [amount, ledger, report, tile] = els;
+    expect(copied(amount)).toBe('−₹1,24,500.00');
+    expect(copied(ledger)).not.toMatch(/minus/);
+    expect(copied(ledger)).toContain('−₹5,000.00');
+    expect(copied(report)).not.toMatch(/minus|Down/);
+    expect(copied(report)).toContain('−₹1,200.00');
+    expect(copied(tile)).not.toMatch(/Up 12%/);
+  });
+});
