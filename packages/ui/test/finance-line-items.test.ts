@@ -80,6 +80,19 @@ describe('invoice arithmetic: whole paise, no float drift', () => {
   });
 });
 
+describe('cm-line-items: readonly', () => {
+  it('a readonly control never blocks its form, as a native read-only input doesn\'t', async () => {
+    const { li } = await mount(`<form><cm-line-items name="lines" readonly required value='[{"item":"Old line","quantity":0,"rate":10,"tax":18}]'></cm-line-items></form>`);
+    expect(li.checkValidity()).toBe(true);
+    expect(li.validity.valid).toBe(true);
+    li.value = '[]'; await li.updateComplete;
+    expect(li.checkValidity()).toBe(true); // required, no lines
+    expect(li.closest('form')!.checkValidity()).toBe(true);
+    li.readonly = false; await li.updateComplete;
+    expect(li.checkValidity()).toBe(false); // editable again: required applies
+  });
+});
+
 describe('cm-line-items: decimal-comma languages', () => {
   it('lang="de": numbers from the server keep their value, are shown with a decimal comma, and submit unchanged', async () => {
     const { li } = await mount(`<form><cm-line-items name="lines" discount value='[{"item":"Beratung","quantity":1.5,"rate":1200.5,"tax":18,"discount":2.5}]'></cm-line-items></form>`, 'de');

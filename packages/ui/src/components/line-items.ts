@@ -117,7 +117,8 @@ function toRows(v: unknown, fallbackTax: number): Row[] {
  * It is a form control: inside a `<form>` it submits the lines as one JSON value under `name`, so a server-rendered
  * page (Django, Rails, PHP) gets them with the rest of the form. Give the starting lines as JSON in `value`. Every
  * change fires `cm-change` with the lines and their totals; point a [cm-totals](#/components/totals) at it with `for`.
- * Lines with neither an item nor a rate are left out of the value. `readonly` shows the lines without fields.
+ * Lines with neither an item nor a rate are left out of the value. `readonly` shows the lines without fields, and,
+ * as on a native read-only input, is never invalid (`required` and the line checks apply only while editable).
  *
  * Amounts are worked out in whole paise, never floating point (see cm-totals for the rounding rule).
  * @element cm-line-items
@@ -351,6 +352,8 @@ export class CmLineItems extends CmLocalizedElement {
   updated() {
     const v = this.value;
     this.#internals.setFormValue(this.#isDisabled ? null : v, v);
+    // Read-only lines can't be fixed here, so, as on a native read-only input, they never block the form.
+    if (this.readonly) { this.#internals.setValidity({}); return; }
     const errs = this._rows.map((r) => this.#errors(r));
     const first = errs.findIndex((e) => Object.keys(e).length);
     if (first >= 0) {
