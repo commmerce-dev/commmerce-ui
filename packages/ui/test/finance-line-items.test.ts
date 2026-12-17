@@ -226,6 +226,35 @@ describe('cm-line-items: decimal-comma languages', () => {
     expect(li.checkValidity()).toBe(false);
   });
 
+  for (const lang of ['de', 'en-IN']) {
+    it(`lang="${lang}": server strings are read only as plain dot decimals; "1.200,50" and "1,5" stay text and show the error`, async () => {
+      const { li } = await mount(`<form><cm-line-items name="lines" value='[{"item":"A","quantity":1,"rate":" 1200.50 "},{"item":"B","quantity":1,"rate":"1.200,50"},{"item":"C","quantity":"1,5","rate":10}]'></cm-line-items></form>`, lang);
+      expect(li.lines[0].rate).toBe(1200.5);
+      expect(field(li, 1, 'rate').value).toBe('1.200,50');
+      expect(field(li, 2, 'quantity').value).toBe('1,5');
+      expect(li.checkValidity()).toBe(false);
+      li.reportValidity(); await li.updateComplete;
+      const msgs = [...sr(li).querySelectorAll('.msg')].map((m) => m.textContent);
+      expect(msgs).toEqual(['Rate must be a number', expect.stringMatching(/quantity/i)]);
+      // The lines property and a saved item: the same strict reading.
+      li.lines = [{ item: 'D', quantity: 1, rate: '1,5' as unknown as number, tax: 18 }];
+      await li.updateComplete;
+      expect(field(li, 0, 'rate').value).toBe('1,5');
+      expect(li.checkValidity()).toBe(false);
+      li.itemOptions = [{ label: 'Lizenz', rate: '1.200,50' as unknown as number, tax: 18 }];
+      const item = field(li, 0, 'item');
+      item.value = 'Lizenz'; item.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+      await li.updateComplete;
+      expect(field(li, 0, 'rate').value).toBe('1,5'); // a saved rate that isn't a number doesn't fill the field
+      // Typed input keeps the lenient reading of the page language.
+      const rate = field(li, 0, 'rate');
+      rate.value = lang === 'de' ? '1.200,50' : '1,200.50'; rate.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+      await li.updateComplete;
+      expect(li.lines[0].rate).toBe(1200.5);
+      expect(li.checkValidity()).toBe(true);
+    });
+  }
+
   it('lang="de": a saved item\'s rate fills the field with a decimal comma and keeps its value', async () => {
     const { li } = await mount(`<cm-line-items item-options='[{"label":"Stunde","rate":99.5,"tax":19}]'></cm-line-items>`, 'de');
     const item = field(li, 0, 'item');
@@ -258,6 +287,17 @@ describe('cm-line-items: decimal-comma languages', () => {
       await li.updateComplete;
       expect(li.lines[0].quantity).toBe(12.5);
       expect(li.checkValidity()).toBe(true);
+    });
+  }
+
+  for (const [lang, qty] of [['mr', '१२'], ['ar-EG', '١٢']]) {
+    it(`readonly in lang="${lang}": the quantity is drawn in the language's own digits, like the rate and amount`, async () => {
+      const { li } = await mount(`<cm-line-items readonly value='[{"item":"Seva","quantity":12,"rate":10,"tax":18}]'></cm-line-items>`, lang);
+      const text = (sel: string) => sr(li).querySelector(sel)!.textContent!;
+      expect(text('.c-qty .text')).toBe(qty);
+      // Rate and amount use the same digits.
+      expect(text('td.c-rate .text')).toContain(qty[0]);
+      expect(text('td.c-amt')).toContain(qty[0]);
     });
   }
 
@@ -467,6 +507,22 @@ describe('cm-totals', () => {
     const { tot } = await mount(`<cm-totals supply="inter" lines='[{"quantity":1,"rate":1000,"tax":5},{"quantity":2,"rate":500,"tax":18},{"quantity":1,"rate":200,"tax":0}]'></cm-totals>`);
     // "on ₹1,000.00" is a second line under the label
     expect(totalsText(tot)).toEqual(['Sub total=₹2,200.00', 'IGST 5%on ₹1,000.00=₹50.00', 'IGST 18%on ₹1,000.00=₹180.00', 'Total=₹2,430.00']);
+  });
+
+  it('a credit note: "on −₹1,000.00" is drawn like every other amount (isolated, neg) and heard with "minus"', async () => {
+    const { tot } = await mount(`<cm-totals supply="inter" lines='[{"quantity":1,"rate":-1000,"tax":5},{"quantity":-2,"rate":500,"tax":18}]'></cm-totals>`);
+    const ons = [...sr(tot).querySelectorAll('.on')];
+    expect(ons).toHaveLength(2);
+    for (const on of ons) {
+      const shown = on.querySelector('[aria-hidden="true"]')!;
+      expect(shown.classList.contains('mv')).toBe(true);
+      expect(shown.classList.contains('neg')).toBe(true);
+      expect(shown.textContent!.replace(/[\s  ]+/g, ' ')).toBe('−₹1,000.00');
+      expect(on.querySelector('.sr')!.textContent).toMatch(/^minus /);
+      expect(on.textContent!.startsWith('on ')).toBe(true);
+    }
+    // The amount it isolates is the same span the tax amount uses.
+    expect(getComputedStyle(ons[0].querySelector('.mv')!).unicodeBidi).toBe(getComputedStyle(sr(tot).querySelector('dd .mv')!).unicodeBidi);
   });
 
   it('round off: rounds the total to the rupee; tax-label for other countries; subtotal and tax-rate without lines', async () => {

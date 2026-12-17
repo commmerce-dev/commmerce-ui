@@ -1,7 +1,6 @@
 // Copies built packages into docs/vendor so the docs site is static and self-contained.
-import { cpSync, mkdirSync, rmSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { dirname } from 'node:path';
-import { previousLoaderFiles } from './keep-previous-chunks.mjs';
+import { cpSync, mkdirSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
+import { snapshotPrevious, loaderBuildId } from './keep-previous-chunks.mjs';
 import { execFileSync } from 'node:child_process';
 // Fail the build if the docs content has a syntax error or a component entry is missing a field.
 const { components } = await import('../docs/content.js');
@@ -15,7 +14,10 @@ const { releaseNotes } = await import('../docs/releases.js');
 if (typeof releaseNotes !== 'string' || !releaseNotes.includes('<h2 id="v')) throw new Error('docs/releases.js: releaseNotes is missing or has no release heading');
 const v = 'docs/vendor';
 // The previous build's loader files, kept for one release: a cached older /vendor/commmerce-ui.js still loads them.
-const previous = previousLoaderFiles(v).map((p) => [p, readFileSync(`${v}/${p}`)]);
+// chunks/kept.json records them, so a repeated build with the same build id keeps them too (scripts/keep-previous-chunks.mjs).
+const nextBuild = loaderBuildId(readFileSync('packages/ui/dist/commmerce-ui.js', 'utf8'));
+if (!nextBuild) throw new Error('docs: packages/ui/dist/commmerce-ui.js has no chunks/<build>/ folder. Run npm run build.');
+const previous = snapshotPrevious(v, nextBuild);
 rmSync(v, { recursive: true, force: true });
 mkdirSync(v, { recursive: true });
 const copy = (from, to) => cpSync(from, `${v}/${to}`, { recursive: true });
@@ -26,15 +28,9 @@ copy('packages/tokens/dist/tokens.json', 'tokens.json');
 copy('packages/ui/dist/cdn.js', 'cdn.js');
 copy('packages/ui/dist/commmerce-ui.js', 'commmerce-ui.js'); // the loader: core components now, the rest on demand
 copy('packages/ui/dist/chunks', 'chunks');
-// Put back the previous build's files this build doesn't have (an unchanged build folder or shared chunk is the same file).
-let kept = 0;
-for (const [p, data] of previous) {
-  if (existsSync(`${v}/${p}`)) continue;
-  mkdirSync(dirname(`${v}/${p}`), { recursive: true });
-  writeFileSync(`${v}/${p}`, data);
-  kept++;
-}
-if (kept) console.log(`docs: kept ${kept} files of the previous build in ${v}/chunks for cached loaders`);
+// Put back the previous build's files this build doesn't have, and write chunks/kept.json.
+const { kept, manifest } = previous.restore();
+if (kept) console.log(`docs: kept ${kept} files of the previous build (${manifest.previous?.build}) in ${v}/chunks for cached loaders`);
 copy('packages/ui/dist/custom-elements.json', 'custom-elements.json');
 copy('packages/app-bridge/dist/app-bridge.js', 'app-bridge.js');
 copy('LICENSE.md', 'LICENSE.txt'); // .txt so the server shows it instead of downloading it
