@@ -1,6 +1,17 @@
 // Release notes, newest first. Cloud build sessions add an entry here when a batch ships
 // (an <h2 id="vX-Y-Z"> heading and a list). Plain HTML; internal links use href="#/path".
 export const releaseNotes = `
+  <h2 id="unreleased">Unreleased (next: v1.32.0)</h2>
+  <p>Finance components, for products that show banks, cards, loans, customers, vendors and tax in one place (experimental, web only for now). Not released yet: the version number is set when this ships.</p>
+  <ul>
+    <li><strong>New tokens:</strong> <code>--cm-fin-bank</code>, <code>-card</code>, <code>-loan</code>, <code>-invest</code>, <code>-customer</code>, <code>-vendor</code>, <code>-tax</code> and <code>-people</code>: one colour per kind of money, aliases of the chart colours, in light and dark. See <a href="#/foundations/colors">Colour</a>.</li>
+    <li>New <a href="#/components/amount">Amount</a> (<code>cm-amount</code>, React <code>Amount</code>): money in the page language, with lakh and crore (&#8377;12.45&nbsp;L, &#8377;1.20&nbsp;Cr) in compact Indian English, Dr / Cr balances, a real minus that screen readers hear as &ldquo;minus&rdquo;, and a foreign amount before its rupee value.</li>
+    <li>New <a href="#/components/money-tile">Money tile</a> (<code>cm-money-tile</code>): a dashboard headline for one kind of money, in its colour, with an icon, change and hint, linking to its page.</li>
+    <li>New <a href="#/components/aging-bar">Aging bar</a> (<code>cm-aging-bar</code>): receivables or payables by age, with the amounts under the bar and a slim <code>compact</code> bar for table cells.</li>
+    <li>New <a href="#/components/ledger">Ledger</a> (<code>cm-ledger</code>): an account register or party statement with opening and closing balances, month headings, a running balance, renamable money columns and a match column with &ldquo;Find match&rdquo; (<code>cm-ledger-action</code>). Two-line rows on phones.</li>
+    <li>New <a href="#/components/report-table">Report table</a> (<code>cm-report-table</code>): profit and loss, balance sheet, GST summary or trial balance, with collapsible groups, subtotals, a double-ruled total, drill-down links and a change column coloured by whether a rise is good news.</li>
+    <li>New pattern: <a href="#/patterns/finance-dashboard">Finance dashboard</a>.</li>
+  </ul>
   <h2 id="v1-31-0">v1.31.0</h2>
   <p>Conversations with an assistant or agent: answers are read once, stopped and failed replies say why, agent actions show as lines, and a new Confirmation asks before an agent acts.</p>
   <ul>

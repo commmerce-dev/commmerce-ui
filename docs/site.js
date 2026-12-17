@@ -957,6 +957,52 @@ export function LeadPage({ lead, activity }) {
   );
 }`;
 
+// Finance dashboard (1.32): one person's money across banks, cards, loans, customers, vendors and tax, in INR. Sample
+// data; names and companies are invented.
+export const financeDashboardHtml = `<cm-stack gap="16" lang="en-IN">
+  <cm-page-header heading="Good morning" description="Everything you own and owe, across all three books.">
+    <div slot="actions"><cm-button variant="secondary" icon="upload">Add a document</cm-button> <cm-button variant="primary" icon="plus">New invoice</cm-button></div>
+  </cm-page-header>
+  <cm-grid min-column-width="160px" gap="12">
+    <cm-money-tile label="Cash in banks" value="4030000" kind="bank" icon="building" hint="5 accounts · updated 9:40" href="#banks"></cm-money-tile>
+    <cm-money-tile label="Card dues" value="397000" kind="card" icon="credit-card" hint="Next bill 22 Dec" href="#cards"></cm-money-tile>
+    <cm-money-tile label="Loans left" value="4184000" kind="loan" icon="key" hint="EMI ₹48,300 on 5 Jan" href="#loans"></cm-money-tile>
+    <cm-money-tile label="Owed to you" value="1337000" kind="customer" icon="users" hint="₹5.54 L overdue" href="#customers"></cm-money-tile>
+    <cm-money-tile label="You owe vendors" value="520000" kind="vendor" icon="truck" hint="₹60,420 overdue" href="#vendors"></cm-money-tile>
+    <cm-money-tile label="Tax due this month" value="197270" kind="tax" icon="shield" hint="3 filings by 20 Dec" href="#tax"></cm-money-tile>
+  </cm-grid>
+  <cm-grid min-column-width="320px" gap="16">
+    <cm-card heading="Money in and out" description="All books, last 6 months" variant="compact">
+      <cm-chart type="bar" format="currency" currency="INR" label="Money in and out by month" labels="Jul,Aug,Sep,Oct,Nov,Dec"
+        series='[{"name":"Money in","values":[1640000,1480000,1790000,1920000,1850000,1610000],"color":3},{"name":"Money out","values":[1390000,1240000,1460000,1530000,1480000,1290000],"color":2}]'></cm-chart>
+    </cm-card>
+    <cm-card heading="Where personal money went" description="December so far" variant="compact">
+      <cm-donut-chart format="currency" currency="INR" center-label="Spent" label="Personal spending by category, December"
+        segments='[{"name":"Home and EMI","value":48300},{"name":"Travel","value":26800},{"name":"Food and groceries","value":21400},{"name":"Shopping","value":18900},{"name":"Bills and utilities","value":9600},{"name":"Health","value":7200}]'></cm-donut-chart>
+    </cm-card>
+  </cm-grid>
+  <cm-grid min-column-width="320px" gap="16">
+    <cm-card heading="Owed to you" description="₹13.37 L across 6 customers" variant="compact">
+      <cm-button slot="actions" variant="tertiary" href="#customers">All customers</cm-button>
+      <cm-aging-bar label="Owed to you" kind="customer" buckets="[783000, 54200, 212000, 118000, 169360]"></cm-aging-bar>
+    </cm-card>
+    <cm-card heading="You owe" description="₹5.20 L across 5 vendors" variant="compact">
+      <cm-button slot="actions" variant="tertiary" href="#vendors">All vendors</cm-button>
+      <cm-aging-bar label="You owe" kind="vendor" buckets="[460000, 42000, 18420, 0, 0]"></cm-aging-bar>
+    </cm-card>
+  </cm-grid>
+  <cm-grid min-column-width="320px" gap="16">
+    <cm-card heading="Card spending by category" description="All cards, December" variant="compact">
+      <cm-bar-list label="Card spending by category, December" format="currency" currency="INR" color="7"
+        items='[{"label":"Software and cloud","value":96400},{"label":"Travel","value":68200},{"label":"Food and dining","value":41800},{"label":"Shopping","value":38900},{"label":"Fuel","value":14300}]'></cm-bar-list>
+    </cm-card>
+    <cm-card heading="Recent bank lines" description="Current account ·· 0932" variant="compact">
+      <cm-ledger label="Current account, recent lines" group-by="none" opening='{"date":"2026-12-01","balance":1480820}'
+        rows='[{"date":"2026-12-02","description":"NEFT from Northwind Retail Pvt Ltd","in":212400,"status":"matched"},{"date":"2026-12-04","description":"Pixel and Co Design","out":100000,"status":"matched"},{"date":"2026-12-09","description":"Payment gateway settlement","in":402300,"status":"unmatched"}]'></cm-ledger>
+    </cm-card>
+  </cm-grid>
+</cm-stack>`;
+
 export const patterns = [
   {
     slug: 'admin-frame', name: 'Admin frame: header, navigation and page', kind: 'example',
@@ -1183,5 +1229,20 @@ export const patterns = [
       'Design for the admin\'s content width at desktop and for 390px phones (the width the review tools test); every ready component already adapts.',
     ],
     notes: ['Try it: open a review, type a reply (the save bar above the frame appears), save, then delete the review. Watch the admin address above the frame.', 'This page plays the admin with App Bridge\'s reference host; your app\'s code is exactly what runs in the frame. Before relying on App Bridge in a store, confirm with support that your store\'s admin is connected (see [[App Bridge|/apps/app-bridge]]).'],
+  },
+  {
+    slug: 'finance-dashboard', name: 'Finance dashboard', kind: 'example',
+    task: 'See everything one person owns and owes, across personal and business books, and what needs attention first.',
+    uses: ['money-tile', 'aging-bar', 'chart', 'donut-chart', 'bar-list', 'ledger', 'amount', 'grid', 'card', 'page-header'],
+    html: financeDashboardHtml,
+    layout: [
+      'A page header with the two actions people take most (add a document, new invoice), then the money strip: six [[Money tiles|/components/money-tile]] in `cm-grid min-column-width="160px"`, one per kind of money, each linking to its page. Six sit on one row on a wide screen and wrap on narrower ones.',
+      'Each kind of money keeps one colour everywhere (`--cm-fin-*`, see [[Colour|/foundations/colors]]): the tile\'s top edge and chip, its chart series (`"color": 3` for money in, the customer colour; `2` for money out, the vendor colour; `7` for cards), its aging bar and its ledger.',
+      'Then pairs of compact cards in `cm-grid min-column-width="320px"`: money in and out by month ([[Chart|/components/chart]], bars) beside where personal money went ([[Donut chart|/components/donut-chart]]); receivables beside payables ([[Aging bar|/components/aging-bar]], each card linking to its full list); card spending by category ([[Bar list|/components/bar-list]]) beside the latest bank lines ([[Ledger|/components/ledger]]).',
+      'Headline amounts are compact (₹40.30 L); tables and statements show full amounts. Screen readers always hear the full amount.',
+      'Red and green keep their meaning across the page: money out and overdue are red, money in is green. Kind colours are never used for text.',
+      'On phones every grid drops to one column; the ledger switches to two-line rows and nothing scrolls sideways.',
+    ],
+    notes: ['Sample data: names, numbers and companies are invented. The page uses `lang="en-IN"`, so amounts use lakh and crore.', 'The finance components are experimental in 1.32: their attributes may still change in a minor release. Web only for now: there are no Flutter widgets for them yet.'],
   },
 ];

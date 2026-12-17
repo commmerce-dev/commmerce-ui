@@ -2428,6 +2428,8 @@ function componentPage(c) {
     `<tr><th scope="row">React</th><td>${reacts.map((r) => `<code>${r}</code>`).join(' ')} from <code>@commmerce/ui-react</code> (<code>npm install @commmerce/ui-react</code>)</td></tr>`,
     `<tr><th scope="row">Load it</th><td>Included in the <a href="#/start">hosted build</a> and <code>@commmerce/ui</code>; no separate import.</td></tr>`,
     `<tr><th scope="row">Frameworks</th><td>${FRAMEWORK_LINE}. Others not tested yet. <a href="#/start/install">Details</a></td></tr>`,
+    // Components with no Flutter widget yet (`webOnly` in content.js) say so; the rest are listed on the Flutter page.
+    ...(c.webOnly ? [`<tr><th scope="row">Flutter</th><td>Web only for now: there is no Flutter widget yet. <a href="#/start/flutter">Flutter widgets</a></td></tr>`] : []),
   ], 'kv')}
   ${h2('API')}
   <p class="muted">Set attributes in HTML (kebab-case, <code>help-text</code>) or properties in JavaScript and React (camelCase, <code>helpText</code>). Generated from the component source.</p>
