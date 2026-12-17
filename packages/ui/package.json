@@ -95,6 +95,7 @@
     "./dist/components/icon.js",
     "./dist/components/info-panel.js",
     "./dist/components/layout.js",
+    "./dist/components/ledger.js",
     "./dist/components/link-tabs.js",
     "./dist/components/media-gallery.js",
     "./dist/components/menu-item.js",
