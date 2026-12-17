@@ -71,6 +71,8 @@ const PAIRS = [
   ['border-critical', ['bg-page'], UI],
   ['text-success', ['bg-page'], UI],                              // success outline (no border-success token)
   ['action-primary-text', ['text-critical', 'text-success'], TEXT],
+  ['action-primary-text', ['text-attention', 'text-information', 'text-tertiary'], TEXT], // cm-document-view status ribbon (1.32)
+  ['text-on-accent', ['text-on-dark'], TEXT],                     // cm-document-view paper: dark ink on a sheet that stays white (1.32)
   ['text-default', ['bg-information-soft', 'bg-success-soft'], TEXT],     // calendar event chips (1.4), tints laid over bg-surface
   // 1.11: counts, accent text, selected rows. (tab-indicator is not checked: the selected tab label is also bold.)
   ['count-text', ['count-bg'], TEXT],

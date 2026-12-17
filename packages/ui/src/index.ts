@@ -108,6 +108,8 @@ export type { ReportRow, ReportRowType, ReportColumn } from './components/report
 export { CmLineItems } from './components/line-items.js';
 export type { LineItemOption, LineItemsChangeDetail } from './components/line-items.js';
 export { CmTotals } from './components/totals.js';
+export { CmDocumentView } from './components/document-view.js';
+export type { DocumentStatusTone } from './components/document-view.js';
 export type { InvoiceLine, InvoiceTotals, TaxBreakdown } from './invoice.js';
 export type { MoneyNotation, MoneySign, MoneyTone, FinKind } from './money.js';
 export { CmBottomSheet } from './components/bottom-sheet.js';

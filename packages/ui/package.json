@@ -84,6 +84,7 @@
     "./dist/components/data-table.js",
     "./dist/components/date-picker.js",
     "./dist/components/date-range-picker.js",
+    "./dist/components/document-view.js",
     "./dist/components/donut-chart.js",
     "./dist/components/empty-state.js",
     "./dist/components/file-upload.js",

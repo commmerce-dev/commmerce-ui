@@ -59,6 +59,7 @@ export const lazyComponents: Record<string, () => Promise<unknown>> = {
   'cm-data-table': () => import('./components/data-table.js'),
   'cm-date-picker': () => import('./components/date-picker.js'),
   'cm-date-range-picker': () => import('./components/date-range-picker.js'),
+  'cm-document-view': () => import('./components/document-view.js'),
   'cm-donut-chart': () => import('./components/donut-chart.js'),
   'cm-file-upload': () => import('./components/file-upload.js'),
   'cm-filter-panel': () => import('./components/filter-panel.js'),
