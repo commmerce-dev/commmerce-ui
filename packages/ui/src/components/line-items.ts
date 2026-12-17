@@ -499,10 +499,11 @@ export class CmLineItems extends CmLocalizedElement {
               </td>
               <td role="cell" class="c-qty">${lab(t.qty)}${this.#input(r, i, 'quantity', t.qty, errs, { num: true, mode: 'decimal' })}</td>
               <td role="cell" class="c-rate">${lab(t.rate)}${this.#input(r, i, 'rate', t.rate, errs, { num: true, mode: 'decimal' })}</td>
+              <!-- .selected (the property): the selected attribute stops counting once the person has picked an option. -->
               <td role="cell" class="c-tax">${lab(t.tax)}<select data-f="tax" aria-label=${this.t('cell', { column: t.tax, line: i + 1 })} ?disabled=${this.#isDisabled}
                   @change=${(e: Event) => this.#set(r, 'tax', (e.target as HTMLSelectElement).value)}
                   @keydown=${(e: KeyboardEvent) => this.#onKey(e, i, 'tax')}>
-                ${listed.map((rate) => html`<option value=${rate} ?selected=${rate === r.tax}>${this.t('taxOption', { name: this.taxLabel, rate: this.#rateText(rate) })}</option>`)}
+                ${listed.map((rate) => html`<option value=${rate} .selected=${rate === r.tax}>${this.t('taxOption', { name: this.taxLabel, rate: this.#rateText(rate) })}</option>`)}
               </select></td>
               ${this.discount ? html`<td role="cell" class="c-disc">${lab(t.disc)}${this.#input(r, i, 'discount', t.disc, errs, { num: true, mode: 'decimal', placeholder: '0' })}</td>` : nothing}
               <td role="cell" class="c-amt num amt">${lab(t.amt)}<span>${amount}</span></td>

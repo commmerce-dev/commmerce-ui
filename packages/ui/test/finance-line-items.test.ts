@@ -91,6 +91,23 @@ describe('invoice arithmetic: whole paise, no float drift', () => {
   });
 });
 
+describe('cm-line-items: tax list', () => {
+  it('the list shows the line\'s tax after a saved item changes it, even on an option picked before', async () => {
+    const { li } = await mount(`<cm-line-items item-options='[{"label":"Support hours","rate":1800,"tax":18}]' value='[{"item":"Old","quantity":1,"rate":100,"tax":12}]'></cm-line-items>`);
+    const tax = field(li, 0, 'tax') as unknown as HTMLSelectElement;
+    const pick = async (v: string) => { tax.value = v; tax.dispatchEvent(new Event('change', { bubbles: true })); await li.updateComplete; };
+    await pick('18');
+    await pick('5');
+    expect(li.lines[0].tax).toBe(5);
+    const item = field(li, 0, 'item');
+    item.value = 'Support hours'; item.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+    await li.updateComplete;
+    expect(li.lines[0].tax).toBe(18);
+    expect(tax.value).toBe('18');
+    expect(tax.selectedOptions[0].textContent).toBe('GST 18%');
+  });
+});
+
 describe('cm-totals: rates', () => {
   it('the 0.25% slab: CGST and SGST each read 0.125%, not a rounded 0.13%', async () => {
     const { tot } = await mount('<cm-totals subtotal="100000" tax-rate="0.25" supply="intra"></cm-totals>');
