@@ -114,10 +114,31 @@ describe('cm-ledger: balances', () => {
     el.increases = 'out'; await el.updateComplete;
     lines = all(el, 'tr.line');
     expect(lines.map(bal)).toEqual(['₹5,000.00', 'minus ₹3,000.00']);
-    el.balanceSign = 'drcr'; await el.updateComplete;
-    lines = all(el, 'tr.line');
+  });
+
+  it('normal-balance: a debit account (bank, customer) reads a positive balance Dr; a credit account (card, loan, vendor) reads what is owed Cr', async () => {
+    // A card: spending raises what is owed (increases="out"), and what is owed is a credit balance.
+    const card = await mount(`<cm-ledger increases="out" normal-balance="credit" balance-sign="drcr" rows='[{"date":"2026-12-01","description":"Card spend","out":5000},{"date":"2026-12-05","description":"Payment","in":8000}]' opening='{"balance":0}'></cm-ledger>`);
+    let lines = all(card, 'tr.line');
+    expect(lines.map(bal)).toEqual(['₹5,000.00 credit', '₹3,000.00 debit']);
+    expect(lines[0].querySelector('.c-bal [aria-hidden="true"]:not(.lab)')!.textContent).toBe(`₹5,000.00${NB}Cr`);
+    expect(lines[0].querySelector('.c-bal .neg')).toBeNull();
+    // A vendor: bills (here in the "in" column, renamed "Billed") raise what you owe, which reads Cr.
+    const vendor = await mount(`<cm-ledger in-label="Billed" out-label="Paid" normal-balance="credit" balance-sign="drcr" rows='[{"date":"2026-12-01","description":"Bill 7781","in":20000},{"date":"2026-12-05","description":"Payment","out":5000}]' opening='{"balance":0}'></cm-ledger>`);
+    expect(all(vendor, 'tr.line').map(bal)).toEqual(['₹20,000.00 credit', '₹15,000.00 credit']);
+    expect(vendor.normalBalance).toBe('credit');
+    // A bank account or a customer: debit-normal (the default), so a positive balance is Dr.
+    const bank = await mount(`<cm-ledger balance-sign="drcr" rows='[{"date":"2026-12-01","description":"Deposit","in":5000},{"date":"2026-12-05","description":"Rent","out":8000}]' opening='{"balance":0}'></cm-ledger>`);
+    expect(bank.normalBalance).toBe('debit');
+    lines = all(bank, 'tr.line');
     expect(lines.map(bal)).toEqual(['₹5,000.00 debit', '₹3,000.00 credit']);
-    expect(lines[0].querySelector('.c-bal [aria-hidden="true"]:not(.lab)')!.textContent).toBe(`₹5,000.00${NB}Dr`);
+    // The opening and closing edges read the same way.
+    expect(bal(one(card, 'tr.edge.opening'))).toBe('₹0.00');
+    card.closing = { balance: 1200 }; await card.updateComplete;
+    expect(bal(one(card, 'tr.edge.closing'))).toBe('₹1,200.00 credit');
+    // Without balance-sign="drcr", normal-balance changes nothing: the balance keeps its sign.
+    card.balanceSign = 'auto'; await card.updateComplete;
+    expect(all(card, 'tr.line').map(bal)).toEqual(['₹5,000.00', 'minus ₹3,000.00']);
   });
 
   it('without an opening, lines without a balance show none', async () => {

@@ -3663,7 +3663,7 @@ ${outreachEvents}
     slug: 'ledger', tag: 'cm-ledger', react: 'Ledger', name: 'Ledger', group: 'Finance', status: 'experimental', webOnly: true,
     responsive: ['Wider than 640px (its own width, not the window\'s): a table with Date, Details, Money out, Money in, Balance and an optional status column. The heading row sticks while the page scrolls (`--cm-ledger-sticky-top` under a sticky header).', '640px or less: each line becomes date and details on one line, then the amount and the balance under them, each with a small label. Nothing scrolls sideways at 360px.'],
     summary: 'An account register or party statement: dated lines with money out, money in and a running balance, between an opening and a closing balance, with a heading for each month.',
-    lead: 'Since 1.32. Lines come from `rows` (JSON) or a child `<script type="application/json">`, which suits server-rendered pages (Django\'s `json_script`). The balance is counted on from `opening` for lines that don\'t carry one; `increases="out"` counts the other way, for a card, a loan or a customer\'s statement. A heading row starts each month (`group-by="none"` turns it off). Rename the money columns with `out-label` and `in-label` ("Debit", "Credit"), and use `balance-sign="drcr"` for party balances. Lines with a `status` add a status column: matched lines show a green dot, unmatched lines a "Find match" action that fires `cm-ledger-action` (or links to `actionHref`).',
+    lead: 'Since 1.32. Lines come from `rows` (JSON) or a child `<script type="application/json">`, which suits server-rendered pages (Django\'s `json_script`). The balance is counted on from `opening` for lines that don\'t carry one; `increases="out"` counts the other way, for a card, a loan or a customer\'s statement. A heading row starts each month (`group-by="none"` turns it off). Rename the money columns with `out-label` and `in-label` ("Debit", "Credit"), and use `balance-sign="drcr"` for party balances. With Dr / Cr, `normal-balance` says which side a positive balance is on: `debit` (the default) for a bank account, cash or a customer, `credit` for a card, a loan or a vendor, so what you owe reads Cr. It is separate from `increases`: a card is `increases="out" normal-balance="credit"`. Lines with a `status` add a status column: matched lines show a green dot, unmatched lines a "Find match" action that fires `cm-ledger-action` (or links to `actionHref`).',
     examples: [
       { title: 'Bank account register', description: 'Opening and closing balances, month headings, a running balance from the opening, and the match column.',
         html: `<cm-card heading="Current account ·· 0932" description="Meridian Labs · 1 Nov to 15 Dec 2026" flush>
@@ -3685,12 +3685,29 @@ ${outreachEvents}
     {"date":"2026-11-02","description":"Invoice MRL/26-27/0139","out":52000,"href":"#/components/ledger"},
     {"date":"2026-11-18","description":"Payment by NEFT","in":100000},
     {"date":"2026-12-01","description":"Invoice MRL/26-27/0150","out":38000,"href":"#/components/ledger"}]'></cm-ledger>` },
+      { title: 'Credit card with Dr / Cr', description: 'Spending raises what you owe (`increases="out"`), and what you owe is a credit (`normal-balance="credit"`): the balance reads Cr. A payment bigger than the balance leaves you in credit, which reads Dr.',
+        html: `<cm-ledger label="Corporate card ·· 4417, December" out-label="Spent" in-label="Paid" increases="out" normal-balance="credit" balance-sign="drcr" group-by="none"
+  opening='{"date":"2026-12-01","balance":41250}' closing='{"date":"2026-12-15"}'
+  rows='[{"date":"2026-12-02","description":"Cloud hosting","detail":"USD 312.00","out":26150},
+    {"date":"2026-12-05","description":"Payment from current account","in":41250},
+    {"date":"2026-12-09","description":"Flights, Bengaluru to Pune","out":11840},
+    {"date":"2026-12-12","description":"Design software","out":4130}]'></cm-ledger>` },
+      { title: 'Vendor statement with Dr / Cr', description: 'Bills raise what you owe the vendor, payments lower it. The bills sit in the column renamed "Billed", which raises the balance (`increases="in"`, the default); what you owe is a credit (`normal-balance="credit"`), so it reads Cr.',
+        html: `<cm-ledger label="Statement, Brightline Office Rentals" in-label="Billed" out-label="Paid" normal-balance="credit" balance-sign="drcr" group-by="none" decimals="0"
+  opening='{"date":"2026-10-01","balance":0}' closing='{"date":"2026-12-15"}'
+  rows='[{"date":"2026-10-01","description":"Bill BOR/2610","detail":"Rent, October: ₹1,08,000 + GST 18%","in":127440,"href":"#/components/ledger"},
+    {"date":"2026-10-05","description":"Payment by NEFT","out":116640},
+    {"date":"2026-10-05","description":"TDS held","detail":"10% of the rent before GST","out":10800},
+    {"date":"2026-11-01","description":"Bill BOR/2611","detail":"Rent, November: ₹1,08,000 + GST 18%","in":127440,"href":"#/components/ledger"},
+    {"date":"2026-11-05","description":"Payment by NEFT","out":116640},
+    {"date":"2026-11-05","description":"TDS held","detail":"10% of the rent before GST","out":10800},
+    {"date":"2026-12-01","description":"Bill BOR/2612","detail":"Rent, December: ₹1,08,000 + GST 18%","in":127440,"href":"#/components/ledger"}]'></cm-ledger>` },
       { title: 'From a script element', description: 'Server-rendered: the lines, opening and closing in one JSON block inside the element.',
         html: `<cm-ledger label="Cash in hand, December">
   <script type="application/json">{"opening":{"date":"2026-12-01","balance":12500},"rows":[{"date":"2026-12-03","description":"Office supplies","out":1840},{"date":"2026-12-08","description":"Cash withdrawal","in":10000},{"date":"2026-12-12","description":"Courier","out":420}],"closing":{"date":"2026-12-15"}}</script>
 </cm-ledger>` },
     ],
-    do: ['Give lines oldest first, with ISO dates (`2026-11-03`), so months and the running balance come out right.', 'Pass the bank\'s balance on lines that have one; the ledger counts on from there.', 'Link each description to the transaction or document behind it.', 'Use `out-label` and `in-label` for the words your users know: "Debit" and "Credit" on a bank statement, "Invoiced" and "Received" on a customer statement.'],
+    do: ['Give lines oldest first, with ISO dates (`2026-11-03`), so months and the running balance come out right.', 'Pass the bank\'s balance on lines that have one; the ledger counts on from there.', 'Link each description to the transaction or document behind it.', 'Use `out-label` and `in-label` for the words your users know: "Debit" and "Credit" on a bank statement, "Invoiced" and "Received" on a customer statement.', 'With `balance-sign="drcr"`, set `normal-balance="credit"` on cards, loans and vendor statements, so what you owe reads Cr.'],
     dont: ['Don\'t sort newest first: the running balance reads top to bottom.', 'Don\'t put actions other than matching in the status column; open the line to act on it.', 'Don\'t use it for lists of documents (invoices, bills): use [[Data table|/components/data-table]].'],
     content: ['Descriptions name the other party or what happened: "NEFT from Bluepeak Foods LLP", "Bank charges". The detail line gives the reference: "Invoice MRL/26-27/0141".'],
     a11y: ['A real table named by `label`, with column headings, the description as each line\'s row heading, and a row-group heading per month. The table, rows and cells carry explicit roles, so the phone layout keeps its table semantics.', 'Negative balances are drawn with a minus sign and read as "minus"; Dr and Cr are read as "debit" and "credit".', 'Status is a dot and text; unmatched lines read "Not matched," before the "Find match" button. Money out and in are coloured, but the column (or, on phones, a small label) says which is which.', 'Every heading and status word is a string (`ledger.*`).'],

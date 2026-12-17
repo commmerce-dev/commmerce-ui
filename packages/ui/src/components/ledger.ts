@@ -104,6 +104,7 @@ export class CmLedger extends CmLocalizedElement {
     decimals: { type: Number },
     groupBy: { attribute: 'group-by' },
     increases: {},
+    normalBalance: { attribute: 'normal-balance' },
     balanceSign: { attribute: 'balance-sign' },
     outLabel: { attribute: 'out-label', string: 'out' },
     inLabel: { attribute: 'in-label', string: 'in' },
@@ -128,7 +129,13 @@ export class CmLedger extends CmLocalizedElement {
   groupBy: 'month' | 'none' = 'month';
   /** Which column raises the balance: `in` (default; a bank account) or `out` (a card, a loan, or a customer's statement where invoices raise what is owed). */
   increases: 'in' | 'out' = 'in';
-  /** How balances read: `auto` (default; a minus below zero) or `drcr` ("₹1,200.00 Dr" / "Cr", for party statements). */
+  /**
+   * Which side a positive balance is on, with `balance-sign="drcr"`: `debit` (default; a bank account, cash, a
+   * customer who owes you) reads it Dr, `credit` (a card, a loan, a vendor you owe) reads it Cr. Separate from
+   * `increases`, which only says which column raises the balance: a card is `increases="out" normal-balance="credit"`.
+   */
+  normalBalance: 'debit' | 'credit' = 'debit';
+  /** How balances read: `auto` (default; a minus below zero) or `drcr` ("₹1,200.00 Dr" / "Cr", for party statements; the side follows `normal-balance`). */
   balanceSign: 'auto' | 'drcr' = 'auto';
   /** Heading of the money-out column, e.g. "Debit" or "Withdrawals". Default: the built-in string `out` ("Money out"). */
   outLabel!: string;
@@ -288,7 +295,9 @@ export class CmLedger extends CmLocalizedElement {
 
   private _balance(v: number | null) {
     if (v === null) return nothing;
-    const m = this._money(v, this.balanceSign === 'drcr' ? 'drcr' : 'auto');
+    const drcr = this.balanceSign === 'drcr';
+    // formatMoney writes a positive amount Dr: on a credit-normal account a positive balance is a credit, so flip it.
+    const m = this._money(drcr && this.normalBalance === 'credit' ? -v : v, drcr ? 'drcr' : 'auto');
     return html`<span class="lab" aria-hidden="true">${this.t('balance')}</span><span class=${m.negative && !m.side ? 'neg' : ''}>${this._amount(m)}</span>`;
   }
 
