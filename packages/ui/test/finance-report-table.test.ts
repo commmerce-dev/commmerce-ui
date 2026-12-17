@@ -199,3 +199,27 @@ describe('cm-report-table: input, text, layout', () => {
     expect(Math.round(m.b)).toBe(1); // rotate(90deg)
   });
 });
+
+describe('cm-report-table: keyboard scrolling', () => {
+  const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(null))));
+  it('when the table is wider than its space, the scroller is a named region with a Tab stop, and the arrow keys scroll it', async () => {
+    const el = await mount(`<cm-report-table label="Profit and loss" columns='["FY27","FY26","FY25","FY24"]'
+      rows='[{"label":"A very long account name for a narrow screen","values":[123456789,123456789,123456789,123456789]}]'></cm-report-table>`, 'lang="en-IN"', 320);
+    await frames(); await el.updateComplete;
+    const scroll = el.shadowRoot!.querySelector('.scroll') as HTMLElement;
+    expect(scroll.scrollWidth).toBeGreaterThan(scroll.clientWidth);
+    expect(scroll.getAttribute('tabindex')).toBe('0');
+    expect(scroll.getAttribute('role')).toBe('region');
+    expect(scroll.getAttribute('aria-label')).toBe('Profit and loss');
+    scroll.focus();
+    expect(el.shadowRoot!.activeElement).toBe(scroll);
+    await userEvent.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}');
+    await frames();
+    expect(scroll.scrollLeft).toBeGreaterThan(0);
+    // Wide enough again: no Tab stop, no region.
+    (document.getElementById('box') as HTMLElement).style.width = '1200px';
+    await frames(); await el.updateComplete;
+    expect(scroll.hasAttribute('tabindex')).toBe(false);
+    expect(scroll.hasAttribute('role')).toBe(false);
+  });
+});

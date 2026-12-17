@@ -94,6 +94,7 @@ export class CmReportTable extends CmLocalizedElement {
     changeLabel: { attribute: 'change-label', string: 'change' },
     _collapsed: { state: true },
     _fromScript: { state: true },
+    _overflows: { state: true },
   };
 
   /** The lines, top to bottom: `[{ "label": "Income", "type": "group" }, { "label": "Sales", "level": 2, "values": [4826400, 3912800], "href": "/ledger/4000" }]`. In HTML, JSON in the attribute. */
@@ -117,7 +118,10 @@ export class CmReportTable extends CmLocalizedElement {
 
   private _collapsed: ReadonlySet<number> | null = null;
   private _fromScript: { rows: ReportRow[]; columns: ReportColumn[] } | null = null;
+  /** The table is wider than its space: the scroller gets a Tab stop so the keyboard can scroll it. */
+  private _overflows = false;
   private _mo?: MutationObserver;
+  private _ro?: ResizeObserver;
 
   static styles = [
     base,
@@ -126,7 +130,8 @@ export class CmReportTable extends CmLocalizedElement {
       :host { display: block; min-inline-size: 0; font-size: var(--cm-font-size-13); line-height: 18px; }
       /* Wider than its space (a phone): the table scrolls inside itself; the first column stays put. */
       /* position: relative contains the visually hidden texts, which would otherwise widen the page. */
-      .scroll { position: relative; overflow-x: auto; }
+      .scroll { position: relative; overflow-x: auto; border-radius: var(--cm-radius-xs); }
+      .scroll:focus-visible { ${focusRing} }
       table { inline-size: 100%; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; color: var(--cm-text-default); }
       caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
       th, td { padding: var(--cm-space-8) var(--cm-space-12); text-align: start; border-block-end: var(--cm-border-1) solid var(--cm-border-subtle); background: var(--cm-bg-surface); }
@@ -179,11 +184,31 @@ export class CmReportTable extends CmLocalizedElement {
     this._readScript();
     this._mo ??= new MutationObserver(() => this._readScript());
     this._mo.observe(this, { childList: true, subtree: true, characterData: true });
+    if (this.hasUpdated) this.requestUpdate(); // moved: updated() watches the sizes again
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
     this._mo?.disconnect();
+    this._ro?.disconnect();
+  }
+
+  protected updated() {
+    // As cm-data-table: measure after each render and on resize (the scroller and the table), so a table that
+    // overflows on a narrow screen can be scrolled with the keyboard.
+    const scroll = this.renderRoot.querySelector<HTMLElement>('.scroll');
+    const table = scroll?.querySelector('table');
+    if (!scroll || !table) return;
+    if (!this._ro) this._ro = new ResizeObserver(() => this._measure());
+    this._ro.disconnect();
+    this._ro.observe(scroll); this._ro.observe(table);
+    this._measure();
+  }
+
+  private _measure() {
+    const scroll = this.renderRoot.querySelector<HTMLElement>('.scroll');
+    const overflows = !!scroll && scroll.scrollWidth > scroll.clientWidth + 1;
+    if (overflows !== this._overflows) this._overflows = overflows;
   }
 
   private _readScript() {
@@ -270,7 +295,8 @@ export class CmReportTable extends CmLocalizedElement {
     });
     const ownedBy = (g: number) => meta.map((m, i) => (m.owner === g ? `r${i}` : '')).filter(Boolean).join(' ');
     const total = nCols + 1 + (compare ? 1 : 0);
-    return html`<div class="scroll"><table part="table" aria-label=${this.label || nothing}>
+    const o = this._overflows;
+    return html`<div class="scroll" tabindex=${o ? '0' : nothing} role=${o ? 'region' : nothing} aria-label=${o && this.label ? this.label : nothing}><table part="table" aria-label=${this.label || nothing}>
       ${this.label ? html`<caption>${this.label}</caption>` : nothing}
       <thead><tr>
         <th scope="col" class="first">${this.labelHeading}</th>
