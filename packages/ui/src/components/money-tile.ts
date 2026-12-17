@@ -84,7 +84,8 @@ export class CmMoneyTile extends CmLocalizedElement {
   static styles = [
     base,
     css`
-      :host { display: block; min-inline-size: 0; container-type: inline-size; }
+      /* Stretched in a grid row, so tiles with and without a two-line hint are the same height. */
+      :host { display: block; align-self: stretch; min-inline-size: 0; container-type: inline-size; }
       .tile {
         --_c: var(--cm-border-subtle);
         display: flex; flex-direction: column; gap: var(--cm-space-4); block-size: 100%; min-inline-size: 0;

@@ -183,7 +183,7 @@ describe('cm-ledger: input, text, layout', () => {
     expect(Math.abs(date.top - desc.top)).toBeLessThan(2);
     expect(desc.left).toBeGreaterThan(date.left);
     expect(out.top).toBeGreaterThanOrEqual(desc.bottom - 1);
-    expect(Math.abs(out.top - b.top)).toBeLessThan(2);
+    expect(b.top).toBeGreaterThanOrEqual(out.bottom - 1); // the balance on its own line, so long amounts never collide
     expect(line.querySelector('.c-in')!.getBoundingClientRect().height).toBe(0); // the empty column is hidden
     expect(el.getBoundingClientRect().width).toBeLessThanOrEqual(328);
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(360);
