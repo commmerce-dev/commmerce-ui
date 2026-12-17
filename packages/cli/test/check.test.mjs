@@ -21,6 +21,18 @@ const GOOD = `<!doctype html><html lang="en"><head><meta name="viewport" content
   <cm-text-field label="Search orders"></cm-text-field>
   <cm-button variant="primary">Create order</cm-button>
   </main></body></html>`;
+// The help centre feedback table of Dec 2026: a long comment in one row squeezed the date and the article title to one
+// word per line, and a column was blank in every row. TABLE_GOOD is the same data set up the way the docs say.
+const LONG = 'This article did not help because '.repeat(40).trim();
+const feedbackRows = (cell) => Array.from({ length: 4 }, (_, i) => `<tr><td${cell.date}>18 Nov 2026 at 9:22 PM</td><td>${cell.wrap('How can I display the logo and Google Map in the website\'s footer section?', 2)}</td><td>Yes</td><td>${cell.blank}</td><td>${cell.wrap(i === 0 ? LONG : 'Fine', 3)}</td></tr>`).join('');
+const tablePage = (head, body) => `<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width"><title>Feedback</title>
+  <link rel="stylesheet" href="/tokens.css"><script type="module" src="/commmerceui/v/1.0.0/cdn.js"></script></head>
+  <body style="margin:0;font-family:sans-serif"><main style="padding:16px"><h1>What readers said</h1>
+  <cm-data-table><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></cm-data-table></main></body></html>`;
+const TABLE_BAD = tablePage('<th>When</th><th>Article</th><th>Helpful</th><th>Reason</th><th>Their words</th>',
+  feedbackRows({ date: '', wrap: (t) => t, blank: '' }));
+const TABLE_GOOD = tablePage('<th data-type="date">When</th><th>Article</th><th>Helpful</th><th>Their words</th>',
+  feedbackRows({ date: '', wrap: (t, n) => `<div data-lines="${n}">${t}</div>`, blank: null }).replace(/<td><\/td>/g, '').replace(/<td>null<\/td>/g, ''));
 
 before(async () => {
   // The built cdn.js is served at a hosted-build address (/commmerceui/v/1.0.0/) so the version is detected.
@@ -30,6 +42,8 @@ before(async () => {
     if (req.url.endsWith('tokens.css')) { res.writeHead(200, { 'content-type': 'text/css' }); return res.end(readFileSync(TOKENS_CSS)); }
     if (req.url === '/bad') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(BAD); }
     if (req.url === '/good') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(GOOD); }
+    if (req.url === '/table-bad') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(TABLE_BAD); }
+    if (req.url === '/table-good') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(TABLE_GOOD); }
     res.writeHead(404); res.end();
   });
   await new Promise((r) => assets.listen(0, '127.0.0.1', r));
@@ -75,4 +89,17 @@ test('CLI: exit 1 on blockers, 0 without; --json; --strict; unreachable page', a
   const down = await cli(['check', 'http://127.0.0.1:9/', '--widths', '390', '--json']);
   assert.equal(down.code, 1);
   assert.equal(JSON.parse(down.stdout).findings[0].check, 'load');
+});
+
+test('tables: squeezed columns, wrapping dates and blank columns are found; a table set up per the docs passes', async () => {
+  const bad = await checkPage(`${site.base}/table-bad`, { widths: [1280], axe: false });
+  const t = bad.findings.filter((f) => f.check === 'table-layout');
+  assert.ok(t.some((f) => f.severity === 'major' && /Column "Article" is squeezed/.test(f.problem) && /Their words/.test(f.problem)), JSON.stringify(t, null, 1));
+  assert.ok(t.some((f) => f.severity === 'major' && /Dates in column "When" wrap/.test(f.problem)));
+  assert.ok(t.some((f) => f.severity === 'minor' && /Column "Reason" is blank/.test(f.problem)));
+  assert.ok(t.every((f) => f.component === 'cm-data-table' && f.docs_url));
+  const good = await checkPage(`${site.base}/table-good`, { widths: [1280], axe: false });
+  assert.deepEqual(good.findings.filter((f) => f.check === 'table-layout'), []);
+  const phone = await checkPage(`${site.base}/table-bad`, { widths: [390], axe: false });
+  assert.deepEqual(phone.findings.filter((f) => f.check === 'table-layout'), [], 'phones are left to the mobile strategy');
 });

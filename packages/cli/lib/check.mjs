@@ -5,6 +5,8 @@
 //   - sideways scroll at 320, 390, 768 and 1280px
 //   - text under 12px, targets under 24x24px (inline links in sentences exempt, WCAG 2.5.8)
 //   - native buttons, inputs, selects... where a cm-* component exists
+//   - tables laid out badly (768px and wider): a column squeezed to a few words per line while another is wide, dates
+//     or numbers wrapping, a column empty in every row
 // Severity: blocker (fails CI) | major | minor.
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -106,7 +108,48 @@ function inspect({ tags, native }) {
     if (els.length) natives.push({ tag, count: els.length, examples: els.slice(0, 3).map((el) => ({ element: describe(el), label: label(el) })) });
   }
 
-  return { defined, used, version, overflow, small: [...small.values()].slice(0, 10), tiny: [...tiny.values()].slice(0, 10), natives, title: document.title };
+  // Tables (light DOM: the app's own <table>s, inside cm-data-table or not). Wide screens only: on phones a table
+  // scrolls or turns into cards, which the data table handles.
+  const tables = [];
+  if (innerWidth >= 768) {
+    const DATE = /\b\d{1,2}\s+[A-Za-z]{3,9}\.?,?\s+\d{4}\b|\b[A-Za-z]{3,9}\.?\s+\d{1,2},?\s+\d{4}\b|\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}[/.]\d{1,2}[/.]\d{2,4}\b|\b\d{1,2}:\d{2}\b/;
+    const NUMBER = /^[-+−]?\s?(\p{Sc}|[A-Z]{1,3}\.?)?\s?[\d.,]*\d\s?%?$/u;
+    const lines = (/** @type {HTMLElement} */ cell) => {
+      const range = document.createRange(); range.selectNodeContents(cell);
+      const h = range.getBoundingClientRect().height; const cs = getComputedStyle(cell);
+      const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.3;
+      return h ? Math.round(h / lh) : 0;
+    };
+    for (const table of [...document.querySelectorAll('table')].filter(visible).slice(0, 10)) {
+      const body = [...table.tBodies].flatMap((b) => [...b.rows]).filter((r) => r.cells.length > 1).slice(0, 50);
+      if (body.length < 2) continue;
+      const heads = [...(table.tHead?.rows[0]?.cells ?? [])];
+      const count = Math.max(...body.map((r) => r.cells.length));
+      const name = (i) => (heads[i]?.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 30) || `column ${i + 1}`;
+      const cols = Array.from({ length: count }, (_, i) => {
+        const cells = body.map((r) => r.cells[i]).filter((c) => c && c.colSpan === 1);
+        const filled = cells.filter((c) => (c.textContent ?? '').trim() || c.querySelector('img, svg, cm-icon, cm-badge, cm-avatar, input, button, cm-button'));
+        const widths = cells.map((c) => c.getBoundingClientRect().width);
+        const ls = filled.map(lines).sort((a, b) => a - b);
+        const wrapped = (re) => filled.filter((c) => re.test((c.textContent ?? '').trim()) && lines(c) > 1);
+        return { i, name: name(i), width: Math.round(Math.max(0, ...widths)), rows: cells.length, filled: filled.length,
+          medianLines: ls.length ? ls[Math.floor(ls.length / 2)] : 0, maxLines: ls.length ? ls[ls.length - 1] : 0,
+          dates: wrapped(DATE).length, numbers: wrapped(NUMBER).length, sample: (filled[0]?.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 40) };
+      });
+      const widest = cols.reduce((a, b) => (b.width > a.width ? b : a), cols[0]);
+      const problems = [];
+      for (const c of cols) {
+        // Squeezed: most of its cells wrap onto 4+ lines in a narrow column while another column is far wider.
+        if (c.filled >= 2 && c.medianLines >= 4 && c.width < 160 && widest !== c && widest.width >= c.width * 2.5) problems.push({ kind: 'squeezed', ...c, widest: { name: widest.name, width: widest.width } });
+        if (c.dates) problems.push({ kind: 'date-wraps', ...c });
+        else if (c.numbers) problems.push({ kind: 'number-wraps', ...c });
+        if (c.rows >= 3 && c.filled === 0 && heads[c.i] && (heads[c.i].textContent ?? '').trim()) problems.push({ kind: 'empty', ...c });
+      }
+      if (problems.length) tables.push({ element: describe(table), problems });
+    }
+  }
+
+  return { defined, used, version, overflow, small: [...small.values()].slice(0, 10), tiny: [...tiny.values()].slice(0, 10), natives, tables, title: document.title };
 }
 
 /**
@@ -154,6 +197,24 @@ export async function checkPage(url, opts = {}) {
       if (r.overflow) add({ check: 'sideways-scroll', severity: 'blocker', width, element: r.overflow.elements.map((x) => x.element).join(', ') || 'page', problem: `The page scrolls sideways at ${width}px (content is ${r.overflow.scrollWidth}px wide).`, fix: 'Let the content wrap or stack: use cm-layout / cm-stack / cm-grid, which reflow on narrow screens; let wide tables scroll inside their card.', component: 'cm-layout' });
       for (const s of r.small) if (!seen.has(`s${s.element}`)) { seen.add(`s${s.element}`); add({ check: 'small-text', severity: 'major', width, element: s.element, problem: `Text is ${s.size}px ("${s.text}"); nothing in the admin is under 12px.`, fix: 'Use the type scale: body 14px (--cm-font-size-*), supporting text 12px; or a component that sets its own text.' }); }
       for (const t of r.tiny) if (!seen.has(`t${t.element}`)) { seen.add(`t${t.element}`); add({ check: 'target-size', severity: 'major', width, element: t.element, problem: `Target "${t.label}" is ${t.w}x${t.h}px, under 24x24 (WCAG 2.5.8).`, fix: 'Use cm-button (36px; icon-only buttons are square) or give the control at least 24x24px.', component: 'cm-button' }); }
+      for (const t of r.tables) for (const p of t.problems) {
+        const key = `tb${t.element}|${p.kind}|${p.i}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const col = `"${p.name}"`;
+        if (p.kind === 'squeezed') add({ check: 'table-layout', severity: 'major', width, element: t.element, component: 'cm-data-table',
+          problem: `Column ${col} is squeezed to ${p.width}px, so its text wraps onto ${p.medianLines}+ lines ("${p.sample}"), while ${p.widest.name === p.name ? 'another column' : `"${p.widest.name}"`} takes ${p.widest.width}px.`,
+          fix: 'Keep long free text from claiming the table: wrap it in <div data-lines="2"> to "4" inside the cell (or use columns with lines/width). Short labels such as titles get data-lines="2"; dates and numbers get data-type on the heading.' });
+        else if (p.kind === 'date-wraps') add({ check: 'table-layout', severity: 'major', width, element: t.element, component: 'cm-data-table',
+          problem: `Dates in column ${col} wrap onto several lines (${p.dates} of ${p.filled} cells, e.g. "${p.sample}").`,
+          fix: 'Mark the column as a date: <th data-type="date"> (Commmerce UI 1.32+ applies it to every cell; before that put data-type="date" on each <td>), or a columns entry with type: \'date\'. Dates never wrap.' });
+        else if (p.kind === 'number-wraps') add({ check: 'table-layout', severity: 'major', width, element: t.element, component: 'cm-data-table',
+          problem: `Numbers in column ${col} wrap onto several lines (${p.numbers} of ${p.filled} cells, e.g. "${p.sample}").`,
+          fix: 'Mark the column numeric or money: <th data-type="numeric|money"> (or type in columns). Numbers never wrap and line up at the end.' });
+        else if (p.kind === 'empty') add({ check: 'table-layout', severity: 'minor', width, element: t.element, component: 'cm-data-table',
+          problem: `Column ${col} is blank in all ${p.rows} rows shown.`,
+          fix: 'Leave the column out when it has nothing to show. In a column that does have values, show a dash ("—") for a missing one, so the row does not look broken.' });
+      }
       for (const nat of r.natives) if (!seen.has(`n${nat.tag}`)) { seen.add(`n${nat.tag}`); add({ check: 'native-control', severity: 'major', width, element: nat.examples.map((x) => x.element + (x.label ? ` "${x.label}"` : '')).join(', '), problem: `${nat.count} native control(s) where Commmerce UI has <${nat.tag}>.`, fix: `Use <${nat.tag}> (see its docs for attributes and slots). If the native element is intended, mark it data-cm-allow-native.`, component: nat.tag }); }
       if (opts.axe !== false && AXE_WIDTHS.includes(width)) {
         await page.addScriptTag({ content: axe() });

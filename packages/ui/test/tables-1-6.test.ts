@@ -717,3 +717,34 @@ describe('cm-data-table cards: the CRM At risk markup (1.7.2 leftover)', () => {
     }
   });
 });
+
+// 1.32: a <table> written by hand gets the columns API's protections where it asks for them. A long comment in one
+// row squeezed the date and the title to one word per line (help centre feedback, Dec 2026).
+describe('data table: hand-written table columns (1.32)', () => {
+  const LONG = 'This article did not help because '.repeat(40).trim();
+  const TITLE = 'How can I display the logo and Google Map in the footer section?';
+  beforeEach(async () => {
+    document.body.innerHTML = `<div style="inline-size: 1100px"><cm-data-table><table><thead><tr>
+      <th data-type="date">When</th><th>Article</th><th data-sort="money">Total</th><th>Their words</th></tr></thead><tbody>
+      <tr><td>18 Nov 2026 at 9:22 PM</td><td><div data-lines="2">${TITLE}</div></td><td>Rs. 1,250</td><td><div data-lines="3">${LONG}</div></td></tr>
+      <tr><td>17 Nov 2026 at 8:02 AM</td><td><div data-lines="2">${TITLE}</div></td><td>Rs. 90</td><td><div data-lines="3">Fine</div></td></tr>
+    </tbody></table></cm-data-table></div>`;
+    await settle(document.querySelector('cm-data-table') as CmDataTable);
+  });
+
+  it('a heading\'s date, numeric or money type applies to its cells, so they never wrap', () => {
+    const [when, , total] = [...document.querySelectorAll('tbody tr')[0].querySelectorAll('td')];
+    expect(when.dataset.type).toBe('date');
+    expect(total.dataset.type).toBe('money');
+    expect(getComputedStyle(when).whiteSpace).toBe('nowrap');
+    expect(getComputedStyle(total).textAlign).toBe('end');
+  });
+
+  it('wrapped text is at least the min width and at most the max width, whatever its length', () => {
+    const [title, words] = [...document.querySelectorAll('tbody tr')[0].querySelectorAll<HTMLElement>('[data-lines]')];
+    expect(title.getBoundingClientRect().width).toBeGreaterThanOrEqual(159.5);
+    expect(words.getBoundingClientRect().width).toBeLessThanOrEqual(320.5);
+    document.querySelector<HTMLElement>('cm-data-table')!.style.setProperty('--cm-data-table-cell-min-width', '200px');
+    expect(title.getBoundingClientRect().width).toBeGreaterThanOrEqual(199.5);
+  });
+});

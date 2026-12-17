@@ -150,6 +150,10 @@ cm-data-table > table td [data-lines] { overflow: hidden; display: -webkit-box; 
 cm-data-table > table td [data-lines='1'] { display: block; white-space: nowrap; text-overflow: ellipsis; overflow-wrap: normal; max-inline-size: min(var(--cm-data-table-cell-max-width, 320px), 100%); }
 cm-data-table > table td [data-lines='3'] { -webkit-line-clamp: 3; line-clamp: 3; }
 cm-data-table > table td [data-lines='4'] { -webkit-line-clamp: 4; line-clamp: 4; }
+/* Wrapped text (1.32) sizes like the columns API's text: at most --cm-data-table-cell-max-width (and 45% of the table),
+   so one long comment can't take the whole table, and at least --cm-data-table-cell-min-width, so the other columns
+   are not squeezed to one word per line. */
+cm-data-table > table td [data-lines]:not([data-lines='1']) { min-inline-size: min(var(--cm-data-table-cell-min-width, 160px), 45cqi); max-inline-size: min(var(--cm-data-table-cell-max-width, 320px), 45cqi); }
 cm-data-table > table tbody td[data-type='actions'] { padding-block: 0; }
 cm-data-table > table td[data-type='actions'] > * + * { margin-inline-start: var(--cm-space-8); }
 cm-data-table:not([row-actions='always']) > table tbody tr:not(:hover):not(:focus-within) td[data-type='actions'] > * { opacity: 0; }
@@ -325,6 +329,8 @@ const up = (n: Element): Element | null => n.parentElement ?? ((n.getRootNode() 
  * table is styled to match. Mark a heading `<th data-sort="text|numeric|money|date">` to make its column sortable
  * in the browser too (a cell's `data-value` is compared instead of its text when present; `data-key` names the
  * column in `cm-sort`). Every sort is announced to screen readers ("Sorted by Net sales, descending").
+ * Set each column of such a table up yourself: `<th data-type="date|numeric|money">` keeps its cells on one line (since
+ * 1.32), and `<div data-lines="1">` to `"4"` inside a cell keeps long text from squeezing the other columns.
  * @element cm-data-table
  * @slot - Optional: a native `<table>` to style instead of `columns`/`rows`.
  * @slot empty - Shown instead of the rows when `rows` is empty, e.g. a `cm-empty-state`.
@@ -341,6 +347,7 @@ const up = (n: Element): Element | null => n.parentElement ?? ((n.getRootNode() 
  * @cssprop --cm-data-table-sticky-top - With `sticky-header`, how far from the top the heading row sticks, e.g. under a
  *   sticky app header. Default `0px`.
  * @cssprop --cm-data-table-cell-max-width - Widest a text column grows before its text ends in "…". Default `320px` (and never more than 45% of the table's width).
+ * @cssprop --cm-data-table-cell-min-width - Narrowest a text column that wraps (`lines` 2 to 4, or `data-lines` in a server-rendered table) gets, so it keeps a few words per line. Default `160px` (and never more than 45% of the table's width).
  * @cssprop --cm-data-table-column-panel-max-height - With `column-panel-fit`, tallest the column picker's panel grows before
  *   its list scrolls (it is never taller than the space left in the window either). Default `60vh`.
  * @cssprop --cm-data-table-column-panel-max-width - With `column-panel-fit`, widest the column picker's panel grows; longer
@@ -520,7 +527,8 @@ export class CmDataTable extends CmLocalizedElement {
       .w > .t, .w > .h { inline-size: 0; min-inline-size: 100%; max-inline-size: none; }
       .w > .h .t { max-inline-size: none; }
       /* lines (1.7): wrap onto up to N lines, then "…". */
-      .t.lines { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--_lines); line-clamp: var(--_lines); white-space: normal; overflow-wrap: anywhere; }
+      .t.lines { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--_lines); line-clamp: var(--_lines); white-space: normal; overflow-wrap: anywhere; min-inline-size: min(var(--cm-data-table-cell-min-width, 160px), 45cqi); }
+      .w > .t.lines { min-inline-size: 100%; }
       .h { display: flex; align-items: center; min-inline-size: 0; }
       .end > .h { justify-content: flex-end; }
       .act { inline-size: 1%; white-space: nowrap; }
@@ -719,7 +727,8 @@ export class CmDataTable extends CmLocalizedElement {
           if (!th) return;
           if (!cell.dataset.label) cell.dataset.label = (th.textContent ?? '').trim();
           if (th.dataset.priority && !cell.dataset.priority) cell.dataset.priority = th.dataset.priority;
-          if ((th.dataset.type === 'actions' || th.dataset.type === 'controls') && !cell.dataset.type) cell.dataset.type = th.dataset.type;
+          // A heading's type applies to its column (1.32: numeric, money and date too, so dates and numbers never wrap).
+          if (['actions', 'controls', 'numeric', 'money', 'date'].includes(th.dataset.type ?? '') && !cell.dataset.type) cell.dataset.type = th.dataset.type;
         });
       }
     }
