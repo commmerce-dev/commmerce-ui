@@ -181,6 +181,82 @@ describe('cm-line-items: readonly', () => {
     li.readonly = false; await li.updateComplete;
     expect(li.checkValidity()).toBe(false); // editable again: required applies
   });
+
+  // Server text that isn't a plain dot decimal (review-fix4 low 1): never drawn as ₹0.00 or 0%.
+  const REJECTED = [
+    { item: 'Good', quantity: 2, rate: 100, tax: 18 },
+    { item: 'Bad rate', quantity: 1, rate: '1.200,50', tax: 18 },
+    { item: 'Bad discount', quantity: 1, rate: 50, tax: 18, discount: '1,5' },
+    { item: 'Bad quantity', quantity: 'zwei', rate: 10, tax: 18 },
+  ];
+  for (const lang of ['en-IN', 'de']) {
+    it(`lang="${lang}": readonly shows a rejected rate, discount or quantity as given, an em dash for its amount, and a note that it is left out of the totals`, async () => {
+      const { li, tot } = await mount(`<form><cm-line-items id="li" name="lines" readonly discount value='${esc(JSON.stringify(REJECTED))}'></cm-line-items></form>
+        <cm-totals for="li"></cm-totals>`, lang);
+      const cell = (row: number, c: string) => rows(li)[row].querySelector(`td.${c} .text, td.${c}.amt`)!.textContent!.replace(/[\s  ]+/g, ' ').trim();
+      expect(cell(1, 'c-rate')).toBe('1.200,50');
+      expect(cell(2, 'c-disc')).toBe('1,5');
+      expect(cell(3, 'c-qty')).toBe('zwei');
+      // The good line is still drawn as numbers in the page language.
+      expect(cell(0, 'c-rate')).toMatch(lang === 'de' ? /100,00/ : /100\.00/);
+      for (const r of [1, 2, 3]) {
+        const amt = rows(li)[r].querySelector('td.c-amt')!;
+        expect(amt.querySelector('[aria-hidden="true"]:not(.lab)')!.textContent).toBe('—');
+        expect(amt.querySelector('.sr')!.textContent).toBe('Amount unavailable');
+        expect(amt.textContent).not.toMatch(/0[.,]00/);
+      }
+      for (const r of rows(li).slice(1)) expect(r.textContent).not.toMatch(/₹\s?0[.,]00|(^|[^\d.,])0[.,]00\s?₹|(^|[^\d.,])0\s?%/);
+      const note = sr(li).querySelector('.note')!;
+      expect(note.textContent!.trim()).toBe('3 lines have a value that isn’t a number and are left out of the totals.');
+      expect(sr(li).querySelector('table')!.getAttribute('aria-describedby')).toBe(note.id);
+      // Left out of the lines, the totals and a following cm-totals: only the good line counts.
+      expect(li.lines.map((l) => l.item)).toEqual(['Good']);
+      expect(li.totals.subtotal).toBe(200);
+      expect(tot.totals.subtotal).toBe(200);
+      // Still outside constraint validation.
+      expect(li.checkValidity()).toBe(true);
+      expect(li.closest('form')!.checkValidity()).toBe(true);
+    });
+  }
+
+  it('the note is plural-aware: 1 line, 2 lines; none without rejected text', async () => {
+    const { li } = await mount(`<cm-line-items readonly value='${esc(JSON.stringify(REJECTED.slice(0, 2)))}'></cm-line-items>`);
+    expect(sr(li).querySelector('.note')!.textContent!.trim()).toBe('1 line has a value that isn’t a number and is left out of the totals.');
+    li.value = JSON.stringify([REJECTED[1], REJECTED[3]]); await li.updateComplete;
+    expect(sr(li).querySelector('.note')!.textContent!.trim()).toBe('2 lines have a value that isn’t a number and are left out of the totals.');
+    li.value = JSON.stringify([REJECTED[0]]); await li.updateComplete;
+    expect(sr(li).querySelector('.note')).toBeNull();
+    expect(sr(li).querySelector('table')!.hasAttribute('aria-describedby')).toBe(false);
+    // Localised through setStrings, like every other built-in string.
+    setStrings({ lineItems: { amountUnavailable: 'Betrag nicht verfügbar', excluded: { one: '{count} Zeile ausgelassen.', other: '{count} Zeilen ausgelassen.' } } });
+    li.value = JSON.stringify(REJECTED); await li.updateComplete;
+    expect(sr(li).querySelector('.note')!.textContent!.trim()).toBe('3 Zeilen ausgelassen.');
+    expect(rows(li)[1].querySelector('td.c-amt .sr')!.textContent).toBe('Betrag nicht verfügbar');
+  });
+
+  it('readonly with rejected text dispatches nothing', async () => {
+    document.body.innerHTML = '<div lang="en-IN"></div>';
+    const events: Event[] = [];
+    const log = (e: Event) => events.push(e);
+    document.addEventListener('cm-change', log);
+    document.addEventListener('invalid', log, true);
+    try {
+      const { li } = await mount(`<form><cm-line-items name="lines" readonly discount value='${esc(JSON.stringify(REJECTED))}'></cm-line-items></form>`);
+      li.reportValidity(); await li.updateComplete;
+      expect(events).toEqual([]);
+    } finally { document.removeEventListener('cm-change', log); document.removeEventListener('invalid', log, true); }
+  });
+
+  it('editable mode is unchanged: rejected text stays in its field, the line is in the lines and the form is invalid; no note', async () => {
+    const { li } = await mount(`<form><cm-line-items name="lines" discount value='${esc(JSON.stringify(REJECTED))}'></cm-line-items></form>`);
+    expect(field(li, 1, 'rate').value).toBe('1.200,50');
+    expect(field(li, 2, 'discount').value).toBe('1,5');
+    expect(field(li, 3, 'quantity').value).toBe('zwei');
+    expect(li.lines.map((l) => l.item)).toEqual(['Good', 'Bad rate', 'Bad discount', 'Bad quantity']);
+    expect(li.checkValidity()).toBe(false);
+    expect(sr(li).querySelector('.note')).toBeNull();
+    expect(sr(li).querySelector('td.c-amt .sr')).toBeNull();
+  });
 });
 
 describe('cm-line-items: decimal-comma languages', () => {

@@ -1,6 +1,11 @@
 // Release notes, newest first. Cloud build sessions add an entry here when a batch ships
 // (an <h2 id="vX-Y-Z"> heading and a list). Plain HTML; internal links use href="#/path".
 export const releaseNotes = `
+  <h2 id="unreleased">Unreleased (next: v1.32.4)</h2>
+  <p>Fixes for line items and the docs build. Not released yet: the version number is set when this ships.</p>
+  <ul>
+    <li><a href="#/components/line-items">Line items</a>: in <code>readonly</code>, a rate, discount or quantity the server sent as text that isn&rsquo;t a number (<code>"1.200,50"</code>, <code>"1,5"</code>) is shown as given instead of &#8377;0.00 or 0%, the line&rsquo;s amount is a dash (&ldquo;Amount unavailable&rdquo; to screen readers), and a note under the table says how many lines are left out of the totals. Those lines are left out of <code>lines</code>, the form value and the totals, so a following <a href="#/components/totals">Totals</a> matches the note. A readonly control still never blocks its form.</li>
+  </ul>
   <h2 id="v1-32-3">v1.32.3</h2>
   <p>Fixes from the review of the 1.32.0 table changes.</p>
   <ul>
