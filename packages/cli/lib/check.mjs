@@ -137,6 +137,7 @@ function inspect({ tags, native }) {
           dates: wrapped(DATE).length, numbers: wrapped(NUMBER).length, sample: (filled[0]?.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 40) };
       });
       const widest = cols.reduce((a, b) => (b.width > a.width ? b : a), cols[0]);
+      /** @type {any[]} */
       const problems = [];
       for (const c of cols) {
         // Squeezed: most of its cells wrap onto 4+ lines in a narrow column while another column is far wider.
@@ -203,7 +204,7 @@ export async function checkPage(url, opts = {}) {
         seen.add(key);
         const col = `"${p.name}"`;
         if (p.kind === 'squeezed') add({ check: 'table-layout', severity: 'major', width, element: t.element, component: 'cm-data-table',
-          problem: `Column ${col} is squeezed to ${p.width}px, so its text wraps onto ${p.medianLines}+ lines ("${p.sample}"), while ${p.widest.name === p.name ? 'another column' : `"${p.widest.name}"`} takes ${p.widest.width}px.`,
+          problem: `Column ${col} is squeezed to ${p.width}px, so its text wraps onto ${p.medianLines}+ lines ("${p.sample}"), while "${p.widest.name}" takes ${p.widest.width}px.`,
           fix: 'Keep long free text from claiming the table: wrap it in <div data-lines="2"> to "4" inside the cell (or use columns with lines/width). Short labels such as titles get data-lines="2"; dates and numbers get data-type on the heading.' });
         else if (p.kind === 'date-wraps') add({ check: 'table-layout', severity: 'major', width, element: t.element, component: 'cm-data-table',
           problem: `Dates in column ${col} wrap onto several lines (${p.dates} of ${p.filled} cells, e.g. "${p.sample}").`,
