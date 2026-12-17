@@ -41,7 +41,10 @@ describe('refined look (1.11)', () => {
 
   it('refined (1.20): Poppins throughout, blue counts with white text, blue tab line, blue-tinted selected row, badge dot', async () => {
     root.setAttribute('data-cm-look', 'refined');
-    await mount(MARKUP);
+    await mount(`${MARKUP}<p id="away" style="margin-top: 200px">away</p>`);
+    // Earlier test files leave the real pointer wherever they last moved it; park it off the row so :hover can't apply.
+    await userEvent.hover(document.getElementById('away')!);
+    await nextFrame();
     expect(getComputedStyle(document.querySelector('cm-badge')!).fontFamily).toMatch(/^"?Poppins/);
     expect(getComputedStyle(shadow('cm-page-header', 'h1')).fontFamily).toMatch(/^"?Poppins/);
     const count = getComputedStyle(shadow('cm-button', '.count'));

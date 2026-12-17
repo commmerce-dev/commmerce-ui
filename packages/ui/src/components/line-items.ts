@@ -4,7 +4,7 @@ import { base, define, focusRing } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import { fromJson } from '../chart-shared.js';
 import { formatMoney, moneyWords, mvClass, moneyStyles, MONEY_STRINGS } from '../money.js';
-import { computeTotals, lineAmount, toNumber, type InvoiceLine, type InvoiceTotals } from '../invoice.js';
+import { computeTotals, countedLines, lineAmount, toNumber, type InvoiceLine, type InvoiceTotals } from '../invoice.js';
 import './icon.js';
 
 const strings = defineStrings('lineItems', {
@@ -46,6 +46,13 @@ const strings = defineStrings('lineItems', {
   itemMissing: 'Enter an item',
   /** Validation (`required`): no lines. */
   required: 'Add at least one line',
+  /** `readonly`: accessible name of the em dash drawn for the amount of a line whose numbers aren't numbers. */
+  amountUnavailable: 'Amount unavailable',
+  /** `readonly`: the note under the lines when some hold server text that isn't a number. */
+  excluded: {
+    one: '{count} line has a value that isn\u2019t a number and is left out of the totals.',
+    other: '{count} lines have a value that isn\u2019t a number and are left out of the totals.',
+  },
 });
 declare module '../localize.js' { interface CmStrings { lineItems: typeof strings } }
 
@@ -137,6 +144,13 @@ function toRows(v: unknown, fallbackTax: number): Row[] {
  * change fires `cm-change` with the lines and their totals; point a [cm-totals](#/components/totals) at it with `for`.
  * Lines with neither an item nor a rate are left out of the value. `readonly` shows the lines without fields, and,
  * as on a native read-only input, is never invalid (`required` and the line checks apply only while editable).
+ * A `readonly` line whose quantity, rate or discount came from the app as text that isn't a plain dot decimal
+ * (`"1.200,50"`, `"1,5"`) shows that text as given, an em dash for its amount ("Amount unavailable" to screen
+ * readers) and a note under the table, and is left out of the totals: `totals`, and a cm-totals following it. It is
+ * still submitted as received: it stays in `lines` and `value` (the form value) with its id and that text unchanged
+ * (no `amount`), so a server that syncs lines by id keeps it. A rejected discount shows the Discount column even
+ * without `discount`. Nothing is fired for it and the form is still valid:
+ * fix the data on the server.
  *
  * Amounts are worked out in whole paise, never floating point (see cm-totals for the rounding rule).
  * @element cm-line-items
@@ -217,24 +231,29 @@ export class CmLineItems extends CmLocalizedElement {
     this.requestUpdate('value', old);
   }
 
-  /** The lines, as numbers (lines with neither an item nor a rate are left out). Set it to replace every line. */
+  /**
+   * The lines, as numbers (lines with neither an item nor a rate are left out). Set it to replace every line.
+   * A `readonly` line whose quantity, rate or discount came as text that isn't a plain dot decimal keeps that field's
+   * text exactly as received (a string, so not a number despite the type) and has no `amount`; it is left out of `totals`.
+   */
   get lines(): InvoiceLine[] {
     return this._rows.filter((r) => !this.#isBlank(r)).map((r) => {
-      const line: InvoiceLine = {
-        item: r.item.trim(), quantity: this.#val(r, 'quantity') ?? 0, rate: this.#val(r, 'rate') ?? 0, tax: r.tax,
-      };
+      // Server text a readonly line can't read stays as received, so it goes back to the server unchanged.
+      const keep = this.#excluded(r);
+      const num = (f: NumField) => (keep && r.text!.includes(f) ? r[f] as number : this.#val(r, f) ?? 0);
+      const line: InvoiceLine = { item: r.item.trim(), quantity: num('quantity'), rate: num('rate'), tax: r.tax };
       if (r.id !== undefined) line.id = r.id;
       if (r.description) line.description = r.description;
       if (this.codeLabel || r.code) line.code = r.code.trim();
-      if (this.discount || this.#val(r, 'discount')) line.discount = this.#val(r, 'discount') ?? 0;
-      line.amount = lineAmount(line);
+      if (this.discount || this.#val(r, 'discount') || (keep && r.text!.includes('discount'))) line.discount = num('discount');
+      if (!keep) line.amount = lineAmount(line);
       return line;
     });
   }
   set lines(v: InvoiceLine[]) { this.value = v as unknown as string; }
 
   /** Totals of the lines: CGST + SGST with `supply="intra"`, else one tax per rate. No round off or TDS (cm-totals adds them). */
-  get totals(): InvoiceTotals { return computeTotals(this.lines, { supply: this.supply }); }
+  get totals(): InvoiceTotals { return computeTotals(countedLines(this.lines), { supply: this.supply }); }
 
   get form() { return this.#internals.form; }
   get validity() { return this.#internals.validity; }
@@ -319,6 +338,7 @@ export class CmLineItems extends CmLocalizedElement {
       .text { display: block; padding: var(--cm-space-8); }
       .text.sub { padding-block-start: 0; font-size: var(--cm-font-size-12); color: var(--cm-text-tertiary); }
       .lab { display: none; }
+      .note { margin: var(--cm-space-8) 0 0; padding-inline: var(--cm-space-8); font-size: var(--cm-type-body-xs-size); line-height: var(--cm-type-body-xs-line-height); color: var(--cm-text-critical); }
       button {
         display: inline-flex; align-items: center; justify-content: center; gap: var(--cm-space-8); font: inherit; color: inherit; cursor: pointer;
         border-radius: var(--cm-radius-sm); background: transparent; border: var(--cm-border-1) solid transparent;
@@ -423,6 +443,8 @@ export class CmLineItems extends CmLocalizedElement {
   }
   #blank(): Row { return { key: ++keys, item: '', code: '', quantity: '1', rate: '', tax: this.#defaultTax, discount: '' }; }
   #isBlank(r: Row) { return !r.item.trim() && !filled(r.rate); }
+  /** A readonly line holding server text that isn't a number: shown and submitted as given, left out of the totals. */
+  #excluded(r: Row) { return this.readonly && !!r.text?.length; }
 
   #errors(r: Row): Errors {
     if (this.#isBlank(r)) return {};
@@ -504,14 +526,19 @@ export class CmLineItems extends CmLocalizedElement {
     const rates = this.#rates;
     const options = Array.isArray(this.itemOptions) ? this.itemOptions.filter((o) => o && o.label) : [];
     const lab = (s: string) => html`<span class="lab" aria-hidden="true">${s}</span>`;
+    const excluded = ro ? rows.filter((r) => !this.#isBlank(r) && this.#excluded(r)).length : 0;
+    // A rejected discount needs a cell to be seen, so readonly shows the column for it even without `discount`.
+    const disc = this.discount || (ro && rows.some((r) => !this.#isBlank(r) && !!r.text?.includes('discount')));
+    // Server text in a readonly line is shown as given, never as ₹0.00 or 0%.
+    const given = (r: Row, f: NumField, n: (v: number) => unknown) => (r.text?.includes(f) ? String(r[f]) : n(this.#val(r, f) ?? 0));
     return html`
-      <table part="table" role="table" aria-label=${this.label}>
+      <table part="table" role="table" aria-label=${this.label} aria-describedby=${excluded ? 'note' : nothing}>
         <thead role="rowgroup"><tr role="row">
           <th role="columnheader" class="c-item">${t.item}</th>
           <th role="columnheader" class="c-qty num">${t.qty}</th>
           <th role="columnheader" class="c-rate num">${t.rate}</th>
           <th role="columnheader" class="c-tax">${t.tax}</th>
-          ${this.discount ? html`<th role="columnheader" class="c-disc num">${t.disc}</th>` : nothing}
+          ${disc ? html`<th role="columnheader" class="c-disc num">${t.disc}</th>` : nothing}
           <th role="columnheader" class="c-amt num">${t.amt}</th>
           ${ro ? nothing : html`<th role="columnheader" class="c-act"><span class="sr">${this.t('actions')}</span></th>`}
         </tr></thead>
@@ -524,10 +551,10 @@ export class CmLineItems extends CmLocalizedElement {
               return html`<tr role="row">
                 <td role="cell" class="c-item"><span class="text">${r.item}</span>${r.description ? html`<span class="text sub">${r.description}</span>` : nothing}${this.codeLabel && r.code ? html`<span class="text sub">${this.codeLabel} ${r.code}</span>` : nothing}</td>
                 <td role="cell" class="c-qty num">${lab(t.qty)}<span class="text">${this.#shown(r, 'quantity')}</span></td>
-                <td role="cell" class="c-rate num">${lab(t.rate)}<span class="text">${this.#money(this.#val(r, 'rate') ?? 0)}</span></td>
+                <td role="cell" class="c-rate num">${lab(t.rate)}<span class="text">${given(r, 'rate', (n) => this.#money(n))}</span></td>
                 <td role="cell" class="c-tax">${lab(t.tax)}<span class="text">${taxText}</span></td>
-                ${this.discount ? html`<td role="cell" class="c-disc num">${lab(t.disc)}<span class="text">${filled(r.discount) ? this.#rateText(this.#val(r, 'discount') ?? 0) : ''}</span></td>` : nothing}
-                <td role="cell" class="c-amt num amt">${lab(t.amt)}${amount}</td>
+                ${disc ? html`<td role="cell" class="c-disc num">${lab(t.disc)}<span class="text">${filled(r.discount) ? given(r, 'discount', (n) => this.#rateText(n)) : ''}</span></td>` : nothing}
+                <td role="cell" class="c-amt num amt">${lab(t.amt)}${this.#excluded(r) ? html`<span aria-hidden="true">\u2014</span><span class="sr">${this.t('amountUnavailable')}</span>` : amount}</td>
               </tr>`;
             }
             const listed = rates.includes(r.tax) ? rates : [...rates, r.tax].sort((a, b) => a - b);
@@ -552,6 +579,7 @@ export class CmLineItems extends CmLocalizedElement {
           })}
         </tbody>
       </table>
+      ${excluded ? html`<p class="note" id="note">${this.t('excluded', { count: excluded })}</p>` : nothing}
       ${options.length && !ro ? html`<datalist id="saved">${options.map((o) => html`<option value=${o.label}>${o.code ?? ''}</option>`)}</datalist>` : nothing}
       ${ro ? nothing : html`<button class="add" part="add" type="button" ?disabled=${this.#isDisabled} @click=${() => this.addLine()}><cm-icon name="plus" size="16"></cm-icon>${this.t('add')}</button>`}
     `;

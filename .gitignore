@@ -3,6 +3,8 @@ dist/
 *.log
 .DS_Store
 docs/vendor/
+docs/vendor.next/
+docs/vendor.old/
 docs/dev.html
 __screenshots__/
 flutter/**/.dart_tool/

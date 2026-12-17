@@ -5,7 +5,10 @@
 // What is kept is written to a manifest, chunks/kept.json (review fix3): { build, previous: { build, files } }. A docs
 // build with the same build id (a docs edit, a retry) keeps the same previous build instead of treating its own loader
 // as "previous"; the kept folder is dropped only when the build id changes a second time.
-import { existsSync, readFileSync, readdirSync, mkdirSync, writeFileSync } from 'node:fs';
+//
+// The new folder is built next to the old one (<vendor>.next) and renamed into place only at the end (review fix4):
+// a build that fails before that leaves docs/vendor, its kept.json and its kept folder as they were (buildVendor).
+import { existsSync, readFileSync, readdirSync, mkdirSync, writeFileSync, renameSync, rmSync } from 'node:fs';
 import { dirname, join, posix } from 'node:path';
 
 export const MANIFEST = 'chunks/kept.json';
@@ -79,26 +82,63 @@ export function planKeep(vendorDir, nextBuild, loader = 'commmerce-ui.js') {
 }
 
 /**
- * Reads what to keep from `vendorDir` before the build wipes it. Call `restore()` once the new build is copied in: it
- * puts back the kept files the new build doesn't have (an unchanged shared chunk is the same file), writes the
- * manifest, and returns { kept, manifest }.
+ * Reads what to keep from `vendorDir` before the build replaces it. Call `restore(into)` once the new build is copied
+ * into `into` (default `vendorDir`): it puts back the kept files the new build doesn't have (an unchanged shared chunk
+ * is the same file), writes the manifest, and returns { kept, manifest }.
  */
 export function snapshotPrevious(vendorDir, nextBuild, loader = 'commmerce-ui.js') {
   const { files, manifest } = planKeep(vendorDir, nextBuild, loader);
   const data = files.map((p) => [p, readFileSync(join(vendorDir, p))]);
   return {
-    restore() {
+    restore(into = vendorDir) {
       let kept = 0;
       for (const [p, bytes] of data) {
-        const to = join(vendorDir, p);
+        const to = join(into, p);
         if (existsSync(to)) continue;
         mkdirSync(dirname(to), { recursive: true });
         writeFileSync(to, bytes);
         kept++;
       }
-      mkdirSync(join(vendorDir, 'chunks'), { recursive: true });
-      writeFileSync(join(vendorDir, MANIFEST), `${JSON.stringify(manifest, null, 2)}\n`);
+      mkdirSync(join(into, 'chunks'), { recursive: true });
+      writeFileSync(join(into, MANIFEST), `${JSON.stringify(manifest, null, 2)}\n`);
       return { kept, manifest };
     },
   };
+}
+
+/**
+ * Builds a new `vendorDir` without touching the old one until the end: `fill(out)` (may be async) writes the new
+ * build into the sibling folder `out` (<vendorDir>.next), the previous build's files are restored there, and only then
+ * is it swapped in with renames (the old folder goes to <vendorDir>.old and is removed). If `fill` or the keep step
+ * throws, `vendorDir` is left as it was and `out` is removed. A run that finds no `vendorDir` but a <vendorDir>.old
+ * (a build killed between the renames) first renames .old back. Returns restore()'s { kept, manifest }.
+ */
+export async function buildVendor(vendorDir, nextBuild, fill, loader = 'commmerce-ui.js') {
+  const out = `${vendorDir}.next`, old = `${vendorDir}.old`;
+  // A build killed between the two renames below leaves no vendorDir and the previous build only in .old: put it
+  // back first, so the cleanup doesn't delete the only copy and its files are kept as usual.
+  if (!existsSync(vendorDir) && existsSync(old)) renameSync(old, vendorDir);
+  // Left over from a build that was killed (a failed one cleans up after itself).
+  rmSync(out, { recursive: true, force: true });
+  rmSync(old, { recursive: true, force: true });
+  let result;
+  try {
+    const previous = snapshotPrevious(vendorDir, nextBuild, loader);
+    mkdirSync(out, { recursive: true });
+    await fill(out);
+    result = previous.restore(out);
+  } catch (e) {
+    rmSync(out, { recursive: true, force: true });
+    throw e;
+  }
+  // The swap: renames only. If the second rename fails, the old folder goes back.
+  const had = existsSync(vendorDir);
+  if (had) renameSync(vendorDir, old);
+  try { renameSync(out, vendorDir); } catch (e) {
+    if (had) renameSync(old, vendorDir);
+    rmSync(out, { recursive: true, force: true });
+    throw e;
+  }
+  rmSync(old, { recursive: true, force: true });
+  return result;
 }
