@@ -67,6 +67,7 @@ export interface LineItemsChangeDetail { lines: InvoiceLine[]; totals: InvoiceTo
  * One line as edited: the fields keep the text typed, so "1." or "1,50,000" is not rewritten while typing. A number
  * given by the app (in `value`, `lines` or a saved item, also as a dot-decimal string) stays a number until its field
  * is edited: it is shown with the page language's decimal sign ("1,5" in German) and never read back from that text.
+ * Other text from the app stays text and is invalid (`text`) until its field is edited.
  */
 interface Row {
   key: number;
@@ -78,7 +79,10 @@ interface Row {
   rate: string | number;
   tax: number;
   discount: string | number;
+  /** Number fields holding server text that is not a plain dot decimal ("1.200,50"): invalid until edited. */
+  text?: NumField[];
 }
+type NumField = 'quantity' | 'rate' | 'discount';
 type Field = 'item' | 'code' | 'quantity' | 'rate' | 'tax' | 'discount';
 type Errors = Partial<Record<Field, 'quantityPositive' | 'rateNumber' | 'discountRange' | 'itemMissing'>>;
 
@@ -88,13 +92,15 @@ let keys = 0;
 
 const str = (v: unknown) => (v === null || v === undefined ? '' : String(v));
 /**
- * A number from the app (`value`, `lines`, a saved item): a number as given; a string is server data, read with a dot
- * decimal ("1200.50" → 1200.5: Django's JSON encoder writes a Decimal so), whatever the page language. Text only if
- * that fails, then shown as given.
+ * A number from the app (`value`, `lines`, a saved item): a number as given; a string is server data, read only as a
+ * plain dot decimal ("1200.50" → 1200.5: Django's JSON encoder writes a Decimal so), whatever the page language.
+ * Anything else ("1.200,50", "1,5") stays text, shown as given, so the field says it must be a number instead of
+ * guessing at grouping. Typed text is read leniently, in the page language (#num).
  */
 const numOrText = (v: unknown): string | number => {
   if (typeof v === 'number' && Number.isFinite(v)) return v;
-  return (typeof v === 'string' ? toNumber(v) : null) ?? str(v);
+  const s = typeof v === 'string' ? v.trim() : '';
+  return (/^[-+]?\d+(\.\d+)?$/.test(s) ? toNumber(s) : null) ?? str(v);
 };
 /** A number field has something in it. */
 const filled = (v: string | number) => typeof v === 'number' || v.trim() !== '';
@@ -103,16 +109,19 @@ function toRows(v: unknown, fallbackTax: number): Row[] {
   const list = typeof v === 'string' ? fromJson<unknown>(v, []) : v;
   return (Array.isArray(list) ? list : []).filter((l) => l && typeof l === 'object').map((l: Record<string, unknown>) => {
     const tax = toNumber(l.tax ?? l.taxRate ?? l.gst);
+    const quantity = numOrText(l.quantity ?? l.qty ?? 1), rate = numOrText(l.rate ?? l.price), discount = numOrText(l.discount);
+    const nums = { quantity, rate, discount };
+    const text = (Object.keys(nums) as NumField[]).filter((f) => typeof nums[f] === 'string' && (nums[f] as string).trim());
     return {
       key: ++keys,
       id: typeof l.id === 'string' || typeof l.id === 'number' ? l.id : undefined,
       item: str(l.item ?? l.label ?? l.name),
       description: typeof l.description === 'string' && l.description ? l.description : undefined,
       code: str(l.code ?? l.hsn ?? l.sac),
-      quantity: numOrText(l.quantity ?? l.qty ?? 1),
-      rate: numOrText(l.rate ?? l.price),
+      quantity, rate,
       tax: tax ?? fallbackTax,
-      discount: numOrText(l.discount),
+      discount,
+      ...(text.length ? { text } : {}),
     };
   });
 }
@@ -212,12 +221,12 @@ export class CmLineItems extends CmLocalizedElement {
   get lines(): InvoiceLine[] {
     return this._rows.filter((r) => !this.#isBlank(r)).map((r) => {
       const line: InvoiceLine = {
-        item: r.item.trim(), quantity: this.#num(r.quantity) ?? 0, rate: this.#num(r.rate) ?? 0, tax: r.tax,
+        item: r.item.trim(), quantity: this.#val(r, 'quantity') ?? 0, rate: this.#val(r, 'rate') ?? 0, tax: r.tax,
       };
       if (r.id !== undefined) line.id = r.id;
       if (r.description) line.description = r.description;
       if (this.codeLabel || r.code) line.code = r.code.trim();
-      if (this.discount || this.#num(r.discount)) line.discount = this.#num(r.discount) ?? 0;
+      if (this.discount || this.#val(r, 'discount')) line.discount = this.#val(r, 'discount') ?? 0;
       line.amount = lineAmount(line);
       return line;
     });
@@ -398,6 +407,8 @@ export class CmLineItems extends CmLocalizedElement {
   get #decimalComma() { return this.formatNumber(1.5, { numberingSystem: 'latn' }).includes(','); }
   /** A number field's value: a number as given, or the text typed read in the page language (its own digits too). */
   #num(v: string | number) { return typeof v === 'number' ? toNumber(v) : toNumber(v, this.#decimalComma); }
+  /** A row's number field: as #num, but server text that wasn't a plain dot decimal is no number until edited. */
+  #val(r: Row, f: NumField) { return r.text?.includes(f) ? null : this.#num(r[f]); }
   /**
    * A number field's text: a number as given is written with the page language's decimal sign, without grouping, in
    * Latin digits ("1200,5" in German, "1200.5" in Marathi or Egyptian Arabic), so it can be edited and read back.
@@ -412,11 +423,11 @@ export class CmLineItems extends CmLocalizedElement {
     if (this.#isBlank(r)) return {};
     const e: Errors = {};
     if (!r.item.trim()) e.item = 'itemMissing';
-    const q = this.#num(r.quantity);
+    const q = this.#val(r, 'quantity');
     if (q === null || q <= 0) e.quantity = 'quantityPositive';
-    if (this.#num(r.rate) === null) e.rate = 'rateNumber';
+    if (this.#val(r, 'rate') === null) e.rate = 'rateNumber';
     if (this.discount && filled(r.discount)) {
-      const d = this.#num(r.discount);
+      const d = this.#val(r, 'discount');
       if (d === null || d < 0 || d > 100) e.discount = 'discountRange';
     }
     return e;
@@ -434,12 +445,13 @@ export class CmLineItems extends CmLocalizedElement {
 
   #set(row: Row, field: Field, value: string) {
     const next = { ...row, [field]: field === 'tax' ? (toNumber(value) ?? 0) : value } as Row;
+    if (row.text) next.text = row.text.filter((f) => f !== field);
     if (field === 'item') {
       const opt = (Array.isArray(this.itemOptions) ? this.itemOptions : []).find((o) => o && o.label === value);
       if (opt) {
         if (opt.code !== undefined) next.code = String(opt.code);
         const rate = numOrText(opt.rate), tax = toNumber(opt.tax);
-        if (typeof rate === 'number') next.rate = rate;
+        if (typeof rate === 'number') { next.rate = rate; next.text = next.text?.filter((f) => f !== 'rate'); }
         if (tax !== null) next.tax = tax;
         if (opt.description) next.description = opt.description;
       }
@@ -501,15 +513,15 @@ export class CmLineItems extends CmLocalizedElement {
         <tbody role="rowgroup">
           ${repeat(rows, (r) => r.key, (r, i) => {
             const errs = this.#errors(r);
-            const amount = this.#money(lineAmount({ quantity: this.#num(r.quantity) ?? 0, rate: this.#num(r.rate) ?? 0, discount: this.#num(r.discount) ?? 0 }));
+            const amount = this.#money(lineAmount({ quantity: this.#val(r, 'quantity') ?? 0, rate: this.#val(r, 'rate') ?? 0, discount: this.#val(r, 'discount') ?? 0 }));
             const taxText = this.t('taxOption', { name: this.taxLabel, rate: this.#rateText(r.tax) });
             if (ro) {
               return html`<tr role="row">
                 <td role="cell" class="c-item"><span class="text">${r.item}</span>${r.description ? html`<span class="text sub">${r.description}</span>` : nothing}${this.codeLabel && r.code ? html`<span class="text sub">${this.codeLabel} ${r.code}</span>` : nothing}</td>
                 <td role="cell" class="c-qty num">${lab(t.qty)}<span class="text">${this.#text(r.quantity)}</span></td>
-                <td role="cell" class="c-rate num">${lab(t.rate)}<span class="text">${this.#money(this.#num(r.rate) ?? 0)}</span></td>
+                <td role="cell" class="c-rate num">${lab(t.rate)}<span class="text">${this.#money(this.#val(r, 'rate') ?? 0)}</span></td>
                 <td role="cell" class="c-tax">${lab(t.tax)}<span class="text">${taxText}</span></td>
-                ${this.discount ? html`<td role="cell" class="c-disc num">${lab(t.disc)}<span class="text">${filled(r.discount) ? this.#rateText(this.#num(r.discount) ?? 0) : ''}</span></td>` : nothing}
+                ${this.discount ? html`<td role="cell" class="c-disc num">${lab(t.disc)}<span class="text">${filled(r.discount) ? this.#rateText(this.#val(r, 'discount') ?? 0) : ''}</span></td>` : nothing}
                 <td role="cell" class="c-amt num amt">${lab(t.amt)}${amount}</td>
               </tr>`;
             }

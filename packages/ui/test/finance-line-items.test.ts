@@ -226,6 +226,35 @@ describe('cm-line-items: decimal-comma languages', () => {
     expect(li.checkValidity()).toBe(false);
   });
 
+  for (const lang of ['de', 'en-IN']) {
+    it(`lang="${lang}": server strings are read only as plain dot decimals; "1.200,50" and "1,5" stay text and show the error`, async () => {
+      const { li } = await mount(`<form><cm-line-items name="lines" value='[{"item":"A","quantity":1,"rate":" 1200.50 "},{"item":"B","quantity":1,"rate":"1.200,50"},{"item":"C","quantity":"1,5","rate":10}]'></cm-line-items></form>`, lang);
+      expect(li.lines[0].rate).toBe(1200.5);
+      expect(field(li, 1, 'rate').value).toBe('1.200,50');
+      expect(field(li, 2, 'quantity').value).toBe('1,5');
+      expect(li.checkValidity()).toBe(false);
+      li.reportValidity(); await li.updateComplete;
+      const msgs = [...sr(li).querySelectorAll('.msg')].map((m) => m.textContent);
+      expect(msgs).toEqual(['Rate must be a number', expect.stringMatching(/quantity/i)]);
+      // The lines property and a saved item: the same strict reading.
+      li.lines = [{ item: 'D', quantity: 1, rate: '1,5' as unknown as number, tax: 18 }];
+      await li.updateComplete;
+      expect(field(li, 0, 'rate').value).toBe('1,5');
+      expect(li.checkValidity()).toBe(false);
+      li.itemOptions = [{ label: 'Lizenz', rate: '1.200,50' as unknown as number, tax: 18 }];
+      const item = field(li, 0, 'item');
+      item.value = 'Lizenz'; item.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+      await li.updateComplete;
+      expect(field(li, 0, 'rate').value).toBe('1,5'); // a saved rate that isn't a number doesn't fill the field
+      // Typed input keeps the lenient reading of the page language.
+      const rate = field(li, 0, 'rate');
+      rate.value = lang === 'de' ? '1.200,50' : '1,200.50'; rate.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+      await li.updateComplete;
+      expect(li.lines[0].rate).toBe(1200.5);
+      expect(li.checkValidity()).toBe(true);
+    });
+  }
+
   it('lang="de": a saved item\'s rate fills the field with a decimal comma and keeps its value', async () => {
     const { li } = await mount(`<cm-line-items item-options='[{"label":"Stunde","rate":99.5,"tax":19}]'></cm-line-items>`, 'de');
     const item = field(li, 0, 'item');
