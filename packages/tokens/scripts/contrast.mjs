@@ -98,7 +98,7 @@ const PAIRS = [
   ['text-default', ['bg-information-tint', 'bg-success-tint'], TEXT],
   // 1.32 finance: cm-aging-bar draws its in-segment labels in text-default on tints of the kind colour (at most 60% into
   // bg-surface), the last bucket on a 60% tint of text-critical. The money-tile and ledger never put text in a fin colour.
-  ['text-default', ['bank', 'card', 'loan', 'invest', 'customer', 'vendor', 'tax', 'people'].map((k) => `fin-${k}*60`).concat('text-critical*60'), TEXT],
+  ['text-default', ['bank', 'card', 'loan', 'invest', 'customer', 'vendor', 'tax', 'people'].map((k) => `fin-${k}*60`).concat('text-critical*60', 'chart-other*60'), TEXT],
 ];
 
 let failed = 0;
