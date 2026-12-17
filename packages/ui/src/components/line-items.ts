@@ -416,6 +416,11 @@ export class CmLineItems extends CmLocalizedElement {
   #text(v: string | number) {
     return typeof v === 'number' ? this.formatNumber(v, { useGrouping: false, maximumFractionDigits: 10, numberingSystem: 'latn' }) : v;
   }
+  /** A readonly number: in the page language's own digits, as rate and amount are; text that isn't a number as given. */
+  #shown(r: Row, f: NumField) {
+    const n = this.#val(r, f);
+    return n === null ? String(r[f]) : this.formatNumber(n, { maximumFractionDigits: 10 });
+  }
   #blank(): Row { return { key: ++keys, item: '', code: '', quantity: '1', rate: '', tax: this.#defaultTax, discount: '' }; }
   #isBlank(r: Row) { return !r.item.trim() && !filled(r.rate); }
 
@@ -518,7 +523,7 @@ export class CmLineItems extends CmLocalizedElement {
             if (ro) {
               return html`<tr role="row">
                 <td role="cell" class="c-item"><span class="text">${r.item}</span>${r.description ? html`<span class="text sub">${r.description}</span>` : nothing}${this.codeLabel && r.code ? html`<span class="text sub">${this.codeLabel} ${r.code}</span>` : nothing}</td>
-                <td role="cell" class="c-qty num">${lab(t.qty)}<span class="text">${this.#text(r.quantity)}</span></td>
+                <td role="cell" class="c-qty num">${lab(t.qty)}<span class="text">${this.#shown(r, 'quantity')}</span></td>
                 <td role="cell" class="c-rate num">${lab(t.rate)}<span class="text">${this.#money(this.#val(r, 'rate') ?? 0)}</span></td>
                 <td role="cell" class="c-tax">${lab(t.tax)}<span class="text">${taxText}</span></td>
                 ${this.discount ? html`<td role="cell" class="c-disc num">${lab(t.disc)}<span class="text">${filled(r.discount) ? this.#rateText(this.#val(r, 'discount') ?? 0) : ''}</span></td>` : nothing}

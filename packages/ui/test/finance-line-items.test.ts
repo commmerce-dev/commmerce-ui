@@ -290,6 +290,17 @@ describe('cm-line-items: decimal-comma languages', () => {
     });
   }
 
+  for (const [lang, qty] of [['mr', '१२'], ['ar-EG', '١٢']]) {
+    it(`readonly in lang="${lang}": the quantity is drawn in the language's own digits, like the rate and amount`, async () => {
+      const { li } = await mount(`<cm-line-items readonly value='[{"item":"Seva","quantity":12,"rate":10,"tax":18}]'></cm-line-items>`, lang);
+      const text = (sel: string) => sr(li).querySelector(sel)!.textContent!;
+      expect(text('.c-qty .text')).toBe(qty);
+      // Rate and amount use the same digits.
+      expect(text('td.c-rate .text')).toContain(qty[0]);
+      expect(text('td.c-amt')).toContain(qty[0]);
+    });
+  }
+
   it('readonly in lang="de" shows the quantity in German', async () => {
     const { li } = await mount(`<cm-line-items readonly value='[{"item":"Beratung","quantity":1.5,"rate":10,"tax":19}]'></cm-line-items>`, 'de');
     expect(sr(li).querySelector('.c-qty .text')!.textContent).toBe('1,5');
