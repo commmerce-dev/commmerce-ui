@@ -201,6 +201,31 @@ describe('cm-line-items: decimal-comma languages', () => {
     expect(li.lines[0].rate).toBe(1200.5);
   });
 
+  it('lang="de": numeric strings from the server (Django writes a Decimal as "1200.50") are read with a dot decimal', async () => {
+    const { li } = await mount(`<form><cm-line-items name="lines" discount value='[{"item":"Beratung","quantity":"1.5","rate":"1200.50","tax":"18","discount":"2.5"}]'></cm-line-items></form>`, 'de');
+    expect(li.lines[0]).toMatchObject({ quantity: 1.5, rate: 1200.5, discount: 2.5, tax: 18 });
+    expect(field(li, 0, 'quantity').value).toBe('1,5');
+    expect(field(li, 0, 'rate').value).toBe('1200,5');
+    expect(li.lines[0].amount).toBe(1755.73);
+    expect(JSON.parse(new FormData(li.closest('form')!).get('lines') as string)[0]).toMatchObject({ quantity: 1.5, rate: 1200.5 });
+    // The lines property and a saved item, the same.
+    li.lines = [{ item: 'Stunde', quantity: '2' as unknown as number, rate: '99.50' as unknown as number, tax: 19 }];
+    await li.updateComplete;
+    expect(li.lines[0]).toMatchObject({ quantity: 2, rate: 99.5 });
+    li.itemOptions = [{ label: 'Lizenz', rate: '1200.50' as unknown as number, tax: '19' as unknown as number }];
+    li.addLine(); await li.updateComplete;
+    const item = field(li, 1, 'item');
+    item.value = 'Lizenz'; item.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+    await li.updateComplete;
+    expect(li.lines[1]).toMatchObject({ rate: 1200.5, tax: 19 });
+    expect(field(li, 1, 'rate').value).toBe('1200,5');
+    // Text that isn't a dot-decimal number stays text, and is shown as given.
+    li.value = '[{"item":"X","quantity":1,"rate":"abc"}]';
+    await li.updateComplete;
+    expect(field(li, 0, 'rate').value).toBe('abc');
+    expect(li.checkValidity()).toBe(false);
+  });
+
   it('lang="de": a saved item\'s rate fills the field with a decimal comma and keeps its value', async () => {
     const { li } = await mount(`<cm-line-items item-options='[{"label":"Stunde","rate":99.5,"tax":19}]'></cm-line-items>`, 'de');
     const item = field(li, 0, 'item');

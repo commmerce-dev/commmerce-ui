@@ -53,9 +53,10 @@ declare module '../localize.js' { interface CmStrings { lineItems: typeof string
 export interface LineItemOption {
   label: string;
   code?: string;
-  rate?: number;
-  /** Tax rate in percent. */
-  tax?: number;
+  /** A number, or a string read with a dot decimal ("1200.50"). */
+  rate?: number | string;
+  /** Tax rate in percent (a number, or a string read with a dot decimal). */
+  tax?: number | string;
   description?: string;
 }
 
@@ -64,8 +65,8 @@ export interface LineItemsChangeDetail { lines: InvoiceLine[]; totals: InvoiceTo
 
 /**
  * One line as edited: the fields keep the text typed, so "1." or "1,50,000" is not rewritten while typing. A number
- * given by the app (in `value`, `lines` or a saved item) stays a number until its field is edited: it is shown in the
- * page language's format ("1,5" in German) and never read back from that text.
+ * given by the app (in `value`, `lines` or a saved item, also as a dot-decimal string) stays a number until its field
+ * is edited: it is shown with the page language's decimal sign ("1,5" in German) and never read back from that text.
  */
 interface Row {
   key: number;
@@ -86,7 +87,15 @@ const DEFAULT_RATES = [0, 5, 12, 18, 28];
 let keys = 0;
 
 const str = (v: unknown) => (v === null || v === undefined ? '' : String(v));
-const numOrText = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : str(v));
+/**
+ * A number from the app (`value`, `lines`, a saved item): a number as given; a string is server data, read with a dot
+ * decimal ("1200.50" → 1200.5: Django's JSON encoder writes a Decimal so), whatever the page language. Text only if
+ * that fails, then shown as given.
+ */
+const numOrText = (v: unknown): string | number => {
+  if (typeof v === 'number' && Number.isFinite(v)) return v;
+  return (typeof v === 'string' ? toNumber(v) : null) ?? str(v);
+};
 /** A number field has something in it. */
 const filled = (v: string | number) => typeof v === 'number' || v.trim() !== '';
 /** Lines from JSON or objects, lenient about names (qty, price, hsn). */
@@ -429,8 +438,9 @@ export class CmLineItems extends CmLocalizedElement {
       const opt = (Array.isArray(this.itemOptions) ? this.itemOptions : []).find((o) => o && o.label === value);
       if (opt) {
         if (opt.code !== undefined) next.code = String(opt.code);
-        if (typeof opt.rate === 'number') next.rate = opt.rate;
-        if (typeof opt.tax === 'number') next.tax = opt.tax;
+        const rate = numOrText(opt.rate), tax = toNumber(opt.tax);
+        if (typeof rate === 'number') next.rate = rate;
+        if (tax !== null) next.tax = tax;
         if (opt.description) next.description = opt.description;
       }
     }
