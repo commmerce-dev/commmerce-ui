@@ -78,6 +78,9 @@ test('DESIGN.md: the look from the bundled tokens, light and dark values, the us
   assert.doesNotMatch(text, /Inter/);
   assert.match(cheatSheet({ version: '1.0.0', stack: 'react' }), /no card inside a card.*`cm-icon`\), never emoji/);
   assert.match(cheatSheet({ version: '1.0.0', stack: 'flutter' }), /`CmIcon`\), never emoji/);
+  assert.match(cheatSheet({ version: '1.0.0', stack: 'html' }), /<th data-type="date\|numeric\|money">.*data-lines="2"/);
+  assert.match(cheatSheet({ version: '1.0.0', stack: 'flutter' }), /real data.*must add up/s);
+  assert.doesNotMatch(cheatSheet({ version: '1.0.0', stack: 'flutter' }), /data-lines/);
   // Flutter projects get the role names without the CSS prefix.
   assert.match(designBlock({ version: '2.0.0', stack: 'flutter' }), /\| `bg-surface` \|/);
 });

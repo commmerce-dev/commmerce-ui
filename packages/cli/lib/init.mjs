@@ -69,7 +69,9 @@ ${web ? `- Start every new page from a template: \`npx @commmerce/cli add <list|
 - The look (colour roles with light and dark values, type, spacing, shape, motion, voice) is in DESIGN.md, written by init next to this file. Read it before designing a screen.
 - Every screen must work at 320px wide with no sideways scroll, and by keyboard alone.
 - Forms: browser validation is only for the user's convenience. Check every value again on the server.
-- Before you finish a screen, run \`npx @commmerce/cli check http://localhost:<port>/<path>\` and fix every blocker (needs Playwright: \`npm install --save-dev playwright && npx playwright install chromium\`).
+${web ? `- Tables: in a \`<table>\` you write inside \`cm-data-table\`, set every column up. \`<th data-type="date|numeric|money">\` for dates and numbers (they never wrap), \`<div data-lines="2">\` around names and titles (comments 3 or 4, emails and IDs 1) so one long value can't squeeze the other columns to one word per line, and "—" for a missing value. Leave out a column that is blank in every row.
+` : ''}- Look at every screen with real data before calling it done: the longest names and comments, missing values, hundreds of rows. Numbers shown together must add up (a total and its parts). Test, demo or scanner junk must not show as if it were real.
+- Before you finish a screen, run \`npx @commmerce/cli check http://localhost:<port>/<path>\` and fix every blocker and major finding (needs Playwright: \`npm install --save-dev playwright && npx playwright install chromium\`).
 - Check the whole project with \`npx @commmerce/cli doctor\` (versions, tokens and fonts loaded, CSS on the scale). Upgrade all Commmerce UI packages together: \`npx @commmerce/cli@latest upgrade --apply\`.
 - Need a component that doesn't exist, or found a bug? \`npx @commmerce/cli request-component\` / \`feedback\` (private; needs a free key from ${DOCS}/#apps--key). Agents: ${DOCS}/#start--ai
 ${END}`;

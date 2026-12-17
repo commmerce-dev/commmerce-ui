@@ -1062,7 +1062,7 @@ pages['/start/themes'] = () => ({ title: 'Themes and tokens', html: `
   <p>Use semantic tokens (<code>--cm-bg-surface</code>, <code>--cm-text-default</code>, <code>--cm-border-input</code>) so your styles follow the theme and future changes. The <code>gray-*</code> scale is raw palette and does not change between themes. Browse every token in <a href="#/foundations/tokens">Tokens</a>.</p>` });
 
 /* ---- Working with AI: coding agents (Claude Code, Codex, Cursor, ChatGPT) building with Commmerce UI ---- */
-const AI_PROMPT = `Set this project up for Commmerce UI: run "npx @commmerce/cli init" and follow the cheat sheet it writes. Start every new page from a page template ("npx @commmerce/cli add <list|detail|form|settings|dashboard|wizard>", or the MCP tool get_template) and keep its layout. Before building a screen, look components up with the Commmerce MCP server (search_components, get_component) and read the pattern for that kind of screen (get_docs, or "npx @commmerce/cli docs patterns"). After building it, run "npx @commmerce/cli check <the page's local URL>" and fix every blocker.`;
+const AI_PROMPT = `Set this project up for Commmerce UI: run "npx @commmerce/cli init" and follow the cheat sheet it writes. Start every new page from a page template ("npx @commmerce/cli add <list|detail|form|settings|dashboard|wizard>", or the MCP tool get_template) and keep its layout. Before building a screen, look components up with the Commmerce MCP server (search_components, get_component) and read the pattern for that kind of screen (get_docs, or "npx @commmerce/cli docs patterns"). After building it, look at it with real data (the longest values, missing values, many rows) and run "npx @commmerce/cli check <the page's local URL>": fix every blocker and major finding.`;
 pages['/start/ai'] = () => ({ title: 'Working with AI', html: `
   <h1>Working with AI</h1>
   <p class="lead">Commmerce UI is built to be used by coding agents such as Claude Code, Codex, Cursor and ChatGPT. Two steps set an agent up: a short cheat sheet in your project, and the Commmerce MCP server for looking components up and checking pages.</p>
@@ -2659,7 +2659,7 @@ pages['/templates'] = () => ({ wide: true, title: 'Page templates', html: `
     <li>Coding agents: the MCP tool <code>get_template</code> returns the same code (run <code>npx @commmerce/cli mcp</code>), and <code>npx @commmerce/cli init</code> tells them to start every page from a template.</li>
     <li>Or copy the code from the template's page here.</li>
     <li>Replace the demo data with your API (the places are marked in the code), rename the records, and keep the structure: the page width, the order of the parts and the components.</li>
-    <li>Before you ship, run <code>npx @commmerce/cli check</code> on the page and fix every blocker.</li>
+    <li>Before you ship, look at the page with real data (the longest values, missing values, many rows), run <code>npx @commmerce/cli check</code> on it and fix every blocker and major finding.</li>
   </ol>
   ${note('Commmerce products (CRM, HRMS, analytics) wrap every page in the [[admin frame|/templates/shell]]. Apps inside the Commmerce admin don\'t: the admin draws the header and menu around them.'.replace(/\[\[([^|\]]+)\|(\/[^\]]*)\]\]/g, '<a href="#$2">$1</a>'))}` });
 
