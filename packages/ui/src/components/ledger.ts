@@ -197,14 +197,18 @@ export class CmLedger extends CmLocalizedElement {
       @container (max-width: 640px) {
         table, thead, tbody, tr, th, td { display: block; }
         thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); }
-        tr { display: grid; grid-template-columns: max-content minmax(0, 1fr); grid-template-areas: 'd t' '. o' '. b' '. s'; column-gap: var(--cm-space-12); row-gap: 2px; padding: var(--cm-space-8) var(--cm-space-12); border-block-end: var(--cm-border-1) solid var(--cm-border-subtle); }
+        tr { display: grid; grid-template-columns: max-content minmax(0, 1fr); grid-template-areas: 'd t' '. o' '. i' '. b' '. s'; column-gap: var(--cm-space-12); row-gap: 0; padding: var(--cm-space-8) var(--cm-space-12); border-block-end: var(--cm-border-1) solid var(--cm-border-subtle); }
         th, td { padding: 0; border: 0; }
         .date { grid-area: d; inline-size: auto; }
         .desc { grid-area: t; }
-        .c-out, .c-in { grid-area: o; text-align: start; }
+        /* Money out and in have a row each (a journal line has both); the 2px above each cell is a margin, not a row gap,
+           so an empty cell's row takes no space. */
+        .c-out { grid-area: o; text-align: start; }
+        .c-in { grid-area: i; text-align: start; }
+        .c-out, .c-in, .c-bal { margin-block-start: 2px; }
         .c-out:empty, .c-in:empty, .status:empty { display: none; }
         .c-bal { grid-area: b; text-align: start; }
-        .status { grid-area: s; inline-size: auto; padding-block-start: var(--cm-space-4); }
+        .status { grid-area: s; inline-size: auto; margin-block-start: 2px; padding-block-start: var(--cm-space-4); }
         .lab { display: inline; font-size: var(--cm-font-size-12); color: var(--cm-text-tertiary); font-weight: 400; margin-inline-end: var(--cm-space-4); }
         tr.edge { background: var(--cm-bg-inset); }
         tr.edge > * { background: none; }

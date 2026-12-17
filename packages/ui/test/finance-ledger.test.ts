@@ -243,3 +243,21 @@ describe('cm-ledger: input, text, layout', () => {
     expect(getComputedStyle(line.querySelector('.c-in')!).textAlign).toBe('end');
   });
 });
+
+describe('cm-ledger: narrow layout', () => {
+  it('640px or less: a line with both amounts (a journal line) draws them one under the other, not on top of each other', async () => {
+    const el = await mount(`<cm-ledger opening='{"balance":1000}' rows='[{"date":"2026-12-01","description":"Contra entry","out":300,"in":200},{"date":"2026-12-02","description":"Rent","out":100}]'></cm-ledger>`, 'lang="en-IN"', 360);
+    const [both, one_] = all(el, 'tr.line');
+    const o = both.querySelector('.c-out')!.getBoundingClientRect(), i = both.querySelector('.c-in')!.getBoundingClientRect();
+    const b = both.querySelector('.c-bal')!.getBoundingClientRect();
+    expect(o.height).toBeGreaterThan(0);
+    expect(i.height).toBeGreaterThan(0);
+    expect(i.top).toBeGreaterThanOrEqual(o.bottom);
+    expect(b.top).toBeGreaterThanOrEqual(i.bottom);
+    // A line with one amount is no taller than before: the empty cell takes no row or gap.
+    const date = one_.querySelector('.date')!.getBoundingClientRect(), bal1 = one_.querySelector('.c-bal')!.getBoundingClientRect();
+    const out1 = one_.querySelector('.c-out')!.getBoundingClientRect();
+    expect(Math.round(bal1.top - out1.bottom)).toBe(2);
+    expect(Math.round(out1.top - date.bottom)).toBe(2);
+  });
+});
