@@ -3,7 +3,7 @@ import { base, define } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import { fromJson } from '../chart-shared.js';
 import { formatMoney, moneyWords, mvClass, moneyStyles, toAmount, MONEY_STRINGS } from '../money.js';
-import { computeTotals, countedLines, toNumber, type InvoiceLine, type InvoiceTotals } from '../invoice.js';
+import { computeTotals, countedLines, splitMode, toNumber, warnUnknownSplit, type InvoiceLine, type InvoiceTotals } from '../invoice.js';
 
 const strings = defineStrings('totals', {
   ...MONEY_STRINGS,
@@ -97,7 +97,8 @@ export class CmTotals extends CmLocalizedElement {
    * How intra-state tax is split into CGST and SGST. `equal` (default): each is half the rate on the sum of the lines at
    * that rate, rounded on its own, so they are equal. `remainder`: tax is rounded per line and summed per rate; CGST is
    * half that sum, rounded, and SGST the rest, so the two can differ by a paisa. IGST and TDS are not affected. A
-   * `for`-linked cm-totals uses its own `split`, not the cm-line-items'.
+   * `for`-linked cm-totals uses its own `split`, not the cm-line-items'; it warns in the console when the two differ.
+   * Any other value works as `equal`, with a console warning.
    */
   split: 'equal' | 'remainder' = 'equal';
   /** Name of the tax for one line per rate, e.g. "VAT" or "Sales tax"; overrides `supply`. */
@@ -158,6 +159,23 @@ export class CmTotals extends CmLocalizedElement {
 
   protected willUpdate(changed: PropertyValues) {
     if (changed.has('for') && this.isConnected) this.#follow();
+    if (changed.has('split')) warnUnknownSplit(this, this.split);
+  }
+
+  /** The split the warning was last given for ("mine/theirs"), so each difference is said once. */
+  #splitWarned = '';
+  /**
+   * A followed cm-line-items with another `split` stores totals in its cm-change and `totals` that differ from the
+   * ones shown (by a paisa of CGST/SGST): say so in the console.
+   */
+  #checkSplit() {
+    const t = this.#target as (Element & { split?: unknown }) | null;
+    if (!t || t.localName !== 'cm-line-items' || !('split' in t)) return;
+    const mine = splitMode(this.split), theirs = splitMode(t.split);
+    const pair = mine === theirs ? '' : `${mine}/${theirs}`;
+    if (pair === this.#splitWarned) return;
+    this.#splitWarned = pair;
+    if (pair) console.warn(`cm-totals: split="${mine}" differs from split="${theirs}" on the cm-line-items it follows (#${this.for}), so the totals in the line items\u2019 cm-change and \`totals\` can differ from the ones shown by a paisa. Set the same split on both.`, this);
   }
 
   #unfollow() {
@@ -219,6 +237,7 @@ export class CmTotals extends CmLocalizedElement {
   }
 
   updated() {
+    this.#checkSplit();
     // One polite message per pause: typing a quantity digit by digit is announced once, with the final total.
     const total = this.totals.total;
     if (this.#lastTotal === null) { this.#lastTotal = total; return; }

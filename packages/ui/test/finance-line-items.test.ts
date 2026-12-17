@@ -934,6 +934,51 @@ describe('split: CGST and SGST', () => {
   });
 });
 
+describe('split: console warnings', () => {
+  const ONE = '[{"item":"Retainer","quantity":1,"rate":3001,"tax":5}]';
+  afterEach(() => { vi.restoreAllMocks(); });
+  const warns = () => {
+    const spy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    return () => spy.mock.calls.map((c) => String(c[0])).filter((m) => /split/.test(m));
+  };
+
+  it('a for-linked cm-totals and its cm-line-items with different split: one warning, none once they agree', async () => {
+    const seen = warns();
+    const { li, tot } = await mount(`<cm-line-items id="li" supply="intra" value='${ONE}'></cm-line-items>
+      <cm-totals for="li" supply="intra" split="remainder"></cm-totals>`);
+    expect(seen()).toEqual(['cm-totals: split="remainder" differs from split="equal" on the cm-line-items it follows (#li), so the totals in the line items\u2019 cm-change and `totals` can differ from the ones shown by a paisa. Set the same split on both.']);
+    // Another edit with the same difference says nothing more.
+    field(li, 0, 'quantity').focus();
+    await userEvent.keyboard('{Control>}a{/Control}2');
+    await li.updateComplete; await tot.updateComplete;
+    expect(seen()).toHaveLength(1);
+    // Made the same: nothing more.
+    li.split = 'remainder'; await li.updateComplete;
+    li.dispatchEvent(new CustomEvent('cm-change', { bubbles: true, detail: { lines: li.lines, totals: li.totals } }));
+    await tot.updateComplete;
+    expect(seen()).toHaveLength(1);
+  });
+
+  it('the same split on both (or neither): no warning', async () => {
+    const seen = warns();
+    await mount(`<cm-line-items id="li" split="remainder" value='${ONE}'></cm-line-items><cm-totals for="li" split="remainder"></cm-totals>`);
+    await mount(`<cm-line-items id="li" value='${ONE}'></cm-line-items><cm-totals for="li" split="equal"></cm-totals>`);
+    expect(seen()).toEqual([]);
+  });
+
+  it('an unknown split warns and works as equal, on both elements', async () => {
+    const seen = warns();
+    const { li, tot } = await mount(`<cm-line-items id="li" supply="intra" split="remaindr" value='${ONE}'></cm-line-items>
+      <cm-totals for="li" supply="intra" split="Remainder"></cm-totals>`);
+    expect(seen()).toEqual([
+      'cm-line-items: split="remaindr" is not "equal" or "remainder"; it works as "equal".',
+      'cm-totals: split="Remainder" is not "equal" or "remainder"; it works as "equal".',
+    ]);
+    expect(li.totals.taxes[0]).toMatchObject({ cgst: 75.03, sgst: 75.03 });
+    expect(totalsText(tot)).toEqual(['Sub total=₹3,001.00', 'CGST 2.5%=₹75.03', 'SGST 2.5%=₹75.03', 'Total=₹3,151.06']);
+  });
+});
+
 describe('cm-totals', () => {
   it('follows a cm-line-items with for=, IGST for inter-state supply, TDS and what you will receive', async () => {
     const { li, tot } = await mount(`<cm-line-items id="li" value='${esc(LINES)}'></cm-line-items>

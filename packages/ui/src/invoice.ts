@@ -198,3 +198,13 @@ export function computeTotals(lines: readonly Pick<InvoiceLine, 'quantity' | 'ra
     roundOff: rupees(total - raw), total: rupees(total), tds: rupees(tds), net: rupees(total - tds),
   };
 }
+
+/** `split` as it works: `remainder`, or `equal` for anything else. */
+export const splitMode = (v: unknown): 'equal' | 'remainder' => (v === 'remainder' ? 'remainder' : 'equal');
+
+/** Says in the console that an element's `split` is neither `equal` nor `remainder` (it then works as `equal`). */
+export function warnUnknownSplit(el: HTMLElement, v: unknown) {
+  if (v !== undefined && v !== null && v !== '' && v !== 'equal' && v !== 'remainder') {
+    console.warn(`${el.localName}: split="${String(v)}" is not "equal" or "remainder"; it works as "equal".`, el);
+  }
+}

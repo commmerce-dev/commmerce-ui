@@ -4,7 +4,7 @@ import { base, define, focusRing } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import { fromJson } from '../chart-shared.js';
 import { formatMoney, moneyWords, mvClass, moneyStyles, MONEY_STRINGS } from '../money.js';
-import { computeTotals, countedLines, lineAmount, toNumber, type InvoiceLine, type InvoiceTotals } from '../invoice.js';
+import { computeTotals, countedLines, lineAmount, toNumber, warnUnknownSplit, type InvoiceLine, type InvoiceTotals } from '../invoice.js';
 import './icon.js';
 // cm-action-menu is in the loader's core, so the saved-items menu adds nothing to a page's first load.
 import './action-menu.js';
@@ -225,7 +225,9 @@ export class CmLineItems extends CmLocalizedElement {
   /**
    * How intra-state tax in `cm-change` and `totals` is split into CGST and SGST, as on cm-totals: `equal` (default,
    * each half rounded on its own) or `remainder` (tax rounded per line and summed per rate; CGST half that, rounded,
-   * SGST the rest). Set it to the page's cm-totals `split` so the totals your app stores match the ones on screen.
+   * SGST the rest). Set it to the page's cm-totals `split` so the totals your app stores match the ones on screen
+   * (a cm-totals following this element with `for` says in the console when they differ). Any other value works as
+   * `equal`, with a console warning.
    */
   split: 'equal' | 'remainder' = 'equal';
   /** Shows the lines as text, without fields or buttons (an invoice that was sent). */
@@ -444,6 +446,7 @@ export class CmLineItems extends CmLocalizedElement {
     if (changed.has('readonly') && !this.readonly && !this._rows.length) this._rows = [this.#blank()];
     // Columns that come or go change the item fields' width.
     if (['readonly', 'discount', 'codeLabel', 'itemOptions'].some((k) => changed.has(k))) this.#fitAll = true;
+    if (changed.has('split')) warnUnknownSplit(this, this.split);
   }
 
   updated() {
