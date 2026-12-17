@@ -3,7 +3,7 @@
 // they import) for one release, and only those: the build before that is dropped.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, readdirSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, readdirSync, renameSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -137,15 +137,42 @@ test('a docs build that fails before the swap leaves docs/vendor, kept.json and 
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
-test('a temporary folder left by a killed build is removed by the next one; a first build has no docs/vendor to keep', async () => {
+test('a temporary folder left by a killed build is removed by the next one; a docs/vendor without a loader has nothing to keep', async () => {
   const root = mkdtempSync(join(tmpdir(), 'docs-'));
   const v = join(root, 'vendor');
   try {
     put(root, 'vendor.next/stale.js', 'x');
+    put(v, 'stale.js', 'x'); // docs/vendor is there, so a leftover vendor.old is only clutter
     put(root, 'vendor.old/stale.js', 'x');
     const r = await docsBuild(v, 'b1');
     assert.equal(r.manifest.previous, null);
     assert.deepEqual(readdirSync(root), ['vendor']);
     assert.equal(existsSync(join(v, 'stale.js')), false);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+// Review fix5 low 2: a build killed between the two renames leaves no docs/vendor and the previous build only in
+// docs/vendor.old. The next build puts it back before cleaning up, so the previous build's files are still kept.
+test('a build killed between the renames: the next build moves vendor.old back first and keeps the previous build', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'docs-'));
+  const v = join(root, 'vendor');
+  try {
+    await docsBuild(v, 'b1');
+    await docsBuild(v, 'b2');
+    const before = tree(v);
+    // Killed after `vendor` → `vendor.old` and before `vendor.next` → `vendor`.
+    renameSync(v, `${v}.old`);
+    fillBuild(`${v}.next`, 'b3');
+    assert.deepEqual(readdirSync(root).sort(), ['vendor.next', 'vendor.old']);
+    // A build that fails at once still leaves the previous build back in place.
+    await assert.rejects(buildVendor(v, 'b3', () => { throw new Error('copy failed'); }), /copy failed/);
+    assert.deepEqual(tree(v), before);
+    assert.deepEqual(readdirSync(root), ['vendor']);
+    // Killed again the same way; the next good build keeps b2 (and its kept.json).
+    renameSync(v, `${v}.old`);
+    const r = await docsBuild(v, 'b3');
+    assert.equal(r.manifest.previous.build, 'b2');
+    assert.deepEqual(builds(v), ['b2', 'b3']);
+    assert.deepEqual(readdirSync(root), ['vendor']);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });

@@ -110,10 +110,14 @@ export function snapshotPrevious(vendorDir, nextBuild, loader = 'commmerce-ui.js
  * Builds a new `vendorDir` without touching the old one until the end: `fill(out)` (may be async) writes the new
  * build into the sibling folder `out` (<vendorDir>.next), the previous build's files are restored there, and only then
  * is it swapped in with renames (the old folder goes to <vendorDir>.old and is removed). If `fill` or the keep step
- * throws, `vendorDir` is left as it was and `out` is removed. Returns restore()'s { kept, manifest }.
+ * throws, `vendorDir` is left as it was and `out` is removed. A run that finds no `vendorDir` but a <vendorDir>.old
+ * (a build killed between the renames) first renames .old back. Returns restore()'s { kept, manifest }.
  */
 export async function buildVendor(vendorDir, nextBuild, fill, loader = 'commmerce-ui.js') {
   const out = `${vendorDir}.next`, old = `${vendorDir}.old`;
+  // A build killed between the two renames below leaves no vendorDir and the previous build only in .old: put it
+  // back first, so the cleanup doesn't delete the only copy and its files are kept as usual.
+  if (!existsSync(vendorDir) && existsSync(old)) renameSync(old, vendorDir);
   // Left over from a build that was killed (a failed one cleans up after itself).
   rmSync(out, { recursive: true, force: true });
   rmSync(old, { recursive: true, force: true });
