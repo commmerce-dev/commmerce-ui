@@ -116,6 +116,35 @@ describe('cm-ledger: balances', () => {
     expect(lines.map(bal)).toEqual(['₹5,000.00', 'minus ₹3,000.00']);
   });
 
+  it('amount-tone="none" draws money out and in in the text colour; a negative balance stays critical', async () => {
+    const rows = `[{"date":"2026-12-01","description":"Invoice 101","out":5000},{"date":"2026-12-05","description":"Receipt","in":8000}]`;
+    const toned = await mount(`<cm-ledger increases="out" rows='${rows}' opening='{"balance":0}'></cm-ledger>`);
+    expect(toned.amountTone).toBe('auto');
+    const tl = all(toned, 'tr.line');
+    expect(tl[0].querySelector('.c-out')!.classList.contains('out')).toBe(true);
+    expect(tl[1].querySelector('.c-in')!.classList.contains('in')).toBe(true);
+    const plain = await mount(`<cm-ledger increases="out" amount-tone="none" rows='${rows}' opening='{"balance":0}'></cm-ledger>`);
+    expect(plain.amountTone).toBe('none');
+    const pl = all(plain, 'tr.line');
+    const outCell = pl[0].querySelector('.c-out')!;
+    const inCell = pl[1].querySelector('.c-in')!;
+    expect(outCell.classList.contains('out')).toBe(false);
+    expect(inCell.classList.contains('in')).toBe(false);
+    const ink = getComputedStyle(plain.shadowRoot!.querySelector('tr.line th.desc')!).color;
+    expect(getComputedStyle(outCell).color).toBe(ink);
+    expect(getComputedStyle(inCell).color).toBe(ink);
+    // The receipt takes the balance below zero (5,000 owed, 8,000 received): that balance keeps the critical colour.
+    const lines = all(plain, 'tr.line');
+    const neg = lines[1].querySelector('.c-bal .neg')!;
+    expect(neg).not.toBeNull();
+    expect(getComputedStyle(neg).color).not.toBe(ink);
+    // The documented party statement: Dr / Cr balances and plain amounts together.
+    const stmt = await mount(`<cm-ledger increases="out" balance-sign="drcr" amount-tone="none" rows='${rows}' opening='{"balance":0}'></cm-ledger>`);
+    const sl = all(stmt, 'tr.line');
+    expect(sl.map(bal)).toEqual(['₹5,000.00 debit', '₹3,000.00 credit']);
+    expect(stmt.shadowRoot!.querySelector('tr.line .out, tr.line .in')).toBeNull();
+  });
+
   it('normal-balance: a debit account (bank, customer) reads a positive balance Dr; a credit account (card, loan, vendor) reads what is owed Cr', async () => {
     // A card: spending raises what is owed (increases="out"), and what is owed is a credit balance.
     const card = await mount(`<cm-ledger increases="out" normal-balance="credit" balance-sign="drcr" rows='[{"date":"2026-12-01","description":"Card spend","out":5000},{"date":"2026-12-05","description":"Payment","in":8000}]' opening='{"balance":0}'></cm-ledger>`);

@@ -3678,8 +3678,8 @@ ${outreachEvents}
       {"id":"t-1142","date":"2026-12-09","description":"Payment gateway settlement","detail":"51 payments","in":402300,"status":"unmatched"},
       {"id":"t-1150","date":"2026-12-15","description":"IMPS from Harbour Logistics","in":110900,"status":"unmatched"}]'></cm-ledger>
 </cm-card>` },
-      { title: 'Customer statement with Dr / Cr', description: 'Invoices raise what the customer owes (`increases="out"`), payments lower it; balances read Dr and Cr.',
-        html: `<cm-ledger label="Statement, Arcadia Interiors" out-label="Invoiced" in-label="Received" increases="out" balance-sign="drcr" group-by="none" decimals="0"
+      { title: 'Customer statement with Dr / Cr', description: 'Invoices raise what the customer owes (`increases="out"`), payments lower it; balances read Dr and Cr. `amount-tone="none"` keeps invoices and receipts in the text colour: neither is money lost.',
+        html: `<cm-ledger label="Statement, Arcadia Interiors" out-label="Invoiced" in-label="Received" increases="out" balance-sign="drcr" amount-tone="none" group-by="none" decimals="0"
   opening='{"date":"2026-10-01","balance":0}' closing='{"date":"2026-12-15"}'
   rows='[{"date":"2026-10-04","description":"Invoice MRL/26-27/0118","out":118400,"href":"#/components/ledger"},
     {"date":"2026-11-02","description":"Invoice MRL/26-27/0139","out":52000,"href":"#/components/ledger"},
@@ -3693,7 +3693,7 @@ ${outreachEvents}
     {"date":"2026-12-09","description":"Flights, Bengaluru to Pune","out":11840},
     {"date":"2026-12-12","description":"Design software","out":4130}]'></cm-ledger>` },
       { title: 'Vendor statement with Dr / Cr', description: 'Bills raise what you owe the vendor, payments lower it. The bills sit in the column renamed "Billed", which raises the balance (`increases="in"`, the default); what you owe is a credit (`normal-balance="credit"`), so it reads Cr.',
-        html: `<cm-ledger label="Statement, Brightline Office Rentals" in-label="Billed" out-label="Paid" normal-balance="credit" balance-sign="drcr" group-by="none" decimals="0"
+        html: `<cm-ledger label="Statement, Brightline Office Rentals" in-label="Billed" out-label="Paid" normal-balance="credit" balance-sign="drcr" amount-tone="none" group-by="none" decimals="0"
   opening='{"date":"2026-10-01","balance":0}' closing='{"date":"2026-12-15"}'
   rows='[{"date":"2026-10-01","description":"Bill BOR/2610","detail":"Rent, October: ₹1,08,000 + GST 18%","in":127440,"href":"#/components/ledger"},
     {"date":"2026-10-05","description":"Payment by NEFT","out":116640},

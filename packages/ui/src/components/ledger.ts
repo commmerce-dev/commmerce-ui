@@ -110,6 +110,7 @@ export class CmLedger extends CmLocalizedElement {
     increases: {},
     normalBalance: { attribute: 'normal-balance' },
     balanceSign: { attribute: 'balance-sign' },
+    amountTone: { attribute: 'amount-tone', reflect: true },
     outLabel: { attribute: 'out-label', string: 'out' },
     inLabel: { attribute: 'in-label', string: 'in' },
     statusLabel: { attribute: 'status-label', string: 'status' },
@@ -141,6 +142,14 @@ export class CmLedger extends CmLocalizedElement {
   normalBalance: 'debit' | 'credit' = 'debit';
   /** How balances read: `auto` (default; a minus below zero) or `drcr` ("₹1,200.00 Dr" / "Cr", for party statements; the side follows `normal-balance`). */
   balanceSign: 'auto' | 'drcr' = 'auto';
+  /**
+   * Colour of the money-out and money-in amounts (since 1.32.1): `auto` (default) draws money out in the critical
+   * colour and money in in the success colour, which suits a bank account or a card. `none` draws both in the text
+   * colour, for a party statement where neither column is money lost or gained (a customer's invoices and receipts, a
+   * vendor's bills and payments). With `balance-sign="auto"` a balance below zero keeps the critical colour either
+   * way; Dr / Cr balances (`balance-sign="drcr"`) say their side in text and use the text colour.
+   */
+  amountTone: 'auto' | 'none' = 'auto';
   /** Heading of the money-out column, e.g. "Debit" or "Withdrawals". Default: the built-in string `out` ("Money out"). */
   outLabel!: string;
   /** Heading of the money-in column, e.g. "Credit" or "Deposits". Default: the built-in string `in` ("Money in"). */
@@ -330,8 +339,8 @@ export class CmLedger extends CmLocalizedElement {
     return html`<tr class="line" role="row">
       <td class="date" role="cell">${this._date(e.when, row.date)}</td>
       <th class="desc" scope="row" role="rowheader">${href ? html`<a href=${href}>${row.description}</a>` : row.description}${row.detail ? html`<span class="detail">${row.detail}</span>` : nothing}</th>
-      <td class="num c-out ${out ? 'out' : ''}" role="cell">${out ? html`<span class="lab" aria-hidden="true">${this.outLabel}</span>${this._amount(out)}` : nothing}</td>
-      <td class="num c-in ${inn ? 'in' : ''}" role="cell">${inn ? html`<span class="lab" aria-hidden="true">${this.inLabel}</span>${this._amount(inn)}` : nothing}</td>
+      <td class="num c-out ${out && this.amountTone !== 'none' ? 'out' : ''}" role="cell">${out ? html`<span class="lab" aria-hidden="true">${this.outLabel}</span>${this._amount(out)}` : nothing}</td>
+      <td class="num c-in ${inn && this.amountTone !== 'none' ? 'in' : ''}" role="cell">${inn ? html`<span class="lab" aria-hidden="true">${this.inLabel}</span>${this._amount(inn)}` : nothing}</td>
       <td class="num c-bal bal" role="cell">${this._balance(e.balance)}</td>
       ${hasStatus ? html`<td class="status" role="cell">${this._status(row, index)}</td>` : nothing}
     </tr>`;
