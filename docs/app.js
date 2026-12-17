@@ -2871,7 +2871,12 @@ const colorGroups = [
   ['Status', (n) => /(attention|information|success|critical|error)/.test(n) && !n.startsWith('border')],
   ['Text', (n) => n.startsWith('text-')], ['Icons', (n) => n.startsWith('icon-')],
   ['Borders', (n) => n.startsWith('border-')], ['Actions', (n) => n.startsWith('action-')],
-  ['Navigation and controls', (n) => /^(nav-|toggle-|avatar|thumb|overlay)/.test(n)], ['Grey scale (not themed)', (n) => n.startsWith('gray-')],
+  ['Navigation and controls', (n) => /^(nav-|toggle-|avatar|thumb|overlay)/.test(n)],
+  ['Finance: kinds of money', (n) => n.startsWith('fin-'), `<p>Since 1.32, for finance screens (banks, cards, loans, customers, vendors, tax and payroll in one product): <strong>one colour per kind of money</strong>, so a bank is the same blue on its section chip, its <a href="#/components/money-tile">money tile</a>, its chart series and its ledger. Each is an alias of a chart colour (bank chart-1, card chart-7, loan chart-8, investments chart-6, customers chart-3, vendors chart-2, tax chart-4, people and payroll chart-5), so they follow light and dark with the charts.</p>
+  <ul><li>Use them for marks and tints: the chip behind an icon (a 14% tint), the top edge of a money tile, the segments of an <a href="#/components/aging-bar">aging bar</a> and chart series (<code>"color": 3</code> for customers).</li>
+  <li>Never write text in them. Text on a tint of one (at most 60% into <code>bg-surface</code>) uses <code>text-default</code>; that pairing is checked for AA in both themes.</li>
+  <li>Red and green keep their meaning: money out and money in, overdue and paid, use <code>text-critical</code> and <code>text-success</code>, never <code>fin-loan</code> or <code>fin-invest</code>.</li></ul>`],
+  ['Grey scale (not themed)', (n) => n.startsWith('gray-')],
 ];
 pages['/foundations/colors'] = () => {
   const used = new Set();
@@ -2884,10 +2889,10 @@ pages['/foundations/colors'] = () => {
   <h1>Colour</h1>
   <p class="lead">Black and white first; colour only for meaning. Every fill is one flat colour: no gradients. Each swatch shows light on the left and dark on the right. Select one to copy its variable.</p>
   ${note('Information is <strong>orange</strong> and attention is <strong>blue</strong> in this system, the reverse of many others. Always pick tokens by name.')}
-  ${colorGroups.map(([title, test]) => {
+  ${colorGroups.map(([title, test, intro = '']) => {
     const list = sortGreys(colorTokens.filter((t) => !used.has(t.name) && test(t.name)));
     list.forEach((t) => used.add(t.name));
-    return list.length ? `${h2(title)}<div class="palette">${list.map(chip).join('')}</div>` : '';
+    return list.length ? `${h2(title)}${intro}<div class="palette">${list.map(chip).join('')}</div>` : '';
   }).join('')}` };
 };
 

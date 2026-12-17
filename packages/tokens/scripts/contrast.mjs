@@ -31,7 +31,10 @@ const value = (name, theme) => {
   return alias ? value(alias[1], theme) : raw;
 };
 // Translucent backgrounds are composited over `base`.
+// `name*60` is a 60% mix of the colour into `base` (CSS color-mix(in srgb, name 60%, base)): the finance tints (1.32).
 const solid = (name, theme, base = 'bg-surface') => {
+  const [tok, pct] = name.split('*');
+  if (pct) return over([...parse(value(tok, theme)).slice(0, 3), Number(pct) / 100], parse(value(base, theme)));
   const c = parse(value(name, theme));
   return c[3] < 1 ? over(c, parse(value(base, theme))) : c;
 };
@@ -93,6 +96,9 @@ const PAIRS = [
   ['text-information', ['bg-information-tint'], TEXT],
   ['text-success', ['bg-success-tint'], TEXT],
   ['text-default', ['bg-information-tint', 'bg-success-tint'], TEXT],
+  // 1.32 finance: cm-aging-bar draws its in-segment labels in text-default on tints of the kind colour (at most 60% into
+  // bg-surface), the last bucket on a 60% tint of text-critical. The money-tile and ledger never put text in a fin colour.
+  ['text-default', ['bank', 'card', 'loan', 'invest', 'customer', 'vendor', 'tax', 'people'].map((k) => `fin-${k}*60`).concat('text-critical*60'), TEXT],
 ];
 
 let failed = 0;

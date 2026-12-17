@@ -102,6 +102,14 @@ class CmColors {
     required this.chart7,
     required this.chart8,
     required this.chartOther,
+    required this.finBank,
+    required this.finCard,
+    required this.finLoan,
+    required this.finInvest,
+    required this.finCustomer,
+    required this.finVendor,
+    required this.finTax,
+    required this.finPeople,
   });
 
   /// Page background behind cards. Text: text-default, text-tertiary.
@@ -282,6 +290,22 @@ class CmColors {
   final Color chart8;
   /// Chart: the folded "Other" slice or row and the previous-period comparison line (since 1.25).
   final Color chartOther;
+  /// Finance: bank accounts, deposits and cash (since 1.32; = chart-1). One colour per kind of money, for section chips, money tiles, aging bars, chart series and ledgers. Marks and tints only: text drawn on it sits on a tint of at most 60% over bg-surface (text-default passes AA there, checked in contrast.mjs); never text in this colour. Money out/in and overdue stay text-critical / text-success.
+  final Color finBank;
+  /// Finance: credit cards and card dues (since 1.32; = chart-7). One colour per kind of money, for section chips, money tiles, aging bars, chart series and ledgers. Marks and tints only: text drawn on it sits on a tint of at most 60% over bg-surface (text-default passes AA there, checked in contrast.mjs); never text in this colour. Money out/in and overdue stay text-critical / text-success.
+  final Color finCard;
+  /// Finance: loans and EMIs (since 1.32; = chart-8). One colour per kind of money, for section chips, money tiles, aging bars, chart series and ledgers. Marks and tints only: text drawn on it sits on a tint of at most 60% over bg-surface (text-default passes AA there, checked in contrast.mjs); never text in this colour. Money out/in and overdue stay text-critical / text-success.
+  final Color finLoan;
+  /// Finance: investments: mutual funds, PPF, stocks (since 1.32; = chart-6). One colour per kind of money, for section chips, money tiles, aging bars, chart series and ledgers. Marks and tints only: text drawn on it sits on a tint of at most 60% over bg-surface (text-default passes AA there, checked in contrast.mjs); never text in this colour. Money out/in and overdue stay text-critical / text-success.
+  final Color finInvest;
+  /// Finance: customers and money owed to you (receivables, invoices) (since 1.32; = chart-3). One colour per kind of money, for section chips, money tiles, aging bars, chart series and ledgers. Marks and tints only: text drawn on it sits on a tint of at most 60% over bg-surface (text-default passes AA there, checked in contrast.mjs); never text in this colour. Money out/in and overdue stay text-critical / text-success.
+  final Color finCustomer;
+  /// Finance: vendors and money you owe (payables, bills) (since 1.32; = chart-2). One colour per kind of money, for section chips, money tiles, aging bars, chart series and ledgers. Marks and tints only: text drawn on it sits on a tint of at most 60% over bg-surface (text-default passes AA there, checked in contrast.mjs); never text in this colour. Money out/in and overdue stay text-critical / text-success.
+  final Color finVendor;
+  /// Finance: tax and compliance: GST, TDS, filings (since 1.32; = chart-4). One colour per kind of money, for section chips, money tiles, aging bars, chart series and ledgers. Marks and tints only: text drawn on it sits on a tint of at most 60% over bg-surface (text-default passes AA there, checked in contrast.mjs); never text in this colour. Money out/in and overdue stay text-critical / text-success.
+  final Color finTax;
+  /// Finance: people and payroll: salaries, PF, ESI (since 1.32; = chart-5). One colour per kind of money, for section chips, money tiles, aging bars, chart series and ledgers. Marks and tints only: text drawn on it sits on a tint of at most 60% over bg-surface (text-default passes AA there, checked in contrast.mjs); never text in this colour. Money out/in and overdue stay text-critical / text-success.
+  final Color finPeople;
 
   static const light = CmColors(
     bgPage: Color(0xFFF6F6F6),
@@ -372,6 +396,14 @@ class CmColors {
     chart7: Color(0xFF6250D6),
     chart8: Color(0xFFE34948),
     chartOther: Color(0xFF8B8B8B),
+    finBank: Color(0xFF446BEB),
+    finCard: Color(0xFF6250D6),
+    finLoan: Color(0xFFE34948),
+    finInvest: Color(0xFF008300),
+    finCustomer: Color(0xFF1BAF7A),
+    finVendor: Color(0xFFEB6834),
+    finTax: Color(0xFFEDA100),
+    finPeople: Color(0xFFE87BA4),
   );
 
   static const dark = CmColors(
@@ -463,6 +495,14 @@ class CmColors {
     chart7: Color(0xFF9085E9),
     chart8: Color(0xFFE66767),
     chartOther: Color(0xFF8B8B8B),
+    finBank: Color(0xFF5A7FF0),
+    finCard: Color(0xFF9085E9),
+    finLoan: Color(0xFFE66767),
+    finInvest: Color(0xFF0CA30C),
+    finCustomer: Color(0xFF199E70),
+    finVendor: Color(0xFFD95926),
+    finTax: Color(0xFFC98500),
+    finPeople: Color(0xFFD55181),
   );
 
   /// Interpolates between two themes (for animated theme changes).
@@ -555,10 +595,18 @@ class CmColors {
       chart7: Color.lerp(chart7, other.chart7, t)!,
       chart8: Color.lerp(chart8, other.chart8, t)!,
       chartOther: Color.lerp(chartOther, other.chartOther, t)!,
+      finBank: Color.lerp(finBank, other.finBank, t)!,
+      finCard: Color.lerp(finCard, other.finCard, t)!,
+      finLoan: Color.lerp(finLoan, other.finLoan, t)!,
+      finInvest: Color.lerp(finInvest, other.finInvest, t)!,
+      finCustomer: Color.lerp(finCustomer, other.finCustomer, t)!,
+      finVendor: Color.lerp(finVendor, other.finVendor, t)!,
+      finTax: Color.lerp(finTax, other.finTax, t)!,
+      finPeople: Color.lerp(finPeople, other.finPeople, t)!,
       );
 
   /// A copy with the same values (override fields with named arguments as needed).
-  CmColors copy() => CmColors(bgPage: bgPage, bgSurface: bgSurface, bgFlashBar: bgFlashBar, bgDashboard: bgDashboard, bgAttention: bgAttention, bgInformation: bgInformation, bgSuccess: bgSuccess, bgCritical: bgCritical, bgTag: bgTag, bgIcon: bgIcon, bgHover: bgHover, bgErrorBar: bgErrorBar, bgOfferCard: bgOfferCard, bgInset: bgInset, bgInputFilled: bgInputFilled, iconDefault: iconDefault, iconHover: iconHover, iconSelected: iconSelected, iconResponsiveMenu: iconResponsiveMenu, iconSuccess: iconSuccess, iconCritical: iconCritical, iconRating: iconRating, textDefault: textDefault, textSecondary: textSecondary, textTertiary: textTertiary, textInformation: textInformation, textCritical: textCritical, textSuccess: textSuccess, textAttention: textAttention, textOnDark: textOnDark, textOnDarkSecondary: textOnDarkSecondary, textSpeciality: textSpeciality, textCounter: textCounter, borderDefault: borderDefault, borderStrong: borderStrong, borderInput: borderInput, actionPrimary: actionPrimary, actionPrimaryHover: actionPrimaryHover, actionPrimaryText: actionPrimaryText, actionDisabled: actionDisabled, actionDisabledText: actionDisabledText, textSpecialityOnDark: textSpecialityOnDark, borderCritical: borderCritical, borderCard: borderCard, gray1000: gray1000, gray700: gray700, gray600: gray600, gray500: gray500, gray400: gray400, gray300: gray300, gray100: gray100, gray50: gray50, gray900: gray900, gray800: gray800, bgPanelHeader: bgPanelHeader, borderSubtle: borderSubtle, toggleOn: toggleOn, toggleOff: toggleOff, avatarBg: avatarBg, navActive: navActive, navDivider: navDivider, navBadge: navBadge, navBadgeSoft: navBadgeSoft, thumbBg: thumbBg, overlay: overlay, bgInformationSoft: bgInformationSoft, bgSuccessSoft: bgSuccessSoft, bgInformationTint: bgInformationTint, bgSuccessTint: bgSuccessTint, bgAttentionSoft: bgAttentionSoft, accent: accent, accentSoft: accentSoft, accentText: accentText, textOnAccent: textOnAccent, countBg: countBg, countText: countText, tabIndicator: tabIndicator, bgSelected: bgSelected, accountRing: accountRing, chart1: chart1, chart2: chart2, chart3: chart3, chart4: chart4, chart5: chart5, chart6: chart6, chart7: chart7, chart8: chart8, chartOther: chartOther);
+  CmColors copy() => CmColors(bgPage: bgPage, bgSurface: bgSurface, bgFlashBar: bgFlashBar, bgDashboard: bgDashboard, bgAttention: bgAttention, bgInformation: bgInformation, bgSuccess: bgSuccess, bgCritical: bgCritical, bgTag: bgTag, bgIcon: bgIcon, bgHover: bgHover, bgErrorBar: bgErrorBar, bgOfferCard: bgOfferCard, bgInset: bgInset, bgInputFilled: bgInputFilled, iconDefault: iconDefault, iconHover: iconHover, iconSelected: iconSelected, iconResponsiveMenu: iconResponsiveMenu, iconSuccess: iconSuccess, iconCritical: iconCritical, iconRating: iconRating, textDefault: textDefault, textSecondary: textSecondary, textTertiary: textTertiary, textInformation: textInformation, textCritical: textCritical, textSuccess: textSuccess, textAttention: textAttention, textOnDark: textOnDark, textOnDarkSecondary: textOnDarkSecondary, textSpeciality: textSpeciality, textCounter: textCounter, borderDefault: borderDefault, borderStrong: borderStrong, borderInput: borderInput, actionPrimary: actionPrimary, actionPrimaryHover: actionPrimaryHover, actionPrimaryText: actionPrimaryText, actionDisabled: actionDisabled, actionDisabledText: actionDisabledText, textSpecialityOnDark: textSpecialityOnDark, borderCritical: borderCritical, borderCard: borderCard, gray1000: gray1000, gray700: gray700, gray600: gray600, gray500: gray500, gray400: gray400, gray300: gray300, gray100: gray100, gray50: gray50, gray900: gray900, gray800: gray800, bgPanelHeader: bgPanelHeader, borderSubtle: borderSubtle, toggleOn: toggleOn, toggleOff: toggleOff, avatarBg: avatarBg, navActive: navActive, navDivider: navDivider, navBadge: navBadge, navBadgeSoft: navBadgeSoft, thumbBg: thumbBg, overlay: overlay, bgInformationSoft: bgInformationSoft, bgSuccessSoft: bgSuccessSoft, bgInformationTint: bgInformationTint, bgSuccessTint: bgSuccessTint, bgAttentionSoft: bgAttentionSoft, accent: accent, accentSoft: accentSoft, accentText: accentText, textOnAccent: textOnAccent, countBg: countBg, countText: countText, tabIndicator: tabIndicator, bgSelected: bgSelected, accountRing: accountRing, chart1: chart1, chart2: chart2, chart3: chart3, chart4: chart4, chart5: chart5, chart6: chart6, chart7: chart7, chart8: chart8, chartOther: chartOther, finBank: finBank, finCard: finCard, finLoan: finLoan, finInvest: finInvest, finCustomer: finCustomer, finVendor: finVendor, finTax: finTax, finPeople: finPeople);
 }
 
 /// Spacing on the 4px grid (docs Foundations > Scale): s4 to s64. s10, s15, s22 and s30 are deprecated since 1.5.
