@@ -1,0 +1,506 @@
+import { html, css, nothing, type PropertyValues } from 'lit';
+import { repeat } from 'lit/directives/repeat.js';
+import { base, define, focusRing } from '../base.js';
+import { CmLocalizedElement, defineStrings } from '../localize.js';
+import { fromJson } from '../chart-shared.js';
+import { formatMoney, moneyWords, MONEY_STRINGS } from '../money.js';
+import { computeTotals, lineAmount, toNumber, type InvoiceLine, type InvoiceTotals } from '../invoice.js';
+import './icon.js';
+
+const strings = defineStrings('lineItems', {
+  ...MONEY_STRINGS,
+  /** Accessible name of the whole set of lines (rename with `label`). */
+  label: 'Line items',
+  /** Column heading. */
+  item: 'Item and description',
+  quantity: 'Qty',
+  rate: 'Rate',
+  tax: 'Tax',
+  discount: 'Discount',
+  amount: 'Amount',
+  /** Heading of the column of remove buttons (read by screen readers only). */
+  actions: 'Actions',
+  /** Accessible name of a field: {column} is the column heading, {line} the line number. */
+  cell: '{column}, line {line}',
+  /** Placeholder of an empty item field. */
+  itemPlaceholder: 'Type or pick an item',
+  /** Placeholder of the code field (`code-label`, e.g. "HSN/SAC"). */
+  codePlaceholder: '{code}',
+  /** An option of the tax list: {name} is `tax-label` ("GST"), {rate} the rate ("18%"). */
+  taxOption: '{name} {rate}',
+  /** What the tax list calls tax (rename with `tax-label`: "VAT", "Tax"). */
+  taxName: 'GST',
+  /** The add button. */
+  add: 'Add line',
+  /** Accessible name of a line's remove button. */
+  remove: 'Remove line {line}',
+  /** The undo toast after a line is removed. */
+  removed: 'Line {line} removed',
+  /** Validation: quantity empty, not a number, or 0 or less. */
+  quantityPositive: 'Quantity must be more than 0',
+  /** Validation: rate empty or not a number. */
+  rateNumber: 'Rate must be a number',
+  /** Validation: discount outside 0 to 100%. */
+  discountRange: 'Discount must be between 0 and 100',
+  /** Validation: a line with a rate but no item. */
+  itemMissing: 'Enter an item',
+  /** Validation (`required`): no lines. */
+  required: 'Add at least one line',
+});
+declare module '../localize.js' { interface CmStrings { lineItems: typeof strings } }
+
+/** A saved item offered in the item field (`item-options`): picking it fills the line. */
+export interface LineItemOption {
+  label: string;
+  code?: string;
+  rate?: number;
+  /** Tax rate in percent. */
+  tax?: number;
+  description?: string;
+}
+
+/** Detail of `cm-change`. */
+export interface LineItemsChangeDetail { lines: InvoiceLine[]; totals: InvoiceTotals }
+
+/** One line as edited: the fields keep the text typed, so "1." or "1,50,000" is not rewritten while typing. */
+interface Row {
+  key: number;
+  id?: string | number;
+  item: string;
+  description?: string;
+  code: string;
+  quantity: string;
+  rate: string;
+  tax: number;
+  discount: string;
+}
+type Field = 'item' | 'code' | 'quantity' | 'rate' | 'tax' | 'discount';
+type Errors = Partial<Record<Field, 'quantityPositive' | 'rateNumber' | 'discountRange' | 'itemMissing'>>;
+
+type Undoable = (doIt: () => unknown, undoIt: () => unknown, options: { message: string }) => Promise<unknown>;
+const DEFAULT_RATES = [0, 5, 12, 18, 28];
+let keys = 0;
+
+const str = (v: unknown) => (v === null || v === undefined ? '' : String(v));
+const numText = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? String(v) : str(v));
+/** Lines from JSON or objects, lenient about names (qty, price, hsn). */
+function toRows(v: unknown, fallbackTax: number): Row[] {
+  const list = typeof v === 'string' ? fromJson<unknown>(v, []) : v;
+  return (Array.isArray(list) ? list : []).filter((l) => l && typeof l === 'object').map((l: Record<string, unknown>) => {
+    const tax = toNumber(l.tax ?? l.taxRate ?? l.gst);
+    return {
+      key: ++keys,
+      id: typeof l.id === 'string' || typeof l.id === 'number' ? l.id : undefined,
+      item: str(l.item ?? l.label ?? l.name),
+      description: typeof l.description === 'string' && l.description ? l.description : undefined,
+      code: str(l.code ?? l.hsn ?? l.sac),
+      quantity: numText(l.quantity ?? l.qty ?? 1),
+      rate: numText(l.rate ?? l.price),
+      tax: tax ?? fallbackTax,
+      discount: numText(l.discount),
+    };
+  });
+}
+
+/**
+ * The lines of an invoice or bill, edited in place (since 1.32): item and description (with an HSN/SAC code line when
+ * `code-label` is set), quantity, rate, tax rate, an optional discount, and the amount worked out as you type. Add a
+ * line with the button or Enter in the last field of the last line; remove one with its bin button (an undo toast
+ * brings it back, when cm-toast is registered). Picking a saved item (`item-options`) fills the line.
+ *
+ * It is a form control: inside a `<form>` it submits the lines as one JSON value under `name`, so a server-rendered
+ * page (Django, Rails, PHP) gets them with the rest of the form. Give the starting lines as JSON in `value`. Every
+ * change fires `cm-change` with the lines and their totals; point a [cm-totals](#/components/totals) at it with `for`.
+ * Lines with neither an item nor a rate are left out of the value. `readonly` shows the lines without fields.
+ *
+ * Amounts are worked out in whole paise, never floating point (see cm-totals for the rounding rule).
+ * @element cm-line-items
+ * @fires cm-change - The lines changed (typed, picked, added, removed, undone). `detail: { lines, totals }`.
+ * @csspart table - The table of lines.
+ * @csspart add - The "Add line" button.
+ */
+export class CmLineItems extends CmLocalizedElement {
+  static formAssociated = true;
+  static shadowRootOptions = { ...CmLocalizedElement.shadowRootOptions, delegatesFocus: true };
+
+  static properties = {
+    name: { reflect: true },
+    value: { noAccessor: true },
+    taxRates: { attribute: 'tax-rates', converter: { fromAttribute: (v: string | null) => fromJson<unknown>(v, null) } },
+    taxLabel: { attribute: 'tax-label', string: 'taxName' },
+    codeLabel: { attribute: 'code-label' },
+    discount: { type: Boolean, reflect: true },
+    itemOptions: { attribute: 'item-options', converter: { fromAttribute: (v: string | null) => fromJson<unknown>(v, []) } },
+    currency: {},
+    readonly: { type: Boolean, reflect: true },
+    disabled: { type: Boolean, reflect: true },
+    required: { type: Boolean, reflect: true },
+    undo: {},
+    label: { string: 'label' },
+    _rows: { state: true },
+    _touched: { state: true },
+    _showAll: { state: true },
+  };
+
+  /** Name of the form value: the lines as one JSON string. */
+  name = '';
+  /** Tax rates offered, in percent (default `[0, 5, 12, 18, 28]`, the GST slabs). A line whose rate isn't listed keeps it. */
+  taxRates: number[] | null = null;
+  /** What the tax list calls tax: "GST 18%". Default: the built-in string `taxName` ("GST"); set "VAT" or "Tax" elsewhere. */
+  taxLabel!: string;
+  /** Shows a code field under each item, named and labelled with this text: "HSN/SAC", "SAC", "Item code". Empty: no code. */
+  codeLabel = '';
+  /** Adds a Discount column: a percentage off quantity × rate. */
+  discount = false;
+  /** Saved items offered as the item is typed: `[{ "label": "Support hours", "code": "998316", "rate": 1800, "tax": 18 }]`. Picking one fills the line. */
+  itemOptions: LineItemOption[] = [];
+  /** ISO 4217 currency code of the rates and amounts (default `INR`). */
+  currency = 'INR';
+  /** Shows the lines as text, without fields or buttons (an invoice that was sent). */
+  readonly = false;
+  /** Disables every field; the lines are not submitted. */
+  disabled = false;
+  /** The form can't be submitted without at least one line. */
+  required = false;
+  /** `off` removes a line without the undo toast. Default: a toast with Undo (when cm-toast is registered, as it is with the hosted loader, cdn.js or `@commmerce/ui`). */
+  undo = '';
+  /** Accessible name of the table. Default: the built-in string `label` ("Line items"). */
+  label!: string;
+
+  private _rows: Row[] = [];
+  private _touched: ReadonlySet<string> = new Set();
+  private _showAll = false;
+  #internals = this.attachInternals();
+  #default = '';
+  #valueSet = false;
+  #formDisabled = false;
+
+  /** The lines as JSON (the form value). Set it to replace every line. */
+  get value(): string { return JSON.stringify(this.lines); }
+  set value(v: string) {
+    const old = this.value;
+    this.#valueSet = true;
+    this._rows = toRows(v, this.#defaultTax);
+    if (!this._rows.length && !this.readonly) this._rows = [this.#blank()];
+    this.requestUpdate('value', old);
+  }
+
+  /** The lines, as numbers (lines with neither an item nor a rate are left out). Set it to replace every line. */
+  get lines(): InvoiceLine[] {
+    return this._rows.filter((r) => !this.#isBlank(r)).map((r) => {
+      const line: InvoiceLine = {
+        item: r.item.trim(), quantity: this.#num(r.quantity) ?? 0, rate: this.#num(r.rate) ?? 0, tax: r.tax,
+      };
+      if (r.id !== undefined) line.id = r.id;
+      if (r.description) line.description = r.description;
+      if (this.codeLabel || r.code) line.code = r.code.trim();
+      if (this.discount || this.#num(r.discount)) line.discount = this.#num(r.discount) ?? 0;
+      line.amount = lineAmount(line);
+      return line;
+    });
+  }
+  set lines(v: InvoiceLine[]) { this.value = v as unknown as string; }
+
+  /** Totals of the lines, with one tax per rate (cm-totals splits CGST and SGST). */
+  get totals(): InvoiceTotals { return computeTotals(this.lines); }
+
+  get form() { return this.#internals.form; }
+  get validity() { return this.#internals.validity; }
+  get validationMessage() { return this.#internals.validationMessage; }
+  checkValidity() { return this.#internals.checkValidity(); }
+  reportValidity() { this._showAll = true; return this.#internals.reportValidity(); }
+
+  formResetCallback() { this.value = this.#default; this._touched = new Set(); this._showAll = false; this.#emit(); }
+  formStateRestoreCallback(state: string) { this.value = state; }
+  formDisabledCallback(d: boolean) { this.#formDisabled = d; this.requestUpdate(); }
+
+  /** Adds an empty line at the end and puts focus in its item field. */
+  addLine() {
+    if (this.readonly || this.#isDisabled) return;
+    this._rows = [...this._rows, this.#blank()];
+    this.#emit();
+    this.updateComplete.then(() => this.#focus(this._rows.length - 1, 'item'));
+  }
+
+  /** Removes the line at `index` (0-based), with an undo toast unless `undo="off"`. */
+  removeLine(index: number) {
+    const row = this._rows[index];
+    if (!row || this.readonly || this.#isDisabled) return;
+    const take = () => {
+      this._rows = this._rows.filter((r) => r !== row);
+      this.#emit();
+      // Focus goes to the remove button of the line that moved up, or the line above, or Add line.
+      this.updateComplete.then(() => {
+        const n = this._rows.length;
+        if (n) this.#focusRemove(Math.min(index, n - 1));
+        else this.renderRoot.querySelector<HTMLElement>('.add')?.focus();
+      });
+    };
+    const put = () => {
+      if (this._rows.includes(row)) return;
+      const rows = [...this._rows];
+      rows.splice(Math.min(index, rows.length), 0, row);
+      this._rows = rows;
+      this.#emit();
+      this.updateComplete.then(() => this.#focus(this._rows.indexOf(row), 'item'));
+    };
+    // undoable() comes from cm-toast (the core registers it): importing toast.js here would cost the loader's first load.
+    const undoable = (customElements.get('cm-toast') as unknown as { undoable?: Undoable } | undefined)?.undoable;
+    if (this.undo === 'off' || this.#isBlank(row) || !undoable) { take(); return; }
+    void undoable(take, put, { message: this.t('removed', { line: index + 1 }) }).catch(() => {});
+  }
+
+  static styles = [
+    base,
+    css`
+      :host { display: block; container-type: inline-size; font-size: var(--cm-font-size-14); line-height: var(--cm-line-height-14); color: var(--cm-text-default); }
+      :host([hidden]) { display: none; }
+      table { inline-size: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+      th {
+        padding: var(--cm-space-8); font-size: var(--cm-font-size-12); line-height: 16px; font-weight: 600; color: var(--cm-text-tertiary);
+        text-align: start; white-space: nowrap; border-block-end: var(--cm-border-1) solid var(--cm-border-input);
+      }
+      td { padding: var(--cm-space-4); vertical-align: top; border-block-end: var(--cm-border-1) solid var(--cm-border-subtle); }
+      .num { text-align: end; }
+      th.c-qty { inline-size: 88px; }
+      th.c-rate { inline-size: 128px; }
+      th.c-tax { inline-size: 112px; }
+      th.c-disc { inline-size: 96px; }
+      th.c-amt { inline-size: 136px; }
+      th.c-act { inline-size: 44px; }
+      .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; user-select: none; }
+      input, select {
+        inline-size: 100%; min-inline-size: 0; block-size: var(--cm-control-height-md); padding: 0 var(--cm-space-8);
+        font: inherit; font-size: var(--cm-font-size-14); color: inherit; background: transparent;
+        border: var(--cm-border-1) solid transparent; border-radius: var(--cm-radius-sm);
+      }
+      select { padding-inline-end: var(--cm-space-4); cursor: pointer; }
+      input.num { text-align: end; }
+      input::placeholder { color: var(--cm-text-tertiary); }
+      @media (hover: hover) { input:hover, select:hover { border-color: var(--cm-border-subtle); } }
+      input:focus-visible, select:focus-visible { outline: none; border-color: var(--cm-border-strong); background: var(--cm-bg-surface); box-shadow: 0 0 0 1px var(--cm-border-strong); }
+      input[aria-invalid='true'], select[aria-invalid='true'] { border-color: var(--cm-border-critical); }
+      .code { block-size: 32px; font-size: var(--cm-font-size-12); color: var(--cm-text-tertiary); }
+      .msg { margin: 0; padding: var(--cm-space-4) var(--cm-space-8) 0; font-size: var(--cm-type-body-xs-size); line-height: var(--cm-type-body-xs-line-height); color: var(--cm-text-critical); }
+      .amt { padding-block-start: var(--cm-space-12); padding-inline-end: var(--cm-space-8); font-weight: 600; white-space: nowrap; }
+      .text { display: block; padding: var(--cm-space-8); }
+      .text.sub { padding-block-start: 0; font-size: var(--cm-font-size-12); color: var(--cm-text-tertiary); }
+      .lab { display: none; }
+      button {
+        display: inline-flex; align-items: center; justify-content: center; gap: var(--cm-space-8); font: inherit; color: inherit; cursor: pointer;
+        border-radius: var(--cm-radius-sm); background: transparent; border: var(--cm-border-1) solid transparent;
+      }
+      button:focus-visible { ${focusRing} }
+      button:disabled { cursor: default; color: var(--cm-action-disabled-text); }
+      .del { inline-size: var(--cm-control-height-md); block-size: var(--cm-control-height-md); color: var(--cm-icon-default); }
+      @media (hover: hover) { .del:hover:not(:disabled) { background: var(--cm-bg-hover); color: var(--cm-text-default); } }
+      .add {
+        margin-block-start: var(--cm-space-12); block-size: var(--cm-control-height-sm); padding: 0 var(--cm-space-12);
+        font-size: var(--cm-font-size-13); font-weight: 500; background: var(--cm-bg-surface); border-color: var(--cm-border-input);
+      }
+      @media (hover: hover) { .add:hover:not(:disabled) { background: var(--cm-bg-hover); } }
+      @media (pointer: coarse) {
+        input, select, .del { block-size: var(--cm-control-height-touch); font-size: var(--cm-font-size-16); }
+        .del { inline-size: var(--cm-control-height-touch); }
+        .add { block-size: var(--cm-control-height-touch); }
+      }
+      /* Phone (the component 560px wide or less): each line is a block; labels show beside the fields. */
+      @container (max-width: 560px) {
+        table, tbody { display: block; }
+        thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); }
+        tr {
+          display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--cm-space-4) var(--cm-space-8);
+          padding-block: var(--cm-space-12); border-block-end: var(--cm-border-1) solid var(--cm-border-subtle);
+        }
+        td { display: block; padding: 0; border: 0; min-inline-size: 0; }
+        td.c-item { grid-column: 1 / -1; }
+        td.c-amt { display: flex; align-items: center; justify-content: space-between; padding-block-start: var(--cm-space-4); padding-inline: var(--cm-space-8) 0; }
+        td.c-act { display: flex; justify-content: flex-end; align-items: end; }
+        .lab { display: block; padding-inline: var(--cm-space-8); font-size: var(--cm-font-size-12); line-height: 16px; color: var(--cm-text-tertiary); }
+        td.c-amt .lab { padding: 0; }
+      }
+      @media (forced-colors: active) { input, select { border-color: CanvasText; } }
+    `,
+  ];
+
+  connectedCallback() {
+    super.connectedCallback();
+    if (!this.#valueSet && !this._rows.length) this._rows = this.readonly ? [] : [this.#blank()];
+  }
+
+  attributeChangedCallback(name: string, old: string | null, value: string | null) {
+    super.attributeChangedCallback(name, old, value);
+    // The value attribute replaces the lines, and is what form.reset() goes back to (as on <input>).
+    if (name === 'value') this.#default = value ?? '';
+  }
+
+  firstUpdated() { this.#default ||= this.value; }
+
+  protected willUpdate(changed: PropertyValues) {
+    if (changed.has('readonly') && !this.readonly && !this._rows.length) this._rows = [this.#blank()];
+  }
+
+  updated() {
+    const v = this.value;
+    this.#internals.setFormValue(this.#isDisabled ? null : v, v);
+    const errs = this._rows.map((r) => this.#errors(r));
+    const first = errs.findIndex((e) => Object.keys(e).length);
+    if (first >= 0) {
+      const [field, key] = Object.entries(errs[first])[0] as [Field, string];
+      this.#internals.setValidity({ customError: true }, this.t(key), this.#field(first, field) ?? undefined);
+    } else if (this.required && !this.lines.length) {
+      this.#internals.setValidity({ valueMissing: true }, this.t('required'), this.#field(0, 'item') ?? undefined);
+    } else this.#internals.setValidity({});
+  }
+
+  constructor() {
+    super();
+    // A failed submit (or reportValidity) shows every message, not only those of fields left after a change.
+    this.addEventListener('invalid', () => { this._showAll = true; });
+  }
+
+  get #isDisabled() { return this.disabled || this.#formDisabled; }
+  get #rates(): number[] {
+    const r = Array.isArray(this.taxRates) ? this.taxRates.map((x) => toNumber(x)).filter((x): x is number => x !== null) : [];
+    return r.length ? r : DEFAULT_RATES;
+  }
+  get #defaultTax() {
+    const r = this.#rates;
+    return r.includes(18) ? 18 : r[r.length - 1] ?? 0;
+  }
+  get #decimalComma() { return this.formatNumber(1.5).includes(','); }
+  #num(s: string) { return toNumber(s, this.#decimalComma); }
+  #blank(): Row { return { key: ++keys, item: '', code: '', quantity: '1', rate: '', tax: this.#defaultTax, discount: '' }; }
+  #isBlank(r: Row) { return !r.item.trim() && !r.rate.trim(); }
+
+  #errors(r: Row): Errors {
+    if (this.#isBlank(r)) return {};
+    const e: Errors = {};
+    if (!r.item.trim()) e.item = 'itemMissing';
+    const q = this.#num(r.quantity);
+    if (q === null || q <= 0) e.quantity = 'quantityPositive';
+    if (this.#num(r.rate) === null) e.rate = 'rateNumber';
+    if (this.discount && r.discount.trim()) {
+      const d = this.#num(r.discount);
+      if (d === null || d < 0 || d > 100) e.discount = 'discountRange';
+    }
+    return e;
+  }
+
+  #field(index: number, field: Field) {
+    return this.renderRoot.querySelector<HTMLElement>(`tbody tr:nth-child(${index + 1}) [data-f="${field}"]`);
+  }
+  #focus(index: number, field: Field) { this.#field(index, field)?.focus(); }
+  #focusRemove(index: number) { this.renderRoot.querySelector<HTMLElement>(`tbody tr:nth-child(${index + 1}) .del`)?.focus(); }
+
+  #emit() {
+    this.dispatchEvent(new CustomEvent<LineItemsChangeDetail>('cm-change', { detail: { lines: this.lines, totals: this.totals }, bubbles: true, composed: true }));
+  }
+
+  #set(row: Row, field: Field, value: string) {
+    const next = { ...row, [field]: field === 'tax' ? (toNumber(value) ?? 0) : value } as Row;
+    if (field === 'item') {
+      const opt = (Array.isArray(this.itemOptions) ? this.itemOptions : []).find((o) => o && o.label === value);
+      if (opt) {
+        if (opt.code !== undefined) next.code = String(opt.code);
+        if (typeof opt.rate === 'number') next.rate = String(opt.rate);
+        if (typeof opt.tax === 'number') next.tax = opt.tax;
+        if (opt.description) next.description = opt.description;
+      }
+    }
+    this._rows = this._rows.map((r) => (r === row ? next : r));
+    this.#emit();
+  }
+
+  #onKey(e: KeyboardEvent, index: number, field: Field) {
+    if (e.key !== 'Enter' || e.isComposing || e.shiftKey || e.altKey || e.ctrlKey || e.metaKey) return;
+    const last = this.discount ? 'discount' : 'tax';
+    if (index === this._rows.length - 1 && field === last) { e.preventDefault(); this.addLine(); }
+  }
+
+  #money(v: number) {
+    return formatMoney(v, { currency: this.currency ?? '', locale: this.locale }, (n, o) => this.formatNumber(n, o), moneyWords((k, vars) => this.t(k, vars))).visual;
+  }
+
+  #rateText(rate: number) { return this.formatNumber(rate / 100, { style: 'percent', maximumFractionDigits: 2 }); }
+
+  #touch(key: number, field: Field) {
+    const id = `${key}:${field}`;
+    if (!this._touched.has(id)) this._touched = new Set([...this._touched, id]);
+  }
+
+  #input(row: Row, index: number, field: Field, column: string, errs: Errors, extra: { num?: boolean; placeholder?: string; mode?: string; list?: string } = {}) {
+    const err = errs[field];
+    const shown = err && (this._showAll || this._touched.has(`${row.key}:${field}`));
+    const id = `e${row.key}-${field}`;
+    return html`<input data-f=${field} class=${extra.num ? 'num' : field === 'code' ? 'code' : ''} .value=${row[field] as string}
+        aria-label=${this.t('cell', { column, line: index + 1 })} placeholder=${extra.placeholder ?? nothing}
+        inputmode=${extra.mode ?? nothing} list=${extra.list ?? nothing} autocomplete="off" ?disabled=${this.#isDisabled}
+        aria-invalid=${shown ? 'true' : nothing} aria-describedby=${shown ? id : nothing}
+        @input=${(e: Event) => this.#set(row, field, (e.target as HTMLInputElement).value)}
+        @blur=${() => this.#touch(row.key, field)}
+        @keydown=${(e: KeyboardEvent) => this.#onKey(e, index, field)}>${shown ? html`<p class="msg" id=${id}>${this.t(err!)}</p>` : nothing}`;
+  }
+
+  render() {
+    const rows = this._rows;
+    const ro = this.readonly;
+    const t = { item: this.t('item'), qty: this.t('quantity'), rate: this.t('rate'), tax: this.t('tax'), disc: this.t('discount'), amt: this.t('amount') };
+    const rates = this.#rates;
+    const options = Array.isArray(this.itemOptions) ? this.itemOptions.filter((o) => o && o.label) : [];
+    const lab = (s: string) => html`<span class="lab" aria-hidden="true">${s}</span>`;
+    return html`
+      <table part="table" role="table" aria-label=${this.label}>
+        <thead role="rowgroup"><tr role="row">
+          <th role="columnheader" class="c-item">${t.item}</th>
+          <th role="columnheader" class="c-qty num">${t.qty}</th>
+          <th role="columnheader" class="c-rate num">${t.rate}</th>
+          <th role="columnheader" class="c-tax">${t.tax}</th>
+          ${this.discount ? html`<th role="columnheader" class="c-disc num">${t.disc}</th>` : nothing}
+          <th role="columnheader" class="c-amt num">${t.amt}</th>
+          ${ro ? nothing : html`<th role="columnheader" class="c-act"><span class="sr">${this.t('actions')}</span></th>`}
+        </tr></thead>
+        <tbody role="rowgroup">
+          ${repeat(rows, (r) => r.key, (r, i) => {
+            const errs = this.#errors(r);
+            const amount = this.#money(lineAmount({ quantity: this.#num(r.quantity) ?? 0, rate: this.#num(r.rate) ?? 0, discount: this.#num(r.discount) ?? 0 }));
+            const taxText = this.t('taxOption', { name: this.taxLabel, rate: this.#rateText(r.tax) });
+            if (ro) {
+              return html`<tr role="row">
+                <td role="cell" class="c-item"><span class="text">${r.item}</span>${r.description ? html`<span class="text sub">${r.description}</span>` : nothing}${this.codeLabel && r.code ? html`<span class="text sub">${this.codeLabel} ${r.code}</span>` : nothing}</td>
+                <td role="cell" class="c-qty num">${lab(t.qty)}<span class="text">${r.quantity}</span></td>
+                <td role="cell" class="c-rate num">${lab(t.rate)}<span class="text">${this.#money(this.#num(r.rate) ?? 0)}</span></td>
+                <td role="cell" class="c-tax">${lab(t.tax)}<span class="text">${taxText}</span></td>
+                ${this.discount ? html`<td role="cell" class="c-disc num">${lab(t.disc)}<span class="text">${r.discount ? this.#rateText(this.#num(r.discount) ?? 0) : ''}</span></td>` : nothing}
+                <td role="cell" class="c-amt num amt">${lab(t.amt)}${amount}</td>
+              </tr>`;
+            }
+            const listed = rates.includes(r.tax) ? rates : [...rates, r.tax].sort((a, b) => a - b);
+            return html`<tr role="row">
+              <td role="cell" class="c-item">
+                ${this.#input(r, i, 'item', t.item, errs, { placeholder: this.t('itemPlaceholder'), list: options.length ? 'saved' : undefined })}
+                ${this.codeLabel ? this.#input(r, i, 'code', this.codeLabel, errs, { placeholder: this.t('codePlaceholder', { code: this.codeLabel }) }) : nothing}
+              </td>
+              <td role="cell" class="c-qty">${lab(t.qty)}${this.#input(r, i, 'quantity', t.qty, errs, { num: true, mode: 'decimal' })}</td>
+              <td role="cell" class="c-rate">${lab(t.rate)}${this.#input(r, i, 'rate', t.rate, errs, { num: true, mode: 'decimal' })}</td>
+              <td role="cell" class="c-tax">${lab(t.tax)}<select data-f="tax" aria-label=${this.t('cell', { column: t.tax, line: i + 1 })} ?disabled=${this.#isDisabled}
+                  @change=${(e: Event) => this.#set(r, 'tax', (e.target as HTMLSelectElement).value)}
+                  @keydown=${(e: KeyboardEvent) => this.#onKey(e, i, 'tax')}>
+                ${listed.map((rate) => html`<option value=${rate} ?selected=${rate === r.tax}>${this.t('taxOption', { name: this.taxLabel, rate: this.#rateText(rate) })}</option>`)}
+              </select></td>
+              ${this.discount ? html`<td role="cell" class="c-disc">${lab(t.disc)}${this.#input(r, i, 'discount', t.disc, errs, { num: true, mode: 'decimal', placeholder: '0' })}</td>` : nothing}
+              <td role="cell" class="c-amt num amt">${lab(t.amt)}<span>${amount}</span></td>
+              <td role="cell" class="c-act"><button class="del" type="button" aria-label=${this.t('remove', { line: i + 1 })} ?disabled=${this.#isDisabled}
+                @click=${() => this.removeLine(i)}><cm-icon name="trash" size="16"></cm-icon></button></td>
+            </tr>`;
+          })}
+        </tbody>
+      </table>
+      ${options.length && !ro ? html`<datalist id="saved">${options.map((o) => html`<option value=${o.label}>${o.code ?? ''}</option>`)}</datalist>` : nothing}
+      ${ro ? nothing : html`<button class="add" part="add" type="button" ?disabled=${this.#isDisabled} @click=${() => this.addLine()}><cm-icon name="plus" size="16"></cm-icon>${this.t('add')}</button>`}
+    `;
+  }
+}
+define('cm-line-items', CmLineItems);
+
+declare global { interface HTMLElementTagNameMap { 'cm-line-items': CmLineItems } }

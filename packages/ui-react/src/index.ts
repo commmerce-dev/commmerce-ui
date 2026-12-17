@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { createComponent, type EventName } from '@lit/react';
-import { CmButton, CmButtonGroup, CmTextField, CmCheckbox, CmRadio, CmRadioGroup, CmToggle, CmSelect, CmSearch, CmCombobox, CmGlobalSearch, CmCommandPalette, CmDatePicker, CmDateRangePicker, CmTimePicker, CmFileUpload, CmSlider, CmCodeField, CmMediaGallery, CmColorField, CmColorPicker, CmSignatureField, CmOptionGroup, CmSegmentedControl, CmTag, CmBadge, CmCard, CmBanner, CmIcon, CmPageHeader, CmActionBar, CmSaveBar, CmInfoPanel, CmInfoItem, CmAccordion, CmEmptyState, CmSkeleton, CmSkeletonDisplay, CmComment, CmCommentBox, CmTimeline, CmTimelineItem, CmSmartTip, CmSmartTips, CmSetupGuide, CmSetupStep, CmStepper, CmMessageThread, CmMessage, CmMessageComposer, CmMessageActivity, CmConfirmation, CmPagination, CmStatusTabs, CmTableHeader, CmDataTable, CmResourceList, CmResourceItem, CmNestedList, CmNestedItem, CmReportTile, CmReportTiles, CmNavItem, CmSideNavigation, CmHeaderBar, CmBottomNavigation, CmMobileMenu, CmFlashOfferBar, CmLinkTabs, CmAppCard, CmModal, CmSidePanel, CmFilterPanel, CmMenuItem, CmActionMenu, CmAccountMenu, CmSparkline, CmChart, CmDonutChart, CmBarList, CmAmount, CmMoneyTile, CmAgingBar, CmLedger, CmReportTable, CmBottomSheet, CmNotificationPanel, CmNotificationItem, CmAvatar, CmThumbnail, CmTooltip, CmToast, CmToastRegion, CmSpinner, CmAgent, CmProgressBar, CmStack, CmGrid, CmLayout, CmLayoutSection, CmPage, CmAppFrame, CmMetric, CmBoard, CmBoardColumn, CmBoardCard, CmCalendar, CmCalendarEvent } from '@commmerce/ui';
-import type { LedgerRow, ReportRow, CloseReason, FilterValues, MenuItem, NotificationItem, ToastDismissReason, GlobalSearchGroup, GlobalSearchItem, CommandPaletteGroup, CommandPaletteItem, BoardMoveDetail, CalendarMoveDetail, CalendarRange, CalendarAddDetail, MediaGalleryItem, MediaReorderDetail } from '@commmerce/ui';
+import { CmButton, CmButtonGroup, CmTextField, CmCheckbox, CmRadio, CmRadioGroup, CmToggle, CmSelect, CmSearch, CmCombobox, CmGlobalSearch, CmCommandPalette, CmDatePicker, CmDateRangePicker, CmTimePicker, CmFileUpload, CmSlider, CmCodeField, CmMediaGallery, CmColorField, CmColorPicker, CmSignatureField, CmOptionGroup, CmSegmentedControl, CmTag, CmBadge, CmCard, CmBanner, CmIcon, CmPageHeader, CmActionBar, CmSaveBar, CmInfoPanel, CmInfoItem, CmAccordion, CmEmptyState, CmSkeleton, CmSkeletonDisplay, CmComment, CmCommentBox, CmTimeline, CmTimelineItem, CmSmartTip, CmSmartTips, CmSetupGuide, CmSetupStep, CmStepper, CmMessageThread, CmMessage, CmMessageComposer, CmMessageActivity, CmConfirmation, CmPagination, CmStatusTabs, CmTableHeader, CmDataTable, CmResourceList, CmResourceItem, CmNestedList, CmNestedItem, CmReportTile, CmReportTiles, CmNavItem, CmSideNavigation, CmHeaderBar, CmBottomNavigation, CmMobileMenu, CmFlashOfferBar, CmLinkTabs, CmAppCard, CmModal, CmSidePanel, CmFilterPanel, CmMenuItem, CmActionMenu, CmAccountMenu, CmSparkline, CmChart, CmDonutChart, CmBarList, CmAmount, CmMoneyTile, CmAgingBar, CmLedger, CmReportTable, CmLineItems, CmTotals, CmBottomSheet, CmNotificationPanel, CmNotificationItem, CmAvatar, CmThumbnail, CmTooltip, CmToast, CmToastRegion, CmSpinner, CmAgent, CmProgressBar, CmStack, CmGrid, CmLayout, CmLayoutSection, CmPage, CmAppFrame, CmMetric, CmBoard, CmBoardColumn, CmBoardCard, CmCalendar, CmCalendarEvent } from '@commmerce/ui';
+import type { LedgerRow, ReportRow, LineItemsChangeDetail, CloseReason, FilterValues, MenuItem, NotificationItem, ToastDismissReason, GlobalSearchGroup, GlobalSearchItem, CommandPaletteGroup, CommandPaletteItem, BoardMoveDetail, CalendarMoveDetail, CalendarRange, CalendarAddDetail, MediaGalleryItem, MediaReorderDetail } from '@commmerce/ui';
 // Every public type of @commmerce/ui (event details such as MenuItem, CloseReason, NavItem, FilterValues, option and
 // column shapes), so React code never has to import types from the element package itself (review R50).
 export type * from '@commmerce/ui';
@@ -713,6 +713,15 @@ export const Ledger = createComponent({
   tagName: 'cm-ledger', elementClass: CmLedger, react: React,
   events: { onLedgerAction: 'cm-ledger-action' as EventName<CustomEvent<{ row: LedgerRow; index: number }>> },
 });
+
+/** Invoice or bill lines edited in place, a form control that submits them as JSON (since 1.32). `onChange` is `cm-change`: `detail` is `{ lines, totals }`. */
+export const LineItems = createComponent({
+  tagName: 'cm-line-items', elementClass: CmLineItems, react: React,
+  events: { onChange: 'cm-change' as EventName<CustomEvent<LineItemsChangeDetail>> },
+});
+
+/** Invoice totals: sub total, GST as CGST + SGST or IGST per rate, round off, TDS and what you will receive (since 1.32). */
+export const Totals = createComponent({ tagName: 'cm-totals', elementClass: CmTotals, react: React });
 
 /** A financial statement: indented lines, collapsible groups, subtotals, a double-ruled total and a change column (since 1.32). */
 export const ReportTable = createComponent({

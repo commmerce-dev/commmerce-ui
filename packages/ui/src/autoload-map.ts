@@ -69,6 +69,7 @@ export const lazyComponents: Record<string, () => Promise<unknown>> = {
   'cm-info-item': () => import('./components/info-panel.js'),
   'cm-info-panel': () => import('./components/info-panel.js'),
   'cm-ledger': () => import('./components/ledger.js'),
+  'cm-line-items': () => import('./components/line-items.js'),
   'cm-link-tabs': () => import('./components/link-tabs.js'),
   'cm-media-gallery': () => import('./components/media-gallery.js'),
   'cm-message': () => import('./components/message-thread.js'),
@@ -107,4 +108,5 @@ export const lazyComponents: Record<string, () => Promise<unknown>> = {
   'cm-time-picker': () => import('./components/time-picker.js'),
   'cm-timeline': () => import('./components/timeline.js'),
   'cm-timeline-item': () => import('./components/timeline.js'),
+  'cm-totals': () => import('./components/totals.js'),
 };

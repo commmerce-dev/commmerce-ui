@@ -96,6 +96,7 @@
     "./dist/components/info-panel.js",
     "./dist/components/layout.js",
     "./dist/components/ledger.js",
+    "./dist/components/line-items.js",
     "./dist/components/link-tabs.js",
     "./dist/components/media-gallery.js",
     "./dist/components/menu-item.js",
@@ -143,7 +144,8 @@
     "./dist/components/timeline.js",
     "./dist/components/toast.js",
     "./dist/components/toggle.js",
-    "./dist/components/tooltip.js"
+    "./dist/components/tooltip.js",
+    "./dist/components/totals.js"
   ],
   "customElements": "dist/custom-elements.json",
   "publishConfig": {
