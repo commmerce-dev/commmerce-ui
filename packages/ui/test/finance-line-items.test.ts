@@ -613,6 +613,51 @@ describe('cm-line-items', () => {
   });
 });
 
+describe('split: CGST and SGST', () => {
+  const ONE = '[{"item":"Retainer","quantity":1,"rate":3001,"tax":5}]';
+  it('5% on ₹3,001 intra-state: equal gives 75.03 / 75.03, remainder 75.03 / 75.02 and a total of ₹3,151.05', () => {
+    const lines = [{ quantity: 1, rate: 3001, tax: 5 }];
+    expect(computeTotals(lines, { supply: 'intra' }).taxes[0]).toMatchObject({ cgst: 75.03, sgst: 75.03, tax: 150.06 });
+    expect(computeTotals(lines, { supply: 'intra', split: 'equal' }).total).toBe(3151.06);
+    const r = computeTotals(lines, { supply: 'intra', split: 'remainder' });
+    expect(r.taxes[0]).toMatchObject({ taxable: 3001, cgst: 75.03, sgst: 75.02, tax: 150.05 });
+    expect(r).toMatchObject({ tax: 150.05, total: 3151.05 });
+  });
+
+  it('remainder rounds tax per line, sums it per rate, then splits', () => {
+    // Three lines of ₹10.10 at 5%: 0.505 each → 0.51 per line, 1.53 at 5%: CGST 0.765 → 0.77, SGST 0.76.
+    // Equal works on the sum (30.30 × 2.5% = 0.7575 → 0.76 each, 1.52).
+    const lines = [...Array(3)].map(() => ({ quantity: 1, rate: 10.1, tax: 5 })).concat([{ quantity: 2, rate: 99.99, tax: 18 }]);
+    const r = computeTotals(lines, { supply: 'intra', split: 'remainder' });
+    expect(r.taxes[0]).toMatchObject({ rate: 5, taxable: 30.3, tax: 1.53, cgst: 0.77, sgst: 0.76 });
+    // 199.98 × 18% = 35.9964 → 36.00 on the one line: CGST 18.00, SGST 18.00.
+    expect(r.taxes[1]).toMatchObject({ rate: 18, taxable: 199.98, tax: 36, cgst: 18, sgst: 18 });
+    expect(r).toMatchObject({ subtotal: 230.28, tax: 37.53, total: 267.81 });
+    expect(computeTotals(lines, { supply: 'intra' }).taxes[0]).toMatchObject({ tax: 1.52, cgst: 0.76, sgst: 0.76 });
+  });
+
+  it('inter-state supply ignores split, and TDS is unchanged', () => {
+    const lines = [...Array(3)].map(() => ({ quantity: 1, rate: 10.1, tax: 5 }));
+    const eq = computeTotals(lines, { supply: 'inter', tdsRate: 10 });
+    expect(computeTotals(lines, { supply: 'inter', split: 'remainder', tdsRate: 10 })).toEqual(eq);
+    expect(eq.taxes[0]).toEqual({ rate: 5, taxable: 30.3, tax: 1.52 });
+  });
+
+  it('cm-totals and cm-line-items take split; a for-linked cm-totals uses its own', async () => {
+    const { li, tot } = await mount(`<cm-line-items id="li" supply="intra" value='${ONE}'></cm-line-items>
+      <cm-totals for="li" supply="intra" split="remainder"></cm-totals>`);
+    expect(totalsText(tot)).toEqual(['Sub total=₹3,001.00', 'CGST 2.5%=₹75.03', 'SGST 2.5%=₹75.02', 'Total=₹3,151.05']);
+    expect(li.totals.taxes[0]).toMatchObject({ cgst: 75.03, sgst: 75.03 }); // the line items' own split: equal
+    li.setAttribute('split', 'remainder'); await li.updateComplete;
+    expect(li.totals).toMatchObject({ tax: 150.05, total: 3151.05 });
+    expect(li.totals.taxes[0]).toMatchObject({ cgst: 75.03, sgst: 75.02 });
+    tot.split = 'equal'; await tot.updateComplete;
+    expect(totalsText(tot)).toEqual(['Sub total=₹3,001.00', 'CGST 2.5%=₹75.03', 'SGST 2.5%=₹75.03', 'Total=₹3,151.06']);
+    tot.supply = 'inter'; tot.split = 'remainder'; await tot.updateComplete;
+    expect(totalsText(tot)).toEqual(['Sub total=₹3,001.00', 'IGST 5%=₹150.05', 'Total=₹3,151.05']);
+  });
+});
+
 describe('cm-totals', () => {
   it('follows a cm-line-items with for=, IGST for inter-state supply, TDS and what you will receive', async () => {
     const { li, tot } = await mount(`<cm-line-items id="li" value='${esc(LINES)}'></cm-line-items>

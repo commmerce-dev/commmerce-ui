@@ -5,6 +5,7 @@ export const releaseNotes = `
   <p>Changes for invoice forms. Not released yet: the version number is set when this ships.</p>
   <ul>
     <li><a href="#/components/totals">Totals</a>: the Round off row is never drawn in the critical colour, negative or not: rounding is routine. Screen readers still hear &ldquo;minus&rdquo;, and a credit note&rsquo;s other negative amounts are red as before.</li>
+    <li><a href="#/components/totals">Totals</a> and <a href="#/components/line-items">line items</a>: new <code>split</code> for intra-state GST. <code>split="equal"</code> (default, as before) rounds CGST and SGST each on the rate&rsquo;s taxable sum, so they are equal; <code>split="remainder"</code> rounds tax per line, sums it per rate, rounds CGST to half that and gives SGST the rest (5% on &#8377;3,001: CGST &#8377;75.03, SGST &#8377;75.02, total &#8377;3,151.05). IGST and TDS are not affected. Set the same <code>split</code> on cm-line-items so its <code>totals</code> and <code>cm-change</code> match the cm-totals on screen; a cm-totals linked with <code>for</code> uses its own.</li>
   </ul>
   <h2 id="v1-32-4">v1.32.4</h2>
   <p>Fixes for line items and the docs build.</p>

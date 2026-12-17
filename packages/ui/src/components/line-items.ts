@@ -172,6 +172,7 @@ export class CmLineItems extends CmLocalizedElement {
     itemOptions: { attribute: 'item-options', converter: { fromAttribute: (v: string | null) => fromJson<unknown>(v, []) } },
     currency: {},
     supply: { reflect: true },
+    split: {},
     readonly: { type: Boolean, reflect: true },
     disabled: { type: Boolean, reflect: true },
     required: { type: Boolean, reflect: true },
@@ -202,6 +203,12 @@ export class CmLineItems extends CmLocalizedElement {
    * cm-totals shows, so the totals your app stores are the ones on screen to the paisa.
    */
   supply = '';
+  /**
+   * How intra-state tax in `cm-change` and `totals` is split into CGST and SGST, as on cm-totals: `equal` (default,
+   * each half rounded on its own) or `remainder` (tax rounded per line and summed per rate; CGST half that, rounded,
+   * SGST the rest). Set it to the page's cm-totals `split` so the totals your app stores match the ones on screen.
+   */
+  split: 'equal' | 'remainder' = 'equal';
   /** Shows the lines as text, without fields or buttons (an invoice that was sent). */
   readonly = false;
   /** Disables every field; the lines are not submitted. */
@@ -252,8 +259,8 @@ export class CmLineItems extends CmLocalizedElement {
   }
   set lines(v: InvoiceLine[]) { this.value = v as unknown as string; }
 
-  /** Totals of the lines: CGST + SGST with `supply="intra"`, else one tax per rate. No round off or TDS (cm-totals adds them). */
-  get totals(): InvoiceTotals { return computeTotals(countedLines(this.lines), { supply: this.supply }); }
+  /** Totals of the lines: CGST + SGST with `supply="intra"` (split by `split`), else one tax per rate. No round off or TDS (cm-totals adds them). */
+  get totals(): InvoiceTotals { return computeTotals(countedLines(this.lines), { supply: this.supply, split: this.split }); }
 
   get form() { return this.#internals.form; }
   get validity() { return this.#internals.validity; }

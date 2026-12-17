@@ -49,7 +49,8 @@ declare module '../localize.js' { interface CmStrings { totals: typeof strings }
  * `lines` (JSON, the same shape), or a `subtotal` and `tax-rate` (a server-rendered page that has the numbers).
  *
  * Every amount is worked out in whole paise, never floating point: tax per rate on the sum of the lines at that rate,
- * rounded to the paisa (half away from zero); CGST and SGST each half the rate, rounded on their own, so they are equal;
+ * rounded to the paisa (half away from zero); CGST and SGST each half the rate, rounded on their own, so they are equal
+ * (or, with `split="remainder"`, CGST half the per-line tax, SGST the rest);
  * TDS on the sub total (before GST); `round` rounds the total to the rupee and shows the difference as Round off,
  * drawn in the text colour even when it is negative (it is routine; screen readers still hear "minus").
  * Screen readers hear a changed total once the typing stops (one polite live region, inside the component).
@@ -63,6 +64,7 @@ export class CmTotals extends CmLocalizedElement {
     subtotal: { converter: { fromAttribute: (v: string | null) => toAmount(v) } },
     taxRate: { attribute: 'tax-rate', converter: { fromAttribute: (v: string | null) => toAmount(v) } },
     supply: { reflect: true },
+    split: {},
     taxLabel: { attribute: 'tax-label' },
     tdsRate: { attribute: 'tds-rate', converter: { fromAttribute: (v: string | null) => toAmount(v) } },
     tdsLabel: { attribute: 'tds-label' },
@@ -84,6 +86,13 @@ export class CmTotals extends CmLocalizedElement {
   taxRate: number | null = null;
   /** Place of supply, for Indian GST: `intra` (same state: CGST + SGST) or `inter` (another state, or export: IGST). Empty: one "Tax" line per rate. */
   supply: '' | 'intra' | 'inter' = '';
+  /**
+   * How intra-state tax is split into CGST and SGST. `equal` (default): each is half the rate on the sum of the lines at
+   * that rate, rounded on its own, so they are equal. `remainder`: tax is rounded per line and summed per rate; CGST is
+   * half that sum, rounded, and SGST the rest, so the two can differ by a paisa. IGST and TDS are not affected. A
+   * `for`-linked cm-totals uses its own `split`, not the cm-line-items'.
+   */
+  split: 'equal' | 'remainder' = 'equal';
   /** Name of the tax for one line per rate, e.g. "VAT" or "Sales tax"; overrides `supply`. */
   taxLabel = '';
   /** TDS rate in percent, held on the sub total: adds "Customer will hold TDS 10%" and "You will receive". */
@@ -170,7 +179,7 @@ export class CmTotals extends CmLocalizedElement {
   /** The totals shown, worked out from the lines (or `subtotal` and `tax-rate`). */
   get totals(): InvoiceTotals {
     const supply = this.taxLabel ? '' : this.supply;
-    const opts = { supply, round: this.round, tdsRate: toNumber(this.tdsRate) };
+    const opts = { supply, split: this.split, round: this.round, tdsRate: toNumber(this.tdsRate) };
     const given = this._followed ?? (Array.isArray(this.lines) ? this.lines : null);
     if (given) {
       const lines = given.filter((l) => l && typeof l === 'object').map((l) => ({
