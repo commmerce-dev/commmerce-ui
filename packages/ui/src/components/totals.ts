@@ -2,7 +2,7 @@ import { html, css, nothing, type PropertyValues } from 'lit';
 import { base, define } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import { fromJson } from '../chart-shared.js';
-import { formatMoney, moneyWords, toAmount, MONEY_STRINGS } from '../money.js';
+import { formatMoney, moneyWords, mvClass, moneyStyles, toAmount, MONEY_STRINGS } from '../money.js';
 import { computeTotals, toNumber, type InvoiceLine, type InvoiceTotals } from '../invoice.js';
 
 const strings = defineStrings('totals', {
@@ -107,6 +107,7 @@ export class CmTotals extends CmLocalizedElement {
 
   static styles = [
     base,
+    moneyStyles,
     css`
       :host { display: block; font-size: var(--cm-font-size-13); line-height: 18px; color: var(--cm-text-default); }
       :host([hidden]) { display: none; }
@@ -184,7 +185,8 @@ export class CmTotals extends CmLocalizedElement {
 
   #amount(v: number) {
     const m = this.#money(v);
-    return m.spoken === m.visual ? m.visual : html`<span class=${m.negative ? 'neg' : ''} aria-hidden="true">${m.visual}</span><span class="sr">${m.spoken}</span>`;
+    return m.spoken === m.visual ? html`<span class=${mvClass(m)}>${m.visual}</span>`
+      : html`<span class="${mvClass(m)} ${m.negative ? 'neg' : ''}" aria-hidden="true">${m.visual}</span><span class="sr">${m.spoken}</span>`;
   }
 
   #pct(rate: number) { return this.formatNumber(rate / 100, { style: 'percent', maximumFractionDigits: 2 }); }

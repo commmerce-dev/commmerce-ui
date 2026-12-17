@@ -13,6 +13,8 @@ const mount = async (markup: string, lang = 'en-IN'): Promise<CmAmount> => {
   return el;
 };
 const drawn = (el: CmAmount) => el.shadowRoot!.querySelector('[part="value"]') as HTMLElement | null;
+/** The colour class of the drawn amount (its other classes, `mv ltr`, keep it in its own LTR run). */
+const tone = (el: CmAmount) => [...drawn(el)!.classList].filter((c) => c !== 'mv' && c !== 'ltr').join(' ');
 const said = (el: CmAmount) => el.shadowRoot!.querySelector('.sr')?.textContent ?? '';
 
 beforeEach(() => { document.body.innerHTML = ''; resetStrings(); });
@@ -66,14 +68,14 @@ describe('cm-amount: formatting', () => {
     expect(el.text).toBe(`\u2212₹41.84${NB}L`);
     expect(el.text.startsWith('−₹')).toBe(true);
     expect(said(el)).toBe('minus ₹41,84,000.00');
-    expect(drawn(el)!.className).toBe('critical');
+    expect(tone(el)).toBe('critical');
     expect(getComputedStyle(drawn(el)!).color).not.toBe(getComputedStyle(document.getElementById('box')!).color);
   });
 
   it('an amount that rounds to zero has no sign', async () => {
     const el = await mount('<cm-amount value="-0.001"></cm-amount>');
     expect(el.text).toBe('₹0.00');
-    expect(drawn(el)!.className).toBe('');
+    expect(tone(el)).toBe('');
   });
 
   it('sign="always" adds + and "plus"; sign="never" drops the minus', async () => {
@@ -94,7 +96,7 @@ describe('cm-amount: formatting', () => {
     el.value = -1200; await el.updateComplete;
     expect(el.text).toBe(`₹1,200.00${NB}Cr`);
     expect(said(el)).toBe('₹1,200.00 credit');
-    expect(drawn(el)!.className).toBe(''); // a credit balance is not "bad"
+    expect(tone(el)).toBe(''); // a credit balance is not "bad"
     el.currency = ''; await el.updateComplete;
     expect(el.text).toBe(`1,200${NB}Cr`);
     el.decimals = 2; await el.updateComplete;
@@ -114,11 +116,11 @@ describe('cm-amount: formatting', () => {
 
   it('tone: in is green, out is red, none keeps the text colour', async () => {
     const el = await mount('<cm-amount value="2500" tone="in"></cm-amount>');
-    expect(drawn(el)!.className).toBe('success');
+    expect(tone(el)).toBe('success');
     el.tone = 'out'; await el.updateComplete;
-    expect(drawn(el)!.className).toBe('critical');
+    expect(tone(el)).toBe('critical');
     el.tone = 'none'; el.value = -5; await el.updateComplete;
-    expect(drawn(el)!.className).toBe('');
+    expect(tone(el)).toBe('');
   });
 
   it('a foreign amount comes first, then its value in the book currency', async () => {

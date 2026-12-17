@@ -2,7 +2,7 @@ import { html, css, nothing, type PropertyValues, type TemplateResult } from 'li
 import { base, define, focusRing, safeHref } from '../base.js';
 import { CmLocalizedElement, defineStrings, formatDate } from '../localize.js';
 import { fromJson } from '../chart-shared.js';
-import { formatMoney, moneyWords, toAmount, MONEY_STRINGS, type Money } from '../money.js';
+import { formatMoney, moneyWords, mvClass, moneyStyles, toAmount, MONEY_STRINGS, type Money } from '../money.js';
 
 const strings = defineStrings('ledger', {
   ...MONEY_STRINGS,
@@ -151,6 +151,7 @@ export class CmLedger extends CmLocalizedElement {
 
   static styles = [
     base,
+    moneyStyles,
     css`
       :host { display: block; min-inline-size: 0; container-type: inline-size; font-size: var(--cm-font-size-13); line-height: 18px; }
       table { inline-size: 100%; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; color: var(--cm-text-default); }
@@ -270,7 +271,7 @@ export class CmLedger extends CmLocalizedElement {
 
   /** An amount: the drawn text, and the spoken one when they differ (a minus, Dr / Cr). */
   private _amount(m: Money): TemplateResult {
-    return m.spoken === m.visual ? html`${m.visual}` : html`<span aria-hidden="true">${m.visual}</span><span class="sr">${m.spoken}</span>`;
+    return m.spoken === m.visual ? html`<span class=${mvClass(m)}>${m.visual}</span>` : html`<span class=${mvClass(m)} aria-hidden="true">${m.visual}</span><span class="sr">${m.spoken}</span>`;
   }
 
   private _date(d: Date | null, raw?: string) {

@@ -301,6 +301,60 @@ describe('right-to-left', () => {
     expect(lcol).toBeGreaterThan(rcol);
   });
 
+  it('finance (1.32): signs sit left of the digits in an RTL page; RTL-script languages get the sign where Intl puts it', async () => {
+    /** Every drawn text with a sign before or after a digit, in el's shadow root and those nested in it (not the spoken copies). */
+    const signed = (root: ShadowRoot): Text[] => {
+      const out: Text[] = [];
+      const walk = (n: Node) => {
+        if (n instanceof Element && n.classList.contains('sr')) return;
+        if (n.nodeType === Node.TEXT_NODE && /[−+-]/.test(n.textContent!) && /\p{Nd}/u.test(n.textContent!)) out.push(n as Text);
+        if (n instanceof Element && n.shadowRoot) walk(n.shadowRoot);
+        n.childNodes.forEach(walk);
+      };
+      walk(root);
+      return out;
+    };
+    /** Where the sign and the first digit of a text are drawn. */
+    const place = (t: Text) => {
+      const s = t.textContent!, r = document.createRange();
+      const at = (i: number) => { r.setStart(t, i); r.setEnd(t, i + 1); return r.getBoundingClientRect(); };
+      return { sign: at(s.search(/[−+-]/)), digit: at(s.search(/\p{Nd}/u)), text: s };
+    };
+    const cases: [string, string, number][] = [
+      ['cm-amount', '<cm-amount value="-124500"></cm-amount>', 1],
+      ['cm-amount', '<cm-amount value="-124500" notation="compact"></cm-amount>', 1],
+      ['cm-ledger', `<cm-ledger opening='{"balance":100}' rows='[{"date":"2026-12-01","description":"Rent","out":5000}]'></cm-ledger>`, 1],
+      ['cm-report-table', `<cm-report-table compare="0,1" columns='["FY27","FY26"]' rows='[{"label":"Loss","values":[-1200,-1000]},{"label":"Sales","values":[1500,1000]}]'></cm-report-table>`, 4],
+      ['cm-aging-bar', `<cm-aging-bar buckets='[{"label":"Not due","value":500},{"label":"Advance","value":-300}]'></cm-aging-bar>`, 1],
+      ['cm-totals', '<cm-totals subtotal="1000" tax-rate="18" supply="inter" tds-rate="10"></cm-totals>', 1],
+      ['cm-money-tile', '<cm-money-tile label="Cash" value="-5000" notation="standard"></cm-money-tile>', 1],
+    ];
+    for (const lang of ['en-IN', 'he', 'ar-AE', 'fa']) {
+      for (const [tag, markup, count] of cases) {
+        const el = await mountRtl<HTMLElement & { updateComplete: Promise<unknown> }>(`<div lang="${lang}" style="width:700px">${markup}</div>`, tag);
+        await nextFrame(); await el.updateComplete;
+        const inner = el.shadowRoot!.querySelector('cm-amount') as (HTMLElement & { updateComplete: Promise<unknown> }) | null;
+        if (inner) await inner.updateComplete;
+        const texts = signed(el.shadowRoot!);
+        expect(texts.length, `${lang} ${tag}`).toBeGreaterThanOrEqual(count);
+        if (lang !== 'en-IN' && markup.includes('compact')) {
+          // Intl's own compact text in a right-to-left language decides where its sign goes (he puts it after an RLM).
+          expect(texts[0].textContent).toBe(new Intl.NumberFormat(lang, { style: 'currency', currency: 'INR', notation: 'compact', minimumFractionDigits: 0, maximumFractionDigits: 1 }).format(-124500));
+          continue;
+        }
+        for (const t of texts) {
+          const p = place(t);
+          expect(p.sign.left, `${lang} ${tag}: "${p.text}"`).toBeLessThan(p.digit.left);
+        }
+      }
+    }
+    // Arabic digits (ar-EG): the sign is where Intl puts it for that language (at the start, so on the right), not a
+    // minus prefixed by hand.
+    const el = await mountRtl<HTMLElement & { updateComplete: Promise<unknown> }>('<div lang="ar-EG"><cm-amount value="-1200"></cm-amount></div>', 'cm-amount');
+    const intl = new Intl.NumberFormat('ar-EG', { style: 'currency', currency: 'INR' }).format(-1200);
+    expect(el.shadowRoot!.querySelector('[part="value"]')!.textContent).toBe(intl);
+  });
+
   it('charts: time still runs left to right and the arrows are not mirrored; legend, tooltip text and bar names follow the page', async () => {
     const el = await mountRtl<HTMLElement & { updateComplete: Promise<unknown> }>(`<div style="width:600px"><cm-chart label="Orders" labels="Mon,Tue,Wed"
       series='[{"name":"Online","values":[1,2,3]},{"name":"Shop","values":[3,2,1]}]'></cm-chart></div>`, 'cm-chart');

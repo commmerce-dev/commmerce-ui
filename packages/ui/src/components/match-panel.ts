@@ -2,7 +2,7 @@ import { html, css, nothing, type PropertyValues } from 'lit';
 import { base, define, focusRing } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import { fromJson } from '../chart-shared.js';
-import { formatMoney, moneyWords, toAmount, MONEY_STRINGS } from '../money.js';
+import { formatMoney, moneyWords, mvClass, moneyStyles, toAmount, MONEY_STRINGS } from '../money.js';
 import './icon.js';
 
 const strings = defineStrings('matchPanel', {
@@ -124,6 +124,7 @@ export class CmMatchPanel extends CmLocalizedElement {
 
   static styles = [
     base,
+    moneyStyles,
     css`
       :host { display: block; container-type: inline-size; font-size: var(--cm-font-size-14); line-height: var(--cm-line-height-14); color: var(--cm-text-default); }
       .summary:not(.empty) { margin-block-end: var(--cm-space-16); }
@@ -211,7 +212,7 @@ export class CmMatchPanel extends CmLocalizedElement {
   #money(v: number, sign: 'always' | 'never') {
     const m = formatMoney(v, { currency: this.currency ?? '', sign, locale: this.locale }, (n, o) => this.formatNumber(n, o), moneyWords((k, vars) => this.t(k, vars)));
     // A line's sign is drawn (+ in, − out) and read ("plus", "minus").
-    return html`<span aria-hidden="true">${m.visual}</span><span class="sr">${sign === 'never' ? m.full : m.spoken}</span>`;
+    return html`<span class=${mvClass(m)} aria-hidden="true">${m.visual}</span><span class="sr">${sign === 'never' ? m.full : m.spoken}</span>`;
   }
 
   #emit(type: 'cm-match' | 'cm-split', right: string) {

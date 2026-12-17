@@ -2,6 +2,7 @@
 // cm-report-table. Only those import this module, so it loads with them, never with the core (scripts/check-size.mjs).
 // Numbers go through the component's formatNumber() (its locale); the words (minus, Dr, Cr, L, Cr) come from each
 // component's own strings, passed in as `words`.
+import { css } from 'lit';
 
 /** How an amount is written: in full, or short (₹12.45 L, ₹1.20 Cr in Indian English; $1.2M, €12K elsewhere). Compact is ignored with sign `drcr`. */
 export type MoneyNotation = 'standard' | 'compact';
@@ -75,7 +76,29 @@ export interface Money {
   negative: boolean;
   /** Dr or Cr in `drcr` mode, else ''. */
   side: 'dr' | 'cr' | '';
+  /**
+   * Draw `visual` left to right in its own run (class `ltr`, see moneyStyles): true unless the language is written right
+   * to left. Then the sign is Intl's, placed where that language puts it, and the run keeps the page's direction.
+   */
+  ltr: boolean;
 }
+
+/**
+ * Styles for a drawn amount: `<span class="mv ltr">`. An amount is its own bidi run, so in a right-to-left page the
+ * sign stays left of the digits ("−₹1,200.00", not "₹1,200.00−"); `ltr` (Money.ltr) is left off for right-to-left
+ * languages, whose Intl text carries its own direction marks.
+ */
+export const moneyStyles = css`
+  .mv { unicode-bidi: isolate; }
+  .mv.ltr { direction: ltr; }
+`;
+
+/** The class of a drawn amount's span. */
+export const mvClass = (m: Pick<Money, 'ltr'>) => (m.ltr ? 'mv ltr' : 'mv');
+
+/** Languages written right to left (Arabic, Hebrew, Persian, Urdu, …), or any language in such a script. */
+export const isRtlScript = (locale = '') =>
+  /^(?:ar|arc|ckb|dv|fa|he|iw|ks|ps|sd|ug|ur|yi)(?:-(?!latn|cyrl)|$)|-(?:arab|hebr|thaa|syrc|nkoo|adlm)(?:-|$)/i.test(locale.replace(/_/g, '-'));
 
 type Format = (n: number, o?: Intl.NumberFormatOptions) => string;
 
@@ -109,6 +132,8 @@ export function formatMoney(value: number, opts: MoneyOptions, format: Format, w
   const negative = value < 0 && abs >= 0.5 * 10 ** -shownDigits;
   const full = fmt(abs, base);
   let body = full;
+  // The Intl options of the drawn amount (null for lakh and crore, written by hand; only en-IN uses them).
+  let bodyOpts: Intl.NumberFormatOptions | null = base;
   // Compact never pairs with Dr/Cr: in Indian English "₹1.20 Cr Cr" would read as crore and credit at once, so a
   // drcr amount is always written in full (decision for 1.32; documented on cm-amount).
   if (opts.notation === 'compact' && opts.sign !== 'drcr') {
@@ -117,16 +142,19 @@ export function formatMoney(value: number, opts: MoneyOptions, format: Format, w
       const round = (n: number) => Math.round(n * 10 ** d) / 10 ** d;
       // 99,99,999 rounds to 100.00 L: that is 1.00 Cr.
       const unit = round(abs / 1e5) >= 100 ? 1e7 : round(abs / 1e5) >= 1 ? 1e5 : 0;
+      bodyOpts = unit ? null : { ...base, ...(dec === null ? { minimumFractionDigits: 0, maximumFractionDigits: 0 } : {}) };
       body = unit
         ? `${fmt(abs / unit, { ...base, minimumFractionDigits: d, maximumFractionDigits: d })} ${unit === 1e7 ? words.crore : words.lakh}`
         : fmt(abs, { ...base, ...(dec === null ? { minimumFractionDigits: 0, maximumFractionDigits: 0 } : {}) });
     } else {
       const o: Intl.NumberFormatOptions = { ...base, notation: 'compact' };
       if (dec === null) { o.minimumFractionDigits = 0; o.maximumFractionDigits = 1; }
+      bodyOpts = o;
       body = fmt(abs, o);
     }
   }
   const sign = opts.sign ?? 'auto';
+  const rtl = isRtlScript(opts.locale);
   let visual = body, spoken = full, fullShown = full, side: Money['side'] = '';
   if (sign === 'drcr') {
     if (abs >= 0.5 * 10 ** -shownDigits) {
@@ -136,6 +164,14 @@ export function formatMoney(value: number, opts: MoneyOptions, format: Format, w
       fullShown = `${full} ${word}`;
       spoken = (side === 'cr' ? words.creditSpoken : words.debitSpoken)(full);
     }
+  } else if (sign !== 'never' && rtl && bodyOpts) {
+    // A right-to-left language: Intl places the sign and the direction marks around it.
+    const signDisplay = sign === 'always' ? 'exceptZero' : 'auto';
+    const signed = negative ? -abs : abs;
+    visual = fmt(signed, { ...bodyOpts, signDisplay });
+    fullShown = fmt(signed, { ...base, signDisplay });
+    if (negative) spoken = words.minus(full);
+    else if (sign === 'always' && abs >= 0.5 * 10 ** -shownDigits) spoken = words.plus(full);
   } else if (sign !== 'never') {
     if (negative) {
       visual = MINUS + body; fullShown = MINUS + full; spoken = words.minus(full);
@@ -143,7 +179,7 @@ export function formatMoney(value: number, opts: MoneyOptions, format: Format, w
       visual = `+${body}`; fullShown = `+${full}`; spoken = words.plus(full);
     }
   }
-  return { visual, full: fullShown, spoken, negative, side };
+  return { visual, full: fullShown, spoken, negative, side, ltr: !rtl };
 }
 
 const digitsCache = new Map<string, number | undefined>();

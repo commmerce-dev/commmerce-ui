@@ -2,7 +2,7 @@ import { html, css, nothing, type PropertyValues } from 'lit';
 import { base, define, focusRing, safeHref } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import { fromJson } from '../chart-shared.js';
-import { formatMoney, moneyWords, toAmount, MONEY_STRINGS, MINUS } from '../money.js';
+import { formatMoney, moneyWords, mvClass, moneyStyles, isRtlScript, toAmount, MONEY_STRINGS, MINUS } from '../money.js';
 import './icon.js';
 
 const strings = defineStrings('reportTable', {
@@ -121,6 +121,7 @@ export class CmReportTable extends CmLocalizedElement {
 
   static styles = [
     base,
+    moneyStyles,
     css`
       :host { display: block; min-inline-size: 0; font-size: var(--cm-font-size-13); line-height: 18px; }
       /* Wider than its space (a phone): the table scrolls inside itself; the first column stays put. */
@@ -216,16 +217,17 @@ export class CmReportTable extends CmLocalizedElement {
     this.dispatchEvent(new CustomEvent('cm-group-toggle', { detail: { row: rows[index], index, expanded: open }, bubbles: true, composed: true }));
   }
 
-  private _money(v: number) {
-    return formatMoney(v, { currency: this.currency ?? '', decimals: this.decimals ?? null, locale: this.locale }, (n, o) => this.formatNumber(n, o), moneyWords((k, vars) => this.t(k, vars)));
+  private _money(v: number, sign: 'auto' | 'never' = 'auto') {
+    return formatMoney(v, { currency: this.currency ?? '', decimals: this.decimals ?? null, sign, locale: this.locale }, (n, o) => this.formatNumber(n, o), moneyWords((k, vars) => this.t(k, vars)));
   }
 
   private _value(v: number | null | undefined) {
     if (v === null || v === undefined) return nothing;
     const m = this._money(v);
     // Parentheses: the amount without its sign, in brackets: (₹1,34,840). The spoken text still says "minus".
-    const visual = m.negative && this.negative === 'parentheses' ? `(${m.visual.replace(MINUS, '')})` : m.visual;
-    return m.spoken === visual ? visual : html`<span class=${m.negative ? 'neg' : ''} aria-hidden="true">${visual}</span><span class="sr">${m.spoken}</span>`;
+    const visual = m.negative && this.negative === 'parentheses' ? `(${this._money(v, 'never').visual})` : m.visual;
+    return m.spoken === visual ? html`<span class=${mvClass(m)}>${visual}</span>`
+      : html`<span class="${mvClass(m)} ${m.negative ? 'neg' : ''}" aria-hidden="true">${visual}</span><span class="sr">${m.spoken}</span>`;
   }
 
   private _change(row: ReportRow, good: 'up' | 'down', pair: [number, number]) {
@@ -234,12 +236,16 @@ export class CmReportTable extends CmLocalizedElement {
     if (b === 0) return html`<td class="num chg flat"><span aria-hidden="true">—</span><span class="sr">${this.t('noBase')}</span></td>`;
     const pct = ((a - b) / Math.abs(b)) * 100;
     const shown = Math.round(pct * 10) / 10;
-    const text = this.formatNumber(Math.abs(shown) / 100, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    const pct1 = { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 } as const;
+    const text = this.formatNumber(Math.abs(shown) / 100, pct1);
     if (shown === 0) return html`<td class="num chg flat"><span aria-hidden="true">${text}</span><span class="sr">${this.t('flat')}</span></td>`;
+    // The sign stays left of the digits in a right-to-left page; a right-to-left language gets Intl's sign and marks.
+    const rtl = isRtlScript(this.locale);
+    const drawn = rtl ? this.formatNumber(shown / 100, { ...pct1, signDisplay: 'exceptZero' }) : `${shown > 0 ? '+' : MINUS}${text}`;
     const dir = shown > 0 ? 'up' : 'down';
     const isGood = dir === good;
     const trend = this.t(dir, { change: text });
-    return html`<td class="num chg ${isGood ? 'good' : 'bad'}"><span aria-hidden="true">${shown > 0 ? '+' : MINUS}${text}</span><span class="sr">${this.t(isGood ? 'good' : 'bad', { trend })}</span></td>`;
+    return html`<td class="num chg ${isGood ? 'good' : 'bad'}"><span class=${mvClass({ ltr: !rtl })} aria-hidden="true">${drawn}</span><span class="sr">${this.t(isGood ? 'good' : 'bad', { trend })}</span></td>`;
   }
 
   render() {

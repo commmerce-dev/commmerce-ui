@@ -3,7 +3,7 @@ import { repeat } from 'lit/directives/repeat.js';
 import { base, define, focusRing } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import { fromJson } from '../chart-shared.js';
-import { formatMoney, moneyWords, MONEY_STRINGS } from '../money.js';
+import { formatMoney, moneyWords, mvClass, moneyStyles, MONEY_STRINGS } from '../money.js';
 import { computeTotals, lineAmount, toNumber, type InvoiceLine, type InvoiceTotals } from '../invoice.js';
 import './icon.js';
 
@@ -252,6 +252,7 @@ export class CmLineItems extends CmLocalizedElement {
 
   static styles = [
     base,
+    moneyStyles,
     css`
       :host { display: block; container-type: inline-size; font-size: var(--cm-font-size-14); line-height: var(--cm-line-height-14); color: var(--cm-text-default); }
       :host([hidden]) { display: none; }
@@ -420,7 +421,8 @@ export class CmLineItems extends CmLocalizedElement {
   }
 
   #money(v: number) {
-    return formatMoney(v, { currency: this.currency ?? '', locale: this.locale }, (n, o) => this.formatNumber(n, o), moneyWords((k, vars) => this.t(k, vars))).visual;
+    const m = formatMoney(v, { currency: this.currency ?? '', locale: this.locale }, (n, o) => this.formatNumber(n, o), moneyWords((k, vars) => this.t(k, vars)));
+    return html`<span class=${mvClass(m)}>${m.visual}</span>`;
   }
 
   #rateText(rate: number) { return this.formatNumber(rate / 100, { style: 'percent', maximumFractionDigits: 2 }); }

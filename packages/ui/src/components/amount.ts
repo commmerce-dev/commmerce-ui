@@ -1,7 +1,7 @@
 import { html, css, nothing } from 'lit';
 import { base, define } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
-import { formatMoney, moneyWords, toAmount, toneClass, MONEY_STRINGS, type MoneyNotation, type MoneySign, type MoneyTone } from '../money.js';
+import { formatMoney, moneyWords, mvClass, moneyStyles, toAmount, toneClass, MONEY_STRINGS, type MoneyNotation, type MoneySign, type MoneyTone } from '../money.js';
 
 const strings = defineStrings('amount', {
   ...MONEY_STRINGS,
@@ -20,7 +20,8 @@ const numberOrNull = { fromAttribute: (v: string | null) => toAmount(v) };
  * numerals, a real minus sign (U+2212) that screen readers hear as "minus", Dr / Cr for ledger balances, and an
  * optional foreign amount before its value in the book's currency ("$1,200.00 · ₹1,00,320.00"). Screen readers always
  * hear the full amount, never "L"; a compact amount shows the full one on hover. It is inline text: put it in a
- * sentence, a table cell or a heading.
+ * sentence, a table cell or a heading. In a right-to-left page the amount is its own left-to-right run, so the sign
+ * stays left of the digits; in a right-to-left language (Arabic, Hebrew, Persian, Urdu) the sign is placed by `Intl`.
  * @element cm-amount
  * @csspart value - The drawn amount.
  */
@@ -63,6 +64,7 @@ export class CmAmount extends CmLocalizedElement {
 
   static styles = [
     base,
+    moneyStyles,
     css`
       :host { display: inline; font-variant-numeric: tabular-nums; white-space: nowrap; }
       .critical { color: var(--cm-text-critical); }
@@ -97,7 +99,7 @@ export class CmAmount extends CmLocalizedElement {
     if (!m) return nothing;
     const tip = m.full !== m.visual ? m.full : nothing;
     // The drawn text is hidden from screen readers, which read the full amount with the sign in words instead.
-    return html`<span part="value" class=${toneClass(this.tone, m)} title=${tip} aria-hidden="true">${m.visual}</span><span class="sr">${m.spoken}</span>`;
+    return html`<span part="value" class="${mvClass(m)} ${toneClass(this.tone, m)}" title=${tip} aria-hidden="true">${m.visual}</span><span class="sr">${m.spoken}</span>`;
   }
 }
 define('cm-amount', CmAmount);

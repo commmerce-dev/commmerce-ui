@@ -2,7 +2,7 @@ import { html, css, nothing } from 'lit';
 import { base, define } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import { fromJson, textWidth } from '../chart-shared.js';
-import { finColor, formatMoney, moneyWords, toAmount, MONEY_STRINGS, type FinKind } from '../money.js';
+import { finColor, formatMoney, moneyWords, mvClass, moneyStyles, toAmount, MONEY_STRINGS, type FinKind } from '../money.js';
 
 const strings = defineStrings('agingBar', {
   ...MONEY_STRINGS,
@@ -82,6 +82,7 @@ export class CmAgingBar extends CmLocalizedElement {
 
   static styles = [
     base,
+    moneyStyles,
     css`
       :host { display: block; min-inline-size: 0; container-type: inline-size; --_c: var(--cm-chart-other); }
       .bar {
@@ -149,14 +150,14 @@ export class CmAgingBar extends CmLocalizedElement {
       <div part="bar" class="bar" role="img" aria-label=${alt} style=${color ? `--_c:${color}` : nothing}>
         ${total > 0 ? list.map((b, i) => {
           if (b.value <= 0) return nothing;
-          const short = money(b.value, 'compact').visual;
+          const m = money(b.value, 'compact'), short = m.visual;
           const fits = !this.compact && this._w > 0 && textWidth(short, font) <= room(b.value);
-          return html`<span class="seg" style="flex:${b.value} 1 0;background:${this._fill(i, n)}" title=${this.t('bucket', { name: b.label, amount: money(b.value, 'standard').full })}>${fits ? short : nothing}</span>`;
+          return html`<span class="seg" style="flex:${b.value} 1 0;background:${this._fill(i, n)}" title=${this.t('bucket', { name: b.label, amount: money(b.value, 'standard').full })}>${fits ? html`<span class=${mvClass(m)}>${short}</span>` : nothing}</span>`;
         }) : nothing}
       </div>
       ${showLegend && n ? html`<ul part="legend" class="legend" aria-hidden="true" style="--_n:${n};${color ? `--_c:${color}` : ''}">
         ${list.map((b, i) => html`<li><span class="name"><i class="key" style="background:${this._fill(i, n)}"></i>${b.label}</span>
-          <span class="amt ${n > 1 && i === n - 1 && b.value > 0 ? 'late' : ''}" title=${money(b.value, 'standard').full}>${money(b.value, 'compact').visual}</span></li>`)}
+          <span class="amt ${n > 1 && i === n - 1 && b.value > 0 ? 'late' : ''}" title=${money(b.value, 'standard').full}><span class=${mvClass(money(b.value, 'compact'))}>${money(b.value, 'compact').visual}</span></span></li>`)}
       </ul>` : nothing}`;
   }
 }
