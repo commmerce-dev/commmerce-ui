@@ -725,12 +725,12 @@ describe('data table: hand-written table columns (1.32)', () => {
   const TITLE = 'How can I display the logo and Google Map in the footer section?';
   const mount = async (width: number, attrs = '') => {
     document.body.innerHTML = `<div style="inline-size: ${width}px"><cm-data-table ${attrs}><table><thead><tr>
-      <th data-type="date">When</th><th>Article</th><th data-sort="money">Total</th><th>Their words</th><th data-sort="date">Changed</th></tr></thead><tbody>
-      <tr><td>18 Nov 2026 at 9:22 PM</td><td><div data-lines="2">${TITLE}</div></td><td>Rs. 1,250</td><td><div data-lines="3">${LONG}</div></td><td data-type="text">18 Nov 2026 by Priya Sharma, Bengaluru</td></tr>
-      <tr><td>17 Nov 2026 at 8:02 AM</td><td><div data-lines="2">${TITLE}</div></td><td>Rs. 90</td><td><div data-lines="3">Fine</div></td><td>17 Nov 2026</td></tr>
+      <th data-type="date">When</th><th>Article</th><th data-sort="money">Total</th><th>Their words</th><th>Notes</th><th data-sort="date">Changed</th></tr></thead><tbody>
+      <tr><td>18 Nov 2026 at 9:22 PM</td><td><div data-lines="2">${TITLE}</div></td><td>Rs. 1,250</td><td><div data-lines="3">${LONG}</div></td><td><div data-lines="3">${LONG}</div></td><td data-type="text">18 Nov 2026 by Priya Sharma, Bengaluru</td></tr>
+      <tr><td>17 Nov 2026 at 8:02 AM</td><td><div data-lines="2">${TITLE}</div></td><td>Rs. 90</td><td><div data-lines="3">Fine</div></td><td><div data-lines="3">Fine</div></td><td>17 Nov 2026</td></tr>
     </tbody></table></cm-data-table></div>`;
-    const table = document.querySelector('cm-data-table') as CmDataTable;
-    await settle(table);
+    const dt = document.querySelector('cm-data-table') as CmDataTable;
+    await settle(dt);
     return table;
   };
   const title = () => document.querySelector<HTMLElement>('tbody tr [data-lines="2"]')!;
@@ -738,50 +738,50 @@ describe('data table: hand-written table columns (1.32)', () => {
 
   it('a heading\'s date, numeric or money type (data-type or data-sort) applies to its cells; data-type="text" opts a cell out', async () => {
     await mount(1100);
-    const [when, , total, , changed] = [...document.querySelectorAll('tbody tr')[0].querySelectorAll('td')];
+    const [when, , total, , , changed] = [...document.querySelectorAll('tbody tr')[0].querySelectorAll('td')];
     expect(when.dataset.type).toBe('date');
     expect(total.dataset.type).toBe('money');
     expect(getComputedStyle(when).whiteSpace).toBe('nowrap');
     expect(getComputedStyle(total).textAlign).toBe('end');
     expect(changed.dataset.type).toBe('text');
     expect(getComputedStyle(changed).whiteSpace).toBe('normal');
-    const other = document.querySelectorAll('tbody tr')[1].querySelectorAll('td')[4];
+    const other = document.querySelectorAll('tbody tr')[1].querySelectorAll('td')[5];
     expect(other.dataset.type).toBe('date');
   });
 
   it('the min width keeps a wrapped title from being squeezed; the max width stops a long comment taking the table', async () => {
-    const table = await mount(760);
+    const dt = await mount(760);
     expect(words().getBoundingClientRect().width).toBeLessThanOrEqual(320.5);
     expect(title().getBoundingClientRect().width).toBeGreaterThanOrEqual(159.5);
-    table.style.setProperty('--cm-data-table-cell-min-width', '0px');
+    dt.style.setProperty('--cm-data-table-cell-min-width', '0px');
     expect(title().getBoundingClientRect().width).toBeLessThan(159); // without the min it is squeezed: the test is not vacuous
-    table.style.setProperty('--cm-data-table-cell-min-width', '200px');
+    dt.style.setProperty('--cm-data-table-cell-min-width', '200px');
     expect(title().getBoundingClientRect().width).toBeGreaterThanOrEqual(199.5);
   });
 
   it('the min never exceeds a smaller max', async () => {
-    const table = await mount(760);
-    table.style.setProperty('--cm-data-table-cell-max-width', '120px');
+    const dt = await mount(760);
+    dt.style.setProperty('--cm-data-table-cell-max-width', '120px');
     expect(title().getBoundingClientRect().width).toBeLessThanOrEqual(120.5);
   });
 
   it('in phone cards wrapped text uses the card\'s width, not the columns\' min and max', async () => {
-    const table = await mount(360, 'mobile="cards"');
+    const dt = await mount(360, 'mobile="cards"');
     const card = title().closest('tr')!.getBoundingClientRect().width;
     expect(words().getBoundingClientRect().width).toBeGreaterThan(card * 0.5);
     expect(title().getBoundingClientRect().width).toBeLessThanOrEqual(card);
-    expect(table.scrollWidth).toBeLessThanOrEqual(table.clientWidth + 1);
+    expect(dt.scrollWidth).toBeLessThanOrEqual(dt.clientWidth + 1);
   });
 
   it('columns with lines get the same min width', async () => {
     document.body.innerHTML = '<div style="inline-size: 640px"><cm-data-table></cm-data-table></div>';
-    const table = document.querySelector('cm-data-table') as CmDataTable;
-    table.columns = [{ key: 'when', label: 'When', type: 'date' }, { key: 'title', label: 'Article', lines: 2 }, { key: 'total', label: 'Total', type: 'money' }, { key: 'words', label: 'Their words', lines: 3 }];
-    table.rows = [{ when: '2026-11-18', title: TITLE, total: 'Rs. 1,250', words: LONG }];
-    await settle(table);
-    const span = () => table.shadowRoot!.querySelectorAll<HTMLElement>('tbody .t.lines')[0];
+    const dt = document.querySelector('cm-data-table') as CmDataTable;
+    dt.columns = [{ key: 'when', label: 'When', type: 'date' }, { key: 'title', label: 'Article', lines: 2 }, { key: 'total', label: 'Total', type: 'money' }, { key: 'words', label: 'Their words', lines: 3 }, { key: 'notes', label: 'Notes', lines: 3 }];
+    dt.rows = [{ when: '2026-11-18', title: TITLE, total: 'Rs. 1,250', words: LONG, notes: LONG }];
+    await settle(dt);
+    const span = () => dt.shadowRoot!.querySelectorAll<HTMLElement>('tbody .t.lines')[0];
     expect(span().getBoundingClientRect().width).toBeGreaterThanOrEqual(159.5);
-    table.style.setProperty('--cm-data-table-cell-min-width', '0px');
+    dt.style.setProperty('--cm-data-table-cell-min-width', '0px');
     expect(span().getBoundingClientRect().width).toBeLessThan(159);
   });
 });
