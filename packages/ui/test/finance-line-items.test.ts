@@ -1,5 +1,5 @@
 // 1.32 finance: cm-line-items (form control), cm-totals and the paise arithmetic (src/invoice.ts).
-import { describe, it, expect, beforeEach, afterEach, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, beforeAll, afterAll, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import '@commmerce/tokens/tokens.css';
 import '../src/index.js';
@@ -682,6 +682,53 @@ describe('long item text (retainer lines)', () => {
     expect(b.left).toBeGreaterThanOrEqual(t.right - 1);
     expect(b.right).toBeLessThanOrEqual(td.right + 1);
     noScrollbar(ta);
+  });
+
+  // Without field-sizing (WebKit 18) the component sets each item field's height itself. The browsers here have
+  // field-sizing, so these tests hide it (before the element is made: it checks once, when created).
+  const withoutFieldSizing = () => {
+    const supports = CSS.supports.bind(CSS) as (a: string, b?: string) => boolean;
+    return vi.spyOn(CSS, 'supports').mockImplementation(((a: string, b?: string) => (a === 'field-sizing' ? false : b === undefined ? supports(a) : supports(a, b))) as typeof CSS.supports);
+  };
+  afterEach(() => { vi.restoreAllMocks(); });
+  // Which item fields (by line, as they are when asked) had their height written since this was called.
+  const styleWrites = (li: CmLineItems) => {
+    const hit = new Set<Node>();
+    const mo = new MutationObserver((recs) => recs.forEach((r) => hit.add(r.target)));
+    mo.observe(sr(li), { subtree: true, attributes: true, attributeFilter: ['style'] });
+    return () => {
+      mo.takeRecords().forEach((r) => hit.add(r.target)); mo.disconnect();
+      return [...sr(li).querySelectorAll('textarea')].map((t, i) => (hit.has(t) ? i : -1)).filter((i) => i >= 0);
+    };
+  };
+
+  it('fallback: typing fits only the edited field; setting lines from code fits them all', async () => {
+    withoutFieldSizing();
+    const many = JSON.stringify([...Array(30)].map((_, i) => ({ item: i % 3 ? `Item ${i}` : LONG, quantity: 1, rate: 10, tax: 18 })));
+    const { li } = await mount(`<div style="width:900px"><cm-line-items value='${esc(many)}'></cm-line-items></div>`);
+    let done = styleWrites(li);
+    field(li, 4, 'item').focus();
+    await userEvent.keyboard(' more');
+    await li.updateComplete; await new Promise((r) => requestAnimationFrame(r));
+    expect(done()).toEqual([4]);
+    const ta = field(li, 0, 'item');
+    expect(ta.scrollHeight).toBeLessThanOrEqual(ta.clientHeight + 1); // the others still fit
+    // From code: every field is fitted again (here the first becomes short, the second long).
+    done = styleWrites(li);
+    li.lines = li.lines.map((l, i) => ({ ...l, item: i === 1 ? LONG : i === 0 ? 'Short' : l.item }));
+    await li.updateComplete; await new Promise((r) => requestAnimationFrame(r));
+    expect(done().length).toBe(30);
+    expect(field(li, 0, 'item').getBoundingClientRect().height).toBe(field(li, 0, 'rate').getBoundingClientRect().height);
+    const second = field(li, 1, 'item');
+    expect(second.scrollHeight).toBeLessThanOrEqual(second.clientHeight + 1);
+    // A saved item chosen from the menu fits its own field.
+    li.itemOptions = [{ label: LONG, rate: 5 }];
+    await li.updateComplete;
+    await choose(li, 2, LONG);
+    await new Promise((r) => requestAnimationFrame(r));
+    const third = field(li, 2, 'item');
+    expect(third.value).toBe(LONG);
+    expect(third.scrollHeight).toBeLessThanOrEqual(third.clientHeight + 1);
   });
 
   it('readonly: the item text wraps instead of being cut', async () => {

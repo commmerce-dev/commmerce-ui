@@ -101,8 +101,8 @@ type Undoable = (doIt: () => unknown, undoIt: () => unknown, options: { message:
 const DEFAULT_RATES = [0, 5, 12, 18, 28];
 let keys = 0;
 
-/** The browser sizes a textarea to its content itself (Chromium 123+); else CmLineItems#fit does. */
-const fieldSizing = typeof CSS !== 'undefined' && CSS.supports('field-sizing', 'content');
+/** The browser sizes a textarea to its content itself (Chromium 123+, Safari 26+, Firefox); else CmLineItems#fit does. */
+const fieldSizing = () => typeof CSS !== 'undefined' && CSS.supports('field-sizing', 'content');
 const str = (v: unknown) => (v === null || v === undefined ? '' : String(v));
 /**
  * A number from the app (`value`, `lines`, a saved item): a number as given; a string is server data, read only as a
@@ -252,6 +252,7 @@ export class CmLineItems extends CmLocalizedElement {
   set value(v: string) {
     const old = this.value;
     this.#valueSet = true;
+    this.#fitAll = true;
     this._rows = toRows(v, this.#defaultTax);
     if (!this._rows.length && !this.readonly) this._rows = [this.#blank()];
     this.requestUpdate('value', old);
@@ -421,6 +422,8 @@ export class CmLineItems extends CmLocalizedElement {
   connectedCallback() {
     super.connectedCallback();
     if (!this.#valueSet && !this._rows.length) this._rows = this.readonly ? [] : [this.#blank()];
+    // A web font that arrives after the first fit wraps the text differently.
+    if (!this.#native) document.fonts?.ready.then(() => { if (this.isConnected) this.#fit(); }, () => {});
   }
 
   attributeChangedCallback(name: string, old: string | null, value: string | null) {
@@ -433,10 +436,12 @@ export class CmLineItems extends CmLocalizedElement {
 
   protected willUpdate(changed: PropertyValues) {
     if (changed.has('readonly') && !this.readonly && !this._rows.length) this._rows = [this.#blank()];
+    // Columns that come or go change the item fields' width.
+    if (['readonly', 'discount', 'codeLabel', 'itemOptions'].some((k) => changed.has(k))) this.#fitAll = true;
   }
 
   updated() {
-    this.#fit();
+    this.#fitChanged();
     const v = this.value;
     this.#internals.setFormValue(this.#isDisabled ? null : v, v);
     // Read-only lines can't be fixed here, so, as on a native read-only input, they never block the form.
@@ -458,23 +463,38 @@ export class CmLineItems extends CmLocalizedElement {
   }
 
   /**
-   * Without `field-sizing: content` (WebKit 18, Firefox): sets each item field's height from its scrollHeight, so it
-   * fits its text with no scrollbar. Again after typing and when the width changes (the text wraps differently).
+   * Without `field-sizing: content` (WebKit before 26): sets item fields' heights from their scrollHeight, so each fits
+   * its text with no scrollbar. Each write and read is a layout, so only what changed is fitted: the field being typed
+   * in (on input); after a render, new fields and those whose text changed (a saved item, an undo); and every field on
+   * the first render, when lines are set from code, when columns come or go, when the width changes and when web
+   * fonts have loaded (the text wraps differently).
    */
-  #fit(el?: HTMLTextAreaElement) {
-    if (fieldSizing) return;
-    const all = el ? [el] : [...this.renderRoot.querySelectorAll('textarea')];
-    for (const t of all) {
+  #fit(list: HTMLTextAreaElement[] = [...this.renderRoot.querySelectorAll('textarea')]) {
+    if (this.#native) return;
+    for (const t of list) {
       t.style.blockSize = 'auto';
       t.style.blockSize = `${t.scrollHeight + t.offsetHeight - t.clientHeight}px`;
+      this.#fitted.set(t, t.value);
     }
-    if (!this.#resize && all.length) {
+    if (!this.#resize && list.length) {
       let width = 0;
       this.#resize = new ResizeObserver(([e]) => { const w = e.contentRect.width; if (w !== width) { width = w; this.#fit(); } });
       this.#resize.observe(this);
     }
   }
   #resize?: ResizeObserver;
+  /** Each item field's text when it was last fitted. */
+  #fitted = new WeakMap<HTMLTextAreaElement, string>();
+  /** Fit every item field after the next render. */
+  #fitAll = true;
+  #fitChanged() {
+    if (this.#native) return;
+    const all = [...this.renderRoot.querySelectorAll('textarea')];
+    this.#fit(this.#fitAll ? all : all.filter((t) => this.#fitted.get(t) !== t.value));
+    this.#fitAll = false;
+  }
+  /** Checked once per element (tests turn it off to try the fallback). */
+  #native = fieldSizing();
 
   disconnectedCallback() { super.disconnectedCallback(); this.#resize?.disconnect(); this.#resize = undefined; }
 
@@ -615,7 +635,7 @@ export class CmLineItems extends CmLocalizedElement {
       aria-label=${this.t('cell', { column, line: index + 1 })} placeholder=${placeholder ?? nothing}
       autocomplete="off" ?disabled=${this.#isDisabled}
       aria-invalid=${shown ? 'true' : nothing} aria-describedby=${shown ? id : nothing}
-      @input=${(e: Event) => { this.#fit(e.target as HTMLTextAreaElement); this.#set(row, 'item', (e.target as HTMLTextAreaElement).value); }}
+      @input=${(e: Event) => { this.#fit([e.target as HTMLTextAreaElement]); this.#set(row, 'item', (e.target as HTMLTextAreaElement).value); }}
       @blur=${() => this.#touch(row.key, 'item')}></textarea>`;
   }
 
