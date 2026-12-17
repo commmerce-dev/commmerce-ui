@@ -51,7 +51,7 @@ const TABLE_NOISE = tablePage('<th>Customer</th><th>Notes</th><th>Signals</th><t
 // Amounts and look-alikes in narrow columns that really wrap (nd@ review of #79): "1 250,00 €" is an amount and must be
 // reported; "12 Mar", "No 12" and a phone number are not amounts and must not be.
 const narrow = (t, extra = '') => `<td style="width:48px;max-width:48px;${extra}">${t}</td>`;
-const amountRow = (i) => `<tr><td>Order ${i}: ${'placed from the store front with a long note about delivery. '.repeat(12)}</td>${narrow(`1 25${i},00 €`)}${narrow(`1${i} Mar`)}${narrow(`No 1${i}`)}${narrow(`+91987654321${i}`, 'word-break:break-all')}</tr>`;
+const amountRow = (i) => `<tr><td>Order ${i}: ${'placed from the store front with a long note about delivery. '.repeat(12)}</td>${narrow(`1 25${i},00 &euro;`)}${narrow(`1${i} Mar`)}${narrow(`No 1${i}`)}${narrow(`+91987654321${i}`, 'word-break:break-all')}</tr>`;
 const TABLE_AMOUNTS = tablePage('<th>Order</th><th>Amount</th><th>Day</th><th>Ref</th><th>Phone</th>', [1, 2, 3, 4].map(amountRow).join(''));
 
 before(async () => {
