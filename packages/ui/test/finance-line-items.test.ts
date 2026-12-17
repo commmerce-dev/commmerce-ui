@@ -613,6 +613,73 @@ describe('cm-line-items', () => {
   });
 });
 
+describe('long item text (retainer lines)', () => {
+  const LONG = 'Monthly retainer for December: store analytics, dashboard upkeep, two strategy calls, and priority support for the finance and operations teams';
+  const LONG_LINES = JSON.stringify([{ item: LONG, quantity: 1, rate: 150000, tax: 18 }, { item: 'Support hours', quantity: 12, rate: 1800, tax: 18 }]);
+  const widths = (li: CmLineItems) => ['c-qty', 'c-rate', 'c-tax', 'c-amt'].map((c) => Math.round(sr(li).querySelector(`th.${c}`)!.getBoundingClientRect().width));
+  const noScrollbar = (el: HTMLElement) => {
+    const cs = getComputedStyle(el), bw = parseFloat(cs.borderInlineStartWidth) + parseFloat(cs.borderInlineEndWidth);
+    expect(el.offsetWidth - el.clientWidth - bw).toBe(0);
+  };
+
+  it('editable: the item field grows to show 140 characters in full, from one line, and number columns keep their widths', async () => {
+    expect(LONG.length).toBeGreaterThanOrEqual(140);
+    const { li } = await mount('<div style="width:900px"><cm-line-items value=\'[{"item":"Support hours","quantity":12,"rate":1800,"tax":18}]\'></cm-line-items></div>');
+    const short = field(li, 0, 'item');
+    expect(short.localName).toBe('textarea');
+    const oneLine = short.getBoundingClientRect().height;
+    expect(oneLine).toBe(field(li, 0, 'rate').getBoundingClientRect().height); // starts at one line, as tall as the other fields
+    const before = widths(li);
+    li.value = LONG_LINES; await li.updateComplete; await new Promise((r) => requestAnimationFrame(r));
+    const ta = field(li, 0, 'item');
+    expect(ta.value).toBe(LONG);
+    expect(ta.scrollWidth).toBeLessThanOrEqual(ta.clientWidth);
+    expect(ta.scrollHeight).toBeLessThanOrEqual(ta.clientHeight + 1); // nothing hidden below
+    expect(ta.getBoundingClientRect().height).toBeGreaterThan(oneLine * 1.5);
+    expect(getComputedStyle(ta).whiteSpace).toBe('pre-wrap');
+    noScrollbar(ta);
+    expect(widths(li)).toEqual(before);
+    // The short line below stays one line.
+    expect(field(li, 1, 'item').getBoundingClientRect().height).toBe(oneLine);
+    // The item column takes the rest of the width.
+    const table = sr(li).querySelector('table')!.getBoundingClientRect().width;
+    expect(sr(li).querySelector('th.c-item')!.getBoundingClientRect().width).toBeGreaterThan(table / 3);
+  });
+
+  it('editable: typing grows the field; Enter in the item is a new line, submitted as typed', async () => {
+    const { li } = await mount('<div style="width:900px"><form><cm-line-items name="lines"></cm-line-items></form></div>');
+    const ta = field(li, 0, 'item');
+    const oneLine = ta.getBoundingClientRect().height;
+    ta.focus();
+    await userEvent.keyboard('Retainer, December{Enter}Analytics and support');
+    await li.updateComplete;
+    expect(li.lines[0].item).toBe('Retainer, December\nAnalytics and support');
+    expect(rows(li)).toHaveLength(1); // Enter added no line
+    expect(new FormData(li.closest('form')!).get('lines')).toContain('Retainer, December\\nAnalytics and support');
+    expect(ta.getBoundingClientRect().height).toBeGreaterThan(oneLine * 1.5);
+    expect(ta.scrollHeight).toBeLessThanOrEqual(ta.clientHeight + 1);
+    noScrollbar(ta);
+  });
+
+  it('with item-options the item stays a one-line input (a datalist needs one)', async () => {
+    const { li } = await mount(`<cm-line-items item-options='[{"label":"Support hours","rate":1800}]'></cm-line-items>`);
+    expect(field(li, 0, 'item').localName).toBe('input');
+    expect(field(li, 0, 'item').getAttribute('list')).toBe('saved');
+  });
+
+  it('readonly: the item text wraps instead of being cut', async () => {
+    const { li } = await mount(`<div style="width:900px"><cm-line-items readonly value='${esc(LONG_LINES)}'></cm-line-items></div>`);
+    const text = sr(li).querySelector('tbody tr .c-item .text') as HTMLElement;
+    expect(text.textContent).toBe(LONG);
+    expect(text.scrollWidth).toBeLessThanOrEqual(text.clientWidth);
+    const lineHeight = parseFloat(getComputedStyle(text).lineHeight);
+    expect(text.clientHeight).toBeGreaterThan(lineHeight * 1.5);
+    const td = text.closest('td')!;
+    expect(td.scrollWidth).toBeLessThanOrEqual(td.clientWidth);
+    expect(sr(li).querySelector('table')!.getBoundingClientRect().width).toBeLessThanOrEqual(900);
+  });
+});
+
 describe('split: CGST and SGST', () => {
   const ONE = '[{"item":"Retainer","quantity":1,"rate":3001,"tax":5}]';
   it('5% on ₹3,001 intra-state: equal gives 75.03 / 75.03, remainder 75.03 / 75.02 and a total of ₹3,151.05', () => {

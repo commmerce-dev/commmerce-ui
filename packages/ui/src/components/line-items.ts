@@ -97,6 +97,8 @@ type Undoable = (doIt: () => unknown, undoIt: () => unknown, options: { message:
 const DEFAULT_RATES = [0, 5, 12, 18, 28];
 let keys = 0;
 
+/** The browser sizes a textarea to its content itself (Chromium 123+); else CmLineItems#fit does. */
+const fieldSizing = typeof CSS !== 'undefined' && CSS.supports('field-sizing', 'content');
 const str = (v: unknown) => (v === null || v === undefined ? '' : String(v));
 /**
  * A number from the app (`value`, `lines`, a saved item): a number as given; a string is server data, read only as a
@@ -138,6 +140,9 @@ function toRows(v: unknown, fallbackTax: number): Row[] {
  * `code-label` is set), quantity, rate, tax rate, an optional discount, and the amount worked out as you type. Add a
  * line with the button or Enter in the last field of the last line; remove one with its bin button (an undo toast
  * brings it back, when cm-toast is registered). Picking a saved item (`item-options`) fills the line.
+ * The item field grows to fit long text (one line to start, words wrapped, never a scrollbar; Enter in it is a new
+ * line, submitted as typed), and takes the width the number columns leave. With `item-options` it stays a one-line
+ * field, as the saved items need. In `readonly` the item text wraps.
  *
  * It is a form control: inside a `<form>` it submits the lines as one JSON value under `name`, so a server-rendered
  * page (Django, Rails, PHP) gets them with the rest of the form. Give the starting lines as JSON in `value`. Every
@@ -328,21 +333,30 @@ export class CmLineItems extends CmLocalizedElement {
       th.c-amt { inline-size: 136px; }
       th.c-act { inline-size: 44px; }
       .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; user-select: none; }
-      input, select {
+      input, select, textarea {
         inline-size: 100%; min-inline-size: 0; block-size: var(--cm-control-height-md); padding: 0 var(--cm-space-8);
         font: inherit; font-size: var(--cm-font-size-14); color: inherit; background: transparent;
         border: var(--cm-border-1) solid transparent; border-radius: var(--cm-radius-sm);
       }
       select { padding-inline-end: var(--cm-space-4); cursor: pointer; }
+      /* The item field grows to fit its text, one line to start, words wrapped, never a scrollbar (field-sizing where
+         supported, else #fit sets the height). */
+      textarea {
+        display: block; block-size: auto; min-block-size: var(--cm-control-height-md); resize: none; overflow: hidden;
+        field-sizing: content; line-height: var(--cm-line-height-14); white-space: pre-wrap; overflow-wrap: anywhere;
+        padding-block: calc((var(--cm-control-height-md) - var(--cm-line-height-14) - 2px) / 2);
+      }
       input.num { text-align: end; }
-      input::placeholder { color: var(--cm-text-tertiary); }
-      @media (hover: hover) { input:hover, select:hover { border-color: var(--cm-border-subtle); } }
-      input:focus-visible, select:focus-visible { outline: none; border-color: var(--cm-border-strong); background: var(--cm-bg-surface); box-shadow: 0 0 0 1px var(--cm-border-strong); }
-      input[aria-invalid='true'], select[aria-invalid='true'] { border-color: var(--cm-border-critical); }
+      input::placeholder, textarea::placeholder { color: var(--cm-text-tertiary); }
+      @media (hover: hover) { input:hover, select:hover, textarea:hover { border-color: var(--cm-border-subtle); } }
+      input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; border-color: var(--cm-border-strong); background: var(--cm-bg-surface); box-shadow: 0 0 0 1px var(--cm-border-strong); }
+      input[aria-invalid='true'], select[aria-invalid='true'], textarea[aria-invalid='true'] { border-color: var(--cm-border-critical); }
       .code { block-size: 32px; font-size: var(--cm-font-size-12); color: var(--cm-text-tertiary); }
       .msg { margin: 0; padding: var(--cm-space-4) var(--cm-space-8) 0; font-size: var(--cm-type-body-xs-size); line-height: var(--cm-type-body-xs-line-height); color: var(--cm-text-critical); }
       .amt { padding-block-start: var(--cm-space-12); padding-inline-end: var(--cm-space-8); font-weight: 600; white-space: nowrap; }
       .text { display: block; padding: var(--cm-space-8); }
+      /* Long item text (a retainer line) wraps, and keeps the line breaks it was typed with. */
+      .c-item .text { white-space: pre-line; overflow-wrap: anywhere; }
       .text.sub { padding-block-start: 0; font-size: var(--cm-font-size-12); color: var(--cm-text-tertiary); }
       .lab { display: none; }
       .note { margin: var(--cm-space-8) 0 0; padding-inline: var(--cm-space-8); font-size: var(--cm-type-body-xs-size); line-height: var(--cm-type-body-xs-line-height); color: var(--cm-text-critical); }
@@ -361,6 +375,7 @@ export class CmLineItems extends CmLocalizedElement {
       @media (hover: hover) { .add:hover:not(:disabled) { background: var(--cm-bg-hover); } }
       @media (pointer: coarse) {
         input, select, .del { block-size: var(--cm-control-height-touch); font-size: var(--cm-font-size-16); }
+        textarea { min-block-size: var(--cm-control-height-touch); font-size: var(--cm-font-size-16); padding-block: calc((var(--cm-control-height-touch) - var(--cm-line-height-14) - 2px) / 2); }
         .del { inline-size: var(--cm-control-height-touch); }
         .add { block-size: var(--cm-control-height-touch); }
       }
@@ -380,7 +395,7 @@ export class CmLineItems extends CmLocalizedElement {
         .lab { display: block; padding-inline: var(--cm-space-8); font-size: var(--cm-font-size-12); line-height: 16px; color: var(--cm-text-tertiary); }
         td.c-amt .lab { padding: 0; }
       }
-      @media (forced-colors: active) { input, select { border-color: CanvasText; } }
+      @media (forced-colors: active) { input, select, textarea { border-color: CanvasText; } }
     `,
   ];
 
@@ -402,6 +417,7 @@ export class CmLineItems extends CmLocalizedElement {
   }
 
   updated() {
+    this.#fit();
     const v = this.value;
     this.#internals.setFormValue(this.#isDisabled ? null : v, v);
     // Read-only lines can't be fixed here, so, as on a native read-only input, they never block the form.
@@ -421,6 +437,27 @@ export class CmLineItems extends CmLocalizedElement {
     // A failed submit (or reportValidity) shows every message, not only those of fields left after a change.
     this.addEventListener('invalid', () => { this._showAll = true; });
   }
+
+  /**
+   * Without `field-sizing: content` (WebKit 18, Firefox): sets each item field's height from its scrollHeight, so it
+   * fits its text with no scrollbar. Again after typing and when the width changes (the text wraps differently).
+   */
+  #fit(el?: HTMLTextAreaElement) {
+    if (fieldSizing) return;
+    const all = el ? [el] : [...this.renderRoot.querySelectorAll('textarea')];
+    for (const t of all) {
+      t.style.blockSize = 'auto';
+      t.style.blockSize = `${t.scrollHeight + t.offsetHeight - t.clientHeight}px`;
+    }
+    if (!this.#resize && all.length) {
+      let width = 0;
+      this.#resize = new ResizeObserver(([e]) => { const w = e.contentRect.width; if (w !== width) { width = w; this.#fit(); } });
+      this.#resize.observe(this);
+    }
+  }
+  #resize?: ResizeObserver;
+
+  disconnectedCallback() { super.disconnectedCallback(); this.#resize?.disconnect(); this.#resize = undefined; }
 
   get #isDisabled() { return this.disabled || this.#formDisabled; }
   get #rates(): number[] {
@@ -517,13 +554,24 @@ export class CmLineItems extends CmLocalizedElement {
     const shown = err && (this._showAll || this._touched.has(`${row.key}:${field}`));
     const id = `e${row.key}-${field}`;
     const value = row[field] as string | number;
+    const msg = shown ? html`<p class="msg" id=${id}>${this.t(err!)}</p>` : nothing;
+    // The item grows to fit long text (retainer lines run 120+ characters). Saved items need <input list>, which a
+    // <textarea> can't have, so with item-options the item stays a one-line input. Enter in it is a new line.
+    if (field === 'item' && !extra.list) {
+      return html`<textarea data-f="item" rows="1" .value=${str(value)}
+        aria-label=${this.t('cell', { column, line: index + 1 })} placeholder=${extra.placeholder ?? nothing}
+        autocomplete="off" ?disabled=${this.#isDisabled}
+        aria-invalid=${shown ? 'true' : nothing} aria-describedby=${shown ? id : nothing}
+        @input=${(e: Event) => { this.#fit(e.target as HTMLTextAreaElement); this.#set(row, field, (e.target as HTMLTextAreaElement).value); }}
+        @blur=${() => this.#touch(row.key, field)}></textarea>${msg}`;
+    }
     return html`<input data-f=${field} class=${extra.num ? 'num' : field === 'code' ? 'code' : ''} .value=${this.#text(value)}
         aria-label=${this.t('cell', { column, line: index + 1 })} placeholder=${extra.placeholder ?? nothing}
         inputmode=${extra.mode ?? nothing} list=${extra.list ?? nothing} autocomplete="off" ?disabled=${this.#isDisabled}
         aria-invalid=${shown ? 'true' : nothing} aria-describedby=${shown ? id : nothing}
         @input=${(e: Event) => this.#set(row, field, (e.target as HTMLInputElement).value)}
         @blur=${() => this.#touch(row.key, field)}
-        @keydown=${(e: KeyboardEvent) => this.#onKey(e, index, field)}>${shown ? html`<p class="msg" id=${id}>${this.t(err!)}</p>` : nothing}`;
+        @keydown=${(e: KeyboardEvent) => this.#onKey(e, index, field)}>${msg}`;
   }
 
   render() {
