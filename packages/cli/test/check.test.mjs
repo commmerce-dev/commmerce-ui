@@ -33,6 +33,15 @@ const TABLE_BAD = tablePage('<th>When</th><th>Article</th><th>Helpful</th><th>Re
   feedbackRows({ date: '', wrap: (t) => t, blank: '' }));
 const TABLE_GOOD = tablePage('<th data-type="date">When</th><th>Article</th><th>Helpful</th><th>Their words</th>',
   feedbackRows({ date: '', wrap: (t, n) => `<div data-lines="${n}">${t}</div>`, blank: null }).replace(/<td><\/td>/g, '').replace(/<td>null<\/td>/g, ''));
+// Things that must NOT be reported (nd@ review of #74): comments that mention dates or versions, a list of signals,
+// controls, IP addresses, a deliberate two-line date cell, and a date column whose cells opt out with data-type="text".
+const noiseRow = (i) => `<tr><td>Ravi Stores ${i}</td>
+  <td><div data-lines="3">Called on 12 Mar 2026 at 10:30, asked about v1.2.10 and the 10.0.0.12 printer. ${'Long note. '.repeat(30)}</div></td>
+  <td><ul style="margin:0;padding:0"><li><div data-lines="1">Stopped paying</div></li><li><div data-lines="1">No orders</div></li><li><div data-lines="1">Low stock</div></li><li><div data-lines="1">Support tickets</div></li></ul></td>
+  <td><cm-toggle accessible-label="Active"></cm-toggle></td><td>10.0.0.${i}</td>
+  <td><div>18 Nov 2026</div><div>9:22 PM</div></td><td data-type="text">18 Nov 2026 at 9:22 PM by Priya Sharma</td></tr>`;
+const TABLE_NOISE = tablePage('<th>Customer</th><th>Notes</th><th>Signals</th><th>Active</th><th>IP</th><th>Seen</th><th data-sort="date">Changed</th>',
+  [1, 2, 3, 4].map(noiseRow).join(''));
 
 before(async () => {
   // The built cdn.js is served at a hosted-build address (/commmerceui/v/1.0.0/) so the version is detected.
@@ -44,6 +53,7 @@ before(async () => {
     if (req.url === '/good') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(GOOD); }
     if (req.url === '/table-bad') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(TABLE_BAD); }
     if (req.url === '/table-good') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(TABLE_GOOD); }
+    if (req.url === '/table-noise') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(TABLE_NOISE); }
     res.writeHead(404); res.end();
   });
   await new Promise((r) => assets.listen(0, '127.0.0.1', r));
@@ -102,4 +112,9 @@ test('tables: squeezed columns, wrapping dates and blank columns are found; a ta
   assert.deepEqual(good.findings.filter((f) => f.check === 'table-layout'), []);
   const phone = await checkPage(`${site.base}/table-bad`, { widths: [390], axe: false });
   assert.deepEqual(phone.findings.filter((f) => f.check === 'table-layout'), [], 'phones are left to the mobile strategy');
+});
+
+test('tables: no false alarms for comments with dates, lists, controls, IPs, two-line dates or opted-out cells', async () => {
+  const r = await checkPage(`${site.base}/table-noise`, { widths: [1280], axe: false });
+  assert.deepEqual(r.findings.filter((f) => f.check === 'table-layout'), [], JSON.stringify(r.findings.filter((f) => f.check === 'table-layout'), null, 1));
 });

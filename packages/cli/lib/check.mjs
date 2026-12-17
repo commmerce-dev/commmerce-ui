@@ -112,42 +112,53 @@ function inspect({ tags, native }) {
   // scrolls or turns into cards, which the data table handles.
   const tables = [];
   if (innerWidth >= 768) {
-    const DATE = /\b\d{1,2}\s+[A-Za-z]{3,9}\.?,?\s+\d{4}\b|\b[A-Za-z]{3,9}\.?\s+\d{1,2},?\s+\d{4}\b|\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}[/.]\d{1,2}[/.]\d{2,4}\b|\b\d{1,2}:\d{2}\b/;
-    const NUMBER = /^[-+−]?\s?(\p{Sc}|[A-Z]{1,3}\.?)?\s?[\d.,]*\d\s?%?$/u;
-    const lines = (/** @type {HTMLElement} */ cell) => {
+    // A cell counts as a date or a number only when that is ALL it holds ("18 Nov 2026 at 9:22 PM", "Rs. 1,250"), not
+    // when a comment mentions one. Bounded quantifiers only (no catastrophic backtracking).
+    const T = String.raw`\d{1,2}[:.]\d{2}(?::\d{2})?(?:\s?[ap]\.?m\.?)?`;
+    const D = String.raw`\d{1,2}\.?\s+\p{L}{3,12}\.?,?\s+\d{4}|\p{L}{3,12}\.?\s+\d{1,2},?\s+\d{4}|\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?)?|\d{1,2}[/.]\d{1,2}[/.]\d{2,4}`;
+    const DATE = new RegExp(String.raw`^(?:(?:${D})(?:,?\s+(?:at\s+)?${T})?|${T})$`, 'iu');
+    const NUMBER = /^[-+−(]?\s?(?:\p{Sc}|\p{L}{1,3}\.?)?\s?\p{Nd}[\p{Nd}.,   ]{0,30}\s?(?:%|\p{Sc}|\p{L}{1,3}\.?)?\)?$/u;
+    // Inline text only: a cell with a picture, a control, a list, a block or a clamp ([data-lines]) has no "lines of
+    // text" to count, so it is never called squeezed or wrapping.
+    const INLINE = new Set(['a', 'span', 'strong', 'b', 'em', 'i', 'code', 'small', 'time', 'abbr', 'bdi', 'bdo', 'mark', 'sub', 'sup', 'u', 's', 'data', 'q', 'cite', 'kbd', 'samp', 'var']);
+    const textLines = (/** @type {HTMLElement} */ cell) => {
+      if ([...cell.querySelectorAll('*')].some((el) => !INLINE.has(el.localName))) return null;
+      const text = (cell.textContent ?? '').trim();
+      if (!text) return null;
       const range = document.createRange(); range.selectNodeContents(cell);
-      const h = range.getBoundingClientRect().height; const cs = getComputedStyle(cell);
-      const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.3;
-      return h ? Math.round(h / lh) : 0;
+      const tops = [];
+      for (const r of range.getClientRects()) if (r.width > 0 && r.height > 0 && !tops.some((t) => Math.abs(t - r.top) < 2)) tops.push(r.top);
+      return tops.length;
     };
-    for (const table of [...document.querySelectorAll('table')].filter(visible).slice(0, 10)) {
+    [...document.querySelectorAll('table')].filter(visible).slice(0, 10).forEach((table, tableIndex) => {
       const body = [...table.tBodies].flatMap((b) => [...b.rows]).filter((r) => r.cells.length > 1).slice(0, 50);
-      if (body.length < 2) continue;
+      if (body.length < 2) return;
       const heads = [...(table.tHead?.rows[0]?.cells ?? [])];
       const count = Math.max(...body.map((r) => r.cells.length));
       const name = (i) => (heads[i]?.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 30) || `column ${i + 1}`;
       const cols = Array.from({ length: count }, (_, i) => {
         const cells = body.map((r) => r.cells[i]).filter((c) => c && c.colSpan === 1);
-        const filled = cells.filter((c) => (c.textContent ?? '').trim() || c.querySelector('img, svg, cm-icon, cm-badge, cm-avatar, input, button, cm-button'));
-        const widths = cells.map((c) => c.getBoundingClientRect().width);
-        const ls = filled.map(lines).sort((a, b) => a - b);
-        const wrapped = (re) => filled.filter((c) => re.test((c.textContent ?? '').trim()) && lines(c) > 1);
-        return { i, name: name(i), width: Math.round(Math.max(0, ...widths)), rows: cells.length, filled: filled.length,
-          medianLines: ls.length ? ls[Math.floor(ls.length / 2)] : 0, maxLines: ls.length ? ls[ls.length - 1] : 0,
-          dates: wrapped(DATE).length, numbers: wrapped(NUMBER).length, sample: (filled[0]?.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 40) };
+        const filled = cells.filter((c) => (c.textContent ?? '').trim() || c.childElementCount > 0);
+        const texts = filled.map((c) => ({ text: (c.textContent ?? '').trim().replace(/\s+/g, ' '), lines: textLines(c) })).filter((x) => x.lines != null);
+        const ls = texts.map((x) => x.lines).sort((a, b) => a - b);
+        // A date (number) column: most of its filled cells are only a date (number); report the ones that wrap.
+        const kind = (re) => { const m = texts.filter((x) => re.test(x.text)); return m.length * 2 > filled.length ? m.filter((x) => x.lines > 1).length : 0; };
+        return { i, name: name(i), width: Math.round(Math.max(0, ...cells.map((c) => c.getBoundingClientRect().width))), rows: cells.length,
+          filled: filled.length, textCells: texts.length, medianLines: ls.length ? ls[Math.floor(ls.length / 2)] : 0,
+          dates: kind(DATE), numbers: kind(NUMBER), sample: (texts.find((x) => x.lines > 1) ?? texts[0])?.text.slice(0, 40) ?? '' };
       });
-      const widest = cols.reduce((a, b) => (b.width > a.width ? b : a), cols[0]);
+      const widest = cols.reduce((x, y) => (y.width > x.width ? y : x), cols[0]);
       /** @type {any[]} */
       const problems = [];
       for (const c of cols) {
-        // Squeezed: most of its cells wrap onto 4+ lines in a narrow column while another column is far wider.
-        if (c.filled >= 2 && c.medianLines >= 4 && c.width < 160 && widest !== c && widest.width >= c.width * 2.5) problems.push({ kind: 'squeezed', ...c, widest: { name: widest.name, width: widest.width } });
+        // Squeezed: most of its text cells wrap onto 4+ lines in a narrow column while another column is far wider.
+        if (c.textCells >= 2 && c.sample && c.medianLines >= 4 && c.width < 160 && widest !== c && widest.width >= c.width * 2.5) problems.push({ kind: 'squeezed', ...c, widest: { name: widest.name, width: widest.width } });
         if (c.dates) problems.push({ kind: 'date-wraps', ...c });
         else if (c.numbers) problems.push({ kind: 'number-wraps', ...c });
         if (c.rows >= 3 && c.filled === 0 && heads[c.i] && (heads[c.i].textContent ?? '').trim()) problems.push({ kind: 'empty', ...c });
       }
-      if (problems.length) tables.push({ element: describe(table), problems });
-    }
+      if (problems.length) tables.push({ element: describe(table), index: tableIndex, inDataTable: !!table.closest('cm-data-table'), problems });
+    });
   }
 
   return { defined, used, version, overflow, small: [...small.values()].slice(0, 10), tiny: [...tiny.values()].slice(0, 10), natives, tables, title: document.title };
@@ -199,19 +210,22 @@ export async function checkPage(url, opts = {}) {
       for (const s of r.small) if (!seen.has(`s${s.element}`)) { seen.add(`s${s.element}`); add({ check: 'small-text', severity: 'major', width, element: s.element, problem: `Text is ${s.size}px ("${s.text}"); nothing in the admin is under 12px.`, fix: 'Use the type scale: body 14px (--cm-font-size-*), supporting text 12px; or a component that sets its own text.' }); }
       for (const t of r.tiny) if (!seen.has(`t${t.element}`)) { seen.add(`t${t.element}`); add({ check: 'target-size', severity: 'major', width, element: t.element, problem: `Target "${t.label}" is ${t.w}x${t.h}px, under 24x24 (WCAG 2.5.8).`, fix: 'Use cm-button (36px; icon-only buttons are square) or give the control at least 24x24px.', component: 'cm-button' }); }
       for (const t of r.tables) for (const p of t.problems) {
-        const key = `tb${t.element}|${p.kind}|${p.i}`;
+        const key = `tb${t.index}|${p.kind}|${p.i}`;
         if (seen.has(key)) continue;
         seen.add(key);
         const col = `"${p.name}"`;
         if (p.kind === 'squeezed') add({ check: 'table-layout', severity: 'major', width, element: t.element, component: 'cm-data-table',
           problem: `Column ${col} is squeezed to ${p.width}px, so its text wraps onto ${p.medianLines}+ lines ("${p.sample}"), while "${p.widest.name}" takes ${p.widest.width}px.`,
-          fix: 'Keep long free text from claiming the table: wrap it in <div data-lines="2"> to "4" inside the cell (or use columns with lines/width). Short labels such as titles get data-lines="2"; dates and numbers get data-type on the heading.' });
+          fix: t.inDataTable ? 'Keep long free text from claiming the table: wrap it in <div data-lines="2"> to "4" inside the cell (or use columns with lines/width). Short labels such as titles get data-lines="2"; dates and numbers get data-type on the heading.'
+            : 'Put the table inside <cm-data-table> and wrap long free text in <div data-lines="2"> to "4" inside the cell; or give the long column a max-width in your own CSS.' });
         else if (p.kind === 'date-wraps') add({ check: 'table-layout', severity: 'major', width, element: t.element, component: 'cm-data-table',
           problem: `Dates in column ${col} wrap onto several lines (${p.dates} of ${p.filled} cells, e.g. "${p.sample}").`,
-          fix: 'Mark the column as a date: <th data-type="date"> (Commmerce UI 1.32+ applies it to every cell; before that put data-type="date" on each <td>), or a columns entry with type: \'date\'. Dates never wrap.' });
+          fix: t.inDataTable ? 'Mark the column as a date: <th data-type="date"> (Commmerce UI 1.32+ applies it to every cell; before that put data-type="date" on each <td>), or a columns entry with type: \'date\'. Dates never wrap.'
+            : 'Use <cm-data-table> with <th data-type="date">, or white-space: nowrap on these cells in your own CSS.' });
         else if (p.kind === 'number-wraps') add({ check: 'table-layout', severity: 'major', width, element: t.element, component: 'cm-data-table',
           problem: `Numbers in column ${col} wrap onto several lines (${p.numbers} of ${p.filled} cells, e.g. "${p.sample}").`,
-          fix: 'Mark the column numeric or money: <th data-type="numeric|money"> (or type in columns). Numbers never wrap and line up at the end.' });
+          fix: t.inDataTable ? 'Mark the column numeric or money: <th data-type="numeric|money"> (or type in columns). Numbers never wrap and line up at the end.'
+            : 'Use <cm-data-table> with <th data-type="numeric|money">, or white-space: nowrap and text-align: end on these cells in your own CSS.' });
         else if (p.kind === 'empty') add({ check: 'table-layout', severity: 'minor', width, element: t.element, component: 'cm-data-table',
           problem: `Column ${col} is blank in all ${p.rows} rows shown.`,
           fix: 'Leave the column out when it has nothing to show. In a column that does have values, show a dash ("—") for a missing one, so the row does not look broken.' });
