@@ -792,7 +792,7 @@ describe('data table: hand-written table columns (1.32)', () => {
     dt.rows = [{ title: TITLE, words: LONG, total: 'Rs. 1,250' }];
     await settle(dt);
     const [narrow, wide] = [...dt.shadowRoot!.querySelectorAll<HTMLElement>('tbody .t.lines')];
-    const inner = (el: HTMLElement) => { const td = el.closest('td')!; const cs = getComputedStyle(td); return td.clientWidth - parseFloat(cs.paddingInlineStart) - parseFloat(cs.paddingInlineEnd); };
+    const inner = (el: HTMLElement) => { const cell = el.parentElement!; const cs = getComputedStyle(cell); return cell.clientWidth - parseFloat(cs.paddingInlineStart) - parseFloat(cs.paddingInlineEnd); };
     // 100px: the 160px min would overflow the cell; the column's width wins.
     expect(narrow.getBoundingClientRect().width).toBeLessThanOrEqual(100.5);
     expect(Math.abs(narrow.getBoundingClientRect().width - inner(narrow))).toBeLessThan(1);
