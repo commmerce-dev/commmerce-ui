@@ -731,7 +731,7 @@ describe('data table: hand-written table columns (1.32)', () => {
     </tbody></table></cm-data-table></div>`;
     const dt = document.querySelector('cm-data-table') as CmDataTable;
     await settle(dt);
-    return table;
+    return dt;
   };
   const title = () => document.querySelector<HTMLElement>('tbody tr [data-lines="2"]')!;
   const words = () => document.querySelector<HTMLElement>('tbody tr [data-lines="3"]')!;
