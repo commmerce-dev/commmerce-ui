@@ -73,6 +73,26 @@ describe('built-in text: finance (1.32)', () => {
   });
 });
 
+describe('built-in text: finance batch B (1.32)', () => {
+  it('cm-line-items, cm-totals, cm-document-view and cm-match-panel have their own namespaces and follow the language', async () => {
+    const d = getDefaultStrings();
+    expect(d.lineItems.add).toBe('Add line');
+    expect(d.lineItems.quantityPositive).toBe('Quantity must be more than 0');
+    expect(d.totals.cgst).toBe('CGST {rate}');
+    expect(d.documentView.back).toBe('Back to list');
+    expect(d.matchPanel.sure).toBe('{percent} sure');
+    setStrings({ lineItems: { add: 'Añadir línea', remove: 'Quitar línea {line}' }, totals: { total: 'Total a pagar' }, matchPanel: { match: 'Conciliar' } }, 'es');
+    document.documentElement.lang = 'es-MX';
+    const li = await mount<HTMLElement & { updateComplete: Promise<unknown> }>('<cm-line-items value=\'[{"item":"A","quantity":1,"rate":5,"tax":0}]\'></cm-line-items>');
+    expect(li.shadowRoot!.querySelector('.add')!.textContent!.trim()).toBe('Añadir línea');
+    expect(li.shadowRoot!.querySelector('.del')!.getAttribute('aria-label')).toBe('Quitar línea 1');
+    const tot = await mount<HTMLElement & { updateComplete: Promise<unknown> }>('<cm-totals subtotal="5"></cm-totals>');
+    expect(tot.shadowRoot!.querySelector('.total dt')!.textContent).toBe('Total a pagar');
+    const mp = await mount<HTMLElement & { updateComplete: Promise<unknown> }>('<cm-match-panel left=\'[{"id":"a","description":"X","amount":1}]\' right=\'[{"id":"b","title":"Y"}]\'></cm-match-panel>');
+    expect(mp.shadowRoot!.querySelector('.cand button')!.textContent!.trim()).toBe('Conciliar');
+  });
+});
+
 describe('built-in text: per component', () => {
   it('existing label properties still win, and an explicit empty string stays empty', async () => {
     const bar = await mount<CmSaveBar>('<cm-save-bar open save-label="Publish" message=""></cm-save-bar>');

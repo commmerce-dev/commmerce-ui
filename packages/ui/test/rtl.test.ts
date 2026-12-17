@@ -283,6 +283,24 @@ describe('right-to-left', () => {
     expect(tr.querySelector('th')!.getBoundingClientRect().left).toBeGreaterThan(tr.querySelector('td')!.getBoundingClientRect().left);
   });
 
+  it('finance batch B (1.32): line items, totals, document view and match panel lay out from the right', async () => {
+    const li = await mountRtl<HTMLElement & { updateComplete: Promise<unknown> }>(`<div style="width:900px"><cm-line-items value='[{"item":"Support","quantity":2,"rate":100,"tax":18}]'></cm-line-items></div>`, 'cm-line-items');
+    const tr = li.shadowRoot!.querySelector('tbody tr')!;
+    expect(tr.querySelector('.c-item')!.getBoundingClientRect().left).toBeGreaterThan(tr.querySelector('.c-amt')!.getBoundingClientRect().left);
+    const tot = await mountRtl<HTMLElement & { updateComplete: Promise<unknown> }>(`<div style="width:400px"><cm-totals subtotal="100" tax-rate="18" supply="inter"></cm-totals></div>`, 'cm-totals');
+    const row = tot.shadowRoot!.querySelector('.row')!;
+    expect(row.querySelector('dt')!.getBoundingClientRect().left).toBeGreaterThan(row.querySelector('dd')!.getBoundingClientRect().left);
+    const dv = await mountRtl<HTMLElement & { updateComplete: Promise<unknown> }>(`<div style="width:1100px"><cm-document-view status="Paid" status-tone="success"><nav slot="list">List</nav><div>Doc</div></cm-document-view></div>`, 'cm-document-view');
+    await nextFrame();
+    const list = dv.shadowRoot!.querySelector('.list')!.getBoundingClientRect(), sheet = dv.shadowRoot!.querySelector('.page')!.getBoundingClientRect();
+    expect(list.left).toBeGreaterThan(sheet.left);
+    const rib = dv.shadowRoot!.querySelector('.ribbon')!.getBoundingClientRect();
+    expect(rib.left + rib.width / 2).toBeLessThan(sheet.left + sheet.width / 2); // the ribbon moves to the top left corner
+    const mp = await mountRtl<HTMLElement & { updateComplete: Promise<unknown> }>(`<div style="width:1000px"><cm-match-panel left='[{"id":"a","description":"Bank charges","amount":-590}]' right='[{"id":"x","title":"Charge","amount":590,"confidence":90}]'></cm-match-panel></div>`, 'cm-match-panel');
+    const [lcol, rcol] = [...mp.shadowRoot!.querySelectorAll('.col')].map((c) => c.getBoundingClientRect().left);
+    expect(lcol).toBeGreaterThan(rcol);
+  });
+
   it('charts: time still runs left to right and the arrows are not mirrored; legend, tooltip text and bar names follow the page', async () => {
     const el = await mountRtl<HTMLElement & { updateComplete: Promise<unknown> }>(`<div style="width:600px"><cm-chart label="Orders" labels="Mon,Tue,Wed"
       series='[{"name":"Online","values":[1,2,3]},{"name":"Shop","values":[3,2,1]}]'></cm-chart></div>`, 'cm-chart');
