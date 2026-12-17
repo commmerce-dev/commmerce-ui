@@ -75,6 +75,19 @@ describe('cm-aging-bar', () => {
     expect(shadow(el, '.legend')).not.toBeNull();
   });
 
+  it('a net negative bucket (an advance) counts in the spoken total, as it is listed; widths ignore it', async () => {
+    const el = await mount(`<cm-aging-bar label="Owed to you" buckets='[{"label":"Not due","value":5000},{"label":"1–30 days","value":-1200},{"label":"Over 30 days","value":2000}]'></cm-aging-bar>`);
+    expect(shadow(el, '.bar').getAttribute('aria-label')).toBe('Owed to you: Not due ₹5,000.00, 1–30 days minus ₹1,200.00, Over 30 days ₹2,000.00. Total ₹5,800.00');
+    const segs = all(el, '.seg');
+    expect(segs).toHaveLength(2);
+    const [a, b] = segs.map((s) => s.getBoundingClientRect().width);
+    expect(a / b).toBeCloseTo(5000 / 2000, 0);
+    // Only credits: nothing to draw, but the text still says what is there.
+    const credit = await mount('<cm-aging-bar label="Owed to you" buckets="[0, -300]"></cm-aging-bar>');
+    expect(shadow(credit, '.bar').getAttribute('aria-label')).toBe('Owed to you: Not due ₹0.00, 1–30 days minus ₹300.00. Total minus ₹300.00');
+    expect(all(credit, '.seg')).toHaveLength(0);
+  });
+
   it('all zero reads "Nothing outstanding"', async () => {
     const el = await mount('<cm-aging-bar label="You owe" buckets="[0,0,0,0,0]"></cm-aging-bar>');
     expect(shadow(el, '.bar').getAttribute('aria-label')).toBe('You owe: Nothing outstanding');

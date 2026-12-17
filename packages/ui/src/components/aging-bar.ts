@@ -136,19 +136,22 @@ export class CmAgingBar extends CmLocalizedElement {
     const words = moneyWords((k, vars) => this.t(k, vars));
     const format = (n: number, o?: Intl.NumberFormatOptions) => this.formatNumber(n, o);
     const money = (v: number, notation: 'standard' | 'compact') => formatMoney(v, { currency: this.currency ?? '', notation, locale: this.locale }, format, words);
-    const total = list.reduce((s, b) => s + Math.max(0, b.value), 0);
+    // The spoken total adds the buckets as listed, a net negative one (an advance, a credit note) too; the bar's
+    // widths share out only the positive ones.
+    const total = Math.round(list.reduce((s, b) => s + b.value, 0) * 1e4) / 1e4;
+    const drawn = list.reduce((s, b) => s + Math.max(0, b.value), 0);
     const n = list.length;
     const showLegend = this.legend ?? !this.compact;
     const parts = list.map((b) => this.t('bucket', { name: b.label, amount: money(b.value, 'standard').spoken })).join(', ');
-    const alt = total <= 0 && n ? (this.label ? `${this.label}: ${this.t('empty')}` : this.t('empty'))
+    const alt = list.every((b) => b.value === 0) && n ? (this.label ? `${this.label}: ${this.t('empty')}` : this.t('empty'))
       : this.label ? this.t('summary', { label: this.label, buckets: parts, total: money(total, 'standard').spoken }) : this.t('summaryNoLabel', { buckets: parts, total: money(total, 'standard').spoken });
     const color = finColor(this.kind);
     // Room for a label: the segment's share of the bar (less the 2px gaps), with 8px either side.
-    const room = (v: number) => (this._w - 2 * Math.max(0, list.filter((b) => b.value > 0).length - 1)) * (v / total) - 16;
+    const room = (v: number) => (this._w - 2 * Math.max(0, list.filter((b) => b.value > 0).length - 1)) * (v / drawn) - 16;
     const font = `600 12px ${getComputedStyle(this).fontFamily || 'sans-serif'}`;
     return html`
       <div part="bar" class="bar" role="img" aria-label=${alt} style=${color ? `--_c:${color}` : nothing}>
-        ${total > 0 ? list.map((b, i) => {
+        ${drawn > 0 ? list.map((b, i) => {
           if (b.value <= 0) return nothing;
           const m = money(b.value, 'compact'), short = m.visual;
           const fits = !this.compact && this._w > 0 && textWidth(short, font) <= room(b.value);
