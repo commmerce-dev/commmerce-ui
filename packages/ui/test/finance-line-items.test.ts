@@ -79,6 +79,18 @@ describe('invoice arithmetic: whole paise, no float drift', () => {
     expect(toNumber('')).toBeNull();
   });
 
+  it('reads direction marks and other scripts\' digits and decimal signs: "\u200e-5", "١٢٫٥", "१२.५", "۱٬۲۰۰"', () => {
+    expect(toNumber('\u200e-5')).toBe(-5);
+    expect(toNumber('\u061c-5')).toBe(-5);
+    expect(toNumber('\u200f\u22125')).toBe(-5);
+    expect(toNumber('\u200e\u22125')).toBe(-5);
+    expect(toNumber('١٢٫٥')).toBe(12.5);
+    expect(toNumber('१२.५')).toBe(12.5);
+    expect(toNumber('১২০০.৫')).toBe(1200.5);
+    expect(toNumber('۱٬۲۰۰٫۵')).toBe(1200.5);
+    expect(toNumber('١٢٫٥', true)).toBe(12.5);
+  });
+
   it('refuses numbers too big to work out in paise (toFixed writes 1e21 and up as "1e+21", which BigInt can\'t read)', () => {
     expect(toNumber('1'.repeat(22))).toBeNull();
     expect(toNumber(1e21)).toBeNull();
@@ -197,6 +209,32 @@ describe('cm-line-items: decimal-comma languages', () => {
     expect(li.lines[0].rate).toBe(99.5);
     expect(field(li, 0, 'rate').value).toBe('99,5');
   });
+
+  for (const lang of ['mr', 'ar-EG']) {
+    it(`lang="${lang}": a server number is shown in Latin digits and stays editable; the language's own digits are read when typed`, async () => {
+      const { li } = await mount(`<form><cm-line-items name="lines" value='[{"item":"Seva","quantity":2,"rate":1200.5,"tax":18},{"item":"Credit","quantity":1,"rate":-5,"tax":0}]'></cm-line-items></form>`, lang);
+      const rate = field(li, 0, 'rate');
+      expect(rate.value).toBe('1200.5');
+      expect(field(li, 1, 'rate').value).toMatch(/^[\u200e\u200f\u061c]?-5$/); // Intl may put a direction mark before the minus
+      // The person appends a digit to the rate as shown.
+      rate.value += '5'; rate.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+      await li.updateComplete;
+      expect(li.lines[0].rate).toBe(1200.55);
+      expect(li.checkValidity()).toBe(true);
+      // Typing into the negative rate as shown (direction mark and all) keeps it a number.
+      const neg = field(li, 1, 'rate');
+      neg.value = `${neg.value}0`; neg.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+      await li.updateComplete;
+      expect(li.lines[1].rate).toBe(-50);
+      // The language's own digits, typed.
+      const digits = lang === 'mr' ? '१२.५' : '١٢٫٥';
+      const q = field(li, 0, 'quantity');
+      q.value = digits; q.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+      await li.updateComplete;
+      expect(li.lines[0].quantity).toBe(12.5);
+      expect(li.checkValidity()).toBe(true);
+    });
+  }
 
   it('readonly in lang="de" shows the quantity in German', async () => {
     const { li } = await mount(`<cm-line-items readonly value='[{"item":"Beratung","quantity":1.5,"rate":10,"tax":19}]'></cm-line-items>`, 'de');

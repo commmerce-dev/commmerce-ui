@@ -386,11 +386,16 @@ export class CmLineItems extends CmLocalizedElement {
     const r = this.#rates;
     return r.includes(18) ? 18 : r[r.length - 1] ?? 0;
   }
-  get #decimalComma() { return this.formatNumber(1.5).includes(','); }
-  /** A number field's value: a number as given, or the text typed read in the page language. */
+  get #decimalComma() { return this.formatNumber(1.5, { numberingSystem: 'latn' }).includes(','); }
+  /** A number field's value: a number as given, or the text typed read in the page language (its own digits too). */
   #num(v: string | number) { return typeof v === 'number' ? toNumber(v) : toNumber(v, this.#decimalComma); }
-  /** A number field's text: a number as given is written in the page language, without grouping ("1200,5" in German). */
-  #text(v: string | number) { return typeof v === 'number' ? this.formatNumber(v, { useGrouping: false, maximumFractionDigits: 10 }) : v; }
+  /**
+   * A number field's text: a number as given is written with the page language's decimal sign, without grouping, in
+   * Latin digits ("1200,5" in German, "1200.5" in Marathi or Egyptian Arabic), so it can be edited and read back.
+   */
+  #text(v: string | number) {
+    return typeof v === 'number' ? this.formatNumber(v, { useGrouping: false, maximumFractionDigits: 10, numberingSystem: 'latn' }) : v;
+  }
   #blank(): Row { return { key: ++keys, item: '', code: '', quantity: '1', rate: '', tax: this.#defaultTax, discount: '' }; }
   #isBlank(r: Row) { return !r.item.trim() && !filled(r.rate); }
 

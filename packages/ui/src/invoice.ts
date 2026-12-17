@@ -82,13 +82,30 @@ export interface TotalsOptions {
 export const MAX_NUMBER = 1e13;
 const inRange = (n: number) => (Number.isFinite(n) && Math.abs(n) < MAX_NUMBER ? n : null);
 
-/** A number from a field or attribute, or null (also for MAX_NUMBER and up). Commas, spaces and underscores (grouping) are ignored. */
+/**
+ * Any script's decimal digit as 0-9: "१२" (Devanagari), "١٢" (Arabic-Indic), "۱۲" (Persian) → "12". Unicode puts each
+ * script's digits 0-9 in a run of ten code points, and runs of several scripts sit back to back, so a digit's value is
+ * its distance from the start of its run, modulo 10.
+ */
+function latinDigits(s: string): string {
+  return s.replace(/[^\P{Nd}0-9]/gu, (d) => {
+    let start = d.codePointAt(0)!;
+    while (/\p{Nd}/u.test(String.fromCodePoint(start - 1))) start--;
+    return String((d.codePointAt(0)! - start) % 10);
+  });
+}
+
+/**
+ * A number from a field or attribute, or null (also for MAX_NUMBER and up). Commas, spaces and underscores (grouping)
+ * are ignored. Also read: any script's digits, the Arabic decimal and grouping signs (٫ ٬), U+2212 minus, and the
+ * direction marks (U+200E, U+200F, U+061C) Intl writes before a minus in Arabic, Hebrew, Persian and Urdu.
+ */
 export function toNumber(v: unknown, decimalComma = false): number | null {
   if (typeof v === 'number') return inRange(v);
   if (v === null || v === undefined) return null;
-  let s = String(v).trim().replace(/[\s_  ']/g, '').replace(/−/g, '-');
+  let s = latinDigits(String(v)).replace(/[\s_\u00a0\u202f'\u200e\u200f\u061c\u066c]/g, '').replace(/\u2212/g, '-');
   if (!s) return null;
-  s = decimalComma ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+  s = (decimalComma ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '')).replace('\u066b', '.');
   if (!/^[-+]?(\d+\.?\d*|\.\d+)$/.test(s)) return null;
   return inRange(Number(s));
 }
