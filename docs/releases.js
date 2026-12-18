@@ -1,6 +1,11 @@
 // Release notes, newest first. Cloud build sessions add an entry here when a batch ships
 // (an <h2 id="vX-Y-Z"> heading and a list). Plain HTML; internal links use href="#/path".
 export const releaseNotes = `
+  <h2 id="unreleased">Unreleased (next: v1.32.6)</h2>
+  <p>A sharper table check. Not released yet: the version number is set when this ships.</p>
+  <ul>
+    <li><code>commmerce check</code>: amounts grouped with spaces (&ldquo;1&nbsp;250,00&nbsp;&euro;&rdquo;, &ldquo;1&nbsp;250&nbsp;kr&rdquo;) count as numbers, so a wrapping column of them is reported. &ldquo;12 Mar&rdquo;, &ldquo;No 12&rdquo;, invoice numbers such as &ldquo;INV 1042&rdquo; and phone numbers written without spaces no longer do. Letters around an amount count only as a currency (an ISO code, &ldquo;Rs.&rdquo;, &ldquo;kr&rdquo;, &ldquo;R$&rdquo;) or a unit (&ldquo;12 Nos&rdquo;, &ldquo;5 Kg&rdquo;, &ldquo;1.5 Lakh&rdquo;, &ldquo;Dr&rdquo;/&ldquo;Cr&rdquo;).</li>
+  </ul>
   <h2 id="v1-32-5">v1.32.5</h2>
   <p>Changes for invoice forms.</p>
   <ul>
