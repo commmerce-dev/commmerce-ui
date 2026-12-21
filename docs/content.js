@@ -3963,7 +3963,8 @@ ${outreachEvents}
 </cm-document-view>` },
       { title: 'A PDF your app made', description: 'Without `paper`, the default slot is just the document area: put your app\'s `<iframe>` of the PDF or an image of a scanned bill there. The list and toolbar use a few of the first example\'s classes.',
         html: `<style>
-  .inv-list a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 12px 16px; padding-inline-start: 13px; color: inherit; text-decoration: none; border-block-end: 1px solid var(--cm-border-subtle); border-inline-start: 3px solid var(--cm-action-primary); background: var(--cm-bg-hover); }
+  .inv-list a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 12px 16px; padding-inline-start: 13px; color: inherit; text-decoration: none; border-block-end: 1px solid var(--cm-border-subtle); border-inline-start: 3px solid transparent; }
+  .inv-list a[aria-current="page"] { background: var(--cm-bg-hover); border-inline-start-color: var(--cm-action-primary); }
   .inv-list small { font-size: 12px; color: var(--cm-text-tertiary); }
   .inv-list .a { font-weight: 600; text-align: end; } .inv-list .s { justify-self: end; }
   .inv-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; flex: 1; }
