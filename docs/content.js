@@ -35,7 +35,7 @@ export const invoiceCss = `<style>
   /* List pane: a search, then one link per invoice. */
   .inv-find { padding: 12px; border-block-end: 1px solid var(--cm-border-subtle); }
   .inv-list { display: flex; flex-direction: column; }
-  .inv-list a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 12px 16px 12px 13px; color: inherit; text-decoration: none; border-block-end: 1px solid var(--cm-border-subtle); border-inline-start: 3px solid transparent; }
+  .inv-list a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 12px 16px; padding-inline-start: 13px; color: inherit; text-decoration: none; border-block-end: 1px solid var(--cm-border-subtle); border-inline-start: 3px solid transparent; }
   .inv-list a:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: -2px; }
   @media (hover: hover) { .inv-list a:hover { background: var(--cm-bg-hover); } }
   .inv-list a[aria-current="page"] { background: var(--cm-bg-hover); border-inline-start-color: var(--cm-action-primary); }
@@ -44,7 +44,7 @@ export const invoiceCss = `<style>
   .inv-list .a { font-weight: 600; font-variant-numeric: tabular-nums; text-align: end; }
   .inv-list .s { justify-self: end; }
   /* Toolbar: the number and its status together, the actions at the end. */
-  .inv-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+  .inv-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; flex: 1; }
   .inv-name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-inline-size: 0; }
   .inv-name h2 { margin: 0; font-size: 18px; line-height: 24px; white-space: nowrap; }
   .inv-bar cm-button-group { flex: 1 1 240px; min-inline-size: 0; }
@@ -3949,7 +3949,7 @@ ${outreachEvents}
   },
   {
     slug: 'document-view', tag: 'cm-document-view', react: 'DocumentView', name: 'Document view', group: 'Finance', status: 'experimental', webOnly: true,
-    responsive: ['It follows its own width (container queries), not the window\'s. 820px and wider: the list (320px, `--cm-document-view-list-width`) beside the document; the list scrolls on its own, without a scrollbar.', 'Below 820px: one pane at a time. The document shows with a "Back to list" control; pressing it shows the list (`view="list"`). The aside drops below the document.', 'When the document pane is 860px or wider (the component about 1180px), the aside (280px, `--cm-document-view-aside-width`) sits beside the paper; narrower, its cards sit side by side below the paper, two to a row when each gets 280px.', 'While both panes show, the list and the toolbar stay in view as the page scrolls: below the header of a cm-app-frame, or at `--cm-document-view-sticky-top`. Printed: only the document, without the shadow.'],
+    responsive: ['It follows its own width (container queries), not the window\'s. 820px and wider: the list (320px, `--cm-document-view-list-width`) beside the document; the list scrolls on its own, without a scrollbar.', 'Below 820px: one pane at a time. The document shows with a "Back to list" control; pressing it shows the list (`view="list"`). The aside drops below the document.', 'When the document pane is 860px or wider (the component about 1180px), the aside (280px, `--cm-document-view-aside-width`) sits beside the paper; narrower, its cards sit side by side below the paper, two to a row when each gets 280px.', 'While both panes show, the list and the toolbar stay in view as the page scrolls: below the header of a cm-app-frame, or at `--cm-document-view-sticky-top`: set it to your own sticky header\'s height, or to 0 inside a dialog, drawer or panel that scrolls on its own. Printed: only the document, without the shadow.'],
     summary: 'A split view for invoices, bills and other documents: the list, the open document with its toolbar and a corner status ribbon, and payment, customer and history boxes beside it.',
     lead: 'Since 1.32. Four slots: `list` (a [[Resource list|/components/resource-list]] or links), `toolbar` (the document number, a status badge and the actions), the default slot (the document: an HTML preview, page images or an `<iframe>` of the PDF your app makes) and `aside` (cards). `status` and `status-tone` draw a ribbon across the document\'s corner ("Sent", "Paid", "Overdue"). `paper` draws the document as a white sheet with dark ink that stays white in the dark theme, like printed paper. The paper invoice below is a recipe with classes in the example, not a component: copy it and change it to match your invoice.',
     examples: [
@@ -3961,8 +3961,15 @@ ${outreachEvents}
   ${invoicePaper}
   ${invoiceAside(false)}
 </cm-document-view>` },
-      { title: 'A PDF your app made', description: 'Without `paper`, the default slot is just the document area: put your app\'s `<iframe>` of the PDF or an image of a scanned bill there. The list and toolbar use the classes from the first example.',
-        html: `${invoiceCss}
+      { title: 'A PDF your app made', description: 'Without `paper`, the default slot is just the document area: put your app\'s `<iframe>` of the PDF or an image of a scanned bill there. The list and toolbar use a few of the first example\'s classes.',
+        html: `<style>
+  .inv-list a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 12px 16px; padding-inline-start: 13px; color: inherit; text-decoration: none; border-block-end: 1px solid var(--cm-border-subtle); border-inline-start: 3px solid var(--cm-action-primary); background: var(--cm-bg-hover); }
+  .inv-list small { font-size: 12px; color: var(--cm-text-tertiary); }
+  .inv-list .a { font-weight: 600; text-align: end; } .inv-list .s { justify-self: end; }
+  .inv-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; flex: 1; }
+  .inv-name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+  .inv-name h2 { margin: 0; font-size: 18px; line-height: 24px; }
+</style>
 <cm-document-view status="Overdue" status-tone="critical" style="--cm-document-view-height: 360px">
   <nav slot="list" class="inv-list" aria-label="Bills"><a href="#/components/document-view" aria-current="page"><b>Brightline Office Rentals</b><span class="a">₹1,27,440</span><small>BOR/1126 · 1 Nov</small><span class="s"><cm-badge tone="critical">Overdue</cm-badge></span></a></nav>
   <div slot="toolbar" class="inv-bar"><div class="inv-name"><h2>Bill BOR/1126</h2><cm-badge tone="critical">Overdue by 20 days</cm-badge></div><cm-button-group label="Bill actions" overflow="menu" align="end"><cm-button size="slim" variant="primary" icon="rupee">Record payment</cm-button></cm-button-group></div>

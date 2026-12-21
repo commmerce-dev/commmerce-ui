@@ -44,7 +44,7 @@ const TONES = new Set(['success', 'attention', 'information', 'critical']);
  * @cssprop --cm-document-view-list-width - Width of the list pane (default 320px).
  * @cssprop --cm-document-view-height - Height of the list pane, which scrolls on its own (default: the window less the sticky offset and 24px, at least 480px).
  * @cssprop --cm-document-view-aside-width - Width of the aside when it sits beside the document (default 280px).
- * @cssprop --cm-document-view-sticky-top - Where the list and the toolbar stick while the page scrolls (default: below a cm-app-frame header, else 0).
+ * @cssprop --cm-document-view-sticky-top - Where the list and the toolbar stick while the page scrolls (default: below a cm-app-frame header, else 0). Set it to the height of your own sticky header, or to 0 inside a dialog, drawer or panel that scrolls on its own.
  */
 export class CmDocumentView extends CmLocalizedElement {
   static properties = {
@@ -98,7 +98,7 @@ export class CmDocumentView extends CmLocalizedElement {
         border-block-end: var(--cm-border-1) solid var(--cm-border-subtle);
         position: sticky; inset-block-start: var(--_top); z-index: 2; background: var(--cm-bg-surface);
       }
-      .bar ::slotted(*) { min-inline-size: 0; flex: 1 1 auto; }
+      .bar ::slotted(*) { min-inline-size: 0; }
       .bar.empty { display: none; }
       .backrow { display: none; }
       .back {
@@ -108,7 +108,7 @@ export class CmDocumentView extends CmLocalizedElement {
       }
       @media (hover: hover) { .back:hover { background: var(--cm-bg-hover); } }
       .back:focus-visible { ${focusRing} }
-      .body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--cm-space-20); padding: var(--cm-space-20); background: var(--cm-bg-inset); flex: 1; align-items: start; }
+      .body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--cm-space-20); padding: var(--cm-space-20); background: var(--cm-bg-inset); flex: 1; align-items: start; isolation: isolate; }
       .page { position: relative; overflow: hidden; min-inline-size: 0; }
       :host([paper]) .page {
         background: var(--cm-text-on-dark); color: var(--cm-text-on-accent); color-scheme: light;

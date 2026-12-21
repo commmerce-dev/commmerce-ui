@@ -82,6 +82,21 @@ describe('cm-document-view: layout by its own width', () => {
     expect(getComputedStyle(part(narrow, '.bar')).position).toBe('static');
   });
 
+  it('scrolled: the toolbar stays at the top and paints over document content with its own z-index', async () => {
+    const tall = VIEW.replace('<div id="sheet" style="height: 600px">Tax invoice</div>', '<div id="sheet" style="height: 2400px; position: relative; z-index: 5; background: red">Tax invoice</div>');
+    const el = await mount(1100, tall);
+    window.scrollTo(0, 600);
+    await new Promise((r) => requestAnimationFrame(r));
+    const bar = box(part(el, '.bar'));
+    expect(Math.abs(bar.top)).toBeLessThan(2);
+    const sheet = box(document.getElementById('sheet')!);
+    const x = sheet.left + sheet.width / 2, y = bar.top + bar.height / 2;
+    expect(sheet.top).toBeLessThan(y); // the document has scrolled under the toolbar
+    expect(document.elementFromPoint(x, y)).toBe(el); // the toolbar (in the shadow root) is on top, not the sheet
+    expect(el.shadowRoot!.elementFromPoint(x, y)?.closest('.bar')).toBe(part(el, '.bar'));
+    window.scrollTo(0, 0);
+  });
+
   it('inside a cm-app-frame, it sticks below the frame header', async () => {
     document.body.innerHTML = `<cm-app-frame><div slot="header" style="height: 56px">Header</div><div style="width: 1100px">${VIEW}</div></cm-app-frame>`;
     const frame = document.querySelector('cm-app-frame') as HTMLElement & { updateComplete: Promise<unknown> };
