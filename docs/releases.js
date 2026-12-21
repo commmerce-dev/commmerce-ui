@@ -2,8 +2,10 @@
 // (an <h2 id="vX-Y-Z"> heading and a list). Plain HTML; internal links use href="#/path".
 export const releaseNotes = `
   <h2 id="unreleased">Unreleased (next: v1.32.6)</h2>
-  <p>A sharper table check. Not released yet: the version number is set when this ships.</p>
+  <p>A sharper table check and a better document view. Not released yet: the version number is set when this ships.</p>
   <ul>
+    <li><a href="#/components/document-view">Document view</a> (experimental): the aside sits beside the document when the document pane is 860px or wider (it used to need the whole component at 1400px, which an app with a side menu rarely reaches); narrower, its cards sit side by side below the document. While list and document both show, the list and the toolbar stay in view as the page scrolls, below a <a href="#/components/app-frame">cm-app-frame</a> header. New <code>--cm-document-view-aside-width</code> and <code>--cm-document-view-sticky-top</code>.</li>
+    <li>Docs: a new invoice recipe on the <a href="#/components/document-view">Document view</a> page and the <a href="#/patterns/invoice-view">Invoice view</a> pattern: a letterhead with a logo, bill to beside the dates, a light item table with a second line per item, the amount in words and bank details beside the totals, a signature, a search above the list, Record payment that stays in view with the other actions in a More menu, and payment amounts lined up. The menu no longer shows an Experimental badge on every finance row (it wrapped under the name); the component pages still say so.</li>
     <li><code>commmerce check</code>: amounts grouped with spaces (&ldquo;1&nbsp;250,00&nbsp;&euro;&rdquo;, &ldquo;1&nbsp;250&nbsp;kr&rdquo;) count as numbers, so a wrapping column of them is reported. &ldquo;12 Mar&rdquo;, &ldquo;No 12&rdquo;, invoice numbers such as &ldquo;INV 1042&rdquo; and phone numbers written without spaces no longer do. Letters around an amount count only as a currency (an ISO code, &ldquo;Rs.&rdquo;, &ldquo;kr&rdquo;, &ldquo;R$&rdquo;) or a unit (&ldquo;12 Nos&rdquo;, &ldquo;5 Kg&rdquo;, &ldquo;1.5 Lakh&rdquo;, &ldquo;Dr&rdquo;/&ldquo;Cr&rdquo;).</li>
   </ul>
   <h2 id="v1-32-5">v1.32.5</h2>

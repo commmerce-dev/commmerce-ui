@@ -3207,7 +3207,9 @@ const MENU_LABEL = {
   '/patterns/undo-instead-of-confirm': 'Undo', '/patterns/confirm-delete': 'Confirm delete', '/patterns/unsaved-changes': 'Unsaved changes',
   '/patterns/app-layout': 'App layout', '/foundations/localisation': 'Localisation and RTL', '/releases/stability': 'Versioning', '/support': 'Support',
 };
-const pageItem = (p, path) => ({ label: MENU_LABEL[p.path] ?? p.title, href: `#${p.path}`, value: p.path, current: p.path === path || undefined, badge: p.status ? STATUS[p.status].label : undefined });
+const pageItem = (p, path) => ({ label: MENU_LABEL[p.path] ?? p.title, href: `#${p.path}`, value: p.path, current: p.path === path || undefined,
+  // Experimental shows on the component's own page and in the component list, not in every menu row (a long badge wrapped under the label).
+  badge: p.status && p.status !== 'experimental' ? STATUS[p.status].label : undefined });
 function renderNav(section, path) {
   sideNav.items = [
     { label: 'Home', icon: 'home', href: '#/', value: '/', current: path === '/' || undefined },
