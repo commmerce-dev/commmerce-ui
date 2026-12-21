@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import 'generated/icons.g.dart';
@@ -268,7 +270,9 @@ class CmHeaderBar extends StatefulWidget implements PreferredSizeWidget {
     this.onSearchToggle,
   });
 
-  /// The product logo (the merchant's or app's own logo image; never the Commmerce logo in a third-party app). A wide logo shrinks to make room on phones.
+  /// The product logo (the merchant's or app's own logo image; never the Commmerce logo in a third-party app). Give it
+  /// its own width: an `Image` with only a height, or a `Text`; a widget that fills its constraints takes the whole cap.
+  /// It keeps that width up to 200px (120px on phones) and shrinks only when the controls leave less room.
   final Widget logo;
 
   /// Current store, shown as a switcher ("preprod.commmerce.com ▾").
@@ -395,25 +399,32 @@ class _CmHeaderBarState extends State<CmHeaderBar> {
             excludeSemantics: true, onTap: w.onMenuTap,
             child: InkWell(onTap: w.onMenuTap, borderRadius: BorderRadius.circular(CmRadius.sm), child: SizedBox.square(dimension: cmButtonHeight(context, CmControlHeight.md), child: Center(child: CmIcon(CmIcons.menu, size: CmIconSize.md, color: c.textDefault)))),
           ),
-        // Flexible: a wide logo shrinks before the controls on the right are pushed off the edge.
-        Flexible(child: Semantics(label: 'Commmerce', image: true, excludeSemantics: true, child: SizedBox(height: phone ? 16 : 20, child: w.logo))),
-        if (w.storeName != null && !phone) ...[
-          SizedBox(width: screen == CmScreen.desktop ? 48 : 24),
-          // flex 10 against the Spacer's 1: the store name takes the room it needs before the gap does.
-          Flexible(flex: 10, child: Semantics(
+        // The start group takes the free space, so the controls on the end side stay against the edge. Inside it the
+        // logo keeps its width (at most 200px, 120px on phones) and gives way last: it is never wider than the group.
+        // The store name and search shrink first; the store name hides when it would get less than 60px.
+        Expanded(child: LayoutBuilder(builder: (context, group) => Row(children: [
+        ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: math.min(phone ? 120.0 : 200.0, group.maxWidth)),
+          child: Semantics(label: 'Commmerce', image: true, excludeSemantics: true, child: SizedBox(height: phone ? 16 : 20, child: w.logo)),
+        ),
+        if (w.storeName != null && !phone)
+          Flexible(flex: 10, child: LayoutBuilder(builder: (context, room) {
+            final lead = screen == CmScreen.desktop ? 48.0 : 24.0;
+            if (room.maxWidth < lead + 60) return const SizedBox.shrink();
+            return Padding(padding: EdgeInsetsDirectional.only(start: lead), child: Semantics(
             button: true,
             label: strings.storeSwitch(w.storeName!),
             excludeSemantics: true, onTap: w.onStoreTap,
             child: InkWell(
               onTap: w.onStoreTap,
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Flexible(child: Text(w.storeName!, overflow: TextOverflow.ellipsis, maxLines: 1, style: CmType.bodyLg.copyWith(fontSize: 18, color: c.textDefault))),
+                Flexible(child: Text(w.storeName!, overflow: TextOverflow.ellipsis, maxLines: 1, style: CmType.bodyMd.copyWith(fontWeight: FontWeight.w500, color: c.textDefault))),
                 const SizedBox(width: 8),
-                CmIcon(CmIcons.chevronDown, size: 18, color: c.textDefault),
+                CmIcon(CmIcons.chevronDown, size: 16, color: c.textDefault),
               ]),
             ),
-          )),
-        ],
+          ));
+          })),
         if (hasSearch && !narrow)
           Flexible(
             flex: 20,
@@ -422,7 +433,7 @@ class _CmHeaderBarState extends State<CmHeaderBar> {
               child: ConstrainedBox(constraints: const BoxConstraints(minWidth: 200, maxWidth: 560), child: w.search!),
             ),
           ),
-        const Spacer(),
+        ]))),
         if (hasSearch && narrow)
           Padding(
             padding: EdgeInsetsDirectional.only(start: gap),
@@ -442,7 +453,7 @@ class _CmHeaderBarState extends State<CmHeaderBar> {
         if (w.walletBalance != null && !phone)
           Padding(
             padding: EdgeInsetsDirectional.only(start: gap),
-            child: pill(label: strings.walletBalance(w.walletBalance!), onTap: w.onWalletTap, child: Text(w.walletBalance!, style: CmType.bodyLg.copyWith(fontWeight: FontWeight.w500, color: c.textDefault))),
+            child: pill(label: strings.walletBalance(w.walletBalance!), onTap: w.onWalletTap, child: Text(w.walletBalance!, style: CmType.bodyMd.copyWith(fontWeight: FontWeight.w500, color: c.textDefault))),
           ),
         if (w.userName != null)
           Padding(
@@ -455,7 +466,7 @@ class _CmHeaderBarState extends State<CmHeaderBar> {
                 if (!phone)
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 160),
-                    child: Padding(padding: const EdgeInsetsDirectional.only(start: CmSpace.s12, end: CmSpace.s16), child: Text(w.userName!, overflow: TextOverflow.ellipsis, maxLines: 1, style: CmType.bodyLg.copyWith(fontSize: 18, color: c.textDefault))),
+                    child: Padding(padding: const EdgeInsetsDirectional.only(start: CmSpace.s12, end: CmSpace.s16), child: Text(w.userName!, overflow: TextOverflow.ellipsis, maxLines: 1, style: CmType.bodyMd.copyWith(color: c.textDefault))),
                   ),
                 avatarW,
               ]),
