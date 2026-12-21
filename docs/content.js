@@ -50,7 +50,7 @@ export const invoiceCss = `<style>
   .inv-bar cm-button-group { flex: 1 1 240px; min-inline-size: 0; }
   /* The paper: lays itself out by its own width. */
   .inv { container-type: inline-size; font-size: 13px; line-height: 20px; color: var(--cm-text-default); }
-  .inv-k { font-size: 12px; line-height: 18px; color: var(--cm-text-secondary); }
+  .inv-k { font-size: 12px; line-height: 18px; color: var(--cm-text-tertiary); }
   .inv-label { font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--cm-text-tertiary); margin-block-end: 4px; }
   .inv-letter { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 16px 24px; padding-block-end: 24px; padding-inline-end: 72px; border-block-end: 2px solid var(--cm-text-default); }
   .inv-from { display: flex; gap: 12px; align-items: flex-start; min-inline-size: 0; }
@@ -61,10 +61,10 @@ export const invoiceCss = `<style>
   .inv-meta { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; padding-block: 20px; }
   .inv-meta b { display: block; font-weight: 600; }
   .inv-dates { display: grid; grid-template-columns: auto auto; gap: 4px 16px; margin: 0; align-content: start; }
-  .inv-dates dt { color: var(--cm-text-secondary); }
+  .inv-dates dt { color: var(--cm-text-tertiary); }
   .inv-dates dd { margin: 0; text-align: end; font-variant-numeric: tabular-nums; }
   .inv-items { inline-size: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; color: inherit; font-size: inherit; }
-  .inv-items th { background: var(--cm-bg-inset); color: var(--cm-text-secondary); font-size: 12px; line-height: 16px; font-weight: 600; padding: 8px; text-align: start; white-space: nowrap; border-block: 1px solid var(--cm-border-subtle); }
+  .inv-items th { background: var(--cm-bg-inset); color: var(--cm-text-tertiary); font-size: 12px; line-height: 16px; font-weight: 600; padding: 8px; text-align: start; white-space: nowrap; border-block: 1px solid var(--cm-border-subtle); }
   .inv-items td { padding: 10px 8px; border-block-end: 1px solid var(--cm-border-subtle); vertical-align: top; }
   .inv-items .r { text-align: end; white-space: nowrap; }
   .inv-items .inv-n { inline-size: 24px; color: var(--cm-text-tertiary); }
@@ -72,7 +72,7 @@ export const invoiceCss = `<style>
   .inv-sum { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 300px); gap: 24px 40px; align-items: start; padding-block: 16px 24px; }
   .inv-sum p { margin: 0 0 16px; }
   .inv-bank { display: grid; grid-template-columns: auto 1fr; gap: 2px 16px; margin: 0; }
-  .inv-bank dt { color: var(--cm-text-secondary); }
+  .inv-bank dt { color: var(--cm-text-tertiary); }
   .inv-bank dd { margin: 0; }
   .inv-foot { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 24px; padding-block-start: 16px; border-block-start: 1px solid var(--cm-border-subtle); }
   .inv-sign { margin-inline-start: auto; text-align: center; min-inline-size: 180px; }
@@ -90,7 +90,7 @@ export const invoiceCss = `<style>
   }
   /* Aside cards: label and amount on one line, amounts lined up. */
   .inv-kv { display: grid; grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px; margin: 0; font-variant-numeric: tabular-nums; }
-  .inv-kv dt { color: var(--cm-text-secondary); }
+  .inv-kv dt { color: var(--cm-text-tertiary); }
   .inv-kv dd { margin: 0; padding-inline-start: 12px; text-align: end; white-space: nowrap; }
   .inv-kv .due { font-weight: 600; color: var(--cm-text-default); margin-block-start: 4px; padding-block-start: 10px; border-block-start: 1px solid var(--cm-border-subtle); }
 </style>`;
