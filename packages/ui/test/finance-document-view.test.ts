@@ -30,7 +30,7 @@ beforeEach(() => { document.body.innerHTML = ''; resetStrings(); });
 afterEach(() => resetStrings());
 
 describe('cm-document-view: layout by its own width', () => {
-  it('820px or wider: the list beside the document, no Back to list; the aside below the document under 1400px', async () => {
+  it('820px or wider: the list beside the document, no Back to list; the aside below the document while the document pane is under 860px', async () => {
     const el = await mount(1100);
     expect(shown(part(el, '.list'))).toBe(true);
     expect(shown(part(el, '.back'))).toBe(false);
@@ -38,12 +38,75 @@ describe('cm-document-view: layout by its own width', () => {
     expect(box(part(el, '.aside')).top).toBeGreaterThanOrEqual(box(part(el, '.page')).bottom - 1);
   });
 
-  it('1400px or wider: the aside sits to the end side of the paper', async () => {
-    const el = await mount(1500);
+  it('below the document, the aside cards sit side by side when they fit (280px each or more)', async () => {
+    const two = VIEW.replace('</cm-document-view>', '<div slot="aside" id="hist" style="height: 80px">History</div></cm-document-view>');
+    await mount(1100, two);
+    const pay = box(document.getElementById('pay')!), hist = box(document.getElementById('hist')!);
+    expect(Math.abs(pay.top - hist.top)).toBeLessThan(2);
+    expect(hist.left).toBeGreaterThanOrEqual(pay.right - 1);
+    const narrow = await mount(500, two);
+    expect(box(document.getElementById('hist')!).top).toBeGreaterThanOrEqual(box(document.getElementById('pay')!).bottom - 1);
+    expect(narrow.view).toBe('document');
+  });
+
+  it('a document pane of 860px or wider: the aside sits to the end side of the paper, 280px or --cm-document-view-aside-width', async () => {
+    const el = await mount(1200);
+    expect(box(part(el, '.doc')).width).toBeGreaterThanOrEqual(860);
     const sheet = box(part(el, '.page')), aside = box(part(el, '.aside'));
     expect(aside.left).toBeGreaterThanOrEqual(sheet.right - 1);
     expect(Math.abs(aside.top - sheet.top)).toBeLessThan(2);
     expect(aside.width).toBeCloseTo(280, 0);
+    el.style.setProperty('--cm-document-view-aside-width', '320px');
+    await new Promise((r) => requestAnimationFrame(r));
+    expect(box(part(el, '.aside')).width).toBeCloseTo(320, 0);
+  });
+
+  it('just under: a document pane of 859px keeps the aside below', async () => {
+    const el = await mount(1100);
+    el.style.setProperty('--cm-document-view-list-width', '240px');
+    await new Promise((r) => requestAnimationFrame(r));
+    expect(box(part(el, '.doc')).width).toBeLessThan(860);
+    expect(box(part(el, '.aside')).top).toBeGreaterThanOrEqual(box(part(el, '.page')).bottom - 1);
+  });
+
+  it('both panes shown: the list and the toolbar stick at --cm-document-view-sticky-top (0 by default); one pane: the toolbar scrolls', async () => {
+    const el = await mount(1100);
+    expect(getComputedStyle(part(el, '.list')).position).toBe('sticky');
+    expect(getComputedStyle(part(el, '.bar')).position).toBe('sticky');
+    expect(getComputedStyle(part(el, '.bar')).top).toBe('0px');
+    expect(getComputedStyle(part(el, '.frame')).overflow).toBe('clip'); // hidden would make the frame the scroller and stop sticking
+    el.style.setProperty('--cm-document-view-sticky-top', '64px');
+    expect(getComputedStyle(part(el, '.bar')).top).toBe('64px');
+    expect(getComputedStyle(part(el, '.list')).top).toBe('64px');
+    const narrow = await mount(600);
+    expect(getComputedStyle(part(narrow, '.bar')).position).toBe('static');
+  });
+
+  it('scrolled: the toolbar stays at the top and paints over document content with its own z-index', async () => {
+    const tall = VIEW.replace('<div id="sheet" style="height: 600px">Tax invoice</div>', '<div id="sheet" style="height: 2400px; position: relative; z-index: 5; background: red">Tax invoice</div>');
+    const el = await mount(1100, tall);
+    window.scrollTo(0, 600);
+    await new Promise((r) => requestAnimationFrame(r));
+    const bar = box(part(el, '.bar'));
+    expect(Math.abs(bar.top)).toBeLessThan(2);
+    const sheet = box(document.getElementById('sheet')!);
+    const x = sheet.left + sheet.width / 2, y = bar.top + bar.height / 2;
+    expect(sheet.top).toBeLessThan(y); // the document has scrolled under the toolbar
+    expect(document.elementFromPoint(x, y)).toBe(el); // the toolbar (in the shadow root) is on top, not the sheet
+    expect(el.shadowRoot!.elementFromPoint(x, y)?.closest('.bar')).toBe(part(el, '.bar'));
+    window.scrollTo(0, 0);
+  });
+
+  it('inside a cm-app-frame, it sticks below the frame header', async () => {
+    document.body.innerHTML = `<cm-app-frame><div slot="header" style="height: 56px">Header</div><div style="width: 1100px">${VIEW}</div></cm-app-frame>`;
+    const frame = document.querySelector('cm-app-frame') as HTMLElement & { updateComplete: Promise<unknown> };
+    await frame.updateComplete;
+    const el = document.querySelector('cm-document-view') as CmDocumentView;
+    await el.updateComplete;
+    await new Promise((r) => setTimeout(r, 50));
+    const header = frame.shadowRoot!.querySelector('.header')!.getBoundingClientRect().height;
+    expect(header).toBeGreaterThan(0);
+    expect(parseFloat(getComputedStyle(part(el, '.bar')).top)).toBeCloseTo(header, 0);
   });
 
   it('below 820px: the list hides behind Back to list, which shows it, fires cm-view-change and moves focus', async () => {

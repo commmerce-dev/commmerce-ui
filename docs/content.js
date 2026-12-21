@@ -27,6 +27,151 @@ const crmCard = (id, name, owner, phone, city, grade, modified) => `    <cm-boar
       <cm-avatar slot="avatar" size="small" name="${owner}" decorative></cm-avatar>
     </cm-board-card>`;
 
+// The invoice recipe shared by the Document view page and the Invoice view pattern (docs/site.js imports it).
+// Sample data: names, numbers and companies are invented.
+export const INVOICE_LINES = '[{"item":"Retail analytics platform, December","code":"998314","quantity":1,"rate":150000,"tax":18},{"item":"Store dashboard set-up, 4 locations","code":"998313","quantity":4,"rate":18500,"tax":18},{"item":"Support hours","code":"998316","quantity":12,"rate":1800,"tax":18}]';
+
+export const invoiceCss = `<style>
+  /* List pane: a search, then one link per invoice. */
+  .inv-find { padding: 12px; border-block-end: 1px solid var(--cm-border-subtle); }
+  .inv-list { display: flex; flex-direction: column; }
+  .inv-list a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 12px 16px; padding-inline-start: 13px; color: inherit; text-decoration: none; border-block-end: 1px solid var(--cm-border-subtle); border-inline-start: 3px solid transparent; }
+  .inv-list a:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: -2px; }
+  @media (hover: hover) { .inv-list a:hover { background: var(--cm-bg-hover); } }
+  .inv-list a[aria-current="page"] { background: var(--cm-bg-hover); border-inline-start-color: var(--cm-action-primary); }
+  .inv-list b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .inv-list small { font-size: 12px; color: var(--cm-text-tertiary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .inv-list .a { font-weight: 600; font-variant-numeric: tabular-nums; text-align: end; }
+  .inv-list .s { justify-self: end; }
+  /* Toolbar: the number and its status together, the actions at the end. */
+  .inv-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; flex: 1; }
+  .inv-name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-inline-size: 0; }
+  .inv-name h2 { margin: 0; font-size: 18px; line-height: 24px; white-space: nowrap; }
+  .inv-bar cm-button-group { flex: 1 1 240px; min-inline-size: 0; }
+  /* The paper: lays itself out by its own width. */
+  .inv { container-type: inline-size; font-size: 13px; line-height: 20px; color: var(--cm-text-default); }
+  .inv-k { font-size: 12px; line-height: 18px; color: var(--cm-text-tertiary); }
+  .inv-label { font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--cm-text-tertiary); margin-block-end: 4px; }
+  .inv-letter { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 16px 24px; padding-block-end: 24px; padding-inline-end: 72px; border-block-end: 2px solid var(--cm-text-default); }
+  .inv-from { display: flex; gap: 12px; align-items: flex-start; min-inline-size: 0; }
+  .inv-logo { flex: none; display: grid; place-items: center; inline-size: 40px; block-size: 40px; border-radius: 8px; background: var(--cm-text-default); color: var(--cm-bg-surface); font-weight: 700; font-size: 14px; }
+  .inv-firm { font-size: 16px; line-height: 22px; font-weight: 600; }
+  .inv-doc { text-align: end; }
+  .inv-title { margin: 0; font-size: 22px; line-height: 28px; font-weight: 600; }
+  .inv-meta { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; padding-block: 20px; }
+  .inv-meta b { display: block; font-weight: 600; }
+  .inv-dates { display: grid; grid-template-columns: auto auto; gap: 4px 16px; margin: 0; align-content: start; }
+  .inv-dates dt { color: var(--cm-text-tertiary); }
+  .inv-dates dd { margin: 0; text-align: end; font-variant-numeric: tabular-nums; }
+  .inv-items { inline-size: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; color: inherit; font-size: inherit; }
+  .inv-items th { background: var(--cm-bg-inset); color: var(--cm-text-tertiary); font-size: 12px; line-height: 16px; font-weight: 600; padding: 8px; text-align: start; white-space: nowrap; border-block: 1px solid var(--cm-border-subtle); }
+  .inv-items td { padding: 10px 8px; border-block-end: 1px solid var(--cm-border-subtle); vertical-align: top; }
+  .inv-items .r { text-align: end; white-space: nowrap; }
+  .inv-items .inv-n { inline-size: 24px; color: var(--cm-text-tertiary); }
+  .inv-items .inv-qr { display: none; }
+  .inv-sum { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 300px); gap: 24px 40px; align-items: start; padding-block: 16px 24px; }
+  .inv-sum p { margin: 0 0 16px; }
+  .inv-bank { display: grid; grid-template-columns: auto 1fr; gap: 2px 16px; margin: 0; }
+  .inv-bank dt { color: var(--cm-text-tertiary); }
+  .inv-bank dd { margin: 0; }
+  .inv-foot { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 24px; padding-block-start: 16px; border-block-start: 1px solid var(--cm-border-subtle); }
+  .inv-sign { margin-inline-start: auto; text-align: center; min-inline-size: 180px; }
+  .inv-sign span { display: block; margin-block-start: 32px; padding-block-start: 6px; border-block-start: 1px solid var(--cm-border-input); }
+  @container (max-width: 460px) {
+    .inv-items .inv-n, .inv-items .inv-code, .inv-items .inv-q, .inv-items .inv-rate { display: none; }
+    .inv-items .inv-qr { display: block; }
+    .inv-items th, .inv-items td { padding-inline: 4px; }
+    .inv-meta, .inv-sum { grid-template-columns: minmax(0, 1fr); }
+    .inv-dates dd { text-align: start; }
+    .inv-sum cm-totals { order: -1; }
+    .inv-letter { padding-inline-end: 56px; }
+    .inv-letter { grid-template-columns: minmax(0, 1fr); }
+    .inv-doc { text-align: start; }
+  }
+  /* Aside cards: label and amount on one line, amounts lined up. */
+  .inv-kv { display: grid; grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px; margin: 0; font-variant-numeric: tabular-nums; }
+  .inv-kv dt { color: var(--cm-text-tertiary); }
+  .inv-kv dd { margin: 0; padding-inline-start: 12px; text-align: end; white-space: nowrap; }
+  .inv-kv .due { font-weight: 600; color: var(--cm-text-default); margin-block-start: 4px; padding-block-start: 10px; border-block-start: 1px solid var(--cm-border-subtle); }
+</style>`;
+
+const invoiceRow = (name, amount, number, date, tone, status, current) =>
+  `<a href="#INVOICE_HREF"${current ? ' aria-current="page"' : ''}><b>${name}</b><span class="a">${amount}</span><small>${number} · ${date}</small><span class="s"><cm-badge tone="${tone}">${status}</cm-badge></span></a>`;
+
+/** The list pane; `href` is where each sample link points. */
+export const invoiceList = (href, extra = false) => `<div slot="list">
+    <div class="inv-find"><cm-search size="small" label="Search invoices" placeholder="Search invoices"></cm-search></div>
+    <nav class="inv-list" aria-label="Invoices">
+      ${[
+        ['Northwind Retail Pvt Ltd', '₹2,89,808', 'MRL/26-27/0158', '15 Dec', 'attention', 'Sent', true],
+        ['Sunrise Diagnostics', '₹1,00,000', 'MRL/26-27/0157', '12 Dec', 'information', 'Part paid'],
+        ['Harbour Logistics', '₹1,10,900', 'MRL/26-27/0156', '10 Dec', 'success', 'Paid'],
+        ...(extra ? [['Bluepeak Foods LLP', '₹3,18,900', 'MRL/26-27/0155', '6 Dec', 'attention', 'Sent']] : []),
+        ['Arcadia Interiors', '₹1,18,000', 'MRL/26-27/0149', '2 Sep', 'critical', 'Overdue'],
+      ].map((r) => invoiceRow(...r).replace('#INVOICE_HREF', href)).join('\n      ')}
+    </nav>
+  </div>`;
+
+export const invoiceToolbar = `<div slot="toolbar" class="inv-bar">
+    <div class="inv-name"><h2>MRL/26-27/0158</h2><cm-badge tone="attention">Sent · due 14 Jan</cm-badge></div>
+    <cm-button-group label="Invoice actions" overflow="menu" align="end">
+      <cm-button size="slim" icon="edit" data-priority="low">Edit</cm-button>
+      <cm-button size="slim" icon="send">Send again</cm-button>
+      <cm-button size="slim" icon="download">PDF</cm-button>
+      <cm-button size="slim" variant="primary" icon="rupee">Record payment</cm-button>
+    </cm-button-group>
+  </div>`;
+
+export const invoicePaper = `<div class="inv" data-cm-theme="light">
+    <header class="inv-letter">
+      <div class="inv-from">
+        <span class="inv-logo" aria-hidden="true">ML</span>
+        <div><div class="inv-firm">Meridian Labs Pvt Ltd</div><div class="inv-k">No. 14, 3rd Cross, Indiranagar, Bengaluru 560038<br>GSTIN 29AAKCM4821Q1Z3</div></div>
+      </div>
+      <div class="inv-doc"><h3 class="inv-title">Tax invoice</h3><div class="inv-k">MRL/26-27/0158</div></div>
+    </header>
+    <div class="inv-meta">
+      <div><div class="inv-label">Bill to</div><b>Northwind Retail Pvt Ltd</b><div class="inv-k">Plot 22, MIDC Andheri East, Mumbai 400093<br>GSTIN 27AAFCN7731L1ZP<br>Place of supply: Maharashtra (27)</div></div>
+      <dl class="inv-dates"><dt>Invoice date</dt><dd>15 Dec 2026</dd><dt>Terms</dt><dd>Net 30</dd><dt>Due date</dt><dd>14 Jan 2027</dd></dl>
+    </div>
+    <table class="inv-items">
+      <thead><tr><th class="inv-n">#</th><th>Item</th><th class="inv-code">HSN/SAC</th><th class="r inv-q">Qty</th><th class="r inv-rate">Rate</th><th class="r">Amount</th></tr></thead>
+      <tbody>
+        <tr><td class="inv-n">1</td><td>Retail analytics platform<div class="inv-k">Subscription, 1–31 Dec 2026</div><div class="inv-k inv-qr">1 × 1,50,000.00</div></td><td class="inv-code">998314</td><td class="r inv-q">1</td><td class="r inv-rate">1,50,000.00</td><td class="r">1,50,000.00</td></tr>
+        <tr><td class="inv-n">2</td><td>Store dashboard set-up<div class="inv-k">4 locations</div><div class="inv-k inv-qr">4 × 18,500.00</div></td><td class="inv-code">998313</td><td class="r inv-q">4</td><td class="r inv-rate">18,500.00</td><td class="r">74,000.00</td></tr>
+        <tr><td class="inv-n">3</td><td>Support hours<div class="inv-k inv-qr">12 × 1,800.00</div></td><td class="inv-code">998316</td><td class="r inv-q">12</td><td class="r inv-rate">1,800.00</td><td class="r">21,600.00</td></tr>
+      </tbody>
+    </table>
+    <div class="inv-sum">
+      <div>
+        <div class="inv-label">Amount in words</div>
+        <p>Indian rupees two lakh eighty-nine thousand eight hundred and eight only</p>
+        <div class="inv-label">Pay to</div>
+        <dl class="inv-bank"><dt>Bank</dt><dd>ICICI Bank, Indiranagar</dd><dt>Account</dt><dd>Current, ending 0932</dd><dt>IFSC</dt><dd>ICIC0000932</dd></dl>
+      </div>
+      <cm-totals supply="inter" lines='${INVOICE_LINES}'></cm-totals>
+    </div>
+    <footer class="inv-foot">
+      <div class="inv-k">Payment due by 14 Jan 2027. Please quote the invoice number with your payment.</div>
+      <div class="inv-sign"><div class="inv-k">For Meridian Labs Pvt Ltd</div><span class="inv-k">Authorised signatory</span></div>
+    </footer>
+  </div>`;
+
+export const invoiceAside = (withCustomer) => `<cm-card slot="aside" heading="Payment" variant="compact">
+    <dl class="inv-kv"><dt>Total</dt><dd><cm-amount value="289808"></cm-amount></dd><dt>Received</dt><dd><cm-amount value="0"></cm-amount></dd><dt>TDS expected (10%)</dt><dd><cm-amount value="24560"></cm-amount></dd><dt class="due">Balance due</dt><dd class="due"><cm-amount value="289808"></cm-amount></dd></dl>
+  </cm-card>${withCustomer ? `
+  <cm-card slot="aside" heading="Customer" variant="compact">
+    <dl class="inv-kv"><dt>Also owes</dt><dd><cm-amount value="212400"></cm-amount></dd><dt>Usually pays in</dt><dd>41 days</dd></dl>
+    <a href="#/components/ledger" style="display:inline-block;margin-block-start:8px">Open ledger</a>
+  </cm-card>` : ''}
+  <cm-card slot="aside" heading="History" variant="compact">
+    <cm-timeline label="Invoice history">
+      <cm-timeline-item heading="Viewed by customer" time="16 Dec, 11:02"></cm-timeline-item>
+      <cm-timeline-item heading="Emailed to the customer" time="15 Dec, 18:40"></cm-timeline-item>
+      <cm-timeline-item heading="Created" time="15 Dec, 18:31"></cm-timeline-item>
+    </cm-timeline>
+  </cm-card>`;
+
 export const components = [
   {
     slug: 'button', tag: 'cm-button', react: 'Button', name: 'Button', group: 'Actions',
@@ -3804,80 +3949,31 @@ ${outreachEvents}
   },
   {
     slug: 'document-view', tag: 'cm-document-view', react: 'DocumentView', name: 'Document view', group: 'Finance', status: 'experimental', webOnly: true,
-    responsive: ['It follows its own width (container queries), not the window\'s. 820px and wider: the list (320px, `--cm-document-view-list-width`) beside the document; the list scrolls on its own, without a scrollbar.', 'Below 820px: one pane at a time. The document shows with a "Back to list" control; pressing it shows the list (`view="list"`). The aside drops below the document.', '1400px and wider: the aside (280px) sits beside the paper. Printed: only the document, without the shadow.'],
+    responsive: ['It follows its own width (container queries), not the window\'s. 820px and wider: the list (320px, `--cm-document-view-list-width`) beside the document; the list scrolls on its own, without a scrollbar.', 'Below 820px: one pane at a time. The document shows with a "Back to list" control; pressing it shows the list (`view="list"`). The aside drops below the document.', 'When the document pane is 860px or wider (the component about 1180px), the aside (280px, `--cm-document-view-aside-width`) sits beside the paper; narrower, its cards sit side by side below the paper, two to a row when each gets 280px.', 'While both panes show, the list and the toolbar stay in view as the page scrolls: below the header of a cm-app-frame, or at `--cm-document-view-sticky-top`: set it to your own sticky header\'s height, or to 0 inside a dialog, drawer or panel that scrolls on its own. Printed: only the document, without the shadow.'],
     summary: 'A split view for invoices, bills and other documents: the list, the open document with its toolbar and a corner status ribbon, and payment, customer and history boxes beside it.',
     lead: 'Since 1.32. Four slots: `list` (a [[Resource list|/components/resource-list]] or links), `toolbar` (the document number, a status badge and the actions), the default slot (the document: an HTML preview, page images or an `<iframe>` of the PDF your app makes) and `aside` (cards). `status` and `status-tone` draw a ribbon across the document\'s corner ("Sent", "Paid", "Overdue"). `paper` draws the document as a white sheet with dark ink that stays white in the dark theme, like printed paper. The paper invoice below is a recipe with classes in the example, not a component: copy it and change it to match your invoice.',
     examples: [
-      { title: 'Invoice with a paper preview', description: 'A recipe for the invoice itself: letterhead, bill to, the items, totals, the amount in words and bank details. `data-cm-theme="light"` on the sheet keeps its colours light in the dark theme. Narrow the window to see Back to list.',
-        html: `<style>
-  .inv-list { display: flex; flex-direction: column; }
-  .inv-list a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; padding: 12px 16px; color: inherit; text-decoration: none; border-block-end: 1px solid var(--cm-border-subtle); border-inline-start: 3px solid transparent; }
-  .inv-list a[aria-current="page"] { background: var(--cm-bg-hover); border-inline-start-color: var(--cm-fin-customer); }
-  .inv-list b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .inv-list small { font-size: 12px; color: var(--cm-text-tertiary); }
-  .inv-list .a { font-weight: 600; font-variant-numeric: tabular-nums; text-align: end; }
-  .inv-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: 1; }
-  .inv-bar h2 { margin: 0; margin-inline-end: auto; font-size: 18px; }
-  .inv { font-size: 13px; line-height: 18px; color: var(--cm-text-default); }
-  .inv-top { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 24px; margin-block-end: 24px; }
-  .inv-firm { font-size: 18px; font-weight: 600; }
-  .inv-k { font-size: 12px; color: var(--cm-text-tertiary); }
-  .inv-title { margin: 0; font-size: 24px; font-weight: 600; }
-  .inv-dates { display: grid; grid-template-columns: auto auto; gap: 4px 16px; align-content: start; }
-  .inv-items { inline-size: 100%; border-collapse: collapse; margin-block: 16px; font-variant-numeric: tabular-nums; }
-  .inv-items th { background: var(--cm-bg-panel-header); color: var(--cm-text-on-dark); font-size: 12px; font-weight: 600; padding: 8px; text-align: start; white-space: nowrap; }
-  .inv-items td { padding: 8px; border-block-end: 1px solid var(--cm-border-subtle); vertical-align: top; }
-  .inv-items .r { text-align: end; }
-  .inv-totals { margin-inline-start: auto; max-inline-size: 320px; }
-  .inv-words { margin: 16px 0 0; font-size: 12px; color: var(--cm-text-tertiary); }
-  .inv > .inv-top:first-child { padding-inline-end: 56px; } /* room for the status ribbon */
-  @media (max-width: 560px) { .inv-items .inv-code, .inv-items .inv-n { display: none; } .inv-items { font-size: 12px; } .inv-items th, .inv-items td { padding: 8px 4px; } }
-</style>
+      { title: 'Invoice with a paper preview', description: 'A recipe for the invoice itself: letterhead, bill to, the items, totals, the amount in words, bank details and the signature. The paper lays itself out by its own width, and `data-cm-theme="light"` keeps it white in the dark theme. The toolbar keeps Record payment in view and moves the other actions into More when space runs out. Narrow the window to see Back to list.',
+        html: `${invoiceCss}
 <cm-document-view lang="en-IN" paper status="Sent" status-tone="attention" list-label="Invoices">
-  <nav slot="list" class="inv-list" aria-label="Invoices">
-    <a href="#/components/document-view" aria-current="page"><b>Northwind Retail Pvt Ltd</b><span class="a">₹2,89,808</span><small>MRL/26-27/0158 · 15 Dec</small><span><cm-badge tone="attention">Sent</cm-badge></span></a>
-    <a href="#/components/document-view"><b>Sunrise Diagnostics</b><span class="a">₹1,00,000</span><small>MRL/26-27/0157 · 12 Dec</small><span><cm-badge tone="information">Part paid</cm-badge></span></a>
-    <a href="#/components/document-view"><b>Harbour Logistics</b><span class="a">₹1,10,900</span><small>MRL/26-27/0156 · 10 Dec</small><span><cm-badge tone="success">Paid</cm-badge></span></a>
-    <a href="#/components/document-view"><b>Arcadia Interiors</b><span class="a">₹1,18,000</span><small>MRL/26-27/0149 · 2 Sep</small><span><cm-badge tone="critical">Overdue</cm-badge></span></a>
-  </nav>
-  <div slot="toolbar" class="inv-bar">
-    <h2>MRL/26-27/0158</h2>
-    <cm-badge tone="attention">Sent · due 14 Jan</cm-badge>
-    <cm-button size="slim" icon="edit">Edit</cm-button>
-    <cm-button size="slim" icon="download">PDF</cm-button>
-    <cm-button size="slim" variant="primary" icon="rupee">Record payment</cm-button>
-  </div>
-  <div class="inv" data-cm-theme="light">
-    <div class="inv-top">
-      <div><div class="inv-firm">Meridian Labs Pvt Ltd</div><div class="inv-k">No. 14, 3rd Cross, Indiranagar, Bengaluru 560038<br>GSTIN 29AAKCM4821Q1Z3</div></div>
-      <div style="text-align:end"><h3 class="inv-title">Tax invoice</h3><div class="inv-k"># MRL/26-27/0158</div></div>
-    </div>
-    <div class="inv-top">
-      <div><div class="inv-k">Bill to</div><b>Northwind Retail Pvt Ltd</b><div class="inv-k">Plot 22, MIDC Andheri East, Mumbai 400093<br>GSTIN 27AAFCN7731L1ZP · Place of supply Maharashtra (27)</div></div>
-      <div class="inv-dates"><span class="inv-k">Invoice date</span><span>15 Dec 2026</span><span class="inv-k">Terms</span><span>Net 30</span><span class="inv-k">Due date</span><span>14 Jan 2027</span></div>
-    </div>
-    <table class="inv-items">
-      <thead><tr><th class="inv-n">#</th><th>Item</th><th class="inv-code">HSN/SAC</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Amount</th></tr></thead>
-      <tbody>
-        <tr><td class="inv-n">1</td><td>Retail analytics platform, December</td><td class="inv-code">998314</td><td class="r">1</td><td class="r">1,50,000.00</td><td class="r">1,50,000.00</td></tr>
-        <tr><td class="inv-n">2</td><td>Store dashboard set-up, 4 locations</td><td class="inv-code">998313</td><td class="r">4</td><td class="r">18,500.00</td><td class="r">74,000.00</td></tr>
-        <tr><td class="inv-n">3</td><td>Support hours</td><td class="inv-code">998316</td><td class="r">12</td><td class="r">1,800.00</td><td class="r">21,600.00</td></tr>
-      </tbody>
-    </table>
-    <cm-totals class="inv-totals" supply="inter" lines='[{"quantity":1,"rate":150000,"tax":18},{"quantity":4,"rate":18500,"tax":18},{"quantity":12,"rate":1800,"tax":18}]'></cm-totals>
-    <p class="inv-words">Two lakh eighty-nine thousand eight hundred and eight rupees only. Pay to ICICI Bank, current account ending 0932, IFSC ICIC0000932.</p>
-  </div>
-  <cm-card slot="aside" heading="Payment" variant="compact">
-    <cm-stack gap="4"><span>Total <cm-amount value="289808"></cm-amount></span><span>Received <cm-amount value="0"></cm-amount></span><span>TDS expected (10%, 194J) <cm-amount value="24560"></cm-amount></span><strong>Balance <cm-amount value="289808"></cm-amount></strong></cm-stack>
-  </cm-card>
-  <cm-card slot="aside" heading="History" variant="compact">
-    <cm-stack gap="4"><span>Viewed by customer · 16 Dec, 11:02</span><span>Emailed to accounts@northwind.example · 15 Dec, 18:40</span><span>Created · 15 Dec, 18:31</span></cm-stack>
-  </cm-card>
+  ${invoiceList('#/components/document-view')}
+  ${invoiceToolbar}
+  ${invoicePaper}
+  ${invoiceAside(false)}
 </cm-document-view>` },
-      { title: 'A PDF your app made', description: 'Without `paper`, the default slot is just the document area: here an image of a scanned bill, with a ribbon.',
-        html: `<cm-document-view status="Overdue" status-tone="critical" style="--cm-document-view-height: 360px">
-  <nav slot="list" aria-label="Bills" style="padding:12px 16px"><a href="#/components/document-view" aria-current="page">Brightline Office Rentals · ₹1,27,440</a></nav>
-  <div slot="toolbar"><strong>Bill BOR/1126</strong></div>
+      { title: 'A PDF your app made', description: 'Without `paper`, the default slot is just the document area: put your app\'s `<iframe>` of the PDF or an image of a scanned bill there. The list and toolbar use a few of the first example\'s classes.',
+        html: `<style>
+  .inv-list a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 12px 16px; padding-inline-start: 13px; color: inherit; text-decoration: none; border-block-end: 1px solid var(--cm-border-subtle); border-inline-start: 3px solid transparent; }
+  .inv-list a[aria-current="page"] { background: var(--cm-bg-hover); border-inline-start-color: var(--cm-action-primary); }
+  .inv-list small { font-size: 12px; color: var(--cm-text-tertiary); }
+  .inv-list .a { font-weight: 600; text-align: end; } .inv-list .s { justify-self: end; }
+  .inv-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; flex: 1; }
+  .inv-name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+  .inv-name h2 { margin: 0; font-size: 18px; line-height: 24px; }
+</style>
+<cm-document-view status="Overdue" status-tone="critical" style="--cm-document-view-height: 360px">
+  <nav slot="list" class="inv-list" aria-label="Bills"><a href="#/components/document-view" aria-current="page"><b>Brightline Office Rentals</b><span class="a">₹1,27,440</span><small>BOR/1126 · 1 Nov</small><span class="s"><cm-badge tone="critical">Overdue</cm-badge></span></a></nav>
+  <div slot="toolbar" class="inv-bar"><div class="inv-name"><h2>Bill BOR/1126</h2><cm-badge tone="critical">Overdue by 20 days</cm-badge></div><cm-button-group label="Bill actions" overflow="menu" align="end"><cm-button size="slim" variant="primary" icon="rupee">Record payment</cm-button></cm-button-group></div>
   <div style="display:grid;place-items:center;min-height:240px;background:var(--cm-bg-surface);border:1px dashed var(--cm-border-input);border-radius:var(--cm-radius-sm)">Your app's &lt;iframe&gt; or &lt;img&gt; of the PDF goes here</div>
 </cm-document-view>` },
     ],
