@@ -1,6 +1,12 @@
 // Release notes, newest first. Cloud build sessions add an entry here when a batch ships
 // (an <h2 id="vX-Y-Z"> heading and a list). Plain HTML; internal links use href="#/path".
 export const releaseNotes = `
+  <h2 id="v1-33-3">v1.33.3</h2>
+  <p>Twenty-one icons that Workspace needed, and the v2 look's account button.</p>
+  <ul>
+    <li><a href="#/icons">Icons</a>: <code>target</code>, <code>panel-collapse</code>, <code>calendar-next</code>, <code>sort-alpha</code>, <code>arrow-up</code>, <code>arrow-down</code>, <code>columns</code>, <code>flag</code>, <code>thread</code>, <code>forward</code>, <code>task-add</code>, <code>decision</code>, <code>bookmark</code>, <code>more-vertical</code>, <code>unread</code>, <code>list-ordered</code>, <code>list-bullet</code>, <code>quote</code>, <code>code-block</code>, <code>smile</code> and <code>slash-command</code>. All are original drawings on the 24px grid; the library now has 126.</li>
+    <li>v2 look: the <a href="#/components/account-menu">account button</a> in the header is one white disc with the same light border and hairline shadow as the buttons beside it, in place of a tinted disc inside a ring. The default and refined looks do not change.</li>
+  </ul>
   <h2 id="v1-33-2">v1.33.2</h2>
   <p>The v2 look's secondary buttons, design rules for the v2 look in every project, and a smaller hosted build.</p>
   <ul>

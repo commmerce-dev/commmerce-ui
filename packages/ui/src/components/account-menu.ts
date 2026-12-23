@@ -68,9 +68,11 @@ export class CmAccountMenu extends CmActionMenu {
         position: relative; width: var(--cm-control-height-md, 36px); height: var(--cm-control-height-md, 36px); min-height: 0; padding: 2px;
         justify-content: center; box-sizing: border-box;
         border: var(--cm-border-1) solid var(--cm-account-ring, var(--cm-border-strong)); border-radius: var(--cm-radius-full); background: var(--cm-bg-surface);
+        box-shadow: var(--cm-account-shadow, none);
       }
       @media (hover: hover) { .trigger.account:hover { background: var(--cm-bg-hover); } }
-      .trigger.account cm-avatar { --cm-avatar-size: 30px; } /* 36 less the 2px gap and 1px ring on each side: an even gap all round */
+      /* A look may clear the inner disc (--cm-account-avatar-bg), so the button reads as one white control beside the header's buttons. */
+      .trigger.account cm-avatar { --cm-avatar-size: 30px; --cm-avatar-fill: var(--cm-account-avatar-bg); } /* 36 less the 2px gap and 1px ring on each side: an even gap all round */
       @media (pointer: coarse) {
         .trigger.account { width: var(--cm-control-height-lg, 40px); height: var(--cm-control-height-lg, 40px); }
         .trigger.account cm-avatar { --cm-avatar-size: 34px; } /* 40 less the same 2px gap and 1px ring */

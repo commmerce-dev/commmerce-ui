@@ -254,3 +254,25 @@ describe('v2 look: secondary buttons (1.33.2)', () => {
     expect(getComputedStyle(document.documentElement).getPropertyValue('--cm-border-input').trim()).toBe('#8c8c96');
   });
 });
+
+describe('v2 look: the account button in the header (1.33.3)', () => {
+  const M = '<cm-account-menu id="a" name="Mayank Kumar"></cm-account-menu>';
+  it('default look: the strong ring, no shadow and the tinted avatar disc, as before', async () => {
+    await mount(M);
+    const b = getComputedStyle(shadow('#a', '.trigger.account'));
+    expect(b.boxShadow).toBe('none');
+    const av = (document.querySelector('#a') as HTMLElement).shadowRoot!.querySelector('cm-avatar') as HTMLElement;
+    await (av as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete;
+    expect(getComputedStyle(av.shadowRoot!.querySelector('.avatar')!).backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
+  });
+  it('v2: one white disc with the light button border and hairline shadow', async () => {
+    root.setAttribute('data-cm-look', 'v2');
+    await mount(M);
+    const b = getComputedStyle(shadow('#a', '.trigger.account'));
+    expect(b.borderTopColor).toBe(rgb('#dcdce1'));
+    expect(b.boxShadow).not.toBe('none');
+    const av = (document.querySelector('#a') as HTMLElement).shadowRoot!.querySelector('cm-avatar') as HTMLElement;
+    await (av as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete;
+    expect(getComputedStyle(av.shadowRoot!.querySelector('.avatar')!).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+  });
+});
