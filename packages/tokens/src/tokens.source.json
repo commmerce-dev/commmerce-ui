@@ -1397,6 +1397,7 @@
      "nav-marker": "3px",
      "nav-current-bg": "{nav-active}",
      "header-bg": "{bg-page}",
+     "header-scrolled-rule": "1px",
      "banner-bg": "{bg-surface}",
      "banner-outline": "1px",
      "banner-icon-information": "{text-information}",

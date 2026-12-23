@@ -154,6 +154,28 @@ describe('v2 look (1.33)', () => {
   });
 });
 
+describe('1.33.1: the v2 header gets an edge once the page has scrolled', () => {
+  it('no rule at the top, a hairline after scrolling; the default look never draws one', async () => {
+    document.body.innerHTML = '<cm-app-frame><cm-header-bar slot="header" store-name="Urban Loom"></cm-header-bar><div style="height: 3000px">Tall page</div></cm-app-frame>';
+    const frame = document.querySelector('cm-app-frame') as HTMLElement & { updateComplete: Promise<unknown> };
+    await frame.updateComplete; await nextFrame();
+    const header = frame.shadowRoot!.querySelector('.header') as HTMLElement;
+    const settle = async (y: number) => { window.scrollTo(0, y); window.dispatchEvent(new Event('scroll')); await nextFrame(); };
+    try {
+      await settle(0);
+      expect(header.classList.contains('scrolled')).toBe(false);
+      await settle(200);
+      expect(header.classList.contains('scrolled')).toBe(true);
+      expect(getComputedStyle(header).boxShadow).toMatch(/0px 0px 0px 0px|none/); // default look: a 0px rule
+      root.setAttribute('data-cm-look', 'v2');
+      await nextFrame();
+      expect(getComputedStyle(header).boxShadow).toContain('0px 1px 0px 0px');
+      await settle(0);
+      expect(getComputedStyle(header).boxShadow).toBe('none');
+    } finally { window.scrollTo(0, 0); root.removeAttribute('data-cm-look'); }
+  });
+});
+
 describe('1.33: cm-bottom-sheet pulls down to close on touch', () => {
   const touch = (el: Element, type: string, y: number) => {
     // Desktop Firefox and WebKit have no Touch constructor, so the event is a plain one that carries `touches`,

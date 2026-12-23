@@ -76,6 +76,10 @@ export class CmAppFrame extends LitElement {
     css`
       :host { display: block; min-block-size: var(--cm-app-frame-height, 100dvh); background: var(--cm-bg-page); --_header: 0px; --_bottom: 0px; }
       .header { position: sticky; inset-block-start: 0; z-index: 30; padding-block-start: env(safe-area-inset-top, 0px); background: var(--cm-header-bg, var(--cm-bg-surface)); }
+      /* A header in the page colour (the v2 look) has no edge of its own, so once the page has scrolled, content would
+         slide under it with nothing between. --cm-header-scrolled-rule (1px in v2, not set elsewhere) draws a hairline
+         under the header only while the page is scrolled (1.33.1). */
+      .header.scrolled { box-shadow: 0 var(--cm-header-scrolled-rule, 0px) 0 var(--cm-border-subtle); }
       .body { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
       .wide .body { grid-template-columns: auto minmax(0, 1fr); }
       .nav {
@@ -115,6 +119,7 @@ export class CmAppFrame extends LitElement {
     super.connectedCallback();
     this.addEventListener('cm-navigate', this.#onNavigate);
     this.addEventListener('keydown', this.#onKey);
+    window.addEventListener('scroll', this.#onScroll, { passive: true });
     // Pick the layout before the first render, so a wide frame never flashes the narrow one.
     const w = this.getBoundingClientRect().width;
     if (w > 0) this._wide = w >= WIDE;
@@ -127,6 +132,7 @@ export class CmAppFrame extends LitElement {
     super.disconnectedCallback();
     this.removeEventListener('cm-navigate', this.#onNavigate);
     this.removeEventListener('keydown', this.#onKey);
+    window.removeEventListener('scroll', this.#onScroll);
     this.#ro?.disconnect();
     this.#ro = undefined;
     if (this.#locked) { unlockScroll(); this.#locked = false; }
@@ -135,7 +141,10 @@ export class CmAppFrame extends LitElement {
   /** True while the frame is 1024px wide or more and shows the side navigation instead of the bottom navigation. */
   get wide() { return this._wide; }
 
-  firstUpdated() { this.#watch(); }
+  firstUpdated() { this.#watch(); this.#onScroll(); }
+
+  // Marks the header while the page is scrolled, so a look can draw an edge under it only then.
+  #onScroll = () => { this.renderRoot.querySelector('.header')?.classList.toggle('scrolled', window.scrollY > 0); };
 
   #watch() {
     // Watches the frame's width (through a zero-height probe, so the frame's own height changes don't count) and the
