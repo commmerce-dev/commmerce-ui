@@ -37,7 +37,8 @@ if (shots) mkdirSync(shots, { recursive: true });
 const ACCEPTED = [];
 
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
-const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+// CM_TOUCH=1 gives the page a touch screen, so (pointer: coarse) rules apply: touch sizes are measured, not mouse sizes.
+const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, ...(process.env.CM_TOUCH ? { hasTouch: true } : {}) });
 // CM_LOOK=v2 (or refined) runs the whole check in that look instead of the one the docs site sets: the attribute is
 // put back whenever the site changes it, so every example is measured in the look asked for.
 if (process.env.CM_LOOK) {

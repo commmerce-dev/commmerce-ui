@@ -16,7 +16,9 @@ import './icon.js';
  * @slot - `cm-menu-item`s, or your own content.
  * @fires cm-select - When a row is chosen. `detail: { value, item }`. Cancelable: `preventDefault()` keeps the sheet open (and stops a link).
  * @fires cm-open - After the sheet opens.
- * @fires cm-close - Before it closes from Esc, the backdrop or the close button. `detail: { reason }`. Cancelable.
+ * On a touch screen the sheet can also be pulled down to close (since 1.33): past 70px it asks to close with reason
+ * `swipe`, less and it springs back. A pull that starts on scrolled content scrolls the content instead.
+ * @fires cm-close - Before it closes from Esc, the backdrop, the close button or a pull down. `detail: { reason }`. Cancelable.
  * @fires cm-closed - After it has closed.
  */
 export class CmBottomSheet extends CmOverlay {
@@ -84,6 +86,40 @@ export class CmBottomSheet extends CmOverlay {
   disconnectedCallback() {
     super.disconnectedCallback();
     this.#observer?.disconnect();
+  }
+
+  // Pull down to close (1.33). Touch only: a mouse has the backdrop and the close button.
+  #pull: { y: number; dy: number; on: boolean } | null = null;
+  #panel() { return this.renderRoot.querySelector<HTMLElement>('.panel'); }
+  #touchStart = (e: TouchEvent) => {
+    const content = this.renderRoot.querySelector<HTMLElement>('.content');
+    // Content that is scrolled down scrolls back up first; the pull starts once it is at its top.
+    if (e.touches.length !== 1 || (content && content.scrollTop > 0 && e.composedPath().includes(content))) { this.#pull = null; return; }
+    this.#pull = { y: e.touches[0].clientY, dy: 0, on: false };
+  };
+  #touchMove = (e: TouchEvent) => {
+    const p = this.#pull, panel = this.#panel();
+    if (!p || !panel) return;
+    p.dy = e.touches[0].clientY - p.y;
+    if (!p.on && p.dy > 6) { p.on = true; panel.style.transition = 'none'; }
+    if (!p.on) return;
+    e.preventDefault(); // the page behind (and the browser's pull-to-refresh) must not move with the sheet
+    panel.style.transform = `translateY(${Math.max(0, p.dy)}px)`;
+  };
+  #touchEnd = () => {
+    const p = this.#pull, panel = this.#panel();
+    this.#pull = null;
+    if (!p?.on || !panel) return;
+    panel.style.transition = 'transform var(--cm-duration-fast) var(--cm-easing-standard)';
+    if (p.dy > 70 && this.requestClose('swipe')) { panel.style.transform = ''; panel.style.transition = ''; return; }
+    panel.style.transform = '';
+  };
+  protected firstUpdated() {
+    const d = this.renderRoot.querySelector('dialog');
+    d?.addEventListener('touchstart', this.#touchStart as EventListener, { passive: true });
+    d?.addEventListener('touchmove', this.#touchMove as EventListener, { passive: false });
+    d?.addEventListener('touchend', this.#touchEnd);
+    d?.addEventListener('touchcancel', this.#touchEnd);
   }
 
   #choose(e: Event, it: MenuItem) {

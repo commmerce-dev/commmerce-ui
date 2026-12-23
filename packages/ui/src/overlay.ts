@@ -36,7 +36,7 @@ export function deepActiveElement(): HTMLElement | null {
 }
 
 /** Why an overlay is closing: `escape`, `backdrop`, `close-button`, `action` (a choice inside it) or `method` (`close()`). */
-export type CloseReason = 'escape' | 'backdrop' | 'close-button' | 'action' | 'method';
+export type CloseReason = 'escape' | 'backdrop' | 'close-button' | 'action' | 'method' | 'swipe';
 
 /**
  * Shared behaviour of the modal overlays (Modal, Side panel, Filter panel, Bottom sheet, Notification panel).

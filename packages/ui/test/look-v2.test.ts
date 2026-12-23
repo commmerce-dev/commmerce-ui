@@ -153,3 +153,36 @@ describe('v2 look (1.33)', () => {
     expect(getComputedStyle(shadow("cm-badge[tone='success']", 'span')).backgroundColor).toBe(rgb('#141416'));
   });
 });
+
+describe('1.33: cm-bottom-sheet pulls down to close on touch', () => {
+  const touch = (el: Element, type: string, y: number) => {
+    const t = new Touch({ identifier: 1, target: el, clientX: 100, clientY: y });
+    el.dispatchEvent(new TouchEvent(type, { touches: type === 'touchend' ? [] : [t], changedTouches: [t], bubbles: true, composed: true, cancelable: true }));
+  };
+  async function sheet() {
+    document.body.innerHTML = '<cm-bottom-sheet heading="Order actions" open><cm-menu-item label="Mark as paid"></cm-menu-item></cm-bottom-sheet>';
+    const el = document.querySelector('cm-bottom-sheet') as HTMLElement & { open: boolean; updateComplete: Promise<unknown> };
+    await el.updateComplete; await nextFrame();
+    return { el, panel: el.shadowRoot!.querySelector('.panel') as HTMLElement };
+  }
+  it('a short pull springs back and the sheet stays open', async () => {
+    const { el, panel } = await sheet();
+    touch(panel, 'touchstart', 400); touch(panel, 'touchmove', 430);
+    expect(panel.style.transform).toBe('translateY(30px)');
+    touch(panel, 'touchend', 430);
+    expect(el.open).toBe(true);
+    expect(panel.style.transform).toBe('');
+  });
+  it('a pull past 70px asks to close with reason swipe; cancelling keeps it open', async () => {
+    const { el, panel } = await sheet();
+    const reasons: string[] = [];
+    const keep = (e: Event) => { reasons.push((e as CustomEvent).detail.reason); e.preventDefault(); };
+    el.addEventListener('cm-close', keep);
+    touch(panel, 'touchstart', 300); touch(panel, 'touchmove', 420); touch(panel, 'touchend', 420);
+    expect(reasons).toEqual(['swipe']);
+    expect(el.open).toBe(true);
+    el.removeEventListener('cm-close', keep);
+    touch(panel, 'touchstart', 300); touch(panel, 'touchmove', 420); touch(panel, 'touchend', 420);
+    expect(el.open).toBe(false);
+  });
+});

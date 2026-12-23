@@ -91,6 +91,13 @@ for (const look of src.looks ?? []) {
   css += block(`${sel}, ${sel} [data-cm-theme="light"], ${sel} [data-cm-theme="auto"]`, { ...any, ...light });
   css += block(`${sel}[data-cm-theme="dark"], ${sel} [data-cm-theme="dark"]`, darkVars);
   css += `@media (prefers-color-scheme: dark) {\n${block(`  ${sel}[data-cm-theme="auto"], ${sel} [data-cm-theme="auto"]`, darkVars)}}\n`;
+  // Since 1.33 a look may also set values by pointer: `fine` (mouse) and `touch` (coarse pointers), e.g. a denser text
+  // size with a mouse and a larger one on touch screens. They come after the theme blocks and match every theme, so a
+  // theme block (which repeats the `any` values) never puts the other pointer's value back.
+  for (const [key, query] of [['fine', '(pointer: fine)'], ['touch', '(pointer: coarse)']]) {
+    const vars = conv(look.values[key]);
+    if (Object.keys(vars).length) css += `@media ${query} {\n${block(`  ${sel}, ${sel}[data-cm-theme], ${sel} [data-cm-theme]`, vars)}}\n`;
+  }
   flat.push({ name: `look-${look.id}`, family: 'look', value: look.values, usage: look.usage });
 }
 

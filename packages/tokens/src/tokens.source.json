@@ -1378,7 +1378,7 @@
   {
    "id": "v2",
    "name": "v2",
-   "usage": "Opt-in look (since 1.33), set data-cm-look=\"v2\" on <html> next to data-cm-theme. The CommmerceUI v2 language from the Workspace prototype: cool neutral greys, near-black ink, Inter for interface text (Poppins behind it for Devanagari and the rupee sign), one neon accent used as a fill, black counts, 9px controls, 12px cards with a hairline shadow, white outlined badges with a square dot, a marked current row in the side navigation, and a header that sits on the page. The default and refined looks are unchanged. Owner decision: Inter and neon for this look only, 23 Dec 2026 (differs from the refined look's Poppins and blue of 20 Nov 2026).",
+   "usage": "Opt-in look (since 1.33), set data-cm-look=\"v2\" on <html> next to data-cm-theme. The CommmerceUI v2 language from the Workspace prototype: cool neutral greys, near-black ink, Inter for interface text (Poppins behind it for Devanagari and the rupee sign), one neon accent used as a fill, black counts, 9px controls, 12px cards with a hairline shadow, white outlined badges with a square dot, a marked current row in the side navigation, a header that sits on the page, segmented tabs, a darker board column well and outlined banners. Body text is 13px with a mouse and 16px on touch screens (the fine and touch blocks). The default and refined looks are unchanged. Owner decision: Inter and neon for this look only, 23 Dec 2026 (differs from the refined look's Poppins and blue of 20 Nov 2026).",
    "values": {
     "any": {
      "font-sans": "\"Inter\", \"Poppins\", system-ui, sans-serif",
@@ -1467,6 +1467,26 @@
      "board-column-bg": "#e6e6ea",
      "tab-selected": "#ffffff",
      "overlay": "rgba(10, 10, 12, 0.45)"
+    },
+    "fine": {
+     "font-size-14": "13px",
+     "type-body-md-size": "13px"
+    },
+    "touch": {
+     "font-size-14": "16px",
+     "line-height-14": "24px",
+     "type-body-md-size": "16px",
+     "type-body-md-line-height": "24px",
+     "font-size-13": "15px",
+     "line-height-13": "22px",
+     "type-body-sm-size": "15px",
+     "type-body-sm-line-height": "22px",
+     "type-label-size": "14px",
+     "type-label-line-height": "20px",
+     "font-size-12": "14px",
+     "line-height-12": "20px",
+     "type-body-xs-size": "14px",
+     "type-body-xs-line-height": "20px"
     },
     "dark": {
      "bg-page": "#0b0b0c",
