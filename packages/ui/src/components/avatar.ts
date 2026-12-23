@@ -47,7 +47,7 @@ export class CmAvatar extends LitElement {
       :host([size='large']) { --_size: var(--cm-avatar-size, 48px); }
       .avatar {
         display: grid; place-items: center; overflow: hidden; inline-size: var(--_size); block-size: var(--_size);
-        border-radius: 50%; background: var(--cm-avatar-bg); color: var(--cm-text-default);
+        border-radius: 50%; background: var(--cm-avatar-fill, var(--cm-avatar-bg)); color: var(--cm-text-default);
         font-size: calc(var(--_size) * 0.4); font-weight: 500; line-height: 1; user-select: none;
       }
       :host([shape='square']) .avatar { border-radius: var(--cm-radius-sm); }
