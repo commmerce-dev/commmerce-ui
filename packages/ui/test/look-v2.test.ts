@@ -361,3 +361,22 @@ describe('count on an icon button, and the segmented control in v2 (1.34.1)', ()
     expect(b.backgroundColor).toBe(rgb('#ffffff'));
   });
 });
+
+describe('v2: the header search button on narrow bars is a white tile (1.34.1)', () => {
+  const M = '<div style="width: 390px"><cm-header-bar id="h"><cm-global-search slot="search" label="Search"></cm-global-search></cm-header-bar></div>';
+  const btn = async () => { const h = document.querySelector('#h') as HTMLElement & { updateComplete: Promise<unknown> }; await nextFrame(); await h.updateComplete; return h.shadowRoot!.querySelector('.search-btn') as HTMLElement; };
+  it('default look: no fill, as before', async () => {
+    await mount(M);
+    const b = await btn();
+    expect(getComputedStyle(b).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    expect(getComputedStyle(b).boxShadow).toBe('none');
+  });
+  it('v2: white with the light border and hairline shadow', async () => {
+    root.setAttribute('data-cm-look', 'v2');
+    await mount(M);
+    const cs = getComputedStyle(await btn());
+    expect(cs.backgroundColor).toBe(rgb('#ffffff'));
+    expect(cs.borderTopColor).toBe(rgb('#dcdce1'));
+    expect(cs.boxShadow).not.toBe('none');
+  });
+});
