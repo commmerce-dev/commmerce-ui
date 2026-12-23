@@ -380,3 +380,21 @@ describe('v2: the header search button on narrow bars is a white tile (1.34.1)',
     expect(cs.boxShadow).not.toBe('none');
   });
 });
+
+describe('v2: menu weights (1.34.1)', () => {
+  const M = `<cm-side-navigation id="n" label="Main" style="width: 220px"><cm-nav-item label="Home" icon="home" href="#home"></cm-nav-item>
+    <cm-nav-item label="Customers" icon="users" expanded><cm-nav-item label="Merchants" href="#m" current></cm-nav-item><cm-nav-item label="Brands" href="#b"></cm-nav-item></cm-nav-item></cm-side-navigation>`;
+  const w = (sel: string) => getComputedStyle(document.querySelector('#n')!.shadowRoot!.querySelector(sel)!).fontWeight;
+  it('default look: regular rows, bold current row', async () => {
+    await mount(M);
+    expect(w('.item')).toBe('400');
+    expect(w('.sub .item[aria-current]')).toBe('600');
+  });
+  it('v2: medium rows, regular sub-items, medium current sub-item', async () => {
+    root.setAttribute('data-cm-look', 'v2');
+    await mount(M);
+    expect(w('.item')).toBe('500');
+    expect(w('.sub .item[aria-current]')).toBe('500');
+    expect(w('.sub .item:not([aria-current])')).toBe('400');
+  });
+});
