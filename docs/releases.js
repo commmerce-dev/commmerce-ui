@@ -1,6 +1,13 @@
 // Release notes, newest first. Cloud build sessions add an entry here when a batch ships
 // (an <h2 id="vX-Y-Z"> heading and a list). Plain HTML; internal links use href="#/path".
 export const releaseNotes = `
+  <h2 id="v1-34-1">v1.34.1</h2>
+  <p>The count on an icon button, and the v2 segmented control.</p>
+  <ul>
+    <li><a href="#/components/button">Button</a>: the count on an icon-only button starts just past the middle of the icon and grows outward, so "99+" no longer sits over the bell. In the <a href="#/components/header-bar">header</a> its ring takes the header's colour in place of white.</li>
+    <li>DESIGN.md, v2 look: icon buttons in the header are secondary (white tiles like the account button), not tertiary, because the header is the page colour. The header's own search button on phones is a white tile too.</li>
+    <li>v2 look: the selected segment of a <a href="#/components/segmented-control">segmented control</a> is a white segment with a hairline shadow on the grey track, like the v2 tabs, in place of a dark outline. The default and refined looks do not change.</li>
+  </ul>
   <h2 id="v1-34-0">v1.34.0</h2>
   <p>What Workspace and Connect settled, now in the library: sub-items in the v2 menu, the assistant's tab and tilt, and rules for the assistant and for loaders.</p>
   <ul>

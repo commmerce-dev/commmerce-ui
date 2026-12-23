@@ -170,6 +170,7 @@ export class CmHeaderBar extends CmLocalizedElement {
     css`
       :host {
         display: block; background: var(--cm-header-bg, var(--cm-bg-surface)); container-type: inline-size;
+        --cm-count-ring: var(--cm-header-bg, var(--cm-bg-surface));
         --_h: var(--cm-control-height-md); --_touch: var(--cm-control-height-touch);
       }
       /* 56px: a 40px row with space-8 above and below. Every control in the bar is control-height-md (36px). */
@@ -212,6 +213,12 @@ export class CmHeaderBar extends CmLocalizedElement {
       .search-btn, .layer-close {
         display: inline-grid; place-items: center; flex: none; width: var(--_h); height: var(--_h); padding: 0; border: 0;
         border-radius: var(--cm-radius-sm); background: none; color: var(--cm-icon-selected); cursor: pointer;
+      }
+      /* v2 (1.34.1): the header is the page colour, so its search button is a white tile like the secondary icon
+         buttons and the account button beside it. --cm-header-tile-bg is only set in the v2 look. */
+      .search-btn {
+        background: var(--cm-header-tile-bg, none); box-sizing: border-box;
+        border: var(--cm-border-1) solid var(--cm-header-tile-border, transparent); box-shadow: var(--cm-header-tile-shadow, none);
       }
       @media (hover: hover) { .search-btn:hover, .layer-close:hover { background: var(--cm-bg-hover); } }
       .layer {

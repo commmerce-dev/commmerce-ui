@@ -3,6 +3,10 @@
 The Flutter package shares its version number with the Commmerce UI web packages. Full release notes:
 https://commmerce.com/blog/commmerceui/#releases
 
+## 1.34.1
+
+- No change to the Flutter widgets: web fixes to the count on icon buttons and the v2 segmented control.
+
 ## 1.34.0
 
 - No change to the Flutter widgets: this release is for the web components (sub-items in the v2 menu, the assistant's tab) and adds rules for the assistant and for loaders to the DESIGN.md written by the CLI.

@@ -48,7 +48,7 @@ export class CmButton extends CmLocalizedElement {
 
   /**
    * `primary` = black fill (one per group); `secondary` = white fill with a grey outline, like a field (since 1.5; was a black outline);
-   * `tertiary` (since 1.19) = no fill and no outline until hovered, for icon buttons in a header bar or a column heading.
+   * `tertiary` (since 1.19) = no fill and no outline until hovered, for icon buttons in a white header bar (default and refined looks), a table row or a column heading. In the v2 look the header is grey, so its icon buttons stay `secondary` (white tiles).
    */
   variant: 'primary' | 'secondary' | 'tertiary' = 'secondary';
   /**
@@ -186,8 +186,10 @@ export class CmButton extends CmLocalizedElement {
         color: var(--cm-count-text); background: var(--cm-count-bg);
       }
       :host([icon-only]) .count {
-        position: absolute; inset-block-start: -6px; inset-inline-end: -6px;
-        box-shadow: 0 0 0 2px var(--cm-bg-surface); pointer-events: none;
+        /* 1.34.1: anchored by its start edge just past the middle of the icon, so a wide count ("99+") grows outward
+           and never covers the icon. The ring takes the colour of what the button sits on (the header sets it). */
+        position: absolute; inset-block-start: -6px; inset-inline-start: calc(50% + 2px);
+        box-shadow: 0 0 0 2px var(--cm-count-ring, var(--cm-bg-surface)); pointer-events: none;
       }
     `,
   ];
