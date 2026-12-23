@@ -195,6 +195,49 @@ One icon library for every Commmerce product, platform and internal tool: ${web 
   icon with that meaning before adding one; never add a second icon for a meaning that has one.
 - I5 A company's or product's logo is not an icon: it is used only with the right to use it, unchanged.
 
+## Shared names
+
+The same thing has the same name and the same icon in every Commmerce product and internal tool. Use these; a
+product adds its own words only for things that exist in that product alone.
+
+| Thing | Name | Icon |
+| --- | --- | --- |
+| The first screen | Home | \`home\` |
+| Conversations with customers | Inbox | \`inbox\` |
+| Messages between colleagues | Chat | \`chat\` |
+| Things to do | Tasks | \`tasks\` |
+| Dates and meetings | Calendar | \`calendar\` |
+| The people a business sells to | Customers | \`users\` |
+| Colleagues | Team | \`staff\` |
+| Numbers, charts and exports | Reports | \`chart\` |
+| Messages sent to many people | Campaigns | \`megaphone\` |
+| Money in and out | Payments | \`wallet\` |
+| AI agents and bots | Agents | \`bot\` |
+| Automated steps | Flows | \`flow\` |
+| Help articles | Help centre | \`book\` |
+| Files and documents | Library | \`folder\` |
+| Other Commmerce products | Apps | \`apps\` |
+| Options for the product or account | Settings | \`settings\` |
+| Alerts for the person | Notifications | \`bell\` |
+| Finding anything | Search | \`search\` |
+| Making a new thing | Create (or "New order", naming the thing) | \`plus\` |
+| What does not fit in a bar | More | \`more\` |
+
+- N1 NEVER a second word for one of these: not Preferences or Configuration for Settings, not Insights or
+  Analytics for Reports, not Help center, Docs or Knowledge base for Help centre, not People or Members for Team.
+- N2 Menu items are nouns in the plural where the thing is countable (Campaigns, Flows, Reports), in sentence case.
+- N3 British spelling in the interface (centre, colour, organise), as in the rest of Commmerce.
+${web ? `
+## Search everywhere
+
+- S1 Every product has one universal search, in the header (\`cm-global-search\`). It opens with the \`/\` key in
+  every product (\`shortcut="/"\`), and the key is shown in the box. NEVER another key for it, and never a
+  product without the shortcut.
+- S2 Where a product has a command palette (\`cm-command-palette\`), it opens with Ctrl or Cmd + K
+  (\`shortcut="mod+k"\`) in every product. Search and the palette never swap keys.
+- S3 The placeholder says what can be found: "Search orders, customers, products". On phones the box becomes the
+  \`search\` icon button in the header.
+` : ''}
 ## Colour roles
 
 ${colours}

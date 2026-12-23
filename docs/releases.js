@@ -7,6 +7,8 @@ export const releaseNotes = `
     <li>v2 look: secondary <a href="#/components/button">buttons</a> have a light border and a hairline shadow in place of the dark field outline, as in Workspace. Fields, selects and search boxes keep the darker outline, which their edges need to be seen. The default and refined looks do not change.</li>
     <li><code>npx @commmerce/cli init</code>: DESIGN.md now describes the three looks, what the v2 look changes, and numbered rules for design and coding agents working in it (layout, colour, controls, phones, brand, and a review to run before showing a screen). Run it again in each project.</li>
     <li>One icon library for every Commmerce product: DESIGN.md and the agent notes now say that icons come only from <a href="#/icons">@commmerce/icons</a>, that a missing icon is added to the library and not drawn into a product, and that only original drawings or icons under a free and open licence (named in THIRD_PARTY_NOTICES.txt) may be added.</li>
+    <li>Shared names: DESIGN.md lists the one name and one icon for the things every product has (Home, Inbox, Chat, Tasks, Customers, Reports, Agents, Flows, Help centre, Settings and more), and says universal search opens with <kbd>/</kbd> and the command palette with Ctrl or Cmd + K in every product.</li>
+    <li><a href="#/icons">Icons</a>: new <code>bot</code> (AI agents) and <code>flow</code> (automated steps), both original drawings.</li>
     <li>Hosted build: comments in component styles are no longer shipped. The loader's first load went from 80 KB to about 72 KB compressed, with no change in behaviour.</li>
   </ul>
   <h2 id="v1-33-1">v1.33.1</h2>

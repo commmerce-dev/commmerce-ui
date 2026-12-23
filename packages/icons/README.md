@@ -27,4 +27,6 @@ same everywhere.
 
 Today every icon in the package is an original Commmerce drawing.
 
+The shared names of things (Home, Inbox, Reports, Settings...) and the icon each one uses are listed in the DESIGN.md that `npx @commmerce/cli init` writes, under "Shared names".
+
 Support: support@commmerce.com

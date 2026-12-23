@@ -106,6 +106,8 @@ const Map<String, String> cmIconPaths = {
   'trending-up': 'M3 17l6-6 4 4 8-8M15 7h6v6',
   'trending-down': 'M3 7l6 6 4-4 8 8M15 17h6v-6',
   'folder': 'M3 6a1 1 0 0 1 1-1h5l2 2.5h9a1 1 0 0 1 1 1V19H3z',
+  'bot': 'M12 3.5V7M6 7h12a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 18 18H6a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 6 7zM9 11.5v2M15 11.5v2M2.5 11v3M21.5 11v3',
+  'flow': 'M4 4h5v4.5H4zM15 4h5v4.5h-5zM15 15.5h5V20h-5zM9 6.25h6M6.5 8.5v7.25a2 2 0 0 0 2 2H15',
 };
 
 /// Icons drawn as dots, which use a heavier stroke so the dots read.
@@ -216,6 +218,8 @@ abstract final class CmIcons {
   static const String trendingUp = 'trending-up';
   static const String trendingDown = 'trending-down';
   static const String folder = 'folder';
+  static const String bot = 'bot';
+  static const String flow = 'flow';
 }
 
 /// Empty-state illustrations on a 120×120 grid: each is a list of layers, `[role, SVG path data]`. Roles and how to
