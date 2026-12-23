@@ -10,6 +10,7 @@ export const releaseNotes = `
     <li>Shared names: DESIGN.md lists the one name and one icon for the things every product has (Home, Inbox, Chat, Tasks, Customers, Reports, Agents, Flows, Help centre, Settings and more), and says universal search opens with <kbd>/</kbd> and the command palette with Ctrl or Cmd + K in every product.</li>
     <li><a href="#/icons">Icons</a>: new <code>bot</code> (AI agents) and <code>flow</code> (automated steps), both original drawings.</li>
     <li>Hosted build: comments in component styles are no longer shipped. The loader's first load went from 80 KB to about 72 KB compressed, with no change in behaviour.</li>
+    <li>Icons: the dots of <code>more</code> and <code>drag</code> are larger (about 3.6px in place of 1.6px at 24px), so the More tab and menu buttons are as easy to see as the icons beside them.</li>
   </ul>
   <h2 id="v1-33-1">v1.33.1</h2>
   <p>Fixes after the v2 look shipped.</p>
