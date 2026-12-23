@@ -92,15 +92,14 @@ export class CmCard extends LitElement {
     base,
     css`
       /* Owner standard (1.6): 24px padding and a 16px gap under the header; compact 16px and 12px; 16px on phones. */
-      :host { display: block; --_pad: var(--cm-space-24); --_gap: var(--cm-space-16); }
+      :host { display: block; --_pad: var(--cm-card-pad, var(--cm-space-24)); --_gap: var(--cm-space-16); }
       :host([variant~='compact']) { --_pad: var(--cm-space-16); --_gap: var(--cm-space-12); }
       /* Phones (the window) and narrow cards (400px or less: a side panel, a phone preview): 16px. data-narrow comes from
          the card's own width (a ResizeObserver), not a size container: containment would stop a card in a flex row
          from sizing to its content. */
       @media (max-width: 640px) { section { --_pad: var(--cm-space-16); } }
       section[data-narrow] { --_pad: var(--cm-space-16); }
-      /* Flat: a 1px border-subtle and no shadow (shadows are for overlays). The v2 look (1.33) sets --cm-card-shadow to a
-         hairline shadow; it is not set in the other looks. */
+      /* Flat: a 1px border-subtle and no shadow (shadows are for overlays). */
       section {
         position: relative; block-size: 100%; background: var(--cm-bg-surface); border: var(--cm-border-1) solid var(--cm-border-subtle);
         border-radius: var(--cm-radius-md); padding: var(--_pad); box-shadow: var(--cm-card-shadow, none);

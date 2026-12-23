@@ -108,7 +108,7 @@ const LIGHT_CSS = `
 cm-data-table > table { width: 100%; border-collapse: separate; border-spacing: 0; font: inherit; font-size: var(--cm-font-size-13); line-height: var(--cm-line-height-13); font-variant-numeric: tabular-nums; color: var(--cm-text-default); }
 cm-data-table > table caption { text-align: start; font-weight: 600; font-size: var(--cm-font-size-16); line-height: var(--cm-line-height-16); padding-block-end: var(--cm-space-8); }
 cm-data-table > table th, cm-data-table > table td { box-sizing: border-box; }
-cm-data-table > table thead th { height: var(--cm-table-header-height, 40px); font-size: var(--cm-font-size-12); line-height: var(--cm-line-height-12); font-weight: 600; color: var(--cm-text-tertiary); text-align: start; padding: 0 var(--cm-space-12); background: var(--cm-bg-hover); border-block: var(--cm-border-1) solid var(--cm-border-subtle); white-space: nowrap; }
+cm-data-table > table thead th { height: var(--cm-table-header-height, 40px); font-size: var(--cm-font-size-12); line-height: var(--cm-line-height-12); font-weight: var(--cm-table-header-weight, 600); color: var(--cm-text-tertiary); text-align: start; padding: 0 var(--cm-space-12); background: var(--cm-bg-hover); border-block: var(--cm-border-1) solid var(--cm-border-subtle); white-space: nowrap; }
 cm-data-table > table thead th:first-child { border-inline-start: var(--cm-border-1) solid var(--cm-border-subtle); border-start-start-radius: var(--cm-radius-md); }
 cm-data-table > table thead th:last-child { border-inline-end: var(--cm-border-1) solid var(--cm-border-subtle); border-start-end-radius: var(--cm-radius-md); }
 cm-data-table > table tbody td, cm-data-table > table tbody th, cm-data-table > table tfoot td, cm-data-table > table tfoot th { height: var(--cm-table-row-height, 48px); padding: 10px var(--cm-space-12); border-block-end: var(--cm-border-1) solid var(--cm-border-subtle); vertical-align: middle; text-align: start; } /* scale-exempt: the table standard (#33) pads cells 10px down */
@@ -486,7 +486,7 @@ export class CmDataTable extends CmLocalizedElement {
       /* Heading row: 40px, 12px semibold. */
       thead th {
         position: relative; block-size: var(--cm-table-header-height, 40px);
-        font-size: var(--cm-font-size-12); line-height: var(--cm-line-height-12); font-weight: 600; white-space: nowrap; color: var(--cm-text-tertiary);
+        font-size: var(--cm-font-size-12); line-height: var(--cm-line-height-12); font-weight: var(--cm-table-header-weight, 600); white-space: nowrap; color: var(--cm-text-tertiary);
         background: var(--cm-bg-hover); border-block: var(--cm-border-1) solid var(--cm-border-subtle);
       }
       thead th:first-child { border-inline-start: var(--cm-border-1) solid var(--cm-border-subtle); border-start-start-radius: var(--cm-radius-md); }

@@ -175,7 +175,7 @@ export class CmHeaderBar extends CmLocalizedElement {
       /* 56px: a 40px row with space-8 above and below. Every control in the bar is control-height-md (36px). */
       header {
         display: flex; align-items: center; gap: var(--cm-space-16);
-        min-height: calc(var(--cm-control-height-lg) + 2 * var(--cm-space-8));
+        min-height: var(--cm-header-height, calc(var(--cm-control-height-lg) + 2 * var(--cm-space-8)));
         padding-block: var(--cm-space-8); padding-inline: var(--cm-space-20);
         font-size: var(--cm-font-size-14); line-height: var(--cm-line-height-14);
       }

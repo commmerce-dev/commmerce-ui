@@ -14,7 +14,7 @@ import { css } from 'lit';
  */
 export const fieldStyles = css`
   :host {
-    --_cm-field-h: var(--cm-control-height-lg, 40px);
+    --_cm-field-h: var(--cm-field-height, var(--cm-control-height-lg, 40px));
     --_cm-field-font: var(--cm-font-size-14, 14px);
     --_cm-field-pad: var(--cm-space-12, 12px);
   }

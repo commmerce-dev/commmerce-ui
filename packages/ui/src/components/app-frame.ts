@@ -41,6 +41,10 @@ const deepActive = (): HTMLElement | null => {
  * `bg-page` under the white header. A `cm-page` inside drops its own grey background. Narrower than 1024px (bottom
  * navigation) the panel runs edge to edge, white, without a gutter or corners, so phones keep every pixel of width.
  * @cssprop --cm-app-frame-gutter - Gap around the panel (`panel`) and around the side navigation. Default `var(--cm-space-20)`.
+ * @cssprop --cm-app-frame-gutter-top - Gap between the header and the side navigation and panel under it. Default: the gutter. The v2 look sets 4px, so both sit close under the header (since 1.33.1).
+ * @cssprop --cm-app-frame-panel-inset - Gap between the panel and the window's end and bottom edges. Default: the gutter. The v2 look sets 12px (since 1.33.1).
+ * @cssprop --cm-app-frame-panel-radius - The panel's corner radius. Default `var(--cm-radius-lg)`. The v2 look sets 12px (since 1.33.1).
+ * @cssprop --cm-app-frame-gap - Gap between the side navigation and the panel. Default: the gutter. The v2 look sets 12px (since 1.33.1).
  * @cssprop --cm-app-frame-bottom-offset - Extra space at the end of the page, for a bar of your own fixed to the bottom of the window (e.g. a field app's own bottom navigation). Added to the frame's padding for its bottom navigation. Default `0px`.
  * @cssprop --cm-app-frame-height - Height the side navigation fits in (it scrolls when taller). Default `100dvh`, the window. Set it when the frame is inside a box of its own.
  */
@@ -76,23 +80,44 @@ export class CmAppFrame extends LitElement {
     css`
       :host { display: block; min-block-size: var(--cm-app-frame-height, 100dvh); background: var(--cm-bg-page); --_header: 0px; --_bottom: 0px; }
       .header { position: sticky; inset-block-start: 0; z-index: 30; padding-block-start: env(safe-area-inset-top, 0px); background: var(--cm-header-bg, var(--cm-bg-surface)); }
+      .header.scrolled { box-shadow: 0 var(--cm-header-scrolled-rule, 0px) 0 var(--cm-border-subtle); }
+      .hold { display: none; }
+      :host([panel]) .wide .hold {
+        display: block; position: sticky; z-index: 25; block-size: 0; pointer-events: none; opacity: var(--cm-app-frame-hold, 0);
+        --_r: var(--_pr); --_b: var(--cm-border-1); --_g: transparent calc(var(--_r) - var(--_b) - 0.5px), var(--_line) calc(var(--_r) - var(--_b)), var(--_line) calc(var(--_r) - 0.5px), var(--_page) var(--_r); --_line: var(--cm-border-subtle); --_page: var(--cm-bg-page);
+      }
+      .hold.cap-a { inset-block-start: calc(var(--_header) + var(--_top) + var(--_b)); }
+      .hold.cap-z { inset-block-end: calc(var(--_end) + var(--_b)); }
+      .hold::before, .hold::after { content: ''; position: absolute; inset-inline: calc(-1 * var(--_b)); }
+      .hold::before { block-size: calc(var(--_end) + var(--_b)); background: var(--_page); }
+      .hold.cap-a::before { inset-block-end: 0; block-size: calc(var(--_top) + var(--_b)); }
+      .hold.cap-z::before { inset-block-start: 0; }
+      .hold::after { block-size: var(--_r); background-repeat: no-repeat; background-size: var(--_r) var(--_r), var(--_r) var(--_r), calc(100% - 2 * var(--_r)) var(--_b); }
+      .hold::after {
+        background-image: radial-gradient(circle at 100% 100%, var(--_g)), radial-gradient(circle at 0 100%, var(--_g)), linear-gradient(var(--_line), var(--_line));
+        background-position: left top, right top, var(--_r) top;
+      }
+      .hold.cap-a::after { inset-block-start: calc(-1 * var(--_b)); }
+      .hold.cap-z::after { inset-block-end: calc(-1 * var(--_b)); transform: scaleY(-1); }
+      :host([panel]) .wide .header.scrolled { box-shadow: 0 calc(var(--cm-header-scrolled-rule, 0px) * (1 - var(--cm-app-frame-hold, 0))) 0 var(--cm-border-subtle); }
       .body { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
       .wide .body { grid-template-columns: auto minmax(0, 1fr); }
       .nav {
         position: sticky; inset-block-start: var(--_header); box-sizing: border-box;
         max-block-size: calc(var(--cm-app-frame-height, 100dvh) - var(--_header));
         overflow-y: auto; overscroll-behavior: contain;
-        padding: var(--_gutter); padding-inline-end: 0;
+        padding: var(--_gutter); padding-inline-end: 0; padding-block-start: var(--_top);
       }
-      .frame { --_gutter: var(--cm-app-frame-gutter, var(--cm-space-20)); }
+      .frame { --_gutter: var(--cm-app-frame-gutter, var(--cm-space-20)); --_top: var(--cm-app-frame-gutter-top, var(--_gutter)); --_gap: var(--cm-app-frame-gap, var(--_gutter)); --_end: var(--cm-app-frame-panel-inset, var(--_gutter)); --_pr: var(--cm-app-frame-panel-radius, var(--cm-radius-lg)); }
       main { display: block; min-inline-size: 0; padding-block-end: calc(var(--_bottom) + var(--cm-app-frame-bottom-offset, 0px)); }
       /* Panel: the page in a white rounded card with a gutter on the grey page (the merchant dashboard frame). */
       :host([panel]) main { background: var(--cm-bg-surface); }
       /* Narrow: the white page runs down to the bottom navigation (its padding sits behind the bar), with no grey band. */
       :host([panel]) .frame:not(.wide) main { box-sizing: border-box; min-block-size: calc(var(--cm-app-frame-height, 100dvh) - var(--_header)); }
       :host([panel]) .wide main {
-        box-sizing: border-box; margin: var(--_gutter); min-block-size: calc(var(--cm-app-frame-height, 100dvh) - var(--_header) - 2 * var(--_gutter));
-        border: var(--cm-border-1) solid var(--cm-border-subtle); border-radius: var(--cm-radius-lg);
+        box-sizing: border-box; margin: var(--_top) var(--_end) var(--_end) var(--_gap);
+        min-block-size: calc(var(--cm-app-frame-height, 100dvh) - var(--_header) - var(--_top) - var(--_end));
+        border: var(--cm-border-1) solid var(--cm-border-subtle); border-radius: var(--_pr);
       }
       /* Inherited, so a cm-page inside a wrapper element (not slotted directly) is transparent too. */
       :host([panel]) { --cm-page-background: transparent; --cm-page-header-background: transparent; } /* the white panel shows through, rounded corners intact (1.8.2) */
@@ -115,6 +140,7 @@ export class CmAppFrame extends LitElement {
     super.connectedCallback();
     this.addEventListener('cm-navigate', this.#onNavigate);
     this.addEventListener('keydown', this.#onKey);
+    window.addEventListener('scroll', this.#onScroll, { passive: true });
     // Pick the layout before the first render, so a wide frame never flashes the narrow one.
     const w = this.getBoundingClientRect().width;
     if (w > 0) this._wide = w >= WIDE;
@@ -127,6 +153,7 @@ export class CmAppFrame extends LitElement {
     super.disconnectedCallback();
     this.removeEventListener('cm-navigate', this.#onNavigate);
     this.removeEventListener('keydown', this.#onKey);
+    window.removeEventListener('scroll', this.#onScroll);
     this.#ro?.disconnect();
     this.#ro = undefined;
     if (this.#locked) { unlockScroll(); this.#locked = false; }
@@ -135,7 +162,14 @@ export class CmAppFrame extends LitElement {
   /** True while the frame is 1024px wide or more and shows the side navigation instead of the bottom navigation. */
   get wide() { return this._wide; }
 
-  firstUpdated() { this.#watch(); }
+  firstUpdated() { this.#watch(); this.#onScroll(); }
+
+  // Scrolled edge and held panel (1.33.1; explained here, not in the CSS, to keep the first load in budget).
+  // .header.scrolled: a header in the page colour (v2) has no edge, so --cm-header-scrolled-rule draws a hairline
+  // under it only while the page is scrolled. .hold caps: with panel on a wide screen in v2 (--cm-app-frame-hold: 1)
+  // two sticky caps repaint the gutter in the page colour and the panel's rounded edge over the moving content, so the
+  // panel keeps its shape while the window scrolls; ::before is the gutter band, ::after the corners and border.
+  #onScroll = () => { this.renderRoot.querySelector('.header')?.classList.toggle('scrolled', window.scrollY > 0); };
 
   #watch() {
     // Watches the frame's width (through a zero-height probe, so the frame's own height changes don't count) and the
@@ -246,7 +280,7 @@ export class CmAppFrame extends LitElement {
       <div class="header" part="header" ?inert=${covered}><slot name="header"></slot></div>
       <div class="body">
         <div class="nav" part="navigation" ?hidden=${!wide}><slot name="navigation"></slot></div>
-        <main part="main" ?inert=${covered}><slot></slot></main>
+        <main part="main" ?inert=${covered}><div class="hold cap-a" aria-hidden="true"></div><slot></slot><div class="hold cap-z" aria-hidden="true"></div></main>
       </div>
       <div class="menu" part="mobile-menu" ?hidden=${!covered}><slot name="mobile-menu" @slotchange=${() => this.requestUpdate()}></slot></div>
       <div class="bottom" part="bottom-navigation" ?hidden=${wide}><slot name="bottom-navigation" @slotchange=${() => this.#syncBottom()}></slot></div>

@@ -1,6 +1,14 @@
 // Release notes, newest first. Cloud build sessions add an entry here when a batch ships
 // (an <h2 id="vX-Y-Z"> heading and a list). Plain HTML; internal links use href="#/path".
 export const releaseNotes = `
+  <h2 id="unreleased">Unreleased (next: v1.33.1)</h2>
+  <p>Fixes after the v2 look shipped. Not released yet: the version number is set when this ships.</p>
+  <ul>
+    <li>v2 look: with <code>panel</code> on a wide screen, the <a href="#/components/app-frame">app frame</a>&rsquo;s panel holds its shape while the page scrolls: the gutter under the header and the panel&rsquo;s rounded top and bottom edges stay where they are, and the page moves inside them. The v2 header is the page colour, so the panel used to slide under it with nothing between. The window still does the scrolling, so nothing changes for an app&rsquo;s own scroll code. Without <code>panel</code>, the header gets a hairline under it once the page has scrolled. Neither applies in the other looks.</li>
+    <li>v2 look: the <a href="#/components/app-frame">app frame</a>&rsquo;s spacing follows the Workspace layout: the side navigation and the panel sit 4px under the header (new <code>--cm-app-frame-gutter-top</code>) and 12px apart (new <code>--cm-app-frame-gap</code>). Both default to the gutter, so the other looks keep 20px.</li>
+    <li>v2 look, measured against every Workspace page: the header is 60px tall, the panel sits 12px from the window&rsquo;s end and bottom edges with 12px corners, the side navigation has 12px corners, page titles are 26px with tighter tracking, text boxes and selects are 36px with a mouse (44px on touch screens as before), cards have 16px padding, badges are 22px tall and table headings are medium weight. Each is a look switch with the old value as its fallback, so the default and refined looks do not change.</li>
+    <li><a href="#/icons">Icons</a>: <code>rocket</code> and <code>eyedropper</code> are redrawn so they read at 20px: a rocket with a window, fins and a flame, and a dropper with a bulb, a collar and a tube.</li>
+  </ul>
   <h2 id="v1-33-0">v1.33.0</h2>
   <p>A new opt-in look, <code>v2</code>, which this site now uses. Also a sharper table check, a better document view and a fixed Flutter header bar. Apps keep the look they have until they set the attribute.</p>
   <ul>

@@ -71,8 +71,8 @@ export class CmSideNavigation extends CmLocalizedElement {
     css`
       :host { display: block; width: var(--cm-side-navigation-width, 220px); }
       nav {
-        background: var(--cm-bg-dashboard); color: var(--cm-text-on-dark-secondary); border-radius: var(--cm-radius-lg);
-        padding: var(--cm-space-12) 0; font-size: var(--cm-font-size-14); line-height: var(--cm-line-height-14);
+        background: var(--cm-bg-dashboard); color: var(--cm-text-on-dark-secondary); border-radius: var(--cm-nav-radius, var(--cm-radius-lg));
+        padding: var(--cm-nav-pad, var(--cm-space-12)) 0; font-size: var(--cm-font-size-14); line-height: var(--cm-line-height-14);
         /* A hairline edge: in the dark theme the black card on the near-black page had no visible edge; in light it
            sits next to bg-page in almost the same grey, so the card looks as before. */
         border: var(--cm-border-1) solid var(--cm-border-subtle);
