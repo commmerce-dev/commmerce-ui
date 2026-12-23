@@ -338,6 +338,10 @@ const SECTIONS = [
     { path: '/contributing', title: 'Contributing' },
   ] },
 ];
+// Menu and search entries that open an existing page at one of its examples (no page of their own): people look for a
+// "date and time picker", which is the date picker with `time`.
+const MENU_ALIASES = [{ after: '/components/date-picker', path: '/components/date-picker', query: 'ex=date-and-time', title: 'Date and time picker' }];
+const menuPages = (s) => s.pages.flatMap((p) => [p, ...MENU_ALIASES.filter((a) => a.after === p.path).map((a) => ({ ...a, group: p.group }))]);
 const allPages = SECTIONS.flatMap((s) => s.pages.map((p) => ({ ...p, section: s })));
 // Addresses from the first version of the site keep working.
 const REDIRECTS = {
@@ -2389,7 +2393,7 @@ function fillApi() {
   // A link straight to a table (?s=props-cm-…) that wasn't on the page yet: go there now.
   if (wantedSection && /^(props|strings)-/.test(wantedSection)) jumpTo(wantedSection, false);
 }
-function componentPage(c) {
+function componentPage(c, params = new URLSearchParams()) {
   // A long lead (more than three sentences, or one that opens with a version) would push the example below the first
   // screen on phones: the page shows the one-line summary as the lead, and the full description moves into Specs
   // ("How it looks"; sentences that start "Since x.y" go to "History"). The data keeps the full lead (CLI, search).
@@ -2479,7 +2483,10 @@ function componentPage(c) {
       wireCode(codeEl);
     };
     sel.addEventListener('change', () => show(+sel.value));
-    show(0);
+    // ?ex=<example title as a slug> opens the page at that example (the menu's "Date and time picker" entry).
+    const wanted = ex.findIndex((e) => slugify(e.title) === params.get('ex'));
+    if (wanted > 0) sel.value = String(wanted);
+    show(Math.max(wanted, 0));
     main.querySelectorAll('[data-ex]').forEach((a) => a.addEventListener('click', () => { sel.value = a.dataset.ex; show(+a.dataset.ex); }));
     main.querySelectorAll('.state-stage').forEach((st) => {
       st.dataset.cmTheme = effectiveTheme();
@@ -2512,7 +2519,7 @@ function componentPage(c) {
     }));
   } };
 }
-components.forEach((c) => (pages[`/components/${c.slug}`] = () => componentPage(c)));
+components.forEach((c) => (pages[`/components/${c.slug}`] = (params) => componentPage(c, params)));
 
 planned.forEach((p) => (pages[`/components/${p.slug}`] = () => ({ title: p.name, html: `
   <h1>${p.name}</h1>
@@ -3208,7 +3215,7 @@ const MENU_LABEL = {
   '/patterns/undo-instead-of-confirm': 'Undo', '/patterns/confirm-delete': 'Confirm delete', '/patterns/unsaved-changes': 'Unsaved changes',
   '/patterns/app-layout': 'App layout', '/foundations/localisation': 'Localisation and RTL', '/releases/stability': 'Versioning', '/support': 'Support',
 };
-const pageItem = (p, path) => ({ label: MENU_LABEL[p.path] ?? p.title, href: `#${p.path}`, value: p.path, current: p.path === path || undefined,
+const pageItem = (p, path) => p.query ? { label: p.title, href: `#${p.path}?${p.query}`, value: `${p.path}?${p.query}` } : ({ label: MENU_LABEL[p.path] ?? p.title, href: `#${p.path}`, value: p.path, current: p.path === path || undefined,
   // Experimental shows on the component's own page and in the component list, not in every menu row (a long badge wrapped under the label).
   badge: p.status && p.status !== 'experimental' ? STATUS[p.status].label : undefined });
 function renderNav(section, path) {
@@ -3216,7 +3223,7 @@ function renderNav(section, path) {
     { label: 'Home', icon: 'home', href: '#/', value: '/', current: path === '/' || undefined },
     ...SECTIONS.map((s) => s.pages.length === 1
       ? { ...pageItem(s.pages[0], path), label: s.title, icon: SECTION_ICONS[s.id] }
-      : { label: s.nav ?? s.title, icon: SECTION_ICONS[s.id], value: `section:${s.id}`, expanded: s === section || undefined, items: s.pages.map((p) => pageItem(p, path)) }),
+      : { label: s.nav ?? s.title, icon: SECTION_ICONS[s.id], value: `section:${s.id}`, expanded: s === section || undefined, items: menuPages(s).map((p) => pageItem(p, path)) }),
   ];
   // Phones: the three places people go most, then More for everything (components open on a second screen, by group).
   const tab = (id, label) => { const s = SECTIONS.find((x) => x.id === id); return { label: label ?? s.title, icon: SECTION_ICONS[id], href: `#${s.pages[0].path}`, value: s.pages[0].path, current: s === section || undefined }; };
@@ -3230,7 +3237,7 @@ function renderNav(section, path) {
   mobileMenu.items = SECTIONS.map((s) => {
     if (s.id !== 'components') return { label: s.title, items: s.pages.map((p) => ({ ...pageItem(p, path), icon: undefined })) };
     const groups = [];
-    for (const p of s.pages.slice(1)) {
+    for (const p of menuPages(s).slice(1)) {
       const g = p.group ?? 'Other';
       let entry = groups.find((x) => x.label === g);
       if (!entry) groups.push(entry = { label: g, value: `group:${g}`, items: [] });
@@ -3467,6 +3474,7 @@ new MutationObserver(() => {
 /* ---------------- Search (cm-global-search in the header bar) ---------------- */
 const index = [
   ...allPages.map((p) => ({ label: p.title, kind: p.status ? `${p.section.title} · ${STATUS[p.status].label}` : p.section.title, href: p.path, group: 'Pages' })),
+  ...MENU_ALIASES.map((a) => ({ label: a.title, kind: 'Components', href: `${a.path}?${a.query}`, group: 'Pages' })),
   ...components.flatMap((c) => [c.tag, ...(c.parts ?? []).map((p) => p.tag)].map((t) => ({ label: t, kind: c.name, href: `/components/${c.slug}`, group: 'Elements' }))),
   ...tokens.filter((t) => t.cssVar).map((t) => ({ label: t.name, kind: 'Token', href: `/foundations/tokens?q=${t.name}`, group: 'Tokens' })),
   ...iconNames.map((n) => ({ label: n, kind: 'Icon', href: `/icons?q=${n}`, group: 'Icons' })),
