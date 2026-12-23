@@ -126,6 +126,10 @@ MUST and NEVER are absolute. If a request conflicts with one, do what the person
 rule it breaks. If something is not defined, use the nearest component or token and say what you assumed.
 
 Layout
+- H1 Icon buttons in the header (refresh, notifications, search) are secondary \`cm-button icon-only\`: white
+  tiles with the light border and hairline shadow, like the account button beside them, because the header is the
+  grey page colour. NEVER \`variant="tertiary"\` there in the v2 look: it leaves bare icons on grey. Tertiary stays
+  for icon buttons inside a card, a table row or a column heading.
 - L1 MUST put each section in a card on the grey page. Use \`panel\` on \`cm-app-frame\` only for one full-height
   working surface (a chat, a mail reader, a document). NEVER wrap a page of cards in the panel: white cards on a
   white panel have no edge.

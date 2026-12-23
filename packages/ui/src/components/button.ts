@@ -48,7 +48,7 @@ export class CmButton extends CmLocalizedElement {
 
   /**
    * `primary` = black fill (one per group); `secondary` = white fill with a grey outline, like a field (since 1.5; was a black outline);
-   * `tertiary` (since 1.19) = no fill and no outline until hovered, for icon buttons in a header bar or a column heading.
+   * `tertiary` (since 1.19) = no fill and no outline until hovered, for icon buttons in a white header bar (default and refined looks), a table row or a column heading. In the v2 look the header is grey, so its icon buttons stay `secondary` (white tiles).
    */
   variant: 'primary' | 'secondary' | 'tertiary' = 'secondary';
   /**
