@@ -237,6 +237,21 @@ ${web ? `
   (\`shortcut="mod+k"\`) in every product. Search and the palette never swap keys.
 - S3 The placeholder says what can be found: "Search orders, customers, products". On phones the box becomes the
   \`search\` icon button in the header.
+
+## Loading
+
+- D1 While a page, a panel or a list loads, show one loader in its place: \`cm-spinner\`, or \`cm-skeleton-display\`
+  where the shape of what is coming is known. NEVER both for the same content, and never a loader of your own.
+- D2 Commmerce's own products draw the spinner as the MMM loader: the three Ms from Commmerce Brand Assets, slotted
+  into \`cm-spinner\`, which gives it the status role, the "Loading" label, the 0.8s timing and the reduced-motion
+  pause. It takes the colour of the text around it.
+- D3 The full COMMMERCE loader (the MMM that slides aside and becomes the wordmark) plays ONCE, and only where the
+  logo already sits: the header logo as the product opens, the sign-in page, and a long one-off wait (first set-up
+  of a store, coming back from a payment page, a maintenance page). NEVER for a routine load: its ending takes
+  about 1.7 seconds.
+- D4 Both loaders are Commmerce internal brand assets. Commmerce UI does not ship them, and an app built by another
+  developer keeps the standard \`cm-spinner\` and NEVER uses either. Never redraw them, change their timing or
+  stretch them.
 ` : ''}
 ## Colour roles
 

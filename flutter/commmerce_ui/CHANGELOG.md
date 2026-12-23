@@ -3,6 +3,10 @@
 The Flutter package shares its version number with the Commmerce UI web packages. Full release notes:
 https://commmerce.com/blog/commmerceui/#releases
 
+## 1.33.4
+
+- No change to the Flutter package: this release adds loading rules to the DESIGN.md written by the CLI.
+
 ## 1.33.3
 
 - 21 new icons (target, flag, thread, bookmark, list-ordered, smile and others), and larger dots on `more` and `drag`.

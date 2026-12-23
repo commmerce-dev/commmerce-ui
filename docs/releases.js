@@ -1,6 +1,11 @@
 // Release notes, newest first. Cloud build sessions add an entry here when a batch ships
 // (an <h2 id="vX-Y-Z"> heading and a list). Plain HTML; internal links use href="#/path".
 export const releaseNotes = `
+  <h2 id="v1-33-4">v1.33.4</h2>
+  <p>Loading rules in DESIGN.md.</p>
+  <ul>
+    <li><code>npx @commmerce/cli init</code>: DESIGN.md has a Loading section. One loader per region (<a href="#/components/spinner">cm-spinner</a> or a skeleton, never both). Commmerce's own products draw the spinner as the MMM loader from Commmerce Brand Assets; the full COMMMERCE loader plays once, where the logo already sits (the header as the product opens, sign-in, a long one-off wait). Both are internal brand assets: the library does not ship them, and apps by other developers keep the standard spinner.</li>
+  </ul>
   <h2 id="v1-33-3">v1.33.3</h2>
   <p>Twenty-one icons that Workspace needed, and the v2 look's account button.</p>
   <ul>
