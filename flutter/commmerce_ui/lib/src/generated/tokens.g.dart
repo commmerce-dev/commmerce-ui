@@ -93,6 +93,7 @@ class CmColors {
     required this.tabIndicator,
     required this.bgSelected,
     required this.accountRing,
+    required this.boardColumnBg,
     required this.chart1,
     required this.chart2,
     required this.chart3,
@@ -272,6 +273,8 @@ class CmColors {
   final Color bgSelected;
   /// Ring around the account avatar button in the header (since 1.19). The refined look uses the light border.
   final Color accountRing;
+  /// Fill of a cm-board column (since 1.33). The page colour in the default and refined looks; the v2 look sets a darker well so the cards stand out. Text on it: text-default, text-tertiary.
+  final Color boardColumnBg;
   /// Chart series 1 (Commmerce blue): marks only (bars, lines, areas, swatches), never text. Series take slots in this fixed order and keep their slot when others are hidden; past 8 fold into Other (since 1.25). Validated with the dataviz checks against bg-surface in both themes (adjacent-pair colour-blind and normal-vision separation pass); slots 3-5 are under 3:1 on light, so every chart ships a legend and a table view.
   final Color chart1;
   /// Chart series 2 (orange): marks only (bars, lines, areas, swatches), never text. Series take slots in this fixed order and keep their slot when others are hidden; past 8 fold into Other (since 1.25).
@@ -387,6 +390,7 @@ class CmColors {
     tabIndicator: Color(0xFF000000),
     bgSelected: Color(0xFFF7F7F7),
     accountRing: Color(0xFF000000),
+    boardColumnBg: Color(0xFFF6F6F6),
     chart1: Color(0xFF446BEB),
     chart2: Color(0xFFEB6834),
     chart3: Color(0xFF1BAF7A),
@@ -486,6 +490,7 @@ class CmColors {
     tabIndicator: Color(0xFFF4F4F4),
     bgSelected: Color(0xFF2A2A2A),
     accountRing: Color(0xFFF4F4F4),
+    boardColumnBg: Color(0xFF111111),
     chart1: Color(0xFF5A7FF0),
     chart2: Color(0xFFD95926),
     chart3: Color(0xFF199E70),
@@ -586,6 +591,7 @@ class CmColors {
       tabIndicator: Color.lerp(tabIndicator, other.tabIndicator, t)!,
       bgSelected: Color.lerp(bgSelected, other.bgSelected, t)!,
       accountRing: Color.lerp(accountRing, other.accountRing, t)!,
+      boardColumnBg: Color.lerp(boardColumnBg, other.boardColumnBg, t)!,
       chart1: Color.lerp(chart1, other.chart1, t)!,
       chart2: Color.lerp(chart2, other.chart2, t)!,
       chart3: Color.lerp(chart3, other.chart3, t)!,
@@ -606,7 +612,7 @@ class CmColors {
       );
 
   /// A copy with the same values (override fields with named arguments as needed).
-  CmColors copy() => CmColors(bgPage: bgPage, bgSurface: bgSurface, bgFlashBar: bgFlashBar, bgDashboard: bgDashboard, bgAttention: bgAttention, bgInformation: bgInformation, bgSuccess: bgSuccess, bgCritical: bgCritical, bgTag: bgTag, bgIcon: bgIcon, bgHover: bgHover, bgErrorBar: bgErrorBar, bgOfferCard: bgOfferCard, bgInset: bgInset, bgInputFilled: bgInputFilled, iconDefault: iconDefault, iconHover: iconHover, iconSelected: iconSelected, iconResponsiveMenu: iconResponsiveMenu, iconSuccess: iconSuccess, iconCritical: iconCritical, iconRating: iconRating, textDefault: textDefault, textSecondary: textSecondary, textTertiary: textTertiary, textInformation: textInformation, textCritical: textCritical, textSuccess: textSuccess, textAttention: textAttention, textOnDark: textOnDark, textOnDarkSecondary: textOnDarkSecondary, textSpeciality: textSpeciality, textCounter: textCounter, borderDefault: borderDefault, borderStrong: borderStrong, borderInput: borderInput, actionPrimary: actionPrimary, actionPrimaryHover: actionPrimaryHover, actionPrimaryText: actionPrimaryText, actionDisabled: actionDisabled, actionDisabledText: actionDisabledText, textSpecialityOnDark: textSpecialityOnDark, borderCritical: borderCritical, borderCard: borderCard, gray1000: gray1000, gray700: gray700, gray600: gray600, gray500: gray500, gray400: gray400, gray300: gray300, gray100: gray100, gray50: gray50, gray900: gray900, gray800: gray800, bgPanelHeader: bgPanelHeader, borderSubtle: borderSubtle, toggleOn: toggleOn, toggleOff: toggleOff, avatarBg: avatarBg, navActive: navActive, navDivider: navDivider, navBadge: navBadge, navBadgeSoft: navBadgeSoft, thumbBg: thumbBg, overlay: overlay, bgInformationSoft: bgInformationSoft, bgSuccessSoft: bgSuccessSoft, bgInformationTint: bgInformationTint, bgSuccessTint: bgSuccessTint, bgAttentionSoft: bgAttentionSoft, accent: accent, accentSoft: accentSoft, accentText: accentText, textOnAccent: textOnAccent, countBg: countBg, countText: countText, tabIndicator: tabIndicator, bgSelected: bgSelected, accountRing: accountRing, chart1: chart1, chart2: chart2, chart3: chart3, chart4: chart4, chart5: chart5, chart6: chart6, chart7: chart7, chart8: chart8, chartOther: chartOther, finBank: finBank, finCard: finCard, finLoan: finLoan, finInvest: finInvest, finCustomer: finCustomer, finVendor: finVendor, finTax: finTax, finPeople: finPeople);
+  CmColors copy() => CmColors(bgPage: bgPage, bgSurface: bgSurface, bgFlashBar: bgFlashBar, bgDashboard: bgDashboard, bgAttention: bgAttention, bgInformation: bgInformation, bgSuccess: bgSuccess, bgCritical: bgCritical, bgTag: bgTag, bgIcon: bgIcon, bgHover: bgHover, bgErrorBar: bgErrorBar, bgOfferCard: bgOfferCard, bgInset: bgInset, bgInputFilled: bgInputFilled, iconDefault: iconDefault, iconHover: iconHover, iconSelected: iconSelected, iconResponsiveMenu: iconResponsiveMenu, iconSuccess: iconSuccess, iconCritical: iconCritical, iconRating: iconRating, textDefault: textDefault, textSecondary: textSecondary, textTertiary: textTertiary, textInformation: textInformation, textCritical: textCritical, textSuccess: textSuccess, textAttention: textAttention, textOnDark: textOnDark, textOnDarkSecondary: textOnDarkSecondary, textSpeciality: textSpeciality, textCounter: textCounter, borderDefault: borderDefault, borderStrong: borderStrong, borderInput: borderInput, actionPrimary: actionPrimary, actionPrimaryHover: actionPrimaryHover, actionPrimaryText: actionPrimaryText, actionDisabled: actionDisabled, actionDisabledText: actionDisabledText, textSpecialityOnDark: textSpecialityOnDark, borderCritical: borderCritical, borderCard: borderCard, gray1000: gray1000, gray700: gray700, gray600: gray600, gray500: gray500, gray400: gray400, gray300: gray300, gray100: gray100, gray50: gray50, gray900: gray900, gray800: gray800, bgPanelHeader: bgPanelHeader, borderSubtle: borderSubtle, toggleOn: toggleOn, toggleOff: toggleOff, avatarBg: avatarBg, navActive: navActive, navDivider: navDivider, navBadge: navBadge, navBadgeSoft: navBadgeSoft, thumbBg: thumbBg, overlay: overlay, bgInformationSoft: bgInformationSoft, bgSuccessSoft: bgSuccessSoft, bgInformationTint: bgInformationTint, bgSuccessTint: bgSuccessTint, bgAttentionSoft: bgAttentionSoft, accent: accent, accentSoft: accentSoft, accentText: accentText, textOnAccent: textOnAccent, countBg: countBg, countText: countText, tabIndicator: tabIndicator, bgSelected: bgSelected, accountRing: accountRing, boardColumnBg: boardColumnBg, chart1: chart1, chart2: chart2, chart3: chart3, chart4: chart4, chart5: chart5, chart6: chart6, chart7: chart7, chart8: chart8, chartOther: chartOther, finBank: finBank, finCard: finCard, finLoan: finLoan, finInvest: finInvest, finCustomer: finCustomer, finVendor: finVendor, finTax: finTax, finPeople: finPeople);
 }
 
 /// Spacing on the 4px grid (docs Foundations > Scale): s4 to s64. s10, s15, s22 and s30 are deprecated since 1.5.

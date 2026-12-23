@@ -156,8 +156,11 @@ describe('v2 look (1.33)', () => {
 
 describe('1.33: cm-bottom-sheet pulls down to close on touch', () => {
   const touch = (el: Element, type: string, y: number) => {
-    const t = new Touch({ identifier: 1, target: el, clientX: 100, clientY: y });
-    el.dispatchEvent(new TouchEvent(type, { touches: type === 'touchend' ? [] : [t], changedTouches: [t], bubbles: true, composed: true, cancelable: true }));
+    // Desktop Firefox and WebKit have no Touch constructor, so the event is a plain one that carries `touches`,
+    // which is all the sheet reads.
+    const ev = new Event(type, { bubbles: true, composed: true, cancelable: true });
+    Object.defineProperty(ev, 'touches', { value: type === 'touchend' ? [] : [{ identifier: 1, target: el, clientX: 100, clientY: y }] });
+    el.dispatchEvent(ev);
   };
   async function sheet() {
     document.body.innerHTML = '<cm-bottom-sheet heading="Order actions" open><cm-menu-item label="Mark as paid"></cm-menu-item></cm-bottom-sheet>';
