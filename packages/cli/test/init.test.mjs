@@ -74,8 +74,11 @@ test('DESIGN.md: the look from the bundled tokens, light and dark values, the us
   for (const h of ['## Look and feel', '## Colour roles', '## Type', '## Spacing and size', '## Shape and elevation', '## Motion', '## Voice', '## Never']) assert.ok(text.includes(h), h);
   assert.doesNotMatch(text, /Figma|deprecated|space-10\b/i);
   // The look rules: flat fills, no glows, no card in a card, no emoji as icons. Refined look text is Poppins too.
-  for (const rule of [/no gradients, no glows/, /A card never goes inside another card/, /never emoji/, /- Gradients/, /- A card inside a card\./, /- Emoji as icons\./]) assert.match(text, rule);
-  assert.doesNotMatch(text, /Inter/);
+  for (const rule of [/no gradients, no glows/, /A card never goes inside another card/, /never emoji/, /- Gradients/, /- A card inside a card\./, /- Emoji as icons; icons from outside/]) assert.match(text, rule);
+  // The three looks and the v2 rules for agents (1.33.2): Inter is named only as the v2 look's font.
+  for (const part of ['## Looks', '### What the v2 look changes', '### Rules for agents in the v2 look', 'data-cm-look="v2"', '- L1 MUST put each section in a card', '- M1 The page NEVER scrolls sideways', '- B1 NEVER use a product lockup', 'Review before you show a screen', '## Icons', '- I1 MUST use an icon from the library', 'free and open licence']) assert.ok(text.includes(part), part);
+  assert.equal(text.match(/Inter\b/g).length, 2);
+  assert.doesNotMatch(designSheet({ version: '2.0.0', stack: 'flutter' }), /## Looks|Inter\b/);
   assert.match(cheatSheet({ version: '1.0.0', stack: 'react' }), /no card inside a card.*`cm-icon`\), never emoji/);
   assert.match(cheatSheet({ version: '1.0.0', stack: 'flutter' }), /`CmIcon`\), never emoji/);
   assert.match(cheatSheet({ version: '1.0.0', stack: 'html' }), /<th data-type="date\|numeric\|money">.*data-lines="2"/);

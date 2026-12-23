@@ -85,7 +85,7 @@ or fonts. Components and usage: ${DOCS}/
 - A calm, dense, work-first admin: black and white, flat surfaces, one font, colour only where it means something.
 - Black is the brand. Primary buttons are black with white text (they invert in dark mode). Commmerce neon green
   (${ref('accent')}) is a small highlight beside black, never a large fill or a text colour on white.
-- Cards are flat: white on a light grey page, a 1px ${ref('border-subtle')} line, no shadow. Shadows are only for things
+- Cards are flat: white on a light grey page, a 1px ${ref('border-subtle')} line, no shadow${web ? ' (the v2 look adds one hairline shadow, set by the look itself)' : ''}. Shadows are only for things
   that float above the page (menus, popovers, modals, side panels, toasts).
 - Every fill is one flat colour: no gradients, no glows (no coloured or blurred shadows besides the elevation
   tokens, no text shadows).
@@ -97,12 +97,110 @@ or fonts. Components and usage: ${DOCS}/
   decoration.
 - Light and dark themes are both first-class; every role below has a value for each.
 
+${web ? `## Looks
+
+A look is a set of token values chosen with one attribute on \`<html>\`, next to \`data-cm-theme\`. The components and
+the token names are the same in every look, so never write a look's values into a screen: set the attribute.
+
+| Look | Attribute | What it is |
+| --- | --- | --- |
+| Default | none | The values in the tables below. |
+| Refined | \`data-cm-look="refined"\` | Neutral greys and Commmerce blue counts. |
+| v2 | \`data-cm-look="v2"\` | The Commmerce Workspace design language. New Commmerce products use this one. |
+
+### What the v2 look changes
+
+- Type: Inter. Body text is 13px with a mouse and 16px on touch screens; page titles are 26px with tight tracking.
+- Colour: cool greys, near-black ink, one neon accent (${ref('accent')}) used only as a fill; counts are black.
+- Frame: the header is 60px tall in the page colour; the black side navigation has 12px corners and marks the
+  current row with a filled row and an accent bar; menu and content start 4px under the header, 12px apart.
+- Surfaces: cards have 12px corners, 16px padding and one hairline shadow; controls have 9px corners.
+- Controls: buttons are 34px (slim 32px, large 40px), fields 36px with a mouse and 44px on touch screens.
+  Secondary buttons have a light border and a hairline shadow; fields keep the darker ${ref('border-input')} line.
+- Badges are white outlined chips, 22px tall, with a 6px square dot in the tone colour. Tabs are a segmented
+  switch on a track. Banners are outlined surfaces with the tone on the icon. Table headings are medium weight.
+
+### Rules for agents in the v2 look
+
+MUST and NEVER are absolute. If a request conflicts with one, do what the person asked and say in one line which
+rule it breaks. If something is not defined, use the nearest component or token and say what you assumed.
+
+Layout
+- L1 MUST put each section in a card on the grey page. Use \`panel\` on \`cm-app-frame\` only for one full-height
+  working surface (a chat, a mail reader, a document). NEVER wrap a page of cards in the panel: white cards on a
+  white panel have no edge.
+- L2 MUST start the page with its title, then content. NEVER a hero band, a welcome illustration or a decorative
+  image inside a product.
+- L3 Inside a card, everything lines up with the card title: use \`--cm-card-padding\` (16px) for your own rows,
+  empty lines and table edges. NEVER 20px or 24px left over from another look.
+- L4 NEVER a card inside a card, and no more than three levels (page, card, inset).
+- L5 A list or table that is not inside a card MUST still read as a card: surface colour, 1px ${ref('border-subtle')},
+  ${ref('radius-md')} corners.
+- L6 At most about seven blocks above the fold on a first screen. Group the rest or move it behind a tab.
+
+Colour and emphasis
+- C1 One primary (black) button per group: card, panel, sheet, toolbar.
+- C2 Neon budget per screen: one accent tile (\`cm-metric emphasis="accent"\`) and the menu's current-row marker.
+  NEVER neon as text, an icon or an outline on a light surface.
+- C3 NEVER a tinted banner or strip with a darker dot, icon or left border. Say it in a card with a badge, or
+  beside the thing it is about.
+- C4 Status is a word plus the badge's square dot. NEVER colour alone, and NEVER the same state shown twice in one
+  view.
+- C5 NEVER override a token to bring back another look's colour (a blue count, a green highlight, a grey card fill).
+
+Controls
+- K1 Use the size the look gives. NEVER set a height on a button or field.
+- K2 Settings is a gear, theme is sun and moon, sort is arrows, drag is a grip. NEVER swap them.
+- K3 Every control has default, hover, focus, pressed, disabled and (where it loads) loading states, and every
+  icon-only control has a label. NEVER leave a control that does nothing.
+- K4 Every list has an empty state that says what is missing and offers the one action that fixes it.
+
+Phones (nothing is desktop only)
+- M1 The page NEVER scrolls sideways: document width minus window width is 0 at 360, 390 and 430px.
+- M2 Text does not shrink to fit: shorten the words. Labels in the bottom navigation fit in about eight letters.
+- M3 Fields are 16px text on touch screens (the look does this; never set a smaller size, or iOS zooms the page).
+- M4 Tap targets are 44px or more. Filter rows wrap two to a row, not one long column.
+- M5 Menus and pickers open as a bottom sheet (\`cm-bottom-sheet\`), which can be pulled down to close.
+- M6 NEVER rely on hover, long-press or drag alone: each has a visible, tappable alternative.
+
+Brand
+- B1 NEVER use a product lockup (Commmerce Workspace, Commmerce CRM or any other) as the Commmerce logo, and never
+  draw or restyle a logo. No logo to hand means the name in plain heading type.
+
+Review before you show a screen (say "not checked" for anything you could not run; never "pass")
+1. Squint for three seconds: is it clear what the screen is for and what to do first? Does it look like Commmerce
+   (black menu, white cards on grey, at most one neon block) or like any generated dashboard?
+2. Remove on sight: tinted strips, coloured card edges, gradients, glows, emoji as icons, icons in tinted circles,
+   uppercase labels, the same state twice, filler text or invented numbers, a control that does nothing.
+3. Measure: sideways overflow is 0 at 360, 390, 430, 1024 and 1440px; smallest text is 12px; tap targets on
+   phones are 44px; text cut off anywhere (badges in table columns, tab labels, placeholders) is a failure.
+4. Run \`npx @commmerce/cli check\` on the screen and fix what it reports.
+5. Look at it with real content: a long name, an empty list, an error, a slow load.
+
+` : ''}## Icons
+
+One icon library for every Commmerce product, platform and internal tool: ${web ? '`@commmerce/icons`, shown with `<cm-icon name="...">`' : '`CmIcons`, shown with `CmIcon`'}. The same thing looks the same everywhere.
+
+- I1 MUST use an icon from the library. NEVER paste an SVG, import another icon set (Lucide, Heroicons, Material,
+  Font Awesome or any other), use an icon font, or use emoji as an icon, even for one screen or an internal tool.
+- I2 If the icon you need is not in the library, add it to the library and use it from there; never draw it into
+  the product. Add it in the Commmerce UI repository (packages/icons/src/icons.json: a 24px grid, a 1.6px round
+  stroke, no fill, \`currentColor\`), then upgrade the product. Until it ships, use the nearest library icon and
+  say which one you are waiting for.
+- I3 Every icon in the library is either drawn for Commmerce or taken from a set under a free and open licence that
+  allows commercial use and changes (MIT, ISC, Apache-2.0, CC0, or CC BY with its credit). Record the set and its
+  licence in THIRD_PARTY_NOTICES.txt in the same change. NEVER add an icon from a paid or restricted set, a stock
+  site, another product's interface, or an image search.
+- I4 One meaning, one icon: settings is the gear, search the magnifier, delete the bin. Check the library for an
+  icon with that meaning before adding one; never add a second icon for a meaning that has one.
+- I5 A company's or product's logo is not an icon: it is used only with the right to use it, unchanged.
+
 ## Colour roles
 
 ${colours}
 ## Type
 
-One family: ${cell(get('font-sans').value)}, in both looks${web ? ' (Commmerce products set `data-cm-look="refined"` on `<html>`: neutral greys and Commmerce blue counts; the same tokens)' : ''}. UI text is 14px; nothing is smaller than 12px. Headings are semibold (600);
+One family: ${cell(get('font-sans').value)}${web ? ' in the default and refined looks, Inter in the v2 look (see Looks)' : ''}. UI text is 14px; nothing is smaller than 12px. Headings are semibold (600);
 body text is regular. Sentence case everywhere: no all-caps labels, no letter-spaced capitals. Numbers in tables and
 counts use tabular figures. Headings balance their lines.
 
@@ -112,7 +210,7 @@ ${type}
 
 ## Spacing and size
 
-A 4px grid. Fields are 40px tall (44px on touch screens), buttons 36px, slim buttons and filter fields 32px. Page
+A 4px grid. Fields are 40px tall (44px on touch screens), buttons 36px, slim buttons and filter fields 32px${web ? ' (the v2 look: fields 36px, buttons 34px, cards 16px padding)' : ''}. Page
 padding is 24px (16px on phones); pages are at most 1600px wide; 24px between sections. Screens work from 320px wide.
 
 | Token | Value | Use |
@@ -144,7 +242,7 @@ verb is kept through a flow. Errors say what to do ("Enter a price above 0", not
 - Shadows on cards; glows, coloured shadows or text shadows.
 - Gradients (a fill is one token colour).
 - A card inside a card.
-- Emoji as icons.
+- Emoji as icons; icons from outside the Commmerce UI icon library.
 - Scrollbars drawn on scroll areas (they scroll, but no bar is shown).
 - All-caps or letter-spaced labels; text under 12px.
 - Rebuilding a component that exists (buttons, fields, selects, menus, dialogs, tables, tabs).

@@ -232,3 +232,25 @@ describe('1.33: cm-bottom-sheet pulls down to close on touch', () => {
     expect(el.open).toBe(false);
   });
 });
+
+describe('v2 look: secondary buttons (1.33.2)', () => {
+  const M = '<cm-button id="s">See all</cm-button><cm-button id="p" variant="primary">Save</cm-button><cm-button id="t" variant="tertiary">More</cm-button><cm-button id="d" disabled>Off</cm-button>';
+  it('default look: the field outline and no shadow, as before', async () => {
+    await mount(M);
+    const b = getComputedStyle(shadow('#s', '.btn'));
+    expect(b.borderTopColor).toBe(rgb('#8b8b8b'));
+    expect(b.boxShadow).toBe('none');
+  });
+  it('v2: a light border and a hairline shadow on secondary only; primary, tertiary and disabled have no shadow', async () => {
+    root.setAttribute('data-cm-look', 'v2');
+    await mount(M);
+    const b = getComputedStyle(shadow('#s', '.btn'));
+    expect(b.borderTopColor).toBe(rgb('#dcdce1'));
+    expect(b.boxShadow).not.toBe('none');
+    for (const id of ['#p', '#t', '#d']) expect(getComputedStyle(shadow(id, '.btn')).boxShadow, id).toBe('none');
+    // Fields keep the darker outline: a field has no label inside it to mark its edge.
+    document.body.insertAdjacentHTML('beforeend', '<cm-text-field id="f" label="Name"></cm-text-field>');
+    await (document.querySelector('#f') as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete;
+    expect(getComputedStyle(document.documentElement).getPropertyValue('--cm-border-input').trim()).toBe('#8c8c96');
+  });
+});

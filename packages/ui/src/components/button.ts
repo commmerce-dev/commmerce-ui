@@ -113,10 +113,13 @@ export class CmButton extends CmLocalizedElement {
       :host([size='slim']) .btn { height: var(--cm-control-height-sm, 32px); padding: 0 var(--cm-space-12); font-size: var(--cm-font-size-13); }
       :host([variant='primary']) .btn { background: var(--cm-action-primary); color: var(--cm-action-primary-text); border-color: var(--cm-action-primary); }
       @media (hover: hover) { :host([variant='primary']) .btn:hover { background: var(--cm-action-primary-hover); border-color: var(--cm-action-primary-hover); } }
-      /* Secondary (1.5): white with the same outline as fields (border-input), grey on hover. */
+      /* Secondary (1.5): white with the same outline as fields (border-input), grey on hover. The v2 look (1.33.2)
+         sets --cm-button-secondary-border to a light line and --cm-button-secondary-shadow to a hairline shadow:
+         a button's label names it, so its edge does not need a field's contrast. */
       .btn, :host([variant='secondary']) .btn {
-        background: var(--cm-bg-surface); color: var(--cm-text-default); border-color: var(--cm-border-input);
+        background: var(--cm-bg-surface); color: var(--cm-text-default); border-color: var(--cm-button-secondary-border, var(--cm-border-input));
       }
+      :host(:not([variant]):not(:disabled):not([loading])) .btn, :host([variant='secondary']:not(:disabled):not([loading])) .btn { box-shadow: var(--cm-button-secondary-shadow, none); }
       @media (hover: hover) { :host(:not([variant='primary']):not(:disabled):not([loading])) .btn:hover { background: var(--cm-bg-hover); } }
       /* Tertiary (1.19): transparent until hovered; the label or icon carries it. */
       :host([variant='tertiary']:not(:disabled):not([loading])) .btn { background: transparent; border-color: transparent; }
