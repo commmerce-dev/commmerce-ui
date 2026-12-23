@@ -82,12 +82,15 @@ export class CmSideNavigation extends CmLocalizedElement {
         display: flex; align-items: center; gap: var(--cm-space-8); box-sizing: border-box; width: calc(100% - 2 * var(--cm-space-8));
         min-height: var(--cm-control-height-md); margin: 0 var(--cm-space-8); padding-block: var(--cm-space-4); padding-inline: var(--cm-space-12);
         font: inherit; color: inherit; text-align: start; text-decoration: none; background: none; border: 0; border-radius: var(--cm-radius-sm); cursor: pointer;
+        /* v2 (1.34.1): rows are medium weight and the current row is not bolder, as in Workspace and Connect; sub-items are regular. */
+        font-weight: var(--cm-nav-weight, inherit);
       }
+      .sub .item:not([aria-current='page']) { font-weight: var(--cm-nav-sub-weight, inherit); }
       /* Owner standard (1.6): a 220px menu of 36px rows with 12px side padding. */
       @media (hover: hover) { .item:hover { color: var(--cm-text-on-dark); background: var(--cm-nav-active); } }
       .item:active { background: color-mix(in srgb, var(--cm-nav-active), var(--cm-text-on-dark) 10%); }
       .item:focus-visible { outline: 2px solid var(--cm-text-on-dark); outline-offset: -2px; color: var(--cm-text-on-dark); }
-      .item[aria-current='page'] { color: var(--cm-text-on-dark); font-weight: 600; background: var(--cm-nav-current-bg, none); position: relative; }
+      .item[aria-current='page'] { color: var(--cm-text-on-dark); font-weight: var(--cm-nav-current-weight, 600); background: var(--cm-nav-current-bg, none); position: relative; }
       /* The v2 look (1.33) marks the current row with a filled row and an accent bar at its start edge: --cm-nav-current-bg
          and --cm-nav-marker are only set there. */
       .item[aria-current='page']::before {
