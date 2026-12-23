@@ -3,6 +3,10 @@
 The Flutter package shares its version number with the Commmerce UI web packages. Full release notes:
 https://commmerce.com/blog/commmerceui/#releases
 
+## 1.33.1
+
+- New icon shapes for `rocket` and `eyedropper`. The other changes in this release are to the web v2 look and do not reach Flutter.
+
 ## 1.33.0
 
 - Header bar: the controls on the end side sit against the edge of the bar, and the logo keeps its own width.
