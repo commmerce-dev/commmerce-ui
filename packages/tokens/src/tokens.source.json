@@ -1398,6 +1398,7 @@
      "nav-current-bg": "{nav-active}",
      "header-bg": "{bg-page}",
      "header-scrolled-rule": "1px",
+     "app-frame-hold": "1",
      "banner-bg": "{bg-surface}",
      "banner-outline": "1px",
      "banner-icon-information": "{text-information}",

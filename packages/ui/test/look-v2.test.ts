@@ -176,6 +176,27 @@ describe('1.33.1: the v2 header gets an edge once the page has scrolled', () => 
   });
 });
 
+describe('1.33.1: in the v2 look a panel frame holds its shape while the page scrolls', () => {
+  it('the caps that redraw the panel edge show only in v2, only with panel, and stick under the header', async () => {
+    document.body.innerHTML = '<cm-app-frame panel><cm-header-bar slot="header" store-name="Urban Loom"></cm-header-bar><div style="height: 3000px">Tall page</div></cm-app-frame>';
+    const frame = document.querySelector('cm-app-frame') as HTMLElement & { updateComplete: Promise<unknown> };
+    await frame.updateComplete; await nextFrame();
+    if (!frame.shadowRoot!.querySelector('.frame')!.classList.contains('wide')) return; // a narrow test window: the panel is edge to edge
+    const cap = frame.shadowRoot!.querySelector('.hold.top') as HTMLElement;
+    const header = frame.shadowRoot!.querySelector('.header') as HTMLElement;
+    expect(getComputedStyle(cap).opacity).toBe('0'); // default look: invisible
+    root.setAttribute('data-cm-look', 'v2');
+    try {
+      await nextFrame();
+      expect(getComputedStyle(cap).opacity).toBe('1');
+      window.scrollTo(0, 600); window.dispatchEvent(new Event('scroll')); await nextFrame();
+      // 20px gutter + 1px border below the header, wherever the page has scrolled to.
+      expect(Math.round(cap.getBoundingClientRect().top - header.getBoundingClientRect().bottom)).toBe(21);
+      expect(getComputedStyle(header).boxShadow).toMatch(/none|0px 0px 0px 0px/); // the held panel is the edge; no header rule
+    } finally { window.scrollTo(0, 0); root.removeAttribute('data-cm-look'); }
+  });
+});
+
 describe('1.33: cm-bottom-sheet pulls down to close on touch', () => {
   const touch = (el: Element, type: string, y: number) => {
     // Desktop Firefox and WebKit have no Touch constructor, so the event is a plain one that carries `touches`,

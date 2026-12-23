@@ -4,7 +4,7 @@ export const releaseNotes = `
   <h2 id="unreleased">Unreleased (next: v1.33.1)</h2>
   <p>Fixes after the v2 look shipped. Not released yet: the version number is set when this ships.</p>
   <ul>
-    <li>v2 look: the <a href="#/components/app-frame">app frame</a> draws a hairline under the header once the page has scrolled. The v2 header is the page colour, so content used to slide under it with nothing between. No rule at the top of the page, and none in the other looks.</li>
+    <li>v2 look: with <code>panel</code> on a wide screen, the <a href="#/components/app-frame">app frame</a>&rsquo;s panel holds its shape while the page scrolls: the gutter under the header and the panel&rsquo;s rounded top and bottom edges stay where they are, and the page moves inside them. The v2 header is the page colour, so the panel used to slide under it with nothing between. The window still does the scrolling, so nothing changes for an app&rsquo;s own scroll code. Without <code>panel</code>, the header gets a hairline under it once the page has scrolled. Neither applies in the other looks.</li>
     <li><a href="#/icons">Icons</a>: <code>rocket</code> and <code>eyedropper</code> are redrawn so they read at 20px: a rocket with a window, fins and a flame, and a dropper with a bulb, a collar and a tube.</li>
   </ul>
   <h2 id="v1-33-0">v1.33.0</h2>

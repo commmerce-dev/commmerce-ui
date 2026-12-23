@@ -80,6 +80,43 @@ export class CmAppFrame extends LitElement {
          slide under it with nothing between. --cm-header-scrolled-rule (1px in v2, not set elsewhere) draws a hairline
          under the header only while the page is scrolled (1.33.1). */
       .header.scrolled { box-shadow: 0 var(--cm-header-scrolled-rule, 0px) 0 var(--cm-border-subtle); }
+      /* Held panel (1.33.1, v2 look): with panel on a wide screen the panel keeps its shape while the page scrolls. The
+         page still scrolls the window, so nothing an app does with scrolling changes; two caps that stick to the top and
+         the bottom of the window redraw the gutter in the page colour and the panel's rounded edge over the moving
+         content, so it reads as scrolling inside a panel that stays put. --cm-app-frame-hold is 1 in the v2 look and
+         not set elsewhere, where the caps are invisible and the header rule above is the edge. */
+      .hold { display: none; }
+      :host([panel]) .wide .hold {
+        display: block; position: sticky; z-index: 25; block-size: 0; pointer-events: none; opacity: var(--cm-app-frame-hold, 0);
+        --_r: var(--cm-radius-lg); --_b: var(--cm-border-1); --_line: var(--cm-border-subtle); --_page: var(--cm-bg-page);
+      }
+      .hold.top { inset-block-start: calc(var(--_header) + var(--_gutter) + var(--_b)); }
+      .hold.bottom { inset-block-end: calc(var(--_gutter) + var(--_b)); }
+      .hold::before, .hold::after { content: ''; position: absolute; inset-inline: calc(-1 * var(--_b)); }
+      /* The gutter band, and the row the panel's own border sits in. */
+      .hold::before { block-size: calc(var(--_gutter) + var(--_b)); background: var(--_page); }
+      .hold.top::before { inset-block-end: 0; }
+      .hold.bottom::before { inset-block-start: 0; }
+      /* The rounded edge: page colour outside each corner's arc, the border on the arc, and the border between them. */
+      .hold::after { block-size: var(--_r); background-repeat: no-repeat; background-size: var(--_r) var(--_r), var(--_r) var(--_r), calc(100% - 2 * var(--_r)) var(--_b); }
+      .hold.top::after {
+        inset-block-start: calc(-1 * var(--_b));
+        background-image:
+          radial-gradient(circle at 100% 100%, transparent calc(var(--_r) - var(--_b) - 0.5px), var(--_line) calc(var(--_r) - var(--_b)), var(--_line) calc(var(--_r) - 0.5px), var(--_page) var(--_r)),
+          radial-gradient(circle at 0 100%, transparent calc(var(--_r) - var(--_b) - 0.5px), var(--_line) calc(var(--_r) - var(--_b)), var(--_line) calc(var(--_r) - 0.5px), var(--_page) var(--_r)),
+          linear-gradient(var(--_line), var(--_line));
+        background-position: left top, right top, var(--_r) top;
+      }
+      .hold.bottom::after {
+        inset-block-end: calc(-1 * var(--_b));
+        background-image:
+          radial-gradient(circle at 100% 0, transparent calc(var(--_r) - var(--_b) - 0.5px), var(--_line) calc(var(--_r) - var(--_b)), var(--_line) calc(var(--_r) - 0.5px), var(--_page) var(--_r)),
+          radial-gradient(circle at 0 0, transparent calc(var(--_r) - var(--_b) - 0.5px), var(--_line) calc(var(--_r) - var(--_b)), var(--_line) calc(var(--_r) - 0.5px), var(--_page) var(--_r)),
+          linear-gradient(var(--_line), var(--_line));
+        background-position: left bottom, right bottom, var(--_r) bottom;
+      }
+      /* The held panel is the edge, so the header needs no rule of its own there. */
+      :host([panel]) .wide .header.scrolled { box-shadow: 0 calc(var(--cm-header-scrolled-rule, 0px) * (1 - var(--cm-app-frame-hold, 0))) 0 var(--cm-border-subtle); }
       .body { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
       .wide .body { grid-template-columns: auto minmax(0, 1fr); }
       .nav {
@@ -255,7 +292,7 @@ export class CmAppFrame extends LitElement {
       <div class="header" part="header" ?inert=${covered}><slot name="header"></slot></div>
       <div class="body">
         <div class="nav" part="navigation" ?hidden=${!wide}><slot name="navigation"></slot></div>
-        <main part="main" ?inert=${covered}><slot></slot></main>
+        <main part="main" ?inert=${covered}><div class="hold top" aria-hidden="true"></div><slot></slot><div class="hold bottom" aria-hidden="true"></div></main>
       </div>
       <div class="menu" part="mobile-menu" ?hidden=${!covered}><slot name="mobile-menu" @slotchange=${() => this.requestUpdate()}></slot></div>
       <div class="bottom" part="bottom-navigation" ?hidden=${wide}><slot name="bottom-navigation" @slotchange=${() => this.#syncBottom()}></slot></div>
