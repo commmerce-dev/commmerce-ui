@@ -141,6 +141,9 @@ Layout
 Colour and emphasis
 - C1 One primary (black) button per group: card, panel, sheet, toolbar.
 - C2 Neon budget per screen: one accent tile (\`cm-metric emphasis="accent"\`) and the menu's current-row marker.
+- C2a Sub-items in the menu hang off a hairline guide under their section's icon. The current sub-item's fill starts
+  to the right of the guide and its marker lies on the guide. A folded section, and every section in the rail, takes
+  the fill and the marker for the page inside it. \`cm-side-navigation\` draws all of this: NEVER restyle its rows.
   NEVER neon as text, an icon or an outline on a light surface.
 - C3 NEVER a tinted banner or strip with a darker dot, icon or left border. Say it in a card with a badge, or
   beside the thing it is about.
@@ -237,6 +240,36 @@ ${web ? `
   (\`shortcut="mod+k"\`) in every product. Search and the palette never swap keys.
 - S3 The placeholder says what can be found: "Search orders, customers, products". On phones the box becomes the
   \`search\` icon button in the header.
+
+## The assistant
+
+- AS1 The assistant has one face: \`cm-agent\`, the black tile with two accent eyes. NEVER draw another mark, a
+  sparkle or a robot for it.
+- AS2 The button that opens it sits in the header's \`end\` slot, before notifications: a secondary \`cm-button\`
+  with \`<cm-agent slot="icon" size="24" limbs="off" follow aria-hidden="true">\` and the assistant's name as its
+  label. \`follow\` makes the eyes follow the mouse pointer, and the tilt of a phone.
+- AS3 On phones it is also the fourth tab of \`cm-bottom-navigation\`: a nav item with \`icon="assistant"\`, which
+  draws the same face in a circle. The menu tab stays last.
+- AS4 It opens in a \`cm-side-panel\` (a full-screen layer on phones) with \`cm-message-thread\` and
+  \`cm-message-composer\`. An answer that can act shows a card with its buttons; anything that changes data asks
+  first with \`cm-confirmation\`. NEVER act on a typed sentence alone.
+- AS5 Commmerce's own products call it Ask M, the M set in italics. The name and the M are Commmerce brand: an app
+  by another developer names its own assistant.
+
+## Loading
+
+- D1 While a page, a panel or a list loads, show one loader in its place: \`cm-spinner\`, or \`cm-skeleton-display\`
+  where the shape of what is coming is known. NEVER both for the same content, and never a loader of your own.
+- D2 Commmerce's own products draw the spinner as the MMM loader: the three Ms from Commmerce Brand Assets, slotted
+  into \`cm-spinner\`, which gives it the status role, the "Loading" label, the 0.8s timing and the reduced-motion
+  pause. It takes the colour of the text around it.
+- D3 The full COMMMERCE loader (the MMM that slides aside and becomes the wordmark) plays ONCE, and only where the
+  logo already sits: the header logo as the product opens, the sign-in page, and a long one-off wait (first set-up
+  of a store, coming back from a payment page, a maintenance page). NEVER for a routine load: its ending takes
+  about 1.7 seconds.
+- D4 Both loaders are Commmerce internal brand assets. Commmerce UI does not ship them, and an app built by another
+  developer keeps the standard \`cm-spinner\` and NEVER uses either. Never redraw them, change their timing or
+  stretch them.
 ` : ''}
 ## Colour roles
 

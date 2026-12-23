@@ -17,6 +17,7 @@ declare module '../localize.js' { interface CmStrings { bottomNavigation: typeof
  *
  * Items come from `cm-nav-item` children or the `items` property. Mark the main action `primary`
  * (Quick add) to draw its icon as a black square.
+ * Since 1.34 an item with `icon="assistant"` is the assistant's tab: it draws the `cm-agent` face in a circle in place of an icon.
  *
  * Set `menu-item` to the value of the item that opens the Mobile menu, and `menu-open` while it is open: that item
  * then shows as the current tab and reports `aria-expanded`. Inside `cm-app-frame` with its own `menu-item`, the
@@ -74,6 +75,7 @@ export class CmBottomNavigation extends CmLocalizedElement {
       /* The current tab (1.19, from the CRM): bold label and a tinted pill behind the icon, so it shows in every look. */
       .item.on { font-weight: 600; }
       .item.on:not(.primary) .icon { background: var(--cm-bg-selected); color: var(--cm-icon-selected); }
+      .item.on .icon.face { background: none; }
       .item:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 0; }
       .icon { display: grid; place-items: center; width: calc(var(--cm-space-48) + var(--cm-space-8)); height: calc(var(--cm-space-24) + var(--cm-space-4)); border-radius: var(--cm-radius-full); }
       /* The primary (quick add) square is 24px, centred in the same 28px row as the other icons so every label lines up. */
@@ -103,7 +105,10 @@ export class CmBottomNavigation extends CmLocalizedElement {
     // While the menu is open it covers the page, so its tab is the one shown as current (aria-current stays on the page).
     const on = this.menuOpen && this.menuItem ? isMenu : !!it.current;
     const cls = `item ${it.primary ? 'primary' : ''} ${on ? 'on' : ''}`;
-    const inner = html`<span class="icon">${it.icon ? html`<cm-icon name=${it.icon} size=${it.primary ? 16 : 20}></cm-icon>` : nothing}</span><span class="label">${it.label}</span>`;
+    // icon "assistant" is the assistant's tab (1.34): the agent's face in a circle, in place of an icon. Loaded on first use.
+    const face = it.icon === 'assistant';
+    if (face && !customElements.get('cm-agent')) void import('./agent.js');
+    const inner = html`<span class="icon ${face ? 'face' : ''}">${face ? html`<cm-agent size="28" shape="circle" limbs="off" follow aria-hidden="true"></cm-agent>` : it.icon ? html`<cm-icon name=${it.icon} size=${it.primary ? 16 : 20}></cm-icon>` : nothing}</span><span class="label">${it.label}</span>`;
     const go = (e: Event) => { if (!fireNavigate(this, it)) e.preventDefault(); };
     return safeHref(it.href)
       ? html`<a class=${cls} part="item" href=${safeHref(it.href) ?? nothing} aria-current=${it.current ? 'page' : nothing} @click=${go}>${inner}</a>`

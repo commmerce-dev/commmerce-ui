@@ -276,3 +276,59 @@ describe('v2 look: the account button in the header (1.33.3)', () => {
     expect(getComputedStyle(av.shadowRoot!.querySelector('.avatar')!).backgroundColor).toBe('rgba(0, 0, 0, 0)');
   });
 });
+
+describe('v2 look: sub-items in the side menu (1.34)', () => {
+  const M = `<cm-side-navigation id="n" label="Main" style="width: 220px">
+    <cm-nav-item label="Home" icon="home" href="#home"></cm-nav-item>
+    <cm-nav-item label="Customers" icon="users" expanded>
+      <cm-nav-item label="Merchants" href="#m" current></cm-nav-item><cm-nav-item label="Brands" href="#b"></cm-nav-item>
+    </cm-nav-item></cm-side-navigation>`;
+  const rows = () => [...document.querySelector('#n')!.shadowRoot!.querySelectorAll<HTMLElement>('.sub .item')];
+  it('default look: no guide line, and sub-items sit where they did', async () => {
+    await mount(M);
+    const [cur] = rows();
+    expect(parseFloat(getComputedStyle(cur, '::after').width) || 0).toBe(0);
+    expect(getComputedStyle(cur).marginInlineStart).toBe('8px');
+    expect(getComputedStyle(cur).paddingInlineStart).toBe('40px');
+  });
+  it('v2: a hairline guide, rows start to the right of it, and the current row marks the guide', async () => {
+    root.setAttribute('data-cm-look', 'v2');
+    await mount(M);
+    const [cur, other] = rows();
+    const guide = getComputedStyle(other, '::after');
+    expect(guide.width).toBe('1px');
+    // The label has not moved: what the row gained in margin it lost in padding.
+    const cs = getComputedStyle(cur);
+    expect(parseFloat(cs.marginInlineStart) + parseFloat(cs.paddingInlineStart)).toBe(48);
+    expect(parseFloat(cs.marginInlineStart)).toBeGreaterThan(8);
+    // The guide sits outside the row's fill, and the accent marker lies on it.
+    expect(parseFloat(guide.left)).toBeLessThan(0);
+    const mark = getComputedStyle(cur, '::before');
+    expect(mark.width).toBe('3px');
+    expect(parseFloat(mark.left)).toBeLessThan(parseFloat(guide.left));
+    expect(parseFloat(mark.left) + 3).toBeGreaterThan(parseFloat(guide.left) + 1);
+  });
+  it('v2: a folded section that holds the current page takes the fill and the marker', async () => {
+    root.setAttribute('data-cm-look', 'v2');
+    await mount(M);
+    const parent = shadow('#n', '.parent');
+    parent.click();
+    await (document.querySelector('#n') as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete;
+    expect(parent.getAttribute('aria-expanded')).toBe('false');
+    expect(getComputedStyle(parent, '::before').width).toBe('3px');
+    expect(getComputedStyle(parent).backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
+  });
+});
+
+describe('the assistant tab in the bottom navigation (1.34)', () => {
+  it('icon "assistant" draws the agent face, hidden from screen readers, and the label names the tab', async () => {
+    await mount('<cm-bottom-navigation id="b" label="Main"><cm-nav-item label="Home" icon="home" href="#h" current></cm-nav-item><cm-nav-item label="Ask M" icon="assistant" value="ai"></cm-nav-item></cm-bottom-navigation>');
+    const sr = document.querySelector('#b')!.shadowRoot!;
+    const face = sr.querySelector('cm-agent')!;
+    expect(face.getAttribute('aria-hidden')).toBe('true');
+    expect(face.hasAttribute('follow')).toBe(true);
+    expect(face.closest('.item')!.textContent).toContain('Ask M');
+    expect(sr.querySelectorAll('cm-icon').length).toBe(1);
+    await customElements.whenDefined('cm-agent');
+  });
+});

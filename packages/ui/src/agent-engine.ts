@@ -192,6 +192,7 @@ const forEvent = (type, d) => { d = d || {}; return ({
 
 const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)');
 const still = () => !!(reduce && reduce.matches);
+let asked = false;        // the tilt question (iPhones) is put once per page
 const live = new Set();   // connected faces, re-kicked when the reduced-motion setting changes
 reduce?.addEventListener?.('change', () => live.forEach(el => { el._cur = null; el._kick(); }));
 const NS = 'http://www.w3.org/2000/svg';
@@ -580,6 +581,26 @@ export class AgentEngine {
       this._look = { x: clamp(x, -1, 1) * 3, y: clamp(y, -1, 1) * 2.2, at: performance.now() };
     };
     addEventListener('pointermove', this._onMove, { passive: true });
+    // 1.34: on a phone the eyes follow the way it is tilted (no pointer there). The first reading is "straight ahead".
+    // iPhones share tilt only after a tap and a yes: askTilt() below, called from a press on the agent or its button.
+    this._onTilt = (e) => {
+      if (!host.follow || e.gamma == null || e.beta == null) return;
+      if (this._tilt0 == null) this._tilt0 = e.beta;
+      this._look = { x: clamp(e.gamma / 22, -1, 1) * 3, y: clamp((e.beta - this._tilt0) / 22, -1, 1) * 2.2, at: performance.now() };
+      this._kick();
+    };
+    addEventListener('deviceorientation', this._onTilt, { passive: true });
+    this._onPress = (e) => {
+      if (!host.follow || asked) return;
+      const D = globalThis.DeviceOrientationEvent;
+      if (!D || typeof D.requestPermission !== 'function') return;
+      // A press on the agent, or on the button or link it sits in.
+      const ctl = host.closest('button, a, cm-button, [role="button"]') || host;
+      if (!e.composedPath().includes(ctl)) return;
+      asked = true;
+      try { D.requestPermission().then((answer) => { if (answer === 'granted') addEventListener('deviceorientation', this._onTilt, { passive: true }); }).catch(() => {}); } catch { /* not allowed here */ }
+    };
+    document.addEventListener('click', this._onPress, true);
     this._t0 = performance.now() - Math.random() * 4000; this._last = performance.now();
     this._kick();
   }
@@ -589,6 +610,8 @@ export class AgentEngine {
     this._io?.disconnect();
     document.removeEventListener('visibilitychange', this._onVis);
     if (this._onMove) removeEventListener('pointermove', this._onMove);
+    if (this._onTilt) removeEventListener('deviceorientation', this._onTilt);
+    if (this._onPress) document.removeEventListener('click', this._onPress, true);
     live.delete(this);
   }
 

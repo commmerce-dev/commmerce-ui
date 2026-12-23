@@ -95,6 +95,13 @@ export class CmSideNavigation extends CmLocalizedElement {
         inline-size: var(--cm-nav-marker, 0px); border-start-end-radius: var(--cm-radius-full); border-end-end-radius: var(--cm-radius-full); background: var(--cm-accent);
       }
       .parent.has-current { color: var(--cm-text-on-dark); }
+      /* A folded section (and every section in the rail) stands in for the current page inside it: the same fill and
+         marker as a current row. Both are only set in the v2 look, so the other looks do not change. */
+      .parent.has-current[aria-expanded='false'] { background: var(--cm-nav-current-bg, none); position: relative; }
+      .parent.has-current[aria-expanded='false']::before {
+        content: ''; position: absolute; inset-block: var(--cm-space-8); inset-inline-start: calc(-1 * var(--cm-space-8));
+        inline-size: var(--cm-nav-marker, 0px); border-start-end-radius: var(--cm-radius-full); border-end-end-radius: var(--cm-radius-full); background: var(--cm-accent);
+      }
       /* Label and badge share a wrapping line, as in cm-mobile-menu: when both don't fit, the badge moves under the label
          instead of squeezing it to a few letters a line, and the label breaks between words, never inside one (unless a
          single word is wider than the row). The 4px block padding only shows on a row that wraps to two lines. */
@@ -119,8 +126,25 @@ export class CmSideNavigation extends CmLocalizedElement {
         font-variant-numeric: tabular-nums; color: var(--cm-count-text); background: var(--cm-count-bg);
       }
       .sub { padding: 0 0 var(--cm-space-4); }
-      .sub .item { min-height: var(--cm-control-height-sm); padding-inline-start: calc(var(--cm-space-12) + var(--cm-icon-size-md) + var(--cm-space-8)); }
-      .sub .item.deep { padding-inline-start: calc(var(--cm-space-12) + var(--cm-icon-size-md) + var(--cm-space-8) + var(--cm-space-16)); }
+      /* Sub-items line up with the labels above them. The v2 look (1.34) sets --cm-nav-sub-guide to 1 (a number: 1 = on): a hairline
+         guide then runs down beside them under the section's icon, each row starts to the right of it (so the current
+         row's fill never crosses the line), and the stretch of guide beside the current row is the accent marker.
+         --_in is how far the row moves in: 0 without the guide, so the default and refined looks are as before. */
+      .sub { --_g: calc(var(--cm-nav-sub-guide, 0) * var(--cm-border-1)); --_in: calc(var(--cm-nav-sub-guide, 0) * (var(--cm-space-12) + var(--cm-icon-size-md) / 2 + var(--cm-space-8))); }
+      .sub .item {
+        position: relative; min-height: var(--cm-control-height-sm);
+        width: calc(100% - 2 * var(--cm-space-8) - var(--_in)); margin-inline-start: calc(var(--cm-space-8) + var(--_in));
+        padding-inline-start: calc(var(--cm-space-12) + var(--cm-icon-size-md) + var(--cm-space-8) - var(--_in));
+      }
+      .sub .item.deep { padding-inline-start: calc(var(--cm-space-12) + var(--cm-icon-size-md) + var(--cm-space-8) + var(--cm-space-16) - var(--_in)); }
+      .sub .item::after {
+        content: ''; position: absolute; inset-block: 0; inset-inline-start: calc(-1 * var(--cm-space-8) - var(--_g));
+        inline-size: var(--_g); background: var(--cm-nav-active);
+      }
+      .sub .item[aria-current='page']::before {
+        inset-block: var(--cm-space-4); inset-inline-start: calc(-1 * var(--cm-space-8) - var(--_g) * 2);
+        border-radius: var(--cm-radius-full); z-index: 1;
+      }
       @media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
       /* Touch screens: rows at least 44px tall. */
       @media (pointer: coarse) { .item, .sub .item, :host([collapsed]) .item { min-height: var(--cm-control-height-touch); } }
