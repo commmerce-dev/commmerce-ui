@@ -86,7 +86,7 @@ export class CmAgent extends CmLocalizedElement {
   limbs: 'on' | 'off' = 'on';
   /** `off` shows each expression still, with no looping: use it for a grid of many agents. Reduced motion does this on its own. */
   motion: 'on' | 'off' = 'on';
-  /** The eyes follow the pointer while the agent is idle, listening or waiting. */
+  /** The eyes follow the pointer while the agent is idle, listening or waiting. Since 1.34 they follow the tilt of a phone too; an iPhone asks the person once, the first time the agent (or the button it sits in) is pressed. */
   follow = false;
   /** `off` hides the tile and draws only the eyes, limbs and props (to put the agent on your own background). */
   tile: 'on' | 'off' = 'on';

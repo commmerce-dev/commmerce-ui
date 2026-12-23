@@ -141,6 +141,9 @@ Layout
 Colour and emphasis
 - C1 One primary (black) button per group: card, panel, sheet, toolbar.
 - C2 Neon budget per screen: one accent tile (\`cm-metric emphasis="accent"\`) and the menu's current-row marker.
+- C2a Sub-items in the menu hang off a hairline guide under their section's icon. The current sub-item's fill starts
+  to the right of the guide and its marker lies on the guide. A folded section, and every section in the rail, takes
+  the fill and the marker for the page inside it. \`cm-side-navigation\` draws all of this: NEVER restyle its rows.
   NEVER neon as text, an icon or an outline on a light surface.
 - C3 NEVER a tinted banner or strip with a darker dot, icon or left border. Say it in a card with a badge, or
   beside the thing it is about.
@@ -237,6 +240,21 @@ ${web ? `
   (\`shortcut="mod+k"\`) in every product. Search and the palette never swap keys.
 - S3 The placeholder says what can be found: "Search orders, customers, products". On phones the box becomes the
   \`search\` icon button in the header.
+
+## The assistant
+
+- AS1 The assistant has one face: \`cm-agent\`, the black tile with two accent eyes. NEVER draw another mark, a
+  sparkle or a robot for it.
+- AS2 The button that opens it sits in the header's \`end\` slot, before notifications: a secondary \`cm-button\`
+  with \`<cm-agent slot="icon" size="24" limbs="off" follow aria-hidden="true">\` and the assistant's name as its
+  label. \`follow\` makes the eyes follow the mouse pointer, and the tilt of a phone.
+- AS3 On phones it is also the fourth tab of \`cm-bottom-navigation\`: a nav item with \`icon="assistant"\`, which
+  draws the same face in a circle. The menu tab stays last.
+- AS4 It opens in a \`cm-side-panel\` (a full-screen layer on phones) with \`cm-message-thread\` and
+  \`cm-message-composer\`. An answer that can act shows a card with its buttons; anything that changes data asks
+  first with \`cm-confirmation\`. NEVER act on a typed sentence alone.
+- AS5 Commmerce's own products call it Ask M, the M set in italics. The name and the M are Commmerce brand: an app
+  by another developer names its own assistant.
 
 ## Loading
 

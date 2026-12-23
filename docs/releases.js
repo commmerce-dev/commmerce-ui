@@ -1,10 +1,14 @@
 // Release notes, newest first. Cloud build sessions add an entry here when a batch ships
 // (an <h2 id="vX-Y-Z"> heading and a list). Plain HTML; internal links use href="#/path".
 export const releaseNotes = `
-  <h2 id="v1-33-4">v1.33.4</h2>
-  <p>Loading rules in DESIGN.md.</p>
+  <h2 id="v1-34-0">v1.34.0</h2>
+  <p>What Workspace and Connect settled, now in the library: sub-items in the v2 menu, the assistant's tab and tilt, and rules for the assistant and for loaders.</p>
   <ul>
-    <li><code>npx @commmerce/cli init</code>: DESIGN.md has a Loading section. One loader per region (<a href="#/components/spinner">cm-spinner</a> or a skeleton, never both). Commmerce's own products draw the spinner as the MMM loader from Commmerce Brand Assets; the full COMMMERCE loader plays once, where the logo already sits (the header as the product opens, sign-in, a long one-off wait). Both are internal brand assets: the library does not ship them, and apps by other developers keep the standard spinner.</li>
+    <li>v2 look, <a href="#/components/side-navigation">side navigation</a>: sub-items hang off a hairline guide under their section's icon. The current sub-item's fill starts to the right of the guide, and its accent marker lies on the guide in place of the menu's edge. A folded section that holds the current page (and every such section in the rail) takes the fill and the marker. The default and refined looks do not change.</li>
+    <li><a href="#/components/bottom-navigation">Bottom navigation</a>: a nav item with <code>icon="assistant"</code> is the assistant's tab. It draws the <a href="#/components/agent">agent</a> face in a circle in place of an icon; the face loads on first use.</li>
+    <li><a href="#/components/agent">Agent</a>: with <code>follow</code>, the eyes also follow the tilt of a phone. An iPhone asks the person once, the first time the agent or the button it sits in is pressed.</li>
+    <li><code>npx @commmerce/cli init</code>: DESIGN.md has a section on the assistant (one face, where its button and tab go, what it opens in, confirm before changing data) and a rule for sub-items in the menu.</li>
+    <li>DESIGN.md also has a Loading section. One loader per region (<a href="#/components/spinner">cm-spinner</a> or a skeleton, never both). Commmerce's own products draw the spinner as the MMM loader from Commmerce Brand Assets; the full COMMMERCE loader plays once, where the logo already sits (the header as the product opens, sign-in, a long one-off wait). Both are internal brand assets: the library does not ship them, and apps by other developers keep the standard spinner.</li>
   </ul>
   <h2 id="v1-33-3">v1.33.3</h2>
   <p>Twenty-one icons that Workspace needed, and the v2 look's account button.</p>
