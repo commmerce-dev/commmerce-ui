@@ -1049,8 +1049,8 @@ pages['/start/themes'] = () => ({ title: 'Themes and tokens', html: `
   <p>The attribute works on any element, so one area can be dark. The switch in this site's header uses it.</p>
   ${note('When your app is embedded, follow the admin\'s theme: <a href="#/apps/app-bridge">App Bridge</a> gives it in <code>app.ready</code> and the <code>theme.change</code> event. Outside the admin, use <code>auto</code>.')}
   ${h2('Pick a look', 'looks')}
-  <p>Next to the theme, <code>data-cm-look</code> picks the look. Commmerce products use <code>refined</code>, and so does this site:</p>
-  ${codeBlock([{ label: 'HTML', lang: 'html', code: `<html data-cm-theme="light" data-cm-look="refined">` }])}
+  <p>Next to the theme, <code>data-cm-look</code> picks the look. This site uses <code>v2</code> (since 1.33); Commmerce products that have not moved yet use <code>refined</code>:</p>
+  ${codeBlock([{ label: 'HTML', lang: 'html', code: `<html data-cm-theme="light" data-cm-look="v2">` }])}
   ${table(['', 'Default (no attribute)', 'Refined'], [
     '<tr><th scope="row">Text</th><td>Poppins</td><td>Poppins</td></tr>',
     '<tr><th scope="row">Greys</th><td>The original Commmerce greys</td><td>Neutral greys with darker supporting text</td></tr>',
@@ -2527,7 +2527,7 @@ planned.forEach((p) => (pages[`/components/${p.slug}`] = () => ({ title: p.name,
 /* ---- Patterns ---- */
 // A whole page around the admin frame: what the merchant's window loads.
 const frameDoc = (body, a, theme) => `<!doctype html>
-<html lang="en-IN" data-cm-look="refined"${theme ? ` data-cm-theme="${theme}"` : ''}>
+<html lang="en-IN" data-cm-look="v2"${theme ? ` data-cm-theme="${theme}"` : ''}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
