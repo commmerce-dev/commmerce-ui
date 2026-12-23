@@ -55,6 +55,18 @@ Every foreground/background pairing listed in `packages/tokens/scripts/contrast.
 both looks, and `npm run build` fails if one stops passing. The list is kept by hand: a pairing a component uses but the
 list doesn't name is not checked, so add a row whenever a component pairs two colour tokens.
 
+### Looks
+
+Next to the theme, `data-cm-look` on `<html>` picks an opt-in look; with no attribute the default look applies.
+
+| Look | What it is |
+| --- | --- |
+| `refined` | Neutral greys, Commmerce blue counts and selected rows, dots on toned badges. Commmerce products use it. |
+| `v2` | The CommmerceUI v2 language: cool greys and near-black ink, Inter for interface text, one neon accent used as a fill, black counts, 9px controls, 12px cards with a hairline shadow, white outlined badges with a square dot, a marked current row in the side navigation, a header and page title that sit on the page, tabs drawn as a segmented switch, board columns as a darker well, and banners as outlined surfaces. Body text is 13px with a mouse and 16px on touch screens. |
+
+A look only overrides tokens, so every component works in every look. `packages/ui/test/look-refined.test.ts` and
+`look-v2.test.ts` check that the default look does not change.
+
 ### Tokens in your own CSS
 
 ```css
@@ -80,7 +92,7 @@ docs page (https://commmerce.com/commmerceui/), in `packages/ui/dist/custom-elem
 | Feedback and status | `cm-banner`, `cm-toast` + `cm-toast-region` (`showToast()`), `cm-badge`, `cm-tag`, `cm-spinner`, `cm-agent`, `cm-progress-bar`, `cm-skeleton`, `cm-skeleton-display`, `cm-empty-state` |
 | Content and conversation | `cm-icon`, `cm-avatar`, `cm-thumbnail`, `cm-app-card`, `cm-smart-tips` + `cm-smart-tip`, `cm-comment-box` + `cm-comment`, `cm-message-thread` + `cm-message` + `cm-message-activity`, `cm-message-composer`, `cm-confirmation` |
 
-The current version is **1.32.5**; every package shares it (release notes: the docs' Releases page,
+The current version is **1.33.0**; every package shares it (release notes: the docs' Releases page,
 `docs/releases.js`). It is published on npm under the Commmerce UI Licence (LICENSE.md). `examples/app-starter` is a
 complete app to copy (also downloadable from the docs). The React wrappers have their own tests, run with React 18 and
 React 19, and an automated accessibility audit covers every component example. The component, React wrapper and App

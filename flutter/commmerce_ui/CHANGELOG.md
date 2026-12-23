@@ -3,6 +3,12 @@
 The Flutter package shares its version number with the Commmerce UI web packages. Full release notes:
 https://commmerce.com/blog/commmerceui/#releases
 
+## 1.33.0
+
+- Header bar: the controls on the end side sit against the edge of the bar, and the logo keeps its own width.
+- Example app: a new dashboard.
+- New colour `boardColumnBg` in the generated tokens. The v2 look is a web look and does not reach Flutter.
+
 ## 1.32.5
 
 - No Flutter changes.

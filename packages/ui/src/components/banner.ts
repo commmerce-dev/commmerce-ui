@@ -31,14 +31,18 @@ export class CmBanner extends CmLocalizedElement {
       .banner {
         display: flex; gap: var(--cm-space-12); align-items: flex-start;
         padding: var(--cm-space-12) var(--cm-space-20); border-radius: var(--cm-radius-md);
-        background: var(--cm-bg-attention); color: var(--cm-text-default); font-size: var(--cm-font-size-14); line-height: var(--cm-line-height-14);
+        background: var(--cm-banner-bg, var(--cm-bg-attention)); color: var(--cm-text-default);
+        /* The v2 look (1.33) draws every banner as an outlined surface with the tone on its icon: --cm-banner-bg,
+           --cm-banner-outline and --cm-banner-icon-* are only set there. */
+        border: var(--cm-banner-outline, 0px) solid var(--cm-border-subtle); font-size: var(--cm-font-size-14); line-height: var(--cm-line-height-14);
       }
-      :host([tone='information']) .banner { background: var(--cm-bg-information); }
-      :host([tone='success']) .banner { background: var(--cm-bg-success); }
-      :host([tone='critical']) .banner { background: var(--cm-bg-critical); }
+      :host([tone='information']) .banner { background: var(--cm-banner-bg, var(--cm-bg-information)); }
+      :host([tone='success']) .banner { background: var(--cm-banner-bg, var(--cm-bg-success)); }
+      :host([tone='critical']) .banner { background: var(--cm-banner-bg, var(--cm-bg-critical)); }
       .icon { flex: none; margin-top: 2px; color: var(--cm-text-attention); }
       :host([tone='critical']) .icon { color: var(--cm-icon-critical); }
-      :host([tone='information']) .icon, :host([tone='success']) .icon { color: var(--cm-text-default); }
+      :host([tone='information']) .icon { color: var(--cm-banner-icon-information, var(--cm-text-default)); }
+      :host([tone='success']) .icon { color: var(--cm-banner-icon-success, var(--cm-text-default)); }
       .body { flex: 1; display: flex; flex-direction: column; gap: 4px; }
       .title { margin: 0; font-size: var(--cm-font-size-14); line-height: var(--cm-line-height-14); font-weight: 600; }
 

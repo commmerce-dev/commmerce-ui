@@ -75,6 +75,8 @@ const PAIRS = [
   ['text-on-accent', ['text-on-dark'], TEXT],                     // cm-document-view paper: dark ink on a sheet that stays white (1.32)
   ['text-default', ['bg-information-soft', 'bg-success-soft'], TEXT],     // calendar event chips (1.4), tints laid over bg-surface
   // 1.11: counts, accent text, selected rows. (tab-indicator is not checked: the selected tab label is also bold.)
+  ['text-default', ['board-column-bg'], TEXT],                     // 1.33: board columns; in the v2 look also the tab track
+  ['text-tertiary', ['board-column-bg'], TEXT],
   ['count-text', ['count-bg'], TEXT],
   ['text-on-accent', ['accent'], TEXT],
   ['accent-text', ['bg-surface', 'bg-page', 'accent-soft'], TEXT],

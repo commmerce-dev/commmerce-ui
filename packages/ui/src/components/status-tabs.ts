@@ -88,23 +88,28 @@ export class CmStatusTabs extends CmLocalizedElement {
     css`
       :host { display: block; }
       /* A 40px row: 14px labels (medium; semibold when chosen) over a 2px underline on a hairline. */
+      /* The v2 look (1.33) draws the tabs as a segmented switch: a filled track with the chosen tab raised on it and no
+         underline. The --cm-tabs-* switches are only set in that look, so the other looks keep the underlined row. */
       .tabs {
-        display: flex; gap: var(--cm-space-24); overflow-x: auto; padding: 2px 2px 0;
+        display: flex; gap: var(--cm-tabs-gap, var(--cm-space-24)); overflow-x: auto; padding: var(--cm-tabs-pad, 2px 2px 0);
+        inline-size: var(--cm-tabs-width, auto); max-inline-size: 100%; box-sizing: border-box;
+        background: var(--cm-tabs-track, none); border-radius: var(--cm-tabs-radius, 0px);
         scroll-snap-type: x proximity; scroll-padding-inline: var(--cm-space-24);
         font-size: var(--cm-font-size-14); line-height: var(--cm-line-height-14); font-weight: 500; white-space: nowrap;
-        box-shadow: inset 0 calc(-1 * var(--cm-border-1)) 0 var(--cm-border-subtle);
+        box-shadow: inset 0 calc(-1 * var(--cm-tabs-rule, var(--cm-border-1))) 0 var(--cm-border-subtle);
       }
       button {
         scroll-snap-align: start;
         position: relative; flex: none; display: inline-flex; align-items: center; gap: var(--cm-space-8);
-        min-block-size: var(--cm-control-height-lg); padding: 0; font: inherit; color: var(--cm-text-tertiary);
-        background: none; border: 0; cursor: pointer;
+        min-block-size: var(--cm-tabs-item-height, var(--cm-control-height-lg)); padding: 0 var(--cm-tabs-item-pad, 0px); font: inherit; color: var(--cm-text-tertiary);
+        background: none; border: 0; border-radius: var(--cm-tabs-item-radius, 0px); cursor: pointer;
       }
+      @media (pointer: coarse) { button { min-block-size: var(--cm-control-height-lg); } }
       button::after {
-        content: ''; position: absolute; inset-inline: 0; bottom: 0; height: 2px; border-radius: var(--cm-radius-full); background: transparent;
+        content: ''; position: absolute; inset-inline: 0; bottom: 0; height: var(--cm-tabs-indicator, 2px); border-radius: var(--cm-radius-full); background: transparent;
       }
       @media (hover: hover) { button:hover:not(:disabled) { color: var(--cm-text-default); } }
-      button[aria-selected='true'] { color: var(--cm-text-default); font-weight: 600; }
+      button[aria-selected='true'] { color: var(--cm-text-default); font-weight: 600; background: var(--cm-tabs-selected-bg, none); box-shadow: var(--cm-tabs-selected-shadow, none); }
       button[aria-selected='true']::after { background: var(--cm-tab-indicator); }
       /* The chosen tab's bold label takes no extra room: each label reserves the width of its bold version. */
       .label { display: inline-grid; }

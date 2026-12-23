@@ -3090,6 +3090,12 @@ ${outreachEvents}
   <cm-metric label="Demos in the next 7 days" loading href="#/components/metric"></cm-metric>
   <cm-metric label="Pipeline value" loading href="#/components/metric"></cm-metric>
 </cm-grid>` },
+      { title: 'The one that needs you', description: '`emphasis="accent"` fills the tile with the accent colour and enlarges the figure: use it for the one number the person must act on now, at most one per page. `emphasis="inverse"` fills it black, also at most one per page. The change keeps its arrow but not its green or red.',
+        html: `<cm-grid min-column-width="200px" gap="16">
+  <cm-metric emphasis="accent" label="Waiting on you" value="4" hint="decisions to make today" href="#/components/metric"></cm-metric>
+  <cm-metric emphasis="inverse" label="Agents at work" value="64" hint="couriers booked at 12:00" change="1 failed" trend="flat"></cm-metric>
+  <cm-metric label="On-time delivery" value="89.6%" hint="38 late today"></cm-metric>
+</cm-grid>` },
       { title: 'A single metric', description: 'A hint with markup goes in the `hint` slot. Without `href` the tile is plain text: nothing to focus.',
         html: `<cm-metric label="Tickets waiting" value="17" style="max-width:260px">
   <span slot="hint"><strong>4</strong> older than a day</span>

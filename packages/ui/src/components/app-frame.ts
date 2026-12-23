@@ -75,7 +75,7 @@ export class CmAppFrame extends LitElement {
     base,
     css`
       :host { display: block; min-block-size: var(--cm-app-frame-height, 100dvh); background: var(--cm-bg-page); --_header: 0px; --_bottom: 0px; }
-      .header { position: sticky; inset-block-start: 0; z-index: 30; padding-block-start: env(safe-area-inset-top, 0px); background: var(--cm-bg-surface); }
+      .header { position: sticky; inset-block-start: 0; z-index: 30; padding-block-start: env(safe-area-inset-top, 0px); background: var(--cm-header-bg, var(--cm-bg-surface)); }
       .body { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
       .wide .body { grid-template-columns: auto minmax(0, 1fr); }
       .nav {

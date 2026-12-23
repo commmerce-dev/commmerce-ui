@@ -1,0 +1,191 @@
+import { describe, it, expect, beforeAll, afterEach } from 'vitest';
+import '@commmerce/tokens/tokens.css';
+import '../src/index.js';
+import { userEvent } from 'vitest/browser';
+
+// 1.33: the opt-in v2 look (data-cm-look="v2"). The default and refined looks must not change.
+const nextFrame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(null))));
+const root = document.documentElement;
+const rgb = (hex: string) => { const n = parseInt(hex.slice(1), 16); return `rgb(${n >> 16}, ${(n >> 8) & 255}, ${n & 255})`; };
+
+async function mount(markup: string) {
+  document.body.innerHTML = `${markup}<p id="away" style="margin-top: 200px">away</p>`;
+  const els = [...document.body.querySelectorAll('*')].filter((e) => e.localName.startsWith('cm-')) as (HTMLElement & { updateComplete?: Promise<unknown> })[];
+  for (const e of els) await e.updateComplete;
+  // Earlier test files leave the real pointer wherever they last moved it; park it so :hover can't apply.
+  await userEvent.hover(document.getElementById('away')!);
+  await nextFrame();
+}
+const shadow = (sel: string, inner: string) => document.querySelector(sel)!.shadowRoot!.querySelector(inner) as HTMLElement;
+
+beforeAll(async () => {
+  const end = Date.now() + 10_000;
+  while (!getComputedStyle(root).getPropertyValue('--cm-space-20') && Date.now() < end) await new Promise((r) => setTimeout(r, 20));
+});
+afterEach(() => { root.removeAttribute('data-cm-look'); root.removeAttribute('data-cm-theme'); });
+
+const MARKUP = `
+  <cm-page-header heading="Merchants"></cm-page-header>
+  <cm-badge tone="success">Open</cm-badge><cm-badge>Customer</cm-badge>
+  <cm-button variant="primary">Save</cm-button>
+  <cm-button icon="bell" icon-only label="Notifications" count="12"></cm-button>
+  <cm-card heading="Brief">Text</cm-card>
+  <cm-header-bar store-name="Urban Loom"></cm-header-bar>
+  <cm-side-navigation label="Main"><cm-nav-item label="Home" icon="home" href="#home" current></cm-nav-item><cm-nav-item label="Orders" icon="bag" href="#orders"></cm-nav-item></cm-side-navigation>`;
+
+describe('v2 look (1.33)', () => {
+  it('the default look is unchanged by the switches the v2 look reads', async () => {
+    await mount(MARKUP);
+    expect(getComputedStyle(shadow('cm-page-header', 'h1')).fontFamily).toMatch(/^"?Poppins/);
+    expect(getComputedStyle(shadow('cm-card', 'section')).boxShadow).toBe('none');
+    expect(getComputedStyle(shadow('cm-card', 'section')).borderTopLeftRadius).toBe('8px');
+    const badge = getComputedStyle(shadow("cm-badge[tone='success']", 'span'));
+    expect(badge.borderTopWidth).toBe('0px');
+    expect(badge.color).toBe(rgb('#387300'));
+    expect(getComputedStyle(document.querySelector('cm-header-bar')!).backgroundColor).toBe(rgb('#ffffff'));
+    const current = shadow('cm-side-navigation', ".item[aria-current='page']");
+    expect(getComputedStyle(current).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    expect(getComputedStyle(current, '::before').width).toBe('0px');
+  });
+
+  it('refined is unchanged too: tinted badge with a round dot, blue counts', async () => {
+    root.setAttribute('data-cm-look', 'refined');
+    await mount(MARKUP);
+    const span = shadow("cm-badge[tone='success']", 'span');
+    expect(getComputedStyle(span).borderTopWidth).toBe('0px');
+    expect(getComputedStyle(span, '::before').width).toBe('6px');
+    expect(getComputedStyle(span, '::before').borderTopLeftRadius).not.toBe('1.5px');
+    expect(getComputedStyle(shadow('cm-button[count]', '.count')).backgroundColor).toBe(rgb('#446beb'));
+  });
+
+  it('v2: Inter, near-black action, black counts, 9px controls, 12px card with a hairline shadow', async () => {
+    root.setAttribute('data-cm-look', 'v2');
+    await mount(MARKUP);
+    expect(getComputedStyle(shadow('cm-page-header', 'h1')).fontFamily).toMatch(/^"?Inter"?, "?Poppins/);
+    const btn = getComputedStyle(shadow("cm-button[variant='primary']", '.btn'));
+    expect(btn.backgroundColor).toBe(rgb('#111113'));
+    expect(btn.borderTopLeftRadius).toBe('9px');
+    expect(btn.height).toBe('34px');
+    const count = getComputedStyle(shadow('cm-button[count]', '.count'));
+    expect(count.backgroundColor).toBe(rgb('#111113'));
+    expect(count.color).toBe(rgb('#ffffff'));
+    const card = getComputedStyle(shadow('cm-card', 'section'));
+    expect(card.borderTopLeftRadius).toBe('12px');
+    expect(card.boxShadow).not.toBe('none');
+    expect(getComputedStyle(root).getPropertyValue('--cm-bg-page').trim()).toBe('#f6f6f7');
+    expect(getComputedStyle(root).getPropertyValue('--cm-accent').trim()).toBe('#d4f542');
+  });
+
+  it('v2: badges are white outlined chips with a square dot in the tone colour and default text', async () => {
+    root.setAttribute('data-cm-look', 'v2');
+    await mount(MARKUP);
+    const span = shadow("cm-badge[tone='success']", 'span');
+    const cs = getComputedStyle(span);
+    expect(cs.backgroundColor).toBe(rgb('#ffffff'));
+    expect(cs.color).toBe(rgb('#111113'));
+    expect(cs.borderTopWidth).toBe('1px');
+    expect(cs.borderTopLeftRadius).toBe('6px');
+    const dot = getComputedStyle(span, '::before');
+    expect(dot.width).toBe('6px');
+    expect(dot.borderTopLeftRadius).toBe('1.5px');
+    expect(dot.backgroundColor).toBe(rgb('#12703a'));
+    expect(getComputedStyle(shadow("cm-badge[tone='neutral']", 'span'), '::before').content).toMatch(/^(none|normal)$/);
+  });
+
+  it('v2: the header sits on the page and the current navigation row is filled with an accent marker', async () => {
+    root.setAttribute('data-cm-look', 'v2');
+    await mount(MARKUP);
+    expect(getComputedStyle(document.querySelector('cm-header-bar')!).backgroundColor).toBe(rgb('#f6f6f7'));
+    const current = shadow('cm-side-navigation', ".item[aria-current='page']");
+    expect(getComputedStyle(current).backgroundColor).toBe(rgb('#1c1c1f'));
+    const marker = getComputedStyle(current, '::before');
+    expect(marker.width).toBe('3px');
+    expect(marker.backgroundColor).toBe(rgb('#d4f542'));
+  });
+
+  it('v2: tabs are a segmented switch on a track, board columns are a darker well, banners are outlined surfaces', async () => {
+    const extra = `<cm-status-tabs><option value="a" selected>Tickets</option><option value="b">Inbox</option></cm-status-tabs>
+      <cm-board label="Leads"><cm-board-column heading="New"></cm-board-column></cm-board>
+      <cm-banner tone="success" heading="Product saved."></cm-banner>`;
+    await mount(extra);
+    // Default look first: underline, page-coloured column, filled banner.
+    const tabs = () => shadow('cm-status-tabs', '.tabs');
+    const chosen = () => shadow('cm-status-tabs', "button[aria-selected='true']");
+    expect(getComputedStyle(tabs()).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    expect(getComputedStyle(chosen(), '::after').height).toBe('2px');
+    expect(getComputedStyle(shadow('cm-board-column', 'section')).backgroundColor).toBe(rgb('#f6f6f6'));
+    expect(getComputedStyle(shadow('cm-banner', '.banner')).backgroundColor).toBe(rgb('#81bb47'));
+    root.setAttribute('data-cm-look', 'v2');
+    await nextFrame();
+    expect(getComputedStyle(tabs()).backgroundColor).toBe(rgb('#e6e6ea'));
+    expect(getComputedStyle(chosen()).backgroundColor).toBe(rgb('#ffffff'));
+    expect(getComputedStyle(chosen(), '::after').height).toBe('0px');
+    expect(getComputedStyle(shadow('cm-board-column', 'section')).backgroundColor).toBe(rgb('#e6e6ea'));
+    const banner = getComputedStyle(shadow('cm-banner', '.banner'));
+    expect(banner.backgroundColor).toBe(rgb('#ffffff'));
+    expect(banner.borderTopWidth).toBe('1px');
+  });
+
+  it('metric emphasis (any look): accent and inverse fill the tile and use the fill\'s own text colours', async () => {
+    await mount(`<cm-metric emphasis="accent" label="Waiting on you" value="4" hint="decisions"></cm-metric>
+      <cm-metric emphasis="inverse" label="Agents" value="64" hint="booked" change="+2" trend="up"></cm-metric>
+      <cm-card><cm-metric emphasis="accent" label="In a card" value="1"></cm-metric></cm-card>`);
+    const [a, b, c] = [...document.querySelectorAll('cm-metric')].map((m) => m.shadowRoot!.querySelector('.tile') as HTMLElement);
+    expect(getComputedStyle(a).backgroundColor).toBe(rgb('#1ec81a'));
+    expect(getComputedStyle(a).color).toBe(rgb('#0a0b0a'));
+    expect(getComputedStyle(b).backgroundColor).toBe(rgb('#000000'));
+    expect(getComputedStyle(b.querySelector('.change')!).color).toBe(rgb('#b5b5b5'));
+    expect(getComputedStyle(c).backgroundColor).toBe('rgba(0, 0, 0, 0)'); // flush inside a card: emphasis is ignored
+    root.setAttribute('data-cm-look', 'v2');
+    await nextFrame();
+    expect(getComputedStyle(a).backgroundColor).toBe(rgb('#d4f542'));
+  });
+
+  it('v2 + dark theme uses the dark values, and the primary action inverts', async () => {
+    root.setAttribute('data-cm-look', 'v2');
+    root.setAttribute('data-cm-theme', 'dark');
+    await mount(MARKUP);
+    const cs = getComputedStyle(root);
+    expect(cs.getPropertyValue('--cm-bg-page').trim()).toBe('#0b0b0c');
+    expect(cs.getPropertyValue('--cm-bg-surface').trim()).toBe('#141416');
+    expect(cs.getPropertyValue('--cm-text-default').trim()).toBe('#ededf0');
+    expect(getComputedStyle(shadow("cm-button[variant='primary']", '.btn')).backgroundColor).toBe(rgb('#f4f4f5'));
+    expect(getComputedStyle(shadow("cm-badge[tone='success']", 'span')).backgroundColor).toBe(rgb('#141416'));
+  });
+});
+
+describe('1.33: cm-bottom-sheet pulls down to close on touch', () => {
+  const touch = (el: Element, type: string, y: number) => {
+    // Desktop Firefox and WebKit have no Touch constructor, so the event is a plain one that carries `touches`,
+    // which is all the sheet reads.
+    const ev = new Event(type, { bubbles: true, composed: true, cancelable: true });
+    Object.defineProperty(ev, 'touches', { value: type === 'touchend' ? [] : [{ identifier: 1, target: el, clientX: 100, clientY: y }] });
+    el.dispatchEvent(ev);
+  };
+  async function sheet() {
+    document.body.innerHTML = '<cm-bottom-sheet heading="Order actions" open><cm-menu-item label="Mark as paid"></cm-menu-item></cm-bottom-sheet>';
+    const el = document.querySelector('cm-bottom-sheet') as HTMLElement & { open: boolean; updateComplete: Promise<unknown> };
+    await el.updateComplete; await nextFrame();
+    return { el, panel: el.shadowRoot!.querySelector('.panel') as HTMLElement };
+  }
+  it('a short pull springs back and the sheet stays open', async () => {
+    const { el, panel } = await sheet();
+    touch(panel, 'touchstart', 400); touch(panel, 'touchmove', 430);
+    expect(panel.style.transform).toBe('translateY(30px)');
+    touch(panel, 'touchend', 430);
+    expect(el.open).toBe(true);
+    expect(panel.style.transform).toBe('');
+  });
+  it('a pull past 70px asks to close with reason swipe; cancelling keeps it open', async () => {
+    const { el, panel } = await sheet();
+    const reasons: string[] = [];
+    const keep = (e: Event) => { reasons.push((e as CustomEvent).detail.reason); e.preventDefault(); };
+    el.addEventListener('cm-close', keep);
+    touch(panel, 'touchstart', 300); touch(panel, 'touchmove', 420); touch(panel, 'touchend', 420);
+    expect(reasons).toEqual(['swipe']);
+    expect(el.open).toBe(true);
+    el.removeEventListener('cm-close', keep);
+    touch(panel, 'touchstart', 300); touch(panel, 'touchmove', 420); touch(panel, 'touchend', 420);
+    expect(el.open).toBe(false);
+  });
+});
