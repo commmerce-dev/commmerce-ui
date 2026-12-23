@@ -99,10 +99,11 @@ export class CmCard extends LitElement {
          from sizing to its content. */
       @media (max-width: 640px) { section { --_pad: var(--cm-space-16); } }
       section[data-narrow] { --_pad: var(--cm-space-16); }
-      /* Flat: a 1px border-subtle and no shadow (shadows are for overlays). */
+      /* Flat: a 1px border-subtle and no shadow (shadows are for overlays). The v2 look (1.33) sets --cm-card-shadow to a
+         hairline shadow; it is not set in the other looks. */
       section {
         position: relative; block-size: 100%; background: var(--cm-bg-surface); border: var(--cm-border-1) solid var(--cm-border-subtle);
-        border-radius: var(--cm-radius-md); padding: var(--_pad);
+        border-radius: var(--cm-radius-md); padding: var(--_pad); box-shadow: var(--cm-card-shadow, none);
         /* Public (1.26): the card's current padding, inherited by the slotted content so flush rows (lists, cm-data-table)
            can inset their content like the heading. Set here, on the section, because the narrow value comes from a
            container query on the host. */

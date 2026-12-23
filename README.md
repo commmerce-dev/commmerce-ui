@@ -55,6 +55,18 @@ Every foreground/background pairing listed in `packages/tokens/scripts/contrast.
 both looks, and `npm run build` fails if one stops passing. The list is kept by hand: a pairing a component uses but the
 list doesn't name is not checked, so add a row whenever a component pairs two colour tokens.
 
+### Looks
+
+Next to the theme, `data-cm-look` on `<html>` picks an opt-in look; with no attribute the default look applies.
+
+| Look | What it is |
+| --- | --- |
+| `refined` | Neutral greys, Commmerce blue counts and selected rows, dots on toned badges. Commmerce products use it. |
+| `v2` | The CommmerceUI v2 language: cool greys and near-black ink, Inter for interface text, one neon accent used as a fill, black counts, 9px controls, 12px cards with a hairline shadow, white outlined badges with a square dot, a marked current row in the side navigation, and a header and page title that sit on the page. |
+
+A look only overrides tokens, so every component works in every look. `packages/ui/test/look-refined.test.ts` and
+`look-v2.test.ts` check that the default look does not change.
+
 ### Tokens in your own CSS
 
 ```css

@@ -101,7 +101,7 @@ export class CmPageHeader extends CmLocalizedElement {
       header {
         display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--cm-space-12) var(--cm-space-20);
         min-height: 64px; padding: var(--cm-space-12) var(--cm-space-24);
-        background: var(--cm-page-header-background, var(--cm-bg-surface)); border-bottom: var(--cm-border-1) solid var(--cm-border-subtle);
+        background: var(--cm-page-header-background, var(--cm-bg-surface)); border-bottom: var(--cm-page-header-rule, var(--cm-border-1)) solid var(--cm-border-subtle); /* --cm-page-header-rule: 0px in the v2 look (1.33), where the title sits on the page */
         /* In a cm-page with a narrower content width (detail, form), the title and actions start and end where the
            content does; the background still runs edge to edge. */
         padding-inline: max(var(--cm-space-24), calc((100% - var(--_cm-page-max, 100%)) / 2));

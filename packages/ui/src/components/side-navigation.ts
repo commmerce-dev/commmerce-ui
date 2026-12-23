@@ -87,7 +87,13 @@ export class CmSideNavigation extends CmLocalizedElement {
       @media (hover: hover) { .item:hover { color: var(--cm-text-on-dark); background: var(--cm-nav-active); } }
       .item:active { background: color-mix(in srgb, var(--cm-nav-active), var(--cm-text-on-dark) 10%); }
       .item:focus-visible { outline: 2px solid var(--cm-text-on-dark); outline-offset: -2px; color: var(--cm-text-on-dark); }
-      .item[aria-current='page'] { color: var(--cm-text-on-dark); font-weight: 600; }
+      .item[aria-current='page'] { color: var(--cm-text-on-dark); font-weight: 600; background: var(--cm-nav-current-bg, none); position: relative; }
+      /* The v2 look (1.33) marks the current row with a filled row and an accent bar at its start edge: --cm-nav-current-bg
+         and --cm-nav-marker are only set there. */
+      .item[aria-current='page']::before {
+        content: ''; position: absolute; inset-block: var(--cm-space-8); inset-inline-start: calc(-1 * var(--cm-space-8));
+        inline-size: var(--cm-nav-marker, 0px); border-start-end-radius: var(--cm-radius-full); border-end-end-radius: var(--cm-radius-full); background: var(--cm-accent);
+      }
       .parent.has-current { color: var(--cm-text-on-dark); }
       /* Label and badge share a wrapping line, as in cm-mobile-menu: when both don't fit, the badge moves under the label
          instead of squeezing it to a few letters a line, and the label breaks between words, never inside one (unless a

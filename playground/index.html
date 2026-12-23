@@ -85,6 +85,9 @@
     const setTheme = (t) => { root.dataset.cmTheme = t; tb.lastChild.textContent = t === 'dark' ? 'Light theme' : 'Dark theme'; };
     tb.addEventListener('click', () => setTheme(root.dataset.cmTheme === 'dark' ? 'light' : 'dark'));
     if (new URLSearchParams(location.search).get('theme') === 'dark') setTheme('dark');
+    // ?look=refined or ?look=v2 switches the look (default: none), so each look can be checked on this page.
+    const look = new URLSearchParams(location.search).get('look');
+    if (look === 'refined' || look === 'v2') root.dataset.cmLook = look;
     const form = document.getElementById('product');
     form.addEventListener('submit', (e) => {
       e.preventDefault();
