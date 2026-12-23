@@ -92,7 +92,7 @@ export class CmCard extends LitElement {
     base,
     css`
       /* Owner standard (1.6): 24px padding and a 16px gap under the header; compact 16px and 12px; 16px on phones. */
-      :host { display: block; --_pad: var(--cm-space-24); --_gap: var(--cm-space-16); }
+      :host { display: block; --_pad: var(--cm-card-pad, var(--cm-space-24)); --_gap: var(--cm-space-16); }
       :host([variant~='compact']) { --_pad: var(--cm-space-16); --_gap: var(--cm-space-12); }
       /* Phones (the window) and narrow cards (400px or less: a side panel, a phone preview): 16px. data-narrow comes from
          the card's own width (a ResizeObserver), not a size container: containment would stop a card in a flex row

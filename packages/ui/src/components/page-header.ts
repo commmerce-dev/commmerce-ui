@@ -125,7 +125,8 @@ export class CmPageHeader extends CmLocalizedElement {
       h1 {
         display: flex; flex-wrap: wrap; align-items: center; gap: var(--cm-space-4) var(--cm-space-8); margin: 0; min-width: 0;
         font-family: var(--cm-font-display, inherit);
-        font-size: var(--cm-type-heading-lg-size); font-weight: var(--cm-type-heading-lg-weight); line-height: var(--cm-type-heading-lg-line-height);
+        font-size: var(--cm-page-header-title-size, var(--cm-type-heading-lg-size)); font-weight: var(--cm-type-heading-lg-weight); line-height: var(--cm-type-heading-lg-line-height);
+        letter-spacing: var(--cm-page-header-title-tracking, normal);
       }
       /* Badges in title-adornment wrap below the title only when title and badges don't fit on one line (flex-wrap breaks
          lines on the title's full width), instead of pushing the page wider; a title alone on its line is cut short with

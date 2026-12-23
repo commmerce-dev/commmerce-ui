@@ -41,6 +41,10 @@ const deepActive = (): HTMLElement | null => {
  * `bg-page` under the white header. A `cm-page` inside drops its own grey background. Narrower than 1024px (bottom
  * navigation) the panel runs edge to edge, white, without a gutter or corners, so phones keep every pixel of width.
  * @cssprop --cm-app-frame-gutter - Gap around the panel (`panel`) and around the side navigation. Default `var(--cm-space-20)`.
+ * @cssprop --cm-app-frame-gutter-top - Gap between the header and the side navigation and panel under it. Default: the gutter. The v2 look sets 4px, so both sit close under the header (since 1.33.1).
+ * @cssprop --cm-app-frame-panel-inset - Gap between the panel and the window's end and bottom edges. Default: the gutter. The v2 look sets 12px (since 1.33.1).
+ * @cssprop --cm-app-frame-panel-radius - The panel's corner radius. Default `var(--cm-radius-lg)`. The v2 look sets 12px (since 1.33.1).
+ * @cssprop --cm-app-frame-gap - Gap between the side navigation and the panel. Default: the gutter. The v2 look sets 12px (since 1.33.1).
  * @cssprop --cm-app-frame-bottom-offset - Extra space at the end of the page, for a bar of your own fixed to the bottom of the window (e.g. a field app's own bottom navigation). Added to the frame's padding for its bottom navigation. Default `0px`.
  * @cssprop --cm-app-frame-height - Height the side navigation fits in (it scrolls when taller). Default `100dvh`, the window. Set it when the frame is inside a box of its own.
  */
@@ -88,14 +92,14 @@ export class CmAppFrame extends LitElement {
       .hold { display: none; }
       :host([panel]) .wide .hold {
         display: block; position: sticky; z-index: 25; block-size: 0; pointer-events: none; opacity: var(--cm-app-frame-hold, 0);
-        --_r: var(--cm-radius-lg); --_b: var(--cm-border-1); --_line: var(--cm-border-subtle); --_page: var(--cm-bg-page);
+        --_r: var(--_pr); --_b: var(--cm-border-1); --_line: var(--cm-border-subtle); --_page: var(--cm-bg-page);
       }
-      .hold.top { inset-block-start: calc(var(--_header) + var(--_gutter) + var(--_b)); }
-      .hold.bottom { inset-block-end: calc(var(--_gutter) + var(--_b)); }
+      .hold.top { inset-block-start: calc(var(--_header) + var(--_top) + var(--_b)); }
+      .hold.bottom { inset-block-end: calc(var(--_end) + var(--_b)); }
       .hold::before, .hold::after { content: ''; position: absolute; inset-inline: calc(-1 * var(--_b)); }
       /* The gutter band, and the row the panel's own border sits in. */
-      .hold::before { block-size: calc(var(--_gutter) + var(--_b)); background: var(--_page); }
-      .hold.top::before { inset-block-end: 0; }
+      .hold::before { block-size: calc(var(--_end) + var(--_b)); background: var(--_page); }
+      .hold.top::before { inset-block-end: 0; block-size: calc(var(--_top) + var(--_b)); }
       .hold.bottom::before { inset-block-start: 0; }
       /* The rounded edge: page colour outside each corner's arc, the border on the arc, and the border between them. */
       .hold::after { block-size: var(--_r); background-repeat: no-repeat; background-size: var(--_r) var(--_r), var(--_r) var(--_r), calc(100% - 2 * var(--_r)) var(--_b); }
@@ -123,17 +127,18 @@ export class CmAppFrame extends LitElement {
         position: sticky; inset-block-start: var(--_header); box-sizing: border-box;
         max-block-size: calc(var(--cm-app-frame-height, 100dvh) - var(--_header));
         overflow-y: auto; overscroll-behavior: contain;
-        padding: var(--_gutter); padding-inline-end: 0;
+        padding: var(--_gutter); padding-inline-end: 0; padding-block-start: var(--_top);
       }
-      .frame { --_gutter: var(--cm-app-frame-gutter, var(--cm-space-20)); }
+      .frame { --_gutter: var(--cm-app-frame-gutter, var(--cm-space-20)); --_top: var(--cm-app-frame-gutter-top, var(--_gutter)); --_gap: var(--cm-app-frame-gap, var(--_gutter)); --_end: var(--cm-app-frame-panel-inset, var(--_gutter)); --_pr: var(--cm-app-frame-panel-radius, var(--cm-radius-lg)); }
       main { display: block; min-inline-size: 0; padding-block-end: calc(var(--_bottom) + var(--cm-app-frame-bottom-offset, 0px)); }
       /* Panel: the page in a white rounded card with a gutter on the grey page (the merchant dashboard frame). */
       :host([panel]) main { background: var(--cm-bg-surface); }
       /* Narrow: the white page runs down to the bottom navigation (its padding sits behind the bar), with no grey band. */
       :host([panel]) .frame:not(.wide) main { box-sizing: border-box; min-block-size: calc(var(--cm-app-frame-height, 100dvh) - var(--_header)); }
       :host([panel]) .wide main {
-        box-sizing: border-box; margin: var(--_gutter); min-block-size: calc(var(--cm-app-frame-height, 100dvh) - var(--_header) - 2 * var(--_gutter));
-        border: var(--cm-border-1) solid var(--cm-border-subtle); border-radius: var(--cm-radius-lg);
+        box-sizing: border-box; margin: var(--_top) var(--_end) var(--_end) var(--_gap);
+        min-block-size: calc(var(--cm-app-frame-height, 100dvh) - var(--_header) - var(--_top) - var(--_end));
+        border: var(--cm-border-1) solid var(--cm-border-subtle); border-radius: var(--_pr);
       }
       /* Inherited, so a cm-page inside a wrapper element (not slotted directly) is transparent too. */
       :host([panel]) { --cm-page-background: transparent; --cm-page-header-background: transparent; } /* the white panel shows through, rounded corners intact (1.8.2) */

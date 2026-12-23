@@ -18,7 +18,7 @@ export class CmBadge extends LitElement {
     css`
       :host { display: inline-flex; vertical-align: middle; }
       span {
-        display: inline-flex; align-items: center; box-sizing: border-box; height: 24px; padding: 0 var(--cm-space-8); white-space: nowrap;
+        display: inline-flex; align-items: center; box-sizing: border-box; height: var(--cm-badge-height, 24px); padding: 0 var(--cm-space-8); white-space: nowrap;
         font-size: var(--cm-font-size-12); line-height: var(--cm-line-height-12); font-weight: 500; font-variant-numeric: tabular-nums;
         border-radius: var(--cm-badge-radius, var(--cm-radius-full)); background: var(--cm-badge-bg, var(--cm-bg-tag)); color: var(--cm-text-default);
         /* The v2 look (1.33) draws every badge as a white outlined chip: --cm-badge-outline, --cm-badge-bg, --cm-badge-text and

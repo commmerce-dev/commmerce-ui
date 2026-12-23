@@ -190,8 +190,8 @@ describe('1.33.1: in the v2 look a panel frame holds its shape while the page sc
       await nextFrame();
       expect(getComputedStyle(cap).opacity).toBe('1');
       window.scrollTo(0, 600); window.dispatchEvent(new Event('scroll')); await nextFrame();
-      // 20px gutter + 1px border below the header, wherever the page has scrolled to.
-      expect(Math.round(cap.getBoundingClientRect().top - header.getBoundingClientRect().bottom)).toBe(21);
+      // v2: a 4px gap + the 1px border below the header, wherever the page has scrolled to.
+      expect(Math.round(cap.getBoundingClientRect().top - header.getBoundingClientRect().bottom)).toBe(5);
       expect(getComputedStyle(header).boxShadow).toMatch(/none|0px 0px 0px 0px/); // the held panel is the edge; no header rule
     } finally { window.scrollTo(0, 0); root.removeAttribute('data-cm-look'); }
   });
