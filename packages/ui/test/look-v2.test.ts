@@ -182,7 +182,7 @@ describe('1.33.1: in the v2 look a panel frame holds its shape while the page sc
     const frame = document.querySelector('cm-app-frame') as HTMLElement & { updateComplete: Promise<unknown> };
     await frame.updateComplete; await nextFrame();
     if (!frame.shadowRoot!.querySelector('.frame')!.classList.contains('wide')) return; // a narrow test window: the panel is edge to edge
-    const cap = frame.shadowRoot!.querySelector('.hold.top') as HTMLElement;
+    const cap = frame.shadowRoot!.querySelector('.hold.cap-a') as HTMLElement;
     const header = frame.shadowRoot!.querySelector('.header') as HTMLElement;
     expect(getComputedStyle(cap).opacity).toBe('0'); // default look: invisible
     root.setAttribute('data-cm-look', 'v2');
