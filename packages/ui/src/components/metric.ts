@@ -22,6 +22,7 @@ declare module '../localize.js' { interface CmStrings { metric: typeof strings }
 
 export type MetricTrend = 'up' | 'down' | 'flat';
 export type MetricSentiment = 'auto' | 'positive' | 'negative' | 'neutral';
+export type MetricEmphasis = 'accent' | 'inverse';
 
 /** A plain number written as text ("1240", "-3.5"): formatted like a number. Anything else is shown as given. */
 const PLAIN_NUMBER = /^\s*-?\d+(\.\d+)?\s*$/;
@@ -55,6 +56,7 @@ export class CmMetric extends CmLocalizedElement {
     href: {},
     loading: { type: Boolean, reflect: true },
     flush: { type: Boolean, reflect: true },
+    emphasis: { reflect: true },
     _inCard: { state: true },
     _hasHint: { state: true },
   };
@@ -86,6 +88,12 @@ export class CmMetric extends CmLocalizedElement {
    * `cm-card` are always flush, so a card never holds a card. Since 1.26.
    */
   flush = false;
+  /**
+   * Makes the tile the one that stands out on a dashboard, with a larger figure. `accent` fills it with the accent colour:
+   * the one number the person must act on now, at most one per page. `inverse` fills it black: at most one per page.
+   * The change keeps its arrow but not its green or red, so it stays readable on the fill. Ignored when flush. Since 1.33.
+   */
+  emphasis?: MetricEmphasis;
 
   private _inCard = false;
   private _hasHint = false;
@@ -99,7 +107,14 @@ export class CmMetric extends CmLocalizedElement {
         display: flex; flex-direction: column; gap: 4px; block-size: 100%; min-inline-size: 0;
         padding: var(--cm-space-16); color: var(--cm-text-default); text-decoration: none; text-align: start;
         background: var(--cm-bg-surface); border: var(--cm-border-1) solid var(--cm-border-subtle); border-radius: var(--cm-radius-md);
+        box-shadow: var(--cm-card-shadow, none); /* set in the v2 look only (1.33) */
       }
+      /* Emphasis (1.33): a filled tile with a larger figure. Every text colour on it is the fill's own pair. */
+      :host([emphasis='accent']) .tile:not(.flush) { background: var(--cm-accent); border-color: var(--cm-accent); color: var(--cm-text-on-accent); box-shadow: none; --_quiet: var(--cm-text-on-accent); }
+      :host([emphasis='inverse']) .tile:not(.flush) { background: var(--cm-bg-dashboard); border-color: var(--cm-bg-dashboard); color: var(--cm-text-on-dark); box-shadow: none; --_quiet: var(--cm-text-on-dark-secondary); }
+      :host([emphasis]) .tile:not(.flush) .value { font-size: var(--cm-type-display-size); font-weight: var(--cm-type-display-weight); line-height: var(--cm-type-display-line-height); min-block-size: var(--cm-type-display-line-height); }
+      :host([emphasis]) .tile:not(.flush) :is(.hint, .change, .change.positive, .change.negative) { color: var(--_quiet); }
+      @media (hover: hover) { :host([emphasis='inverse']) a.tile:not(.flush):hover { border-color: var(--cm-text-on-dark-secondary); } }
       a.tile { cursor: pointer; }
       @media (hover: hover) { a.tile:hover { border-color: var(--cm-border-strong); } }
       /* Flush (inside a card): the card is the box. A linked flush tile underlines its label on hover instead. */

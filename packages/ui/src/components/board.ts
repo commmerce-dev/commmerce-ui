@@ -290,7 +290,7 @@ export class CmBoardColumn extends CmLocalizedElement {
       }
       :host([collapsed]) { inline-size: 48px; }
       section {
-        position: relative; display: flex; flex-direction: column; flex: 1; min-height: 0; background: var(--cm-bg-page);
+        position: relative; display: flex; flex-direction: column; flex: 1; min-height: 0; background: var(--cm-board-column-bg);
         border: var(--cm-border-1) solid var(--cm-border-subtle); border-radius: var(--cm-radius-md);
       }
       header { display: flex; align-items: center; gap: var(--cm-space-8); min-height: 48px; padding: var(--cm-space-8) var(--cm-space-12); }

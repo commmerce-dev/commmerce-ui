@@ -103,6 +103,44 @@ describe('v2 look (1.33)', () => {
     expect(marker.backgroundColor).toBe(rgb('#d4f542'));
   });
 
+  it('v2: tabs are a segmented switch on a track, board columns are a darker well, banners are outlined surfaces', async () => {
+    const extra = `<cm-status-tabs><option value="a" selected>Tickets</option><option value="b">Inbox</option></cm-status-tabs>
+      <cm-board label="Leads"><cm-board-column heading="New"></cm-board-column></cm-board>
+      <cm-banner tone="success" heading="Product saved."></cm-banner>`;
+    await mount(extra);
+    // Default look first: underline, page-coloured column, filled banner.
+    const tabs = () => shadow('cm-status-tabs', '.tabs');
+    const chosen = () => shadow('cm-status-tabs', "button[aria-selected='true']");
+    expect(getComputedStyle(tabs()).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    expect(getComputedStyle(chosen(), '::after').height).toBe('2px');
+    expect(getComputedStyle(shadow('cm-board-column', 'section')).backgroundColor).toBe(rgb('#f6f6f6'));
+    expect(getComputedStyle(shadow('cm-banner', '.banner')).backgroundColor).toBe(rgb('#81bb47'));
+    root.setAttribute('data-cm-look', 'v2');
+    await nextFrame();
+    expect(getComputedStyle(tabs()).backgroundColor).toBe(rgb('#e6e6ea'));
+    expect(getComputedStyle(chosen()).backgroundColor).toBe(rgb('#ffffff'));
+    expect(getComputedStyle(chosen(), '::after').height).toBe('0px');
+    expect(getComputedStyle(shadow('cm-board-column', 'section')).backgroundColor).toBe(rgb('#e6e6ea'));
+    const banner = getComputedStyle(shadow('cm-banner', '.banner'));
+    expect(banner.backgroundColor).toBe(rgb('#ffffff'));
+    expect(banner.borderTopWidth).toBe('1px');
+  });
+
+  it('metric emphasis (any look): accent and inverse fill the tile and use the fill\'s own text colours', async () => {
+    await mount(`<cm-metric emphasis="accent" label="Waiting on you" value="4" hint="decisions"></cm-metric>
+      <cm-metric emphasis="inverse" label="Agents" value="64" hint="booked" change="+2" trend="up"></cm-metric>
+      <cm-card><cm-metric emphasis="accent" label="In a card" value="1"></cm-metric></cm-card>`);
+    const [a, b, c] = [...document.querySelectorAll('cm-metric')].map((m) => m.shadowRoot!.querySelector('.tile') as HTMLElement);
+    expect(getComputedStyle(a).backgroundColor).toBe(rgb('#1ec81a'));
+    expect(getComputedStyle(a).color).toBe(rgb('#0a0b0a'));
+    expect(getComputedStyle(b).backgroundColor).toBe(rgb('#000000'));
+    expect(getComputedStyle(b.querySelector('.change')!).color).toBe(rgb('#b5b5b5'));
+    expect(getComputedStyle(c).backgroundColor).toBe('rgba(0, 0, 0, 0)'); // flush inside a card: emphasis is ignored
+    root.setAttribute('data-cm-look', 'v2');
+    await nextFrame();
+    expect(getComputedStyle(a).backgroundColor).toBe(rgb('#d4f542'));
+  });
+
   it('v2 + dark theme uses the dark values, and the primary action inverts', async () => {
     root.setAttribute('data-cm-look', 'v2');
     root.setAttribute('data-cm-theme', 'dark');

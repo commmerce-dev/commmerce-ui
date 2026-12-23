@@ -687,6 +687,14 @@
     "usage": "Ring around the account avatar button in the header (since 1.19). The refined look uses the light border."
    },
    {
+    "name": "board-column-bg",
+    "value": {
+     "light": "{bg-page}",
+     "dark": "{bg-page}"
+    },
+    "usage": "Fill of a cm-board column (since 1.33). The page colour in the default and refined looks; the v2 look sets a darker well so the cards stand out. Text on it: text-default, text-tertiary."
+   },
+   {
     "name": "chart-1",
     "value": {
      "light": "#446beb",
@@ -1379,7 +1387,6 @@
      "radius-md": "12px",
      "radius-lg": "16px",
      "control-height-md": "34px",
-     "control-height-lg": "36px",
      "card-shadow": "0 1px 2px rgba(17, 17, 19, 0.05)",
      "badge-dot": "6px",
      "badge-dot-radius": "1.5px",
@@ -1390,6 +1397,22 @@
      "nav-marker": "3px",
      "nav-current-bg": "{nav-active}",
      "header-bg": "{bg-page}",
+     "banner-bg": "{bg-surface}",
+     "banner-outline": "1px",
+     "banner-icon-information": "{text-information}",
+     "banner-icon-success": "{text-success}",
+     "tabs-track": "{board-column-bg}",
+     "tabs-radius": "10px",
+     "tabs-pad": "3px",
+     "tabs-gap": "2px",
+     "tabs-rule": "0px",
+     "tabs-indicator": "0px",
+     "tabs-width": "fit-content",
+     "tabs-item-height": "28px",
+     "tabs-item-pad": "10px",
+     "tabs-item-radius": "7px",
+     "tabs-selected-bg": "{tab-selected}",
+     "tabs-selected-shadow": "0 1px 2px rgba(17, 17, 19, 0.16)",
      "page-header-background": "{bg-page}",
      "page-header-rule": "0px",
      "count-bg": "{action-primary}",
@@ -1441,6 +1464,8 @@
      "bg-information-tint": "#fdf3e4",
      "accent-soft": "#f4fbd3",
      "accent-text": "#4f5f00",
+     "board-column-bg": "#e6e6ea",
+     "tab-selected": "#ffffff",
      "overlay": "rgba(10, 10, 12, 0.45)"
     },
     "dark": {
@@ -1480,6 +1505,8 @@
      "bg-information-tint": "#33281a",
      "accent-soft": "#2a3010",
      "accent-text": "#d4f542",
+     "board-column-bg": "#18181b",
+     "tab-selected": "#2c2c31",
      "overlay": "rgba(10, 10, 12, 0.6)"
     }
    }

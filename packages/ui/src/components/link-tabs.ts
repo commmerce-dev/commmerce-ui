@@ -59,17 +59,21 @@ export class CmLinkTabs extends CmLocalizedElement {
       /* The same row as Status tabs: 40px tabs, 14px labels (medium; semibold when current) over a 2px underline drawn
          inside the row on a hairline (an underline below the row was clipped to 1px by the scrolling row). */
       ul {
-        display: flex; gap: var(--cm-space-24); margin: 0; padding: 2px 2px 0; list-style: none; overflow-x: auto;
-        box-shadow: inset 0 calc(-1 * var(--cm-border-1)) 0 var(--cm-border-subtle); white-space: nowrap;
+        display: flex; gap: var(--cm-tabs-gap, var(--cm-space-24)); margin: 0; padding: var(--cm-tabs-pad, 2px 2px 0); list-style: none; overflow-x: auto;
+        box-shadow: inset 0 calc(-1 * var(--cm-tabs-rule, var(--cm-border-1))) 0 var(--cm-border-subtle); white-space: nowrap;
+        /* The v2 look (1.33): a segmented switch, as in Status tabs. The --cm-tabs-* switches are only set in that look. */
+        inline-size: var(--cm-tabs-width, auto); max-inline-size: 100%; box-sizing: border-box;
+        background: var(--cm-tabs-track, none); border-radius: var(--cm-tabs-radius, 0px);
       }
       li { flex: none; display: flex; }
       a {
-        position: relative; display: inline-flex; align-items: center; gap: var(--cm-space-8); min-block-size: var(--cm-control-height-lg); padding: 0;
+        position: relative; display: inline-flex; align-items: center; gap: var(--cm-space-8); min-block-size: var(--cm-tabs-item-height, var(--cm-control-height-lg)); padding: 0 var(--cm-tabs-item-pad, 0px); border-radius: var(--cm-tabs-item-radius, 0px);
         font-size: var(--cm-font-size-14); line-height: var(--cm-line-height-14); font-weight: 500; color: var(--cm-text-tertiary); text-decoration: none;
       }
-      a::after { content: ''; position: absolute; inset-inline: 0; bottom: 0; height: 2px; border-radius: var(--cm-radius-full); background: transparent; }
+      @media (pointer: coarse) { a { min-block-size: var(--cm-control-height-lg); } }
+      a::after { content: ''; position: absolute; inset-inline: 0; bottom: 0; height: var(--cm-tabs-indicator, 2px); border-radius: var(--cm-radius-full); background: transparent; }
       @media (hover: hover) { a:hover { color: var(--cm-text-default); } }
-      a[aria-current='page'] { color: var(--cm-text-default); font-weight: 600; }
+      a[aria-current='page'] { color: var(--cm-text-default); font-weight: 600; background: var(--cm-tabs-selected-bg, none); box-shadow: var(--cm-tabs-selected-shadow, none); }
       a[aria-current='page']::after { background: var(--cm-tab-indicator); }
       /* The current tab's bold label takes no extra room: each label reserves the width of its bold version. */
       .label { display: inline-grid; }

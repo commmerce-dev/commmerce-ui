@@ -70,7 +70,7 @@ export type { RovingFocusOptions } from './a11y.js';
 export type { MovePlace, MoveModelOptions } from './move-model.js';
 export { CmReportTile, CmReportTiles } from './components/report-tile.js';
 export { CmMetric } from './components/metric.js';
-export type { MetricTrend, MetricSentiment } from './components/metric.js';
+export type { MetricTrend, MetricSentiment, MetricEmphasis } from './components/metric.js';
 export { CmNavItem } from './components/nav-item.js';
 export type { NavItem } from './components/nav-item.js';
 export { CmSideNavigation } from './components/side-navigation.js';

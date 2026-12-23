@@ -38,6 +38,17 @@ const ACCEPTED = [];
 
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+// CM_LOOK=v2 (or refined) runs the whole check in that look instead of the one the docs site sets: the attribute is
+// put back whenever the site changes it, so every example is measured in the look asked for.
+if (process.env.CM_LOOK) {
+  await page.addInitScript((look) => {
+    const set = () => { if (document.documentElement.dataset.cmLook !== look) document.documentElement.dataset.cmLook = look; };
+    const start = () => { new MutationObserver(set).observe(document.documentElement, { attributes: true, attributeFilter: ['data-cm-look'] }); set(); };
+    // The init script can run before <html> exists (and in blank frames): wait for it.
+    if (document.documentElement) start();
+    else new MutationObserver((_, o) => { if (document.documentElement) { o.disconnect(); start(); } }).observe(document, { childList: true });
+  }, process.env.CM_LOOK);
+}
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 await page.goto(`${base}#components`);
