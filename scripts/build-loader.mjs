@@ -8,7 +8,8 @@
 // registry: it asks for its own build's folder, and gets those files or a 404, which load() reports and retries.
 //   node scripts/build-loader.mjs     (the ui build runs this after gen-autoload.mjs)
 import { createHash } from 'node:crypto';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { stripCssCommentsPlugin } from './strip-css-comments.mjs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { lazyFiles } from './gen-autoload.mjs';
@@ -37,6 +38,7 @@ async function main() {
     ],
     bundle: true, splitting: true, minify: true, format: 'esm', target: 'es2021',
     outdir: 'dist', chunkNames: 'chunks/[name]-[hash]', logLevel: 'warning', logLimit: 10, // as the esbuild CLI did
+    plugins: [stripCssCommentsPlugin(readFileSync)], // comments in component styles stay in the source, not in the hosted files
     write: false,
   });
   // Paths relative to dist/, so the folder name is the same on every machine.
