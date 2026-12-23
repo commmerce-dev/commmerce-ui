@@ -53,7 +53,7 @@ export class CmSegmentedControl extends CmOptionGroup {
       .req { color: var(--cm-text-critical); margin-inline-start: 2px; }
       .options {
         display: inline-flex; max-width: 100%; height: var(--_h); padding: 2px; gap: 2px;
-        background: var(--cm-bg-hover); border: var(--cm-border-1) solid var(--cm-border-subtle); border-radius: var(--cm-radius-sm);
+        background: var(--cm-tabs-track, var(--cm-bg-hover)); border: var(--cm-border-1) solid var(--cm-border-subtle); border-radius: var(--cm-radius-sm);
       }
       button {
         flex: 1 1 auto; min-width: 0; height: 100%; padding: 0 var(--cm-space-12);
@@ -66,7 +66,11 @@ export class CmSegmentedControl extends CmOptionGroup {
       @media (hover: hover) { button:hover:not(:disabled) { color: var(--cm-text-default); } }
       /* Selected: a white segment with the control outline (border-input, 3:1 or more) and dark text, so the choice
          doesn't rest on colour alone. */
-      button[aria-checked='true'] { color: var(--cm-text-default); background: var(--cm-bg-surface); border-color: var(--cm-border-input); }
+      /* The v2 look (1.34.1) draws it like its tabs: a white segment with a hairline shadow on the grey track, no outline. */
+      button[aria-checked='true'] {
+        color: var(--cm-text-default); background: var(--cm-tabs-selected-bg, var(--cm-bg-surface));
+        border-color: var(--cm-segment-selected-border, var(--cm-border-input)); box-shadow: var(--cm-tabs-selected-shadow, none);
+      }
       button:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 1px; }
       button:disabled { color: var(--cm-text-secondary); cursor: not-allowed; }
       button[aria-checked='true']:disabled { background: var(--cm-bg-input-filled); border-color: var(--cm-border-subtle); }

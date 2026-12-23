@@ -332,3 +332,32 @@ describe('the assistant tab in the bottom navigation (1.34)', () => {
     await customElements.whenDefined('cm-agent');
   });
 });
+
+describe('count on an icon button, and the segmented control in v2 (1.34.1)', () => {
+  it('a wide count starts past the middle of the icon and grows outward', async () => {
+    await mount('<cm-button id="b" icon="bell" icon-only label="Notifications" count="250"></cm-button>');
+    const btn = shadow('#b', '.btn').getBoundingClientRect(), c = shadow('#b', '.count').getBoundingClientRect();
+    expect(c.left).toBeGreaterThan(btn.left + btn.width / 2);
+    expect(c.right).toBeGreaterThan(btn.right);
+  });
+  it('in the header the ring takes the header colour', async () => {
+    root.setAttribute('data-cm-look', 'v2');
+    await mount('<cm-header-bar store-name="Urban Loom"><cm-button slot="end" id="b" icon="bell" icon-only label="Notifications" count="3"></cm-button></cm-header-bar>');
+    expect(getComputedStyle(shadow('#b', '.count')).boxShadow).toContain(rgb('#f6f6f7'));
+  });
+  const S = '<cm-segmented-control id="s" aria-label="View" value="a"><option value="a" selected>Board</option><option value="b">List</option></cm-segmented-control>';
+  it('default look: the selected segment keeps its outline and has no shadow', async () => {
+    await mount(S);
+    const b = getComputedStyle(shadow('#s', 'button[aria-checked="true"]'));
+    expect(b.borderTopColor).toBe(rgb('#8b8b8b'));
+    expect(b.boxShadow).toBe('none');
+  });
+  it('v2: a white segment with a hairline shadow and no outline, like the tabs', async () => {
+    root.setAttribute('data-cm-look', 'v2');
+    await mount(S);
+    const b = getComputedStyle(shadow('#s', 'button[aria-checked="true"]'));
+    expect(b.borderTopColor).toBe('rgba(0, 0, 0, 0)');
+    expect(b.boxShadow).not.toBe('none');
+    expect(b.backgroundColor).toBe(rgb('#ffffff'));
+  });
+});

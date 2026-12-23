@@ -170,6 +170,7 @@ export class CmHeaderBar extends CmLocalizedElement {
     css`
       :host {
         display: block; background: var(--cm-header-bg, var(--cm-bg-surface)); container-type: inline-size;
+        --cm-count-ring: var(--cm-header-bg, var(--cm-bg-surface));
         --_h: var(--cm-control-height-md); --_touch: var(--cm-control-height-touch);
       }
       /* 56px: a 40px row with space-8 above and below. Every control in the bar is control-height-md (36px). */
