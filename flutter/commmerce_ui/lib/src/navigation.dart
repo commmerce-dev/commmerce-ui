@@ -149,7 +149,11 @@ class _CmSideNavState extends State<CmSideNav> {
                 decoration: BoxDecoration(color: c.navBadge, borderRadius: BorderRadius.circular(CmRadius.full)),
                 child: Text('${item.count}', textAlign: TextAlign.center, style: CmType.bodyXs.copyWith(fontWeight: FontWeight.w500, color: c.textOnDark, fontFeatures: const [FontFeature.tabularFigures()])),
               ),
-            if (hasKids) CmIcon(open ? CmIcons.chevronUp : CmIcons.chevronDown, size: 16, color: fg),
+            // 1.34.4: closed points along the reading direction (mirrored in right to left), open points down, as in Connect.
+            if (hasKids)
+              open
+                  ? CmIcon(CmIcons.chevronDown, size: 16, color: fg)
+                  : Transform.flip(flipX: Directionality.of(context) == TextDirection.rtl, child: CmIcon(CmIcons.chevronRight, size: 16, color: fg)),
           ],
         ],
       ),

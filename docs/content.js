@@ -3176,7 +3176,7 @@ ${outreachEvents}
     slug: 'side-navigation', tag: 'cm-side-navigation', react: 'SideNavigation', name: 'Side navigation', group: 'Navigation', adminOnly: true,
     parts: [{ tag: 'cm-nav-item', react: 'NavItemElement' }],
     summary: 'The admin\'s main menu down the left of the page, with sections that open.',
-    lead: 'A 220px black panel (since 1.6; was 250px) with 12px corners, inset 20px from the page edges. Each 36px row (44px on touch screens), padded 12px at the sides, has a 20px line icon and a 14px label (sub-items 32px); badges are small sentence-case pills; sections end in a chevron and open to show their sub-items. The current page is white and bold, the rest light grey. Items come from `cm-nav-item` children or a JSON `items` property, so every Commmerce product can fill it with its own destinations.',
+    lead: 'A 220px black panel (since 1.6; was 250px) with 12px corners, inset 20px from the page edges. Each 36px row (44px on touch screens), padded 12px at the sides, has a 20px line icon and a 14px label (sub-items 32px); badges are small sentence-case pills; sections end in an arrow that points right (left in right-to-left text) and turns down when they open to show their sub-items (since 1.34.4, as in Connect). The current page is white and bold, the rest light grey. Items come from `cm-nav-item` children or a JSON `items` property, so every Commmerce product can fill it with its own destinations.',
     examples: [
       { title: 'Commmerce admin', description: 'The items of the live admin. A section that holds the current page opens on its own.',
         html: `<cm-side-navigation>

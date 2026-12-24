@@ -3,6 +3,10 @@
 The Flutter package shares its version number with the Commmerce UI web packages. Full release notes:
 https://commmerce.com/blog/commmerceui/#releases
 
+## 1.34.4
+
+- CmSideNav: a section's arrow points right while closed (left in right-to-left text) and points down when open, as in Connect. It used to point down and switch to up.
+
 ## 1.34.3
 
 - No change to the Flutter widgets: the v2 web menu takes the row sizes of Workspace and Connect.
