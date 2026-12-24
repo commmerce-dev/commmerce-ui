@@ -186,9 +186,10 @@ export class CmButton extends CmLocalizedElement {
         color: var(--cm-count-text); background: var(--cm-count-bg);
       }
       :host([icon-only]) .count {
-        /* 1.34.1: anchored by its start edge near the end corner (where a one-digit count always sat), so a wide count
-           ("99+") grows outward and never covers the icon. The ring takes the colour of what the button sits on. */
-        position: absolute; inset-block-start: -6px; inset-inline-start: calc(100% - 10px);
+        /* 1.34.3: anchored by its end edge 6px past the button's corner and 8px above it. A wide count ("99+") grows
+           inward along the button's top edge, above the icon, so it covers neither the icon nor the button beside it.
+           The ring takes the colour of what the button sits on. */
+        position: absolute; inset-block-start: -8px; inset-inline-end: -6px;
         box-shadow: 0 0 0 2px var(--cm-count-ring, var(--cm-bg-surface)); pointer-events: none;
       }
     `,

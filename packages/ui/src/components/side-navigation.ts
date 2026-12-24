@@ -78,10 +78,18 @@ export class CmSideNavigation extends CmLocalizedElement {
         border: var(--cm-border-1) solid var(--cm-border-subtle);
       }
       ul { list-style: none; margin: 0; padding: 0; }
+      /* Row geometry (1.34.3). Each has the value it always had as its fallback; the v2 look sets them to the
+         Workspace and Connect menu: 36px rows 10px in from the card's edge, 10px side padding, 12px between icon and
+         label, a 7px corner and 2px between rows. */
+      nav {
+        --_inset: var(--cm-nav-row-inset, var(--cm-space-8)); --_pad: var(--cm-nav-row-pad, var(--cm-space-12));
+        --_gap: var(--cm-nav-row-gap, var(--cm-space-8)); --_between: var(--cm-nav-row-space, 0px);
+      }
+      li + li, .sub { margin-block-start: var(--_between); }
       .item {
-        display: flex; align-items: center; gap: var(--cm-space-8); box-sizing: border-box; width: calc(100% - 2 * var(--cm-space-8));
-        min-height: var(--cm-control-height-md); margin: 0 var(--cm-space-8); padding-block: var(--cm-space-4); padding-inline: var(--cm-space-12);
-        font: inherit; color: inherit; text-align: start; text-decoration: none; background: none; border: 0; border-radius: var(--cm-radius-sm); cursor: pointer;
+        display: flex; align-items: center; gap: var(--_gap); box-sizing: border-box; width: calc(100% - 2 * var(--_inset));
+        min-height: var(--cm-nav-row-height, var(--cm-control-height-md)); margin: 0 var(--_inset); padding-block: var(--cm-space-4); padding-inline: var(--_pad);
+        font: inherit; color: inherit; text-align: start; text-decoration: none; background: none; border: 0; border-radius: var(--cm-nav-row-radius, var(--cm-radius-sm)); cursor: pointer;
         /* v2 (1.34.1): rows are medium weight and the current row is not bolder, as in Workspace and Connect; sub-items are regular. */
         font-weight: var(--cm-nav-weight, inherit);
       }
@@ -94,16 +102,16 @@ export class CmSideNavigation extends CmLocalizedElement {
       /* The v2 look (1.33) marks the current row with a filled row and an accent bar at its start edge: --cm-nav-current-bg
          and --cm-nav-marker are only set there. */
       .item[aria-current='page']::before {
-        content: ''; position: absolute; inset-block: var(--cm-space-8); inset-inline-start: calc(-1 * var(--cm-space-8));
-        inline-size: var(--cm-nav-marker, 0px); border-start-end-radius: var(--cm-radius-full); border-end-end-radius: var(--cm-radius-full); background: var(--cm-accent);
+        content: ''; position: absolute; inset-block: var(--cm-nav-marker-inset, var(--cm-space-8)); inset-inline-start: calc(-1 * var(--_inset));
+        inline-size: var(--cm-nav-marker, 0px); border-start-end-radius: var(--cm-nav-marker-radius, var(--cm-radius-full)); border-end-end-radius: var(--cm-nav-marker-radius, var(--cm-radius-full)); background: var(--cm-accent);
       }
       .parent.has-current { color: var(--cm-text-on-dark); }
       /* A folded section (and every section in the rail) stands in for the current page inside it: the same fill and
          marker as a current row. Both are only set in the v2 look, so the other looks do not change. */
       .parent.has-current[aria-expanded='false'] { background: var(--cm-nav-current-bg, none); position: relative; }
       .parent.has-current[aria-expanded='false']::before {
-        content: ''; position: absolute; inset-block: var(--cm-space-8); inset-inline-start: calc(-1 * var(--cm-space-8));
-        inline-size: var(--cm-nav-marker, 0px); border-start-end-radius: var(--cm-radius-full); border-end-end-radius: var(--cm-radius-full); background: var(--cm-accent);
+        content: ''; position: absolute; inset-block: var(--cm-nav-marker-inset, var(--cm-space-8)); inset-inline-start: calc(-1 * var(--_inset));
+        inline-size: var(--cm-nav-marker, 0px); border-start-end-radius: var(--cm-nav-marker-radius, var(--cm-radius-full)); border-end-end-radius: var(--cm-nav-marker-radius, var(--cm-radius-full)); background: var(--cm-accent);
       }
       /* Label and badge share a wrapping line, as in cm-mobile-menu: when both don't fit, the badge moves under the label
          instead of squeezing it to a few letters a line, and the label breaks between words, never inside one (unless a
@@ -112,7 +120,7 @@ export class CmSideNavigation extends CmLocalizedElement {
       .label { min-width: 0; overflow-wrap: break-word; }
       .text .badge { margin-inline-start: auto; }
       /* A section that is also a page (href): its link, then a separate button that shows and hides the sub-items. */
-      .split { display: flex; align-items: center; gap: var(--cm-space-4); margin: 0 var(--cm-space-8); }
+      .split { display: flex; align-items: center; gap: var(--cm-space-4); margin: 0 var(--_inset); }
       .split .item { flex: 1; width: auto; min-width: 0; margin: 0; }
       .expander {
         flex: none; display: grid; place-items: center; width: var(--cm-control-height-md); height: var(--cm-control-height-md); padding: 0;
@@ -133,20 +141,21 @@ export class CmSideNavigation extends CmLocalizedElement {
          guide then runs down beside them under the section's icon, each row starts to the right of it (so the current
          row's fill never crosses the line), and the stretch of guide beside the current row is the accent marker.
          --_in is how far the row moves in: 0 without the guide, so the default and refined looks are as before. */
-      .sub { --_g: calc(var(--cm-nav-sub-guide, 0) * var(--cm-border-1)); --_in: calc(var(--cm-nav-sub-guide, 0) * (var(--cm-space-12) + var(--cm-icon-size-md) / 2 + var(--cm-space-8))); }
+      .sub { --_g: calc(var(--cm-nav-sub-guide, 0) * var(--cm-border-1)); --_in: calc(var(--cm-nav-sub-guide, 0) * (var(--_pad) + var(--cm-icon-size-md) / 2 + var(--cm-space-8))); }
       .sub .item {
         position: relative; min-height: var(--cm-control-height-sm);
-        width: calc(100% - 2 * var(--cm-space-8) - var(--_in)); margin-inline-start: calc(var(--cm-space-8) + var(--_in));
-        padding-inline-start: calc(var(--cm-space-12) + var(--cm-icon-size-md) + var(--cm-space-8) - var(--_in));
+        width: calc(100% - 2 * var(--_inset) - var(--_in)); margin-inline-start: calc(var(--_inset) + var(--_in));
+        padding-inline-start: calc(var(--_pad) + var(--cm-icon-size-md) + var(--_gap) - var(--_in));
       }
-      .sub .item.deep { padding-inline-start: calc(var(--cm-space-12) + var(--cm-icon-size-md) + var(--cm-space-8) + var(--cm-space-16) - var(--_in)); }
+      .sub .item.deep { padding-inline-start: calc(var(--_pad) + var(--cm-icon-size-md) + var(--_gap) + var(--cm-space-16) - var(--_in)); }
       .sub .item::after {
-        content: ''; position: absolute; inset-block: 0; inset-inline-start: calc(-1 * var(--cm-space-8) - var(--_g));
+        /* The guide bridges the space between rows, so it reads as one line. */
+        content: ''; position: absolute; inset-block: calc(-0.5 * var(--_between)); inset-inline-start: calc(-1 * var(--cm-space-8) - var(--_g));
         inline-size: var(--_g); background: var(--cm-nav-active);
       }
       .sub .item[aria-current='page']::before {
-        inset-block: var(--cm-space-4); inset-inline-start: calc(-1 * var(--cm-space-8) - var(--_g) * 2);
-        border-radius: var(--cm-radius-full); z-index: 1;
+        inset-block: var(--cm-nav-sub-marker-inset, var(--cm-space-4)); inset-inline-start: calc(-1 * var(--cm-space-8) - var(--_g) * 2);
+        border-radius: var(--cm-nav-marker-radius, var(--cm-radius-full)); z-index: 1;
       }
       @media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
       /* Touch screens: rows at least 44px tall. */
@@ -157,6 +166,7 @@ export class CmSideNavigation extends CmLocalizedElement {
       :host([collapsed]) { width: var(--cm-side-navigation-collapsed-width, 72px); }
       :host([collapsed]) cm-tooltip { display: block; color: inherit; }
       :host([collapsed]) .item { position: relative; justify-content: center; min-height: var(--cm-control-height-lg); padding: 0; }
+      :host([collapsed]) li + li { margin-block-start: 0; }
       /* In the rail the current item is a nav-active pill, so hover is a quieter half-tone of it: the current item stays
          recognisable while the pointer is on another one. */
       @media (hover: hover) { :host([collapsed]) .item:hover { background: color-mix(in srgb, var(--cm-nav-active) 50%, var(--cm-bg-dashboard)); } }

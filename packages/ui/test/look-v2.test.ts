@@ -299,8 +299,8 @@ describe('v2 look: sub-items in the side menu (1.34)', () => {
     expect(guide.width).toBe('1px');
     // The label has not moved: what the row gained in margin it lost in padding.
     const cs = getComputedStyle(cur);
-    expect(parseFloat(cs.marginInlineStart) + parseFloat(cs.paddingInlineStart)).toBe(48);
-    expect(parseFloat(cs.marginInlineStart)).toBeGreaterThan(8);
+    expect(parseFloat(cs.marginInlineStart) + parseFloat(cs.paddingInlineStart)).toBe(52);
+    expect(parseFloat(cs.marginInlineStart)).toBeGreaterThan(10);
     // The guide sits outside the row's fill, and the accent marker lies on it.
     expect(parseFloat(guide.left)).toBeLessThan(0);
     const mark = getComputedStyle(cur, '::before');
@@ -334,11 +334,14 @@ describe('the assistant tab in the bottom navigation (1.34)', () => {
 });
 
 describe('count on an icon button, and the segmented control in v2 (1.34.1)', () => {
-  it('a wide count starts past the middle of the icon and grows outward', async () => {
+  it('a wide count stays within 6px of the button and sits above the icon', async () => {
     await mount('<cm-button id="b" icon="bell" icon-only label="Notifications" count="250"></cm-button>');
     const btn = shadow('#b', '.btn').getBoundingClientRect(), c = shadow('#b', '.count').getBoundingClientRect();
-    expect(c.left).toBeGreaterThan(btn.left + btn.width / 2);
-    expect(c.right).toBeGreaterThan(btn.right);
+    const icon = shadow('#b', 'cm-icon').getBoundingClientRect();
+    // 6px past the padding edge: 5 or 6 past the border box, by the button's border.
+    expect(c.right - btn.right).toBeGreaterThanOrEqual(4);
+    expect(c.right - btn.right).toBeLessThanOrEqual(6);
+    expect(c.bottom).toBeLessThanOrEqual(icon.top + 1);
   });
   it('in the header the ring takes the header colour', async () => {
     root.setAttribute('data-cm-look', 'v2');
@@ -396,5 +399,35 @@ describe('v2: menu weights (1.34.1)', () => {
     expect(w('.item')).toBe('500');
     expect(w('.sub .item[aria-current]')).toBe('500');
     expect(w('.sub .item:not([aria-current])')).toBe('400');
+  });
+});
+
+describe('v2: menu row geometry, as in Workspace and Connect (1.34.3)', () => {
+  const M = `<cm-side-navigation id="n" label="Main" style="width: 220px"><cm-nav-item label="Home" icon="home" href="#home" current></cm-nav-item>
+    <cm-nav-item label="Tasks" icon="tasks" href="#t"></cm-nav-item>
+    <cm-nav-item label="Customers" icon="users" expanded><cm-nav-item label="Merchants" href="#m"></cm-nav-item><cm-nav-item label="Brands" href="#b"></cm-nav-item></cm-nav-item></cm-side-navigation>`;
+  const sr = () => document.querySelector('#n')!.shadowRoot!;
+  it('default look: rows as before (8px in, 12px padding, 8px gap, no space between rows)', async () => {
+    await mount(M);
+    const [a, b] = [...sr().querySelectorAll<HTMLElement>('.item')];
+    const cs = getComputedStyle(a);
+    expect([cs.marginInlineStart, cs.paddingInlineStart, cs.columnGap, cs.borderTopLeftRadius]).toEqual(['8px', '12px', '8px', '6px']);
+    expect(Math.round(b.getBoundingClientRect().top - a.getBoundingClientRect().bottom)).toBe(0);
+  });
+  it('v2: 36px rows 10px in, 10px padding, 12px gap, 7px corner, 2px apart; a short square-ended marker', async () => {
+    root.setAttribute('data-cm-look', 'v2');
+    await mount(M);
+    const [a, b] = [...sr().querySelectorAll<HTMLElement>('.item')];
+    const cs = getComputedStyle(a);
+    expect([cs.minHeight, cs.marginInlineStart, cs.paddingInlineStart, cs.columnGap, cs.borderTopLeftRadius]).toEqual(['36px', '10px', '10px', '12px', '7px']);
+    expect(Math.round(b.getBoundingClientRect().top - a.getBoundingClientRect().bottom)).toBe(2);
+    const m = getComputedStyle(a, '::before');
+    expect([m.top, m.bottom, m.left, m.width, m.borderTopRightRadius]).toEqual(['10px', '10px', '-10px', '3px', '2px']);
+  });
+  it('v2: the guide beside sub-items bridges the space between rows', async () => {
+    root.setAttribute('data-cm-look', 'v2');
+    await mount(M);
+    const g = getComputedStyle(sr().querySelector('.sub .item')!, '::after');
+    expect([g.top, g.bottom]).toEqual(['-1px', '-1px']);
   });
 });
