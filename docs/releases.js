@@ -1,6 +1,11 @@
 // Release notes, newest first. Cloud build sessions add an entry here when a batch ships
 // (an <h2 id="vX-Y-Z"> heading and a list). Plain HTML; internal links use href="#/path".
 export const releaseNotes = `
+  <h2 id="v1-34-2">v1.34.2</h2>
+  <p>The same as 1.34.1, complete on the CDN.</p>
+  <ul>
+    <li>The CDN copy of 1.34.1 was made before its last two changes (the lighter v2 menu weights, and the count keeping its corner). npm 1.34.1 has them; on the CDN use 1.34.2.</li>
+  </ul>
   <h2 id="v1-34-1">v1.34.1</h2>
   <p>The count on an icon button, and the v2 segmented control.</p>
   <ul>

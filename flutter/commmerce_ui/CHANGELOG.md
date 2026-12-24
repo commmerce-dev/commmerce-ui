@@ -3,6 +3,10 @@
 The Flutter package shares its version number with the Commmerce UI web packages. Full release notes:
 https://commmerce.com/blog/commmerceui/#releases
 
+## 1.34.2
+
+- No change to the Flutter widgets: the same web release as 1.34.1, published again so the CDN copy is complete.
+
 ## 1.34.1
 
 - No change to the Flutter widgets: web fixes to the count on icon buttons and the v2 segmented control.
