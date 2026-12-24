@@ -334,11 +334,14 @@ describe('the assistant tab in the bottom navigation (1.34)', () => {
 });
 
 describe('count on an icon button, and the segmented control in v2 (1.34.1)', () => {
-  it('a wide count starts past the middle of the icon and grows outward', async () => {
+  it('a wide count stays within 6px of the button and sits above the icon', async () => {
     await mount('<cm-button id="b" icon="bell" icon-only label="Notifications" count="250"></cm-button>');
     const btn = shadow('#b', '.btn').getBoundingClientRect(), c = shadow('#b', '.count').getBoundingClientRect();
-    expect(c.left).toBeGreaterThan(btn.left + btn.width / 2);
-    expect(c.right).toBeGreaterThan(btn.right);
+    const icon = shadow('#b', 'cm-icon').getBoundingClientRect();
+    // 6px past the padding edge: 5 or 6 past the border box, by the button's border.
+    expect(c.right - btn.right).toBeGreaterThanOrEqual(4);
+    expect(c.right - btn.right).toBeLessThanOrEqual(6);
+    expect(c.bottom).toBeLessThanOrEqual(icon.top + 1);
   });
   it('in the header the ring takes the header colour', async () => {
     root.setAttribute('data-cm-look', 'v2');
