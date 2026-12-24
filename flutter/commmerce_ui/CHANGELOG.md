@@ -3,6 +3,10 @@
 The Flutter package shares its version number with the Commmerce UI web packages. Full release notes:
 https://commmerce.com/blog/commmerceui/#releases
 
+## 1.34.3
+
+- No change to the Flutter widgets: the v2 web menu takes the row sizes of Workspace and Connect.
+
 ## 1.34.2
 
 - No change to the Flutter widgets: the same web release as 1.34.1, published again so the CDN copy is complete.

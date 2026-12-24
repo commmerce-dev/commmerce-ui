@@ -1,6 +1,11 @@
 // Release notes, newest first. Cloud build sessions add an entry here when a batch ships
 // (an <h2 id="vX-Y-Z"> heading and a list). Plain HTML; internal links use href="#/path".
 export const releaseNotes = `
+  <h2 id="v1-34-3">v1.34.3</h2>
+  <p>The v2 menu, measured against Workspace and Connect.</p>
+  <ul>
+    <li>v2 look, <a href="#/components/side-navigation">side navigation</a>: rows are 36px tall, 10px in from the card's edge with 10px side padding, 12px between icon and label, a 7px corner and 2px between rows. The current-row marker is shorter (16px, 20px on a sub-item) with a 2px square end in place of a pill. The guide beside sub-items runs unbroken across the space between rows. The default and refined looks do not change.</li>
+  </ul>
   <h2 id="v1-34-2">v1.34.2</h2>
   <p>The same as 1.34.1, complete on the CDN.</p>
   <ul>
