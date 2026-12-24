@@ -90,9 +90,15 @@ void main() {
     var selected = 'dashboard';
     await t.pumpWidget(app(StatefulBuilder(builder: (c, set) => SizedBox(height: 500, child: CmSideNav(items: nav, selectedId: selected, onSelected: (i) => set(() => selected = i.id))))));
     expect(find.text('Products'), findsNothing);
+    // 1.34.4, as in Connect: a closed section's arrow points right, an open one's points down (never up).
+    Finder chev(String name) => find.descendant(of: find.byType(CmSideNav), matching: find.byWidgetPredicate((w) => w is CmIcon && w.name == name));
+    expect(chev(CmIcons.chevronRight), findsWidgets);
+    expect(chev(CmIcons.chevronDown), findsNothing);
     await t.tap(find.text('Catalog'));
     await t.pump();
     expect(find.text('Products'), findsOneWidget);
+    expect(chev(CmIcons.chevronDown), findsOneWidget);
+    expect(chev(CmIcons.chevronUp), findsNothing);
     await t.tap(find.text('Categories'));
     await t.pump();
     expect(selected, 'categories');

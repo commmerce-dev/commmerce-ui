@@ -1,6 +1,11 @@
 // Release notes, newest first. Cloud build sessions add an entry here when a batch ships
 // (an <h2 id="vX-Y-Z"> heading and a list). Plain HTML; internal links use href="#/path".
 export const releaseNotes = `
+  <h2 id="v1-34-4">v1.34.4</h2>
+  <p>One arrow for open menu sections, the same as Connect.</p>
+  <ul>
+    <li><a href="#/components/side-navigation">Side navigation</a>, every look: a section's arrow points right while it is closed (left in right-to-left text) and turns to point down when it opens, as in Connect. It used to point down and flip up. The same in the Flutter CmSideNav.</li>
+  </ul>
   <h2 id="v1-34-3">v1.34.3</h2>
   <p>The v2 menu, measured against Workspace and Connect.</p>
   <ul>

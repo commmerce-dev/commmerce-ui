@@ -130,7 +130,10 @@ export class CmSideNavigation extends CmLocalizedElement {
       .expander:focus-visible { outline: 2px solid var(--cm-text-on-dark); outline-offset: -2px; color: var(--cm-text-on-dark); }
       @media (pointer: coarse) { .expander { width: var(--cm-control-height-touch); height: var(--cm-control-height-touch); } }
       .chev { transition: transform var(--cm-duration-fast) var(--cm-easing-standard); }
-      [aria-expanded='true'] .chev { transform: rotate(180deg); }
+      /* 1.34.4: a section's arrow points along the reading direction while closed and turns to point down when open, as in
+         Connect (it used to point down and flip up). chevron-right is mirrored in right-to-left text, so it turns the other way there. */
+      [aria-expanded='true'] .chev { transform: rotate(90deg); }
+      :host(:dir(rtl)) [aria-expanded='true'] .chev { transform: rotate(-90deg); }
       .badge {
         flex: none; box-sizing: border-box; min-inline-size: var(--cm-space-20); padding: 0 var(--cm-space-4); text-align: center;
         border-radius: var(--cm-radius-full); font-size: var(--cm-font-size-12); line-height: var(--cm-line-height-12); font-weight: 500;
@@ -335,14 +338,14 @@ export class CmSideNavigation extends CmLocalizedElement {
                   <a class="item parent ${hasCurrent(it) ? 'has-current' : ''}" part="item" data-index=${i} href=${safeHref(it.href) ?? nothing}
                     aria-current=${it.current ? 'page' : nothing} @click=${(e: Event) => this.#choose(e, it)}>${this.#icon(it)}${this.#text(it)}</a>
                   <button type="button" class="expander" part="expander" aria-expanded=${open ? 'true' : 'false'} aria-controls=${sub}
-                    aria-label=${this.t('section', { label: it.label })} @click=${() => this.toggle(i)}><cm-icon class="chev" name="chevron-down" size="16"></cm-icon></button>
+                    aria-label=${this.t('section', { label: it.label })} @click=${() => this.toggle(i)}><cm-icon class="chev" name="chevron-right" size="16"></cm-icon></button>
                 </div>`
               : nothing;
             return html`<li>
               ${head !== nothing ? head : this.#tip(it, html`<button type="button" class="item parent ${hasCurrent(it) ? 'has-current' : ''}" part="item" data-index=${i}
                 aria-expanded=${open ? 'true' : 'false'} aria-controls=${sub} @click=${() => (rail ? this.#openFromRail(i) : this.toggle(i))}>
                 ${this.#icon(it)}${this.#text(it)}
-                ${rail ? nothing : html`<cm-icon class="chev" name="chevron-down" size="16"></cm-icon>`}
+                ${rail ? nothing : html`<cm-icon class="chev" name="chevron-right" size="16"></cm-icon>`}
               </button>`)}
               <ul class="sub" id=${sub} ?hidden=${!open} aria-label=${it.label}>
                 ${this.#flatten(it.items).map(([s, d]) => html`<li>${this.#link({ ...s, icon: undefined }, d ? 'deep' : '', { parent: i })}</li>`)}
