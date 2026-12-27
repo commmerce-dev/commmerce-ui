@@ -154,7 +154,7 @@ export class CmTextField extends CmLocalizedElement {
         width: 100%; height: var(--_cm-field-h); padding: 0 var(--_cm-field-pad);
         font: inherit; font-size: var(--_cm-field-font); line-height: var(--cm-line-height-14); color: var(--cm-text-default);
         background: var(--cm-bg-surface); border: var(--cm-border-1) solid var(--cm-border-input);
-        border-radius: var(--cm-radius-sm); outline: none;
+        border-radius: var(--cm-radius-sm); outline: none; box-shadow: var(--cm-field-shadow, none);
       }
       textarea.input { height: auto; min-height: var(--_cm-field-h); padding: var(--cm-space-8) var(--_cm-field-pad); resize: vertical; }
       .input::placeholder { color: var(--cm-text-tertiary); }

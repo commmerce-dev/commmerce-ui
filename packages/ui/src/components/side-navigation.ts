@@ -28,6 +28,10 @@ declare module '../localize.js' { interface CmStrings { sideNavigation: typeof s
  * label is still its accessible name and shows as a tooltip on hover and focus; badges become a dot (or a small
  * count when the badge is a number). Add `collapsible` for a built-in button that switches between the two: it
  * fires `cm-collapse` so the app can remember the choice.
+ *
+ * `variant="list"` is the light list of a section's own pages (Tasks, Settings), beside the black main menu: one
+ * column of quiet rows on a card. In it a group (an item with sub-items and no `href`) is a small heading over its rows,
+ * always open, and `collapsed` and `collapsible` do nothing.
  * @element cm-side-navigation
  * @slot - `cm-nav-item` elements (nest them for sub-items).
  * @slot header - Optional content above the items, such as a store switcher on narrow layouts.
@@ -45,6 +49,7 @@ export class CmSideNavigation extends CmLocalizedElement {
     label: { string: 'label' },
     collapsed: { type: Boolean, reflect: true },
     collapsible: { type: Boolean, reflect: true },
+    variant: { reflect: true },
     _slotted: { state: true },
     _open: { state: true },
   };
@@ -57,6 +62,8 @@ export class CmSideNavigation extends CmLocalizedElement {
   collapsed = false;
   /** Adds a button at the bottom that collapses the menu to icons and expands it again, firing `cm-collapse`. */
   collapsible = false;
+  /** `menu` is the black main menu. `list` is the light list of a section's own pages, with groups as headings. */
+  variant: 'menu' | 'list' = 'menu';
 
   _slotted: NavItem[] = [];
   _open = new Set<string>();
@@ -135,9 +142,9 @@ export class CmSideNavigation extends CmLocalizedElement {
       [aria-expanded='true'] .chev { transform: rotate(90deg); }
       :host(:dir(rtl)) [aria-expanded='true'] .chev { transform: rotate(-90deg); }
       .badge {
-        flex: none; box-sizing: border-box; min-inline-size: var(--cm-space-20); padding: 0 var(--cm-space-4); text-align: center;
-        border-radius: var(--cm-radius-full); font-size: var(--cm-font-size-12); line-height: var(--cm-line-height-12); font-weight: 500;
-        font-variant-numeric: tabular-nums; color: var(--cm-count-text); background: var(--cm-count-bg);
+        flex: none; box-sizing: border-box; min-inline-size: var(--cm-space-20); padding: 0 var(--cm-nav-count-pad, var(--cm-space-4)); text-align: center;
+        border-radius: var(--cm-nav-count-radius, var(--cm-radius-full)); font-size: var(--cm-font-size-12); line-height: var(--cm-nav-count-line, var(--cm-line-height-12)); font-weight: 500;
+        font-variant-numeric: tabular-nums; color: var(--cm-nav-count-text, var(--cm-count-text)); background: var(--cm-nav-count-bg, var(--cm-count-bg));
       }
       .sub { padding: 0 0 var(--cm-space-4); }
       /* Sub-items line up with the labels above them. The v2 look (1.34) sets --cm-nav-sub-guide to 1 (a number: 1 = on): a hairline
@@ -162,25 +169,44 @@ export class CmSideNavigation extends CmLocalizedElement {
       }
       @media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
       /* Touch screens: rows at least 44px tall. */
-      @media (pointer: coarse) { .item, .sub .item, :host([collapsed]) .item { min-height: var(--cm-control-height-touch); } }
+      @media (pointer: coarse) { .item, .sub .item, :host([collapsed]:not([variant='list'])) .item { min-height: var(--cm-control-height-touch); } }
       .sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
       .toggle { margin-block-start: var(--cm-space-8); color: var(--cm-text-on-dark-secondary); }
       /* Collapsed: an icon rail. */
-      :host([collapsed]) { width: var(--cm-side-navigation-collapsed-width, 72px); }
-      :host([collapsed]) cm-tooltip { display: block; color: inherit; }
-      :host([collapsed]) .item { position: relative; justify-content: center; min-height: var(--cm-control-height-lg); padding: 0; }
-      :host([collapsed]) li + li { margin-block-start: 0; }
+      :host([collapsed]:not([variant='list'])) { width: var(--cm-side-navigation-collapsed-width, 72px); }
+      :host([collapsed]:not([variant='list'])) cm-tooltip { display: block; color: inherit; }
+      :host([collapsed]:not([variant='list'])) .item { position: relative; justify-content: center; min-height: var(--cm-control-height-lg); padding: 0; }
+      :host([collapsed]:not([variant='list'])) li + li { margin-block-start: 0; }
       /* In the rail the current item is a nav-active pill, so hover is a quieter half-tone of it: the current item stays
          recognisable while the pointer is on another one. */
-      @media (hover: hover) { :host([collapsed]) .item:hover { background: color-mix(in srgb, var(--cm-nav-active) 50%, var(--cm-bg-dashboard)); } }
-      :host([collapsed]) .item:active { background: var(--cm-nav-active); }
-      :host([collapsed]) .item[aria-current='page'], :host([collapsed]) .parent.has-current { background: var(--cm-nav-active); }
+      @media (hover: hover) { :host([collapsed]:not([variant='list'])) .item:hover { background: color-mix(in srgb, var(--cm-nav-active) 50%, var(--cm-bg-dashboard)); } }
+      :host([collapsed]:not([variant='list'])) .item:active { background: var(--cm-nav-active); }
+      :host([collapsed]:not([variant='list'])) .item[aria-current='page'], :host([collapsed]:not([variant='list'])) .parent.has-current { background: var(--cm-nav-active); }
       .initial { display: grid; place-items: center; width: var(--cm-icon-size-md); height: var(--cm-icon-size-md); font-size: var(--cm-font-size-14); font-weight: 600; }
       .dot {
         position: absolute; inset-block-start: 6px; inset-inline-start: calc(50% + 4px); min-width: 8px; height: 8px; border-radius: var(--cm-radius-full);
         background: var(--cm-count-bg); box-shadow: 0 0 0 2px var(--cm-bg-dashboard);
       }
       .dot.count { inset-block-start: 2px; height: 16px; padding: 0 var(--cm-space-4); font-size: var(--cm-font-size-12); font-weight: 600; line-height: 16px; text-align: center; font-variant-numeric: tabular-nums; color: var(--cm-count-text); }
+      /* The light list (variant="list"): the same rows on a card, in the page's own colours. The menu's colours are set
+         again for the rows, so hover, pressed, focus and the current row all follow. */
+      :host([variant='list']) nav {
+        --_inset: var(--cm-space-8); --_pad: 10px; --_gap: 12px; --_between: 2px; /* scale-exempt: the menu's row geometry */
+        --cm-nav-active: var(--cm-bg-hover); --cm-text-on-dark: var(--cm-text-default); --cm-text-on-dark-secondary: var(--cm-text-default);
+        --cm-nav-current-bg: var(--cm-bg-inset); --cm-nav-current-weight: 600; --cm-nav-weight: 400; --cm-nav-sub-weight: 400;
+        --cm-nav-marker: 3px; --cm-nav-marker-inset: 7px; --cm-nav-row-height: 34px; --cm-nav-row-radius: 8px;
+        padding: var(--cm-space-8) 0; background: var(--cm-bg-surface); border-radius: var(--cm-radius-md); box-shadow: var(--cm-card-shadow, none);
+      }
+      :host([variant='list']) .item:focus-visible, :host([variant='list']) .expander:focus-visible { outline-color: var(--cm-border-strong); }
+      :host([variant='list']) .item[aria-current='page']::before { background: var(--cm-border-strong); }
+      :host([variant='list']) .item cm-icon { flex: none; color: var(--cm-text-tertiary); }
+      :host([variant='list']) .badge { min-inline-size: 0; padding: 0; font-weight: 400; color: var(--cm-text-tertiary); background: none; }
+      :host([variant='list']) .item.deep { padding-inline-start: calc(var(--_pad) + var(--cm-space-20)); }
+      .group-label {
+        display: block; margin: var(--cm-space-8) var(--_inset) var(--cm-space-4); padding: var(--cm-space-12) var(--_pad) 0; border-block-start: var(--cm-border-1) solid var(--cm-border-subtle);
+        font-size: var(--cm-font-size-12); line-height: var(--cm-line-height-12); font-weight: 500; color: var(--cm-text-tertiary);
+      }
+      .group:first-child .group-label { margin-block-start: 0; padding-block-start: var(--cm-space-4); border-block-start: 0; }
     `,
   ];
 
@@ -256,7 +282,7 @@ export class CmSideNavigation extends CmLocalizedElement {
     else if (e.key === 'ArrowUp') next = all[(i - 1 + all.length) % all.length];
     else if (e.key === 'Home') next = all[0];
     else if (e.key === 'End') next = all[all.length - 1];
-    else if (this.collapsed && (key === 'ArrowRight' || key === 'ArrowLeft')) return;
+    else if (this.#rail && (key === 'ArrowRight' || key === 'ArrowLeft')) return;
     else if (key === 'ArrowRight' && t.classList.contains('parent')) { this.toggle(idx, true); e.preventDefault(); return; }
     else if (key === 'ArrowLeft') {
       if (t.classList.contains('parent')) this.toggle(idx, false);
@@ -286,21 +312,24 @@ export class CmSideNavigation extends CmLocalizedElement {
     this.updateComplete.then(() => this.renderRoot.querySelector<HTMLElement>(`.parent[data-index="${i}"]`)?.focus());
   }
 
+  /** The icon rail: only the black menu has one. */
+  get #rail() { return this.collapsed && this.variant !== 'list'; }
+
   #icon(it: NavItem) {
-    if (it.icon) return html`<cm-icon name=${it.icon} size="20"></cm-icon>`;
-    return this.collapsed ? html`<span class="initial" aria-hidden="true">${([...it.label.trim()][0] ?? '').toLocaleUpperCase(this.locale)}</span>` : nothing;
+    if (it.icon) return html`<cm-icon name=${it.icon} size=${this.variant === 'list' ? 16 : 20}></cm-icon>`;
+    return this.#rail ? html`<span class="initial" aria-hidden="true">${([...it.label.trim()][0] ?? '').toLocaleUpperCase(this.locale)}</span>` : nothing;
   }
 
   /** Label and badge. In the rail the label is hidden visually (it stays the accessible name) and the badge is a dot or a short count. */
   #text(it: NavItem) {
-    if (!this.collapsed) return html`<span class="text"><span class="label">${it.label}</span>${it.badge ? html`<span class="badge">${it.badge}</span>` : nothing}</span>`;
+    if (!this.#rail) return html`<span class="text"><span class="label">${it.label}</span>${it.badge ? html`<span class="badge">${it.badge}</span>` : nothing}</span>`;
     const count = it.badge && /^\d{1,2}\+?$/.test(it.badge.trim());
     return html`<span class="sr">${it.label}${it.badge ? ` (${it.badge})` : ''}</span>${it.badge ? html`<span class="dot ${count ? 'count' : ''}" aria-hidden="true">${count ? it.badge : nothing}</span>` : nothing}`;
   }
 
   /** In the rail, every item is wrapped in a tooltip that shows its label. */
   #tip(it: NavItem, inner: unknown) {
-    return this.collapsed ? html`<cm-tooltip content=${it.label} placement="end" visual-only>${inner}</cm-tooltip>` : inner;
+    return this.#rail ? html`<cm-tooltip content=${it.label} placement="end" visual-only>${inner}</cm-tooltip>` : inner;
   }
 
   #link(it: NavItem, cls: string, extra: { index?: number; parent?: number } = {}) {
@@ -313,7 +342,7 @@ export class CmSideNavigation extends CmLocalizedElement {
   }
 
   #toggleButton() {
-    if (!this.collapsible) return nothing;
+    if (!this.collapsible || this.variant === 'list') return nothing;
     const label = this.t(this.collapsed ? 'expand' : 'collapse');
     const inner = html`<cm-icon name=${this.collapsed ? 'chevron-right' : 'chevron-left'} size="20"></cm-icon>${this.collapsed
       ? html`<span class="sr">${label}</span>` : html`<span class="label">${label}</span>`}`;
@@ -322,15 +351,22 @@ export class CmSideNavigation extends CmLocalizedElement {
   }
 
   render() {
-    const rail = this.collapsed;
+    const list = this.variant === 'list';
+    const rail = this.#rail;
     return html`
       <nav part="nav" aria-label=${this.label || this.t('label')} @keydown=${this.#onKeyDown}>
         <slot name="header"></slot>
         <ul part="list">
           ${this.navItems.map((it, i) => {
             if (!it.items?.length) return html`<li>${this.#link(it, '', { index: i })}</li>`;
-            const open = !rail && this._open.has(this.#key(it, i));
             const sub = `${this.#id}-${i}`;
+            if (list && !safeHref(it.href)) {
+              return html`<li class="group">
+                <span class="group-label" id=${sub} part="group-label">${it.label}</span>
+                <ul aria-labelledby=${sub}>${this.#flatten(it.items).map(([s, d]) => html`<li>${this.#link(s, d ? 'deep' : '')}</li>`)}</ul>
+              </li>`;
+            }
+            const open = !rail && this._open.has(this.#key(it, i));
             // A section with its own page keeps its link (nav-item: "items with children and no href are buttons");
             // the sub-items open from the button beside it, or with → / ← on the link as on a section button.
             const head = safeHref(it.href) && !rail

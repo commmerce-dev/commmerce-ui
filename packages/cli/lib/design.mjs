@@ -114,11 +114,17 @@ the token names are the same in every look, so never write a look's values into 
 - Colour: cool greys, near-black ink, one neon accent (${ref('accent')}) used only as a fill; counts are black.
 - Frame: the header is 60px tall in the page colour; the black side navigation has 12px corners and marks the
   current row with a filled row and an accent bar; menu and content start 4px under the header, 12px apart.
-- Surfaces: cards have 12px corners, 16px padding and one hairline shadow; controls have 9px corners.
-- Controls: buttons are 34px (slim 32px, large 40px), fields 36px with a mouse and 44px on touch screens.
+- Surfaces: cards have 12px corners, 16px padding (18px at the sides), a 15px title and one hairline shadow;
+  controls have 9px corners. Side sheets float 12px from the window's edges with 16px corners; sheets and dialogs
+  have a black title bar.
+- Controls: buttons are 34px (slim 32px, large 40px), fields 36px (search 34px) with a mouse and 44px on touch screens.
+  Field names are 12px and quiet.
   Secondary buttons have a light border and a hairline shadow; fields keep the darker ${ref('border-input')} line.
 - Badges are white outlined chips, 22px tall, with a 6px square dot in the tone colour. Tabs are a segmented
-  switch on a track. Banners are outlined surfaces with the tone on the icon. Table headings are medium weight.
+  switch on a track. Banners are outlined surfaces with the tone on the icon. Table headings are medium weight
+  with no fill; rows are 45px. Tags are plain grey, 22px tall. The highlighted menu row is light grey.
+- Lists: a section with its own pages (Tasks, Settings) shows them in \`cm-side-navigation variant="list"\`, a light
+  card beside the black main menu.
 
 ### Rules for agents in the v2 look
 
@@ -135,7 +141,7 @@ Layout
   white panel have no edge.
 - L2 MUST start the page with its title, then content. NEVER a hero band, a welcome illustration or a decorative
   image inside a product.
-- L3 Inside a card, everything lines up with the card title: use \`--cm-card-padding\` (16px) for your own rows,
+- L3 Inside a card, everything lines up with the card title: use \`--cm-card-padding\` (18px) for your own rows,
   empty lines and table edges. NEVER 20px or 24px left over from another look.
 - L4 NEVER a card inside a card, and no more than three levels (page, card, inset).
 - L5 A list or table that is not inside a card MUST still read as a card: surface colour, 1px ${ref('border-subtle')},
@@ -290,7 +296,7 @@ ${type}
 
 ## Spacing and size
 
-A 4px grid. Fields are 40px tall (44px on touch screens), buttons 36px, slim buttons and filter fields 32px${web ? ' (the v2 look: fields 36px, buttons 34px, cards 16px padding)' : ''}. Page
+A 4px grid. Fields are 40px tall (44px on touch screens), buttons 36px, slim buttons and filter fields 32px${web ? ' (the v2 look: fields 36px, buttons 34px, cards 16px padding, 18px at the sides)' : ''}. Page
 padding is 24px (16px on phones); pages are at most 1600px wide; 24px between sections. Screens work from 320px wide.
 
 | Token | Value | Use |

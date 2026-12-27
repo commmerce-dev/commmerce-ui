@@ -92,21 +92,23 @@ export class CmCard extends LitElement {
     base,
     css`
       /* Owner standard (1.6): 24px padding and a 16px gap under the header; compact 16px and 12px; 16px on phones. */
-      :host { display: block; --_pad: var(--cm-card-pad, var(--cm-space-24)); --_gap: var(--cm-space-16); }
-      :host([variant~='compact']) { --_pad: var(--cm-space-16); --_gap: var(--cm-space-12); }
+      :host { display: block; --_pad: var(--cm-card-pad, var(--cm-space-24)); --_gap: var(--cm-card-title-gap, var(--cm-space-16)); }
+      :host([variant~='compact']) { --_pad: var(--cm-space-16); --_gap: var(--cm-card-title-gap, var(--cm-space-12)); }
       /* Phones (the window) and narrow cards (400px or less: a side panel, a phone preview): 16px. data-narrow comes from
          the card's own width (a ResizeObserver), not a size container: containment would stop a card in a flex row
          from sizing to its content. */
       @media (max-width: 640px) { section { --_pad: var(--cm-space-16); } }
       section[data-narrow] { --_pad: var(--cm-space-16); }
+      /* The sides, and the space under a title: the v2 look sets its own; otherwise the padding and gap above. */
+      section { --_side: var(--cm-card-pad-inline, var(--_pad)); }
       /* Flat: a 1px border-subtle and no shadow (shadows are for overlays). */
       section {
         position: relative; block-size: 100%; background: var(--cm-bg-surface); border: var(--cm-border-1) solid var(--cm-border-subtle);
-        border-radius: var(--cm-radius-md); padding: var(--_pad); box-shadow: var(--cm-card-shadow, none);
+        border-radius: var(--cm-radius-md); padding: var(--_pad) var(--_side); box-shadow: var(--cm-card-shadow, none);
         /* Public (1.26): the card's current padding, inherited by the slotted content so flush rows (lists, cm-data-table)
            can inset their content like the heading. Set here, on the section, because the narrow value comes from a
            container query on the host. */
-        --cm-card-padding: var(--_pad);
+        --cm-card-padding: var(--_side);
         font-size: var(--cm-font-size-14); line-height: var(--cm-line-height-14);
       }
       :host([flush]) section { padding: 0; }
@@ -131,7 +133,7 @@ export class CmCard extends LitElement {
         gap: var(--cm-space-8) var(--cm-space-16); margin-bottom: var(--_gap);
       }
       /* Flush: the header keeps its padding and the body (a list, a table) starts right under it. */
-      :host([flush]) header { padding: var(--_pad) var(--_pad) 0; margin-bottom: var(--cm-space-8); }
+      :host([flush]) header { padding: var(--_pad) var(--_side) 0; margin-bottom: var(--cm-space-8); }
       .main { flex: 1 1 0%; max-inline-size: 100%; align-self: center; }
       .strut {
         display: block; block-size: 0; overflow: hidden; visibility: hidden; white-space: nowrap;
@@ -152,7 +154,7 @@ export class CmCard extends LitElement {
       /* Actions on a card without a heading or description: a row of their own, at the end. */
       .bare { display: flex; justify-content: flex-end; margin-bottom: var(--_gap); }
       .bare[hidden] { display: none; }
-      :host([flush]) .bare { padding: var(--_pad) var(--_pad) 0; margin-bottom: var(--cm-space-8); }
+      :host([flush]) .bare { padding: var(--_pad) var(--_side) 0; margin-bottom: var(--cm-space-8); }
     `,
   ];
 

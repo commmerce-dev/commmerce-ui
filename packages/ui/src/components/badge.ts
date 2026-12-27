@@ -29,8 +29,8 @@ export class CmBadge extends LitElement {
         margin-inline-end: var(--cm-badge-dot, 0px); border-radius: var(--cm-badge-dot-radius, var(--cm-radius-full)); background: var(--_tone, currentColor);
       }
       /* Tinted tones are laid over the surface colour, so the text keeps AA contrast on any page background. */
-      :host([tone='information']) span { --_tone: var(--cm-text-information); background: var(--cm-badge-bg, var(--cm-bg-information-tint, var(--cm-bg-information-soft))); color: var(--cm-badge-text, var(--cm-text-information)); }
-      :host([tone='success']) span { --_tone: var(--cm-text-success); background: var(--cm-badge-bg, var(--cm-bg-success-tint, var(--cm-bg-success-soft))); color: var(--cm-badge-text, var(--cm-text-success)); }
+      :host([tone='information']) span { --_tone: var(--cm-badge-dot-information, var(--cm-text-information)); background: var(--cm-badge-bg, var(--cm-bg-information-tint, var(--cm-bg-information-soft))); color: var(--cm-badge-text, var(--cm-text-information)); }
+      :host([tone='success']) span { --_tone: var(--cm-badge-dot-success, var(--cm-text-success)); background: var(--cm-badge-bg, var(--cm-bg-success-tint, var(--cm-bg-success-soft))); color: var(--cm-badge-text, var(--cm-text-success)); }
       :host([tone='critical']) span { --_tone: var(--cm-text-critical); background: var(--cm-badge-bg, var(--cm-bg-critical)); color: var(--cm-badge-text, var(--cm-text-critical)); }
       :host([tone='attention']) span { --_tone: var(--cm-text-attention); background: var(--cm-badge-bg, var(--cm-bg-attention)); color: var(--cm-badge-text, var(--cm-text-attention)); }
     `,

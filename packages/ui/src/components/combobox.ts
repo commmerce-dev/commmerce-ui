@@ -176,7 +176,7 @@ export class CmCombobox extends CmLocalizedElement {
         /* One row of 24px tags sits centred in the 40px (32, 44) box; more rows grow it 28px each. */
         padding-block: calc((var(--_cm-field-h) - var(--cm-space-24)) / 2 - var(--cm-border-1));
         padding-inline: var(--_cm-field-pad) var(--cm-space-8);
-        background: var(--cm-bg-surface); border: var(--cm-border-1) solid var(--cm-border-input); border-radius: var(--cm-radius-sm); cursor: text;
+        background: var(--cm-bg-surface); border: var(--cm-border-1) solid var(--cm-border-input); border-radius: var(--cm-radius-sm); cursor: text; box-shadow: var(--cm-field-shadow, none);
       }
       /* Hover (1.6): the outline darkens; focus adds the 2px ring. */
       @media (hover: hover) { :host(:not(:disabled)) .box:hover { border-color: var(--cm-border-strong); } }

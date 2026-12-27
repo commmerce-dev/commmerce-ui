@@ -62,7 +62,7 @@ export class CmCheckbox extends CmLocalizedElement {
       input { position: absolute; inset-block-start: 0; inset-inline-start: -4px; opacity: 0; width: 24px; height: 24px; margin: 0; cursor: inherit; }
       .box {
         flex: none; width: 16px; height: 16px; margin-block: 2px; display: inline-flex; align-items: center; justify-content: center;
-        border: var(--cm-border-1) solid var(--cm-border-strong); border-radius: var(--cm-radius-xs);
+        border: var(--cm-border-1) solid var(--cm-border-strong); border-radius: var(--cm-checkbox-radius, var(--cm-radius-xs));
         background: var(--cm-bg-surface); color: transparent;
       }
       /* Checked and mixed boxes are filled (owner decision, Dec 2026: "Checked checkboxes always draw their box

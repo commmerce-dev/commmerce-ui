@@ -410,7 +410,7 @@ export const dateFieldStyles = css`
   .wrap { position: relative; }
   .box {
     display: flex; align-items: center; gap: var(--cm-space-4); width: 100%; height: var(--_cm-field-h); padding-block: 0; padding-inline: var(--_cm-field-pad) var(--cm-space-4);
-    background: var(--cm-bg-surface); border: var(--cm-border-1) solid var(--cm-border-input); border-radius: var(--cm-radius-sm);
+    background: var(--cm-bg-surface); border: var(--cm-border-1) solid var(--cm-border-input); border-radius: var(--cm-radius-sm); box-shadow: var(--cm-field-shadow, none);
   }
   /* Hover (1.6): the outline darkens; focus adds the 2px ring. */
   @media (hover: hover) { :host(:not(:disabled)) .box:hover { border-color: var(--cm-border-strong); } }

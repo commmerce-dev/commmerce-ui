@@ -194,7 +194,7 @@ export class CmMediaGallery extends CmLocalizedElement {
     css`
       :host { display: block; container-type: inline-size; min-width: 0; }
       .head { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: var(--cm-space-8); margin-block-end: var(--cm-space-8); }
-      .label { font-size: var(--cm-type-label-size); line-height: var(--cm-type-label-line-height); font-weight: var(--cm-type-label-weight); color: var(--cm-text-default); }
+      .label { font-size: var(--cm-type-label-size); line-height: var(--cm-type-label-line-height); font-weight: var(--cm-type-label-weight); color: var(--cm-label-text, var(--cm-text-default)); }
       .hint { font-size: var(--cm-type-body-xs-size); line-height: var(--cm-type-body-xs-line-height); color: var(--cm-text-tertiary); }
       .sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
       .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: var(--cm-space-12); margin: 0; padding: 0; list-style: none; }

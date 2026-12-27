@@ -154,7 +154,7 @@ export class CmFileUpload extends CmLocalizedElement {
       .head { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: var(--cm-space-8); margin-bottom: var(--cm-space-8); }
       .label {
         font-size: var(--cm-type-label-size); line-height: var(--cm-type-label-line-height); font-weight: var(--cm-type-label-weight);
-        color: var(--cm-text-default);
+        color: var(--cm-label-text, var(--cm-text-default));
       }
       .req { color: var(--cm-text-critical); margin-inline-start: 2px; }
       .hint { font-size: 12px; color: var(--cm-text-tertiary); }

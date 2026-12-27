@@ -38,9 +38,9 @@ export class CmTag extends CmLocalizedElement {
     css`
       :host { display: inline-flex; vertical-align: middle; max-width: 100%; }
       .tag {
-        display: inline-flex; align-items: center; gap: var(--cm-space-4); min-width: 0; height: 24px; padding: 0 var(--cm-space-8);
-        font-size: var(--cm-font-size-12); line-height: var(--cm-line-height-12); color: var(--cm-text-default); background: var(--cm-bg-tag);
-        border: var(--cm-border-1) solid var(--cm-border-strong); border-radius: var(--cm-radius-full);
+        display: inline-flex; align-items: center; gap: var(--cm-space-4); min-width: 0; height: var(--cm-tag-height, 24px); padding: 0 var(--cm-tag-pad, var(--cm-space-8)); font-weight: var(--cm-tag-weight, inherit);
+        font-size: var(--cm-font-size-12); line-height: var(--cm-line-height-12); color: var(--cm-tag-text, var(--cm-text-default)); background: var(--cm-bg-tag);
+        border: var(--cm-tag-outline, var(--cm-border-1)) solid var(--cm-border-strong); border-radius: var(--cm-tag-radius, var(--cm-radius-full));
       }
       :host([removable]) .tag { padding-inline-end: 4px; }
       .text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

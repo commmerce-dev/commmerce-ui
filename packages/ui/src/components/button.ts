@@ -109,7 +109,7 @@ export class CmButton extends CmLocalizedElement {
       }
       /* Owner standard (1.6): large 40, medium 36, slim 32 (--cm-control-height-*); 14px text, 13px on slim. 40 on touch screens. */
       :host([size='large']) .btn { height: var(--cm-control-height-lg, 40px); padding: 0 var(--cm-space-20); font-size: var(--cm-font-size-14); }
-      .btn, :host([size='medium']) .btn { height: var(--cm-control-height-md, 36px); padding: 0 var(--cm-space-16); font-size: var(--cm-font-size-14); }
+      .btn, :host([size='medium']) .btn { height: var(--cm-control-height-md, 36px); padding: 0 var(--cm-button-pad, var(--cm-space-16)); font-size: var(--cm-font-size-14); }
       :host([size='slim']) .btn { height: var(--cm-control-height-sm, 32px); padding: 0 var(--cm-space-12); font-size: var(--cm-font-size-13); }
       :host([variant='primary']) .btn { background: var(--cm-action-primary); color: var(--cm-action-primary-text); border-color: var(--cm-action-primary); }
       @media (hover: hover) { :host([variant='primary']) .btn:hover { background: var(--cm-action-primary-hover); border-color: var(--cm-action-primary-hover); } }
@@ -120,6 +120,7 @@ export class CmButton extends CmLocalizedElement {
         background: var(--cm-bg-surface); color: var(--cm-text-default); border-color: var(--cm-button-secondary-border, var(--cm-border-input));
       }
       :host(:not([variant]):not(:disabled):not([loading])) .btn, :host([variant='secondary']:not(:disabled):not([loading])) .btn { box-shadow: var(--cm-button-secondary-shadow, none); }
+      :host([variant='primary']:not(:disabled):not([loading])) .btn { box-shadow: var(--cm-button-primary-shadow, none); }
       @media (hover: hover) { :host(:not([variant='primary']):not(:disabled):not([loading])) .btn:hover { background: var(--cm-bg-hover); } }
       /* Tertiary (1.19): transparent until hovered; the label or icon carries it. */
       :host([variant='tertiary']:not(:disabled):not([loading])) .btn { background: transparent; border-color: transparent; }

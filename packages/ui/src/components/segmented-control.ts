@@ -48,19 +48,19 @@ export class CmSegmentedControl extends CmOptionGroup {
       @media (pointer: coarse) { :host, :host([size='small']) { --_h: var(--cm-control-height-touch, 44px); } }
       .label {
         display: block; margin-bottom: var(--cm-space-8);
-        font-size: var(--cm-font-size-14); line-height: var(--cm-line-height-14); font-weight: 500;
+        font-size: var(--cm-font-size-14); line-height: var(--cm-line-height-14); font-weight: 500; color: var(--cm-label-text, inherit);
       }
       .req { color: var(--cm-text-critical); margin-inline-start: 2px; }
       .options {
-        display: inline-flex; max-width: 100%; height: var(--_h); padding: 2px; gap: 2px;
-        background: var(--cm-tabs-track, var(--cm-bg-hover)); border: var(--cm-border-1) solid var(--cm-border-subtle); border-radius: var(--cm-radius-sm);
+        display: inline-flex; max-width: 100%; height: var(--_h); padding: var(--cm-tabs-pad, 2px); gap: 2px;
+        background: var(--cm-tabs-track, var(--cm-bg-hover)); border: var(--cm-tabs-outline, var(--cm-border-1)) solid var(--cm-border-subtle); border-radius: var(--cm-tabs-radius, var(--cm-radius-sm));
       }
       button {
-        flex: 1 1 auto; min-width: 0; height: 100%; padding: 0 var(--cm-space-12);
+        flex: 1 1 auto; min-width: 0; height: 100%; padding: 0 var(--cm-tabs-item-pad, var(--cm-space-12));
         font: inherit; font-size: var(--cm-font-size-14); line-height: var(--cm-line-height-14); font-weight: 500; white-space: nowrap;
         overflow: hidden; text-overflow: ellipsis;
         color: var(--cm-text-tertiary); background: none; cursor: pointer;
-        border: var(--cm-border-1) solid transparent; border-radius: var(--cm-radius-xs);
+        border: var(--cm-tabs-outline, var(--cm-border-1)) solid transparent; border-radius: var(--cm-tabs-item-radius, var(--cm-radius-xs));
       }
       :host([size='small']) button { padding: 0 var(--cm-space-8); font-size: var(--cm-font-size-13); }
       @media (hover: hover) { button:hover:not(:disabled) { color: var(--cm-text-default); } }
@@ -76,7 +76,7 @@ export class CmSegmentedControl extends CmOptionGroup {
       button[aria-checked='true']:disabled { background: var(--cm-bg-input-filled); border-color: var(--cm-border-subtle); }
       :host(:disabled) .options { background: var(--cm-bg-input-filled); }
       /* The validation message and the invalid outline: the same as cm-option-group and the other fields. */
-      .options[aria-invalid='true'] { border-color: var(--cm-border-critical); }
+      .options[aria-invalid='true'] { border: var(--cm-border-1) solid var(--cm-border-critical); }
       .error { margin: var(--cm-space-8) 0 0; font-size: var(--cm-type-body-xs-size); line-height: var(--cm-type-body-xs-line-height); color: var(--cm-text-critical); }
       slot { display: none; }
     `,

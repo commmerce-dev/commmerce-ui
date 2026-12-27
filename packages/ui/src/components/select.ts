@@ -130,7 +130,7 @@ export class CmSelect extends CmLocalizedElement {
         display: flex; align-items: center; gap: var(--cm-space-8); width: 100%; height: var(--_cm-field-h);
         padding-block: 0; padding-inline: var(--_cm-field-pad) var(--cm-space-8);
         font-size: var(--_cm-field-font); line-height: var(--cm-line-height-14); color: var(--cm-text-default); background: var(--cm-bg-surface); cursor: pointer;
-        border: var(--cm-border-1) solid var(--cm-border-input); border-radius: var(--cm-radius-sm); outline: none; user-select: none;
+        border: var(--cm-border-1) solid var(--cm-border-input); border-radius: var(--cm-radius-sm); outline: none; user-select: none; box-shadow: var(--cm-field-shadow, none);
       }
       /* Hover (1.6): the outline darkens; focus adds the 2px ring. */
       @media (hover: hover) { :host(:not(:disabled)) .box:hover { border-color: var(--cm-border-strong); } }

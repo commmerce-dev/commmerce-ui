@@ -47,7 +47,7 @@ export class CmProgressBar extends CmLocalizedElement {
       }
       /* The unfilled part uses the toggle's off-track grey (toggle-off): it shows on bg-page and bg-surface in both themes,
          where bg-inset with a border-subtle hairline all but vanished (the 4px bar on dark cards especially). */
-      .track { position: relative; block-size: 8px; border-radius: var(--cm-radius-full); background: var(--cm-toggle-off); overflow: hidden; }
+      .track { position: relative; block-size: var(--cm-progress-height, 8px); border-radius: var(--cm-radius-full); background: var(--cm-progress-track, var(--cm-toggle-off)); overflow: hidden; }
       :host([size='small']) .track { block-size: 4px; }
       .fill { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: inherit; background: var(--cm-action-primary); transition: inline-size var(--cm-duration-base) var(--cm-easing-standard); } /* scale-exempt: the bar length is the progress being shown */
 

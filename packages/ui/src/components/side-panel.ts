@@ -36,11 +36,13 @@ export class CmSidePanel extends CmOverlay {
     ...CmOverlay.overlayStyles,
     css`
       dialog {
-        position: fixed; inset-block: 0; inset-inline: auto 0; height: 100dvh; width: min(var(--cm-side-panel-width, 450px), 100vw);
+        /* The v2 look floats the panel: 12px from the window's edges, with rounded corners. */
+        --_in: var(--cm-side-panel-inset, 0px);
+        position: fixed; inset-block: var(--_in); inset-inline: auto var(--_in); height: calc(100dvh - 2 * var(--_in)); width: min(var(--cm-side-panel-width, var(--cm-side-panel-default-width, 450px)), calc(100vw - 2 * var(--_in)));
       }
       :host([size='small']) dialog { --cm-side-panel-width: 380px; }
       :host([size='large']) dialog { --cm-side-panel-width: 720px; }
-      .panel { height: 100%; box-shadow: var(--cm-shadow-lg); }
+      .panel { box-sizing: border-box; height: 100%; border: var(--cm-side-panel-outline, 0px) solid var(--cm-border-subtle); border-radius: var(--cm-side-panel-radius, 0); box-shadow: var(--cm-shadow-lg); }
       @media (prefers-reduced-motion: no-preference) {
         dialog[open] .panel { animation: cm-side-in var(--cm-duration-base) var(--cm-easing-standard); }
       }

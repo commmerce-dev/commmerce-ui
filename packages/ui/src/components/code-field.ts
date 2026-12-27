@@ -108,7 +108,7 @@ export class CmCodeField extends CmLocalizedElement {
         flex: 0 1 48px; min-width: 0; inline-size: 48px; block-size: 52px; padding: 0; text-align: center;
         font: inherit; font-size: var(--cm-font-size-20); line-height: var(--cm-line-height-20); font-weight: 600; font-variant-numeric: tabular-nums;
         color: var(--cm-text-default); caret-color: var(--cm-text-default);
-        background: var(--cm-bg-surface); border: var(--cm-border-1) solid var(--cm-border-input); border-radius: var(--cm-radius-sm); outline: none;
+        background: var(--cm-bg-surface); border: var(--cm-border-1) solid var(--cm-border-input); border-radius: var(--cm-radius-sm); outline: none; box-shadow: var(--cm-field-shadow, none);
       }
       @media (hover: hover) { .box:hover:not(:disabled):not(:focus) { border-color: var(--cm-border-strong); } }
       .box:focus { border-color: var(--cm-border-strong); box-shadow: 0 0 0 1px var(--cm-border-strong); }

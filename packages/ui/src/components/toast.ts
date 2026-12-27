@@ -110,11 +110,11 @@ export class CmToast extends CmLocalizedElement {
       :host(:not([open])) { display: none; }
       .toast {
         display: flex; align-items: center; gap: var(--cm-space-12);
-        min-block-size: 48px; max-inline-size: min(480px, calc(100vw - 32px));
-        padding-block: var(--cm-space-8); padding-inline: var(--cm-space-20) var(--cm-space-8);
-        border-radius: var(--cm-radius-md); box-shadow: var(--cm-shadow-lg);
+        min-block-size: var(--cm-toast-height, 48px); max-inline-size: min(480px, calc(100vw - 32px));
+        padding-block: var(--cm-toast-pad-block, var(--cm-space-8)); padding-inline: var(--cm-toast-pad-inline, var(--cm-space-20)) var(--cm-space-8);
+        border-radius: var(--cm-toast-radius, var(--cm-radius-md)); box-shadow: var(--cm-shadow-lg);
         background: var(--cm-bg-dashboard); color: var(--cm-text-on-dark);
-        outline: 1px solid var(--cm-nav-divider); font-size: 14px; line-height: 20px;
+        outline: 1px solid var(--cm-nav-divider); font-size: var(--cm-toast-size, 14px); line-height: 20px;
       }
       :host([tone='critical']) .toast { background: var(--cm-bg-error-bar); color: var(--cm-text-default); outline-color: var(--cm-border-critical); }
       .icon { flex: none; color: var(--cm-icon-critical); }
@@ -126,6 +126,12 @@ export class CmToast extends CmLocalizedElement {
       }
       .action { text-decoration: underline; text-underline-offset: 3px; }
       .close { inline-size: 32px; padding: 0; }
+      /* Plain: not a failure and no action. It goes by itself in seconds, so the v2 look hides its close button
+         with a mouse until the keyboard reaches it (F6). Touch screens, failures and toasts with an action keep it in every look. */
+      @media (pointer: fine) {
+        .toast.plain { padding-inline-end: var(--cm-toast-pad-end, var(--cm-space-8)); }
+        .toast.plain .close:not(:focus) { position: var(--cm-toast-close-position, static); clip-path: var(--cm-toast-close-clip, none); }
+      }
       /* Slim (32) inside the toast; on touch screens drawn 40 with a 44px hit area (owner standard 1.6). */
       @media (pointer: coarse) {
         button { position: relative; min-block-size: var(--cm-control-height-lg, 40px); }
@@ -232,7 +238,7 @@ export class CmToast extends CmLocalizedElement {
   }
 
   render() {
-    const body = html`<div class="toast" part="toast">
+    const body = html`<div class="toast ${this.tone !== 'critical' && !this.actionLabel ? 'plain' : ''}" part="toast">
       ${this.tone === 'critical' ? html`<cm-icon class="icon" name="alert" size="20"></cm-icon>` : nothing}
       <div class="message" part="message">${this.message}<slot></slot></div>
       ${this.actionLabel ? html`<button class="action" part="action" aria-keyshortcuts=${this._inRegion ? 'F6' : nothing} @click=${this.#action}>${this.actionLabel}</button>` : nothing}

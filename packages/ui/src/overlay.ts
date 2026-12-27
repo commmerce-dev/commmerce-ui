@@ -81,13 +81,13 @@ export class CmOverlay extends CmLocalizedElement {
       }
       /* The title starts 20px in, the same inset as the body and the footer (1.26; was 16). */
       .head {
-        display: flex; align-items: center; gap: var(--cm-space-8); flex: none; min-height: 40px; padding-block: var(--cm-space-8); padding-inline: var(--cm-space-20) var(--cm-space-8);
+        display: flex; align-items: center; gap: var(--cm-space-8); flex: none; min-height: 40px; padding-block: var(--cm-panel-head-pad, var(--cm-space-8)); padding-inline: var(--cm-space-20) var(--cm-panel-head-pad, var(--cm-space-8));
         background: var(--cm-bg-panel-header); color: var(--cm-text-on-dark);
       }
-      .head h2 { flex: 1; min-width: 0; margin: 0; font-size: 14px; line-height: 20px; font-weight: 500; overflow-wrap: anywhere; }
+      .head h2 { flex: 1; min-width: 0; margin: 0; font-size: var(--cm-panel-head-title-size, 14px); line-height: var(--cm-panel-head-title-line, 20px); font-weight: var(--cm-panel-head-title-weight, 500); letter-spacing: var(--cm-panel-head-title-tracking, normal); overflow-wrap: anywhere; }
       .x {
-        display: grid; place-items: center; flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--cm-radius-sm);
-        background: none; color: inherit; cursor: pointer;
+        display: grid; place-items: center; flex: none; width: var(--cm-panel-head-close, 28px); height: var(--cm-panel-head-close, 28px); padding: 0; border: 0; border-radius: var(--cm-radius-sm);
+        background: none; color: inherit; cursor: pointer; box-shadow: inset 0 0 0 1px var(--cm-panel-head-close-line, transparent);
       }
       .x:focus-visible { outline: 2px solid var(--cm-text-on-dark); outline-offset: 0; }
       .body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: var(--cm-space-20); font-size: 14px; line-height: 20px; }

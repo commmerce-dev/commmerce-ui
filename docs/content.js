@@ -3217,6 +3217,15 @@ ${outreachEvents}
     <cm-nav-item label="Shipping" href="#shipping"></cm-nav-item>
   </cm-nav-item>
 </cm-side-navigation>` },
+      { title: 'List of a section\'s pages', description: '`variant="list"` is the light list beside the black main menu, for a section with its own pages. A group (an item with sub-items and no `href`) is a small heading over its rows, always open.',
+        html: `<div style="max-width:240px"><cm-side-navigation variant="list" label="Tasks">
+  <cm-nav-item label="My tasks" icon="check" href="#my-tasks" current badge="3"></cm-nav-item>
+  <cm-nav-item label="Calendar" icon="calendar" href="#calendar"></cm-nav-item>
+  <cm-nav-item label="Projects">
+    <cm-nav-item label="Website" href="#website"></cm-nav-item>
+    <cm-nav-item label="Store openings" href="#stores"></cm-nav-item>
+  </cm-nav-item>
+</cm-side-navigation></div>` },
       { title: 'Inside a sub-section', description: 'Mark the sub-item as `current`; its section opens and its label turns white.',
         html: `<cm-side-navigation>
   <cm-nav-item label="Dashboard" icon="home" href="#dashboard"></cm-nav-item>

@@ -43,9 +43,9 @@ export class CmToggle extends LitElement {
       :host { display: inline-flex; }
       label { position: relative; display: inline-flex; align-items: flex-start; gap: var(--cm-space-8); padding-block: 2px; cursor: pointer; }
       /* A 36 x 20 track with a 16px thumb; the invisible input is a 24px-tall target. */
-      input { position: absolute; inset-block-start: 0; inset-inline-start: 0; opacity: 0; width: 36px; height: 24px; margin: 0; cursor: inherit; }
+      input { position: absolute; inset-block-start: 0; inset-inline-start: 0; opacity: 0; width: var(--cm-toggle-width, 36px); height: 24px; margin: 0; cursor: inherit; }
       .track {
-        flex: none; display: inline-flex; align-items: center; width: 36px; height: 20px; padding: 1px;
+        flex: none; display: inline-flex; align-items: center; width: var(--cm-toggle-width, 36px); height: 20px; padding: 1px;
         border-radius: var(--cm-radius-full); background: var(--cm-toggle-off);
         border: var(--cm-border-1) solid var(--cm-border-input); transition: background-color var(--cm-duration-fast) var(--cm-easing-standard);
       }
@@ -54,9 +54,9 @@ export class CmToggle extends LitElement {
         border: var(--cm-border-1) solid var(--cm-border-input); transition: transform var(--cm-duration-fast) var(--cm-easing-standard);
       }
       input:checked + .track { background: var(--cm-toggle-on); }
-      input:checked + .track .thumb { transform: translateX(16px); }
+      input:checked + .track .thumb { transform: translateX(calc(var(--cm-toggle-width, 36px) - 20px)); }
       /* On is the end side: the left in right-to-left text. */
-      :host(:dir(rtl)) input:checked + .track .thumb { transform: translateX(-16px); }
+      :host(:dir(rtl)) input:checked + .track .thumb { transform: translateX(calc(20px - var(--cm-toggle-width, 36px))); }
       /* Hover (1.6): the outline darkens. */
       @media (hover: hover) { label:hover input:not(:disabled) + .track { border-color: var(--cm-border-strong); } }
       input:focus-visible + .track { outline: 2px solid var(--cm-border-strong); outline-offset: 2px; }

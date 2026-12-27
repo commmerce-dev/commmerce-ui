@@ -72,17 +72,19 @@ export class CmSearch extends CmLocalizedElement {
     fieldStyles,
     css`
       :host { display: block; }
+      /* The default size follows the other fields unless the look gives a search box its own height (v2). */
+      @media (pointer: fine) { :host { --_cm-field-h: var(--cm-search-height, var(--cm-field-height, var(--cm-control-height-lg, 40px))); } :host([size='small']) { --_cm-field-h: var(--cm-control-height-sm, 32px); } }
       :host([size='large']) { --_cm-field-h: var(--cm-control-height-lg, 40px); }
       @media (pointer: coarse) { :host([size='large']) { --_cm-field-h: var(--cm-control-height-touch, 44px); } button { width: 32px; height: 32px; } }
       .box {
         display: flex; align-items: center; gap: var(--cm-space-8); height: var(--_cm-field-h); padding-block: 0; padding-inline: var(--_cm-field-pad) var(--cm-space-8);
         background: var(--cm-bg-surface); color: var(--cm-text-default);
-        border: var(--cm-border-1) solid var(--cm-border-input); border-radius: var(--cm-radius-sm);
+        border: var(--cm-border-1) solid var(--cm-border-input); border-radius: var(--cm-radius-sm); box-shadow: var(--cm-field-shadow, none);
       }
       /* Hover (1.6): the outline darkens; focus adds the 2px ring. */
       @media (hover: hover) { :host(:not(:disabled)) .box:hover { border-color: var(--cm-border-strong); } }
       .box:focus-within { border-color: var(--cm-border-strong); box-shadow: 0 0 0 1px var(--cm-border-strong); }
-      .icon { flex: none; color: var(--cm-text-tertiary); }
+      .icon { display: var(--cm-search-icon, inline-flex); flex: none; color: var(--cm-text-tertiary); }
       input {
         flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; outline: none;
         font: inherit; font-size: var(--_cm-field-font); color: var(--cm-text-default);

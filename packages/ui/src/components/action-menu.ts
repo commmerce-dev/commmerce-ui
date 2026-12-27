@@ -125,7 +125,7 @@ export class CmActionMenu extends CmLocalizedElement {
       .pop {
         position: absolute; z-index: 20; top: calc(100% + 4px); inset-inline-start: 0; width: max-content; min-width: 180px; max-width: min(320px, calc(100vw - 32px));
         padding: var(--cm-space-4); text-align: start; background: var(--cm-bg-surface); border: var(--cm-border-1) solid var(--cm-border-subtle);
-        border-radius: var(--cm-radius-md); box-shadow: var(--cm-shadow-md);
+        border-radius: var(--cm-menu-radius, var(--cm-radius-md)); box-shadow: var(--cm-shadow-md);
       }
       :host([align='end']) .pop, .pop.to-end { inset-inline-start: auto; inset-inline-end: 0; }
       :host([align='end']) .pop.to-start { inset-inline-start: 0; inset-inline-end: auto; }
@@ -133,13 +133,13 @@ export class CmActionMenu extends CmLocalizedElement {
       /* 1.9.2: the open menu is a popover in the top layer, so a scrolling ancestor (a board column, a table, a card
          body) can't clip it; TopLayer (src/top-layer.ts) puts it beside the trigger. Browsers without popovers keep the absolute menu. */
       .pop:popover-open { position: fixed; inset: auto; margin: 0; overflow: auto; color: var(--cm-text-default); }
-      .head { padding: var(--cm-space-4) var(--cm-space-12) var(--cm-space-8); margin-bottom: 4px; border-bottom: var(--cm-border-1) solid var(--cm-border-subtle); overflow-wrap: anywhere; }
-      .head strong { display: block; font-size: 14px; font-weight: 500; }
+      .head { padding: var(--cm-space-4) var(--cm-menu-row-pad, var(--cm-space-12)) var(--cm-space-8); margin-bottom: 4px; border-bottom: var(--cm-menu-head-rule, var(--cm-border-1)) solid var(--cm-border-subtle); overflow-wrap: anywhere; }
+      .head strong { display: block; font-size: var(--cm-menu-head-size, 14px); line-height: var(--cm-menu-head-line, inherit); font-weight: 500; color: var(--cm-menu-head-text, inherit); }
       .head span { display: block; font-size: var(--cm-font-size-12); color: var(--cm-text-tertiary); }
       [role='menu'] { display: flex; flex-direction: column; outline: none; }
       .item {
-        display: flex; align-items: center; gap: var(--cm-space-8); width: 100%; min-height: var(--cm-control-height-md, 36px); padding: var(--cm-space-4) var(--cm-space-12); font: inherit; font-size: var(--cm-font-size-14); line-height: var(--cm-line-height-14);
-        color: var(--cm-text-default); text-align: start; text-decoration: none; background: none; border: 0; border-radius: var(--cm-radius-xs);
+        display: flex; align-items: center; gap: var(--cm-space-8); width: 100%; min-height: var(--cm-control-height-md, 36px); padding: var(--cm-space-4) var(--cm-menu-row-pad, var(--cm-space-12)); font: inherit; font-weight: var(--cm-menu-row-weight, inherit); font-size: var(--cm-font-size-14); line-height: var(--cm-line-height-14);
+        color: var(--cm-text-default); text-align: start; text-decoration: none; background: none; border: 0; border-radius: var(--cm-menu-row-radius, var(--cm-radius-xs));
         cursor: pointer; outline: none;
       }
       :host([density='compact']) .item { min-height: var(--cm-control-height-sm, 32px); }
@@ -152,14 +152,14 @@ export class CmActionMenu extends CmLocalizedElement {
       .item[aria-disabled='true'] { color: var(--cm-text-secondary); cursor: not-allowed; }
       .item[aria-disabled='true'] .shortcut, .item[aria-disabled='true'] .detail { color: var(--cm-text-secondary); }
       .item.active:not([aria-disabled='true']) {
-        background: var(--cm-bg-panel-header); color: var(--cm-text-on-dark);
+        background: var(--cm-menu-active-bg, var(--cm-bg-panel-header)); color: var(--cm-menu-active-text, var(--cm-text-on-dark));
       }
       @media (hover: hover) { .item:not([aria-disabled='true']):hover {
-        background: var(--cm-bg-panel-header); color: var(--cm-text-on-dark);
+        background: var(--cm-menu-active-bg, var(--cm-bg-panel-header)); color: var(--cm-menu-active-text, var(--cm-text-on-dark));
       } }
-      .item.active:not([aria-disabled='true']) .shortcut, .item.active:not([aria-disabled='true']) .detail { color: var(--cm-text-on-dark-secondary); }
-      @media (hover: hover) { .item:not([aria-disabled='true']):hover .shortcut, .item:not([aria-disabled='true']):hover .detail { color: var(--cm-text-on-dark-secondary); } }
-      .item:not([aria-disabled='true']):active { background: color-mix(in srgb, var(--cm-bg-panel-header), var(--cm-text-on-dark) 16%); }
+      .item.active:not([aria-disabled='true']) .shortcut, .item.active:not([aria-disabled='true']) .detail { color: var(--cm-menu-active-quiet, var(--cm-text-on-dark-secondary)); }
+      @media (hover: hover) { .item:not([aria-disabled='true']):hover .shortcut, .item:not([aria-disabled='true']):hover .detail { color: var(--cm-menu-active-quiet, var(--cm-text-on-dark-secondary)); } }
+      .item:not([aria-disabled='true']):active { background: color-mix(in srgb, var(--cm-menu-active-bg, var(--cm-bg-panel-header)), var(--cm-menu-active-text, var(--cm-text-on-dark)) 16%); }
       .item.critical.active:not([aria-disabled='true']) { background: var(--cm-bg-critical); color: var(--cm-text-critical); }
       @media (hover: hover) { .item.critical:not([aria-disabled='true']):hover { background: var(--cm-bg-critical); color: var(--cm-text-critical); } }
       .item.critical.active .shortcut, .item.critical.active .detail { color: var(--cm-text-critical); }
@@ -168,7 +168,7 @@ export class CmActionMenu extends CmLocalizedElement {
       .item.active:focus-visible { outline: 2px solid var(--cm-border-strong); outline-offset: 1px; }
       [role='group'] { display: flex; flex-direction: column; }
       .section {
-        padding: var(--cm-space-8) var(--cm-space-12) var(--cm-space-4); font-size: var(--cm-font-size-12); line-height: var(--cm-line-height-12);
+        padding: var(--cm-space-8) var(--cm-menu-row-pad, var(--cm-space-12)) var(--cm-space-4); font-size: var(--cm-font-size-12); line-height: var(--cm-line-height-12);
         font-weight: 500; color: var(--cm-text-tertiary);
       }
       .loading { display: flex; align-items: center; gap: var(--cm-space-8); min-height: var(--cm-control-height-md, 36px); padding: var(--cm-space-4) var(--cm-space-12); font-size: var(--cm-font-size-14); color: var(--cm-text-tertiary); }

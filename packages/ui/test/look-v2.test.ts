@@ -88,7 +88,7 @@ describe('v2 look (1.33)', () => {
     const dot = getComputedStyle(span, '::before');
     expect(dot.width).toBe('6px');
     expect(dot.borderTopLeftRadius).toBe('1.5px');
-    expect(dot.backgroundColor).toBe(rgb('#12703a'));
+    expect(dot.backgroundColor).toBe(rgb('#15803d'));
     expect(getComputedStyle(shadow("cm-badge[tone='neutral']", 'span'), '::before').content).toMatch(/^(none|normal)$/);
   });
 
@@ -429,5 +429,157 @@ describe('v2: menu row geometry, as in Workspace and Connect (1.34.3)', () => {
     await mount(M);
     const g = getComputedStyle(sr().querySelector('.sub .item')!, '::after');
     expect([g.top, g.bottom]).toEqual(['-1px', '-1px']);
+  });
+});
+
+describe('v2: the parts take the prototype\'s values, the default look keeps its own', () => {
+  const M = `
+    <cm-button id="btn" variant="primary">Save</cm-button><cm-button id="off" variant="primary" disabled>Save</cm-button>
+    <cm-tag id="tag">Winter launch</cm-tag><cm-badge id="wait" tone="information">Waiting</cm-badge>
+    <cm-text-field id="tf" label="Name"></cm-text-field><cm-search id="se" label="Search"></cm-search>
+    <cm-checkbox id="cb" label="Email me"></cm-checkbox><cm-toggle id="tg" label="On" checked></cm-toggle>
+    <cm-card id="card" heading="Today">Text</cm-card><cm-avatar id="av" name="Meera"></cm-avatar><cm-avatar id="as" size="small" name="Meera"></cm-avatar>
+    <cm-progress-bar id="pb" label="Done" value="60"></cm-progress-bar>
+    <cm-segmented-control id="sc" aria-label="View" value="a"><option value="a" selected>Board</option><option value="b">List</option></cm-segmented-control>
+    <cm-data-table id="dt"><table><thead><tr><th>Item</th></tr></thead><tbody><tr><td>Image</td></tr></tbody></table></cm-data-table>
+    <cm-side-navigation id="nav" label="Main"><cm-nav-item label="Tasks" href="#t" badge="3"></cm-nav-item></cm-side-navigation>`;
+  const css = (sel: string, inner: string) => getComputedStyle(shadow(sel, inner));
+  const read = () => ({
+    button: [css('#btn', '.btn').paddingInlineStart, css('#btn', '.btn').boxShadow === 'none', css('#off', '.btn').boxShadow === 'none'],
+    tag: [css('#tag', '.tag').height, css('#tag', '.tag').borderTopWidth, css('#tag', '.tag').borderTopLeftRadius, css('#tag', '.tag').fontWeight],
+    label: [css('#tf', '.label').fontSize, css('#tf', '.label').color],
+    field: [css('#tf', '.input').paddingInlineStart, css('#tf', '.input').boxShadow === 'none'],
+    search: [css('#se', '.box').height, css('#se', '.icon').display === 'none'],
+    box: [css('#cb', '.box').borderTopLeftRadius, css('#tg', '.track').width],
+    card: [css('#card', 'section').paddingInlineStart, css('#card', '.title').fontSize, css('#card', 'header').marginBottom],
+    avatar: [css('#av', '.avatar').width, css('#av', '.avatar').fontWeight, css('#as', '.avatar').width],
+    progress: css('#pb', '.track').height,
+    segment: [css('#sc', '.options').borderTopWidth, css('#sc', '.options').borderTopLeftRadius],
+    count: [css('#nav', '.badge').borderTopLeftRadius, css('#nav', '.badge').backgroundColor],
+    row: css('#nav', '.item').minHeight,
+    th: getComputedStyle(document.querySelector('#dt th')!).backgroundColor,
+    td: getComputedStyle(document.querySelector('#dt td')!).height,
+  });
+  it('default look: as before', async () => {
+    await mount(M);
+    expect(read()).toEqual({
+      button: ['16px', true, true], tag: ['24px', '1px', '9999px', '400'], label: ['13px', rgb('#000000')], field: ['12px', true],
+      search: ['40px', false], box: ['4px', '36px'], card: ['24px', '16px', '16px'], avatar: ['36px', '500', '24px'], progress: '8px',
+      segment: ['1px', '6px'], count: ['9999px', rgb('#1ec81a')], row: '36px', th: rgb('#f2f2f2'), td: '48px',
+    });
+  });
+  it('v2: the prototype\'s sizes and weights', async () => {
+    root.setAttribute('data-cm-look', 'v2');
+    await mount(M);
+    expect(read()).toEqual({
+      button: ['14px', false, true], tag: ['22px', '0px', '6px', '500'], label: ['12px', rgb('#66666f')], field: ['11px', false],
+      search: ['34px', true], box: ['4px', '32px'], card: ['18px', '15px', '8px'], avatar: ['34px', '600', '24px'], progress: '6px',
+      segment: ['0px', '10px'], count: ['6px', rgb('#2a2a2e')], row: '34px', th: rgb('#ffffff'), td: '45px',
+    });
+    expect(getComputedStyle(shadow('#wait', 'span'), '::before').backgroundColor).toBe(rgb('#e9a23b'));
+  });
+  it('v2 keeps the outlines that must be seen: fields, empty tick boxes, switches', async () => {
+    root.setAttribute('data-cm-look', 'v2');
+    await mount(M);
+    expect(css('#tf', '.input').borderTopColor).toBe(rgb('#8c8c96'));
+    expect(css('#cb', '.box').borderTopColor).toBe(rgb('#111113'));
+    expect(css('#tg', '.track').borderTopColor).toBe(rgb('#8c8c96'));
+  });
+});
+
+describe('v2: side sheets float and menus highlight in grey', () => {
+  const sheet = async () => {
+    await mount('<cm-side-panel id="p" heading="New task">Text</cm-side-panel>');
+    const p = document.querySelector('#p') as HTMLElement & { open: boolean; updateComplete: Promise<unknown> };
+    p.open = true; await p.updateComplete; await nextFrame();
+    await Promise.all(p.shadowRoot!.querySelector('.panel')!.getAnimations().map((a) => a.finished));
+    const r = p.shadowRoot!.querySelector('.panel')!.getBoundingClientRect(), h = getComputedStyle(p.shadowRoot!.querySelector('.head')!), t = getComputedStyle(p.shadowRoot!.querySelector('h2')!);
+    const out = { top: r.top, end: Math.round(document.documentElement.clientWidth - r.right), radius: getComputedStyle(p.shadowRoot!.querySelector('.panel')!).borderTopLeftRadius, head: h.height, bg: h.backgroundColor, title: [t.fontSize, t.fontWeight] };
+    p.open = false; await p.updateComplete;
+    return out;
+  };
+  it('the panel touches the edges in the default look and sits 12px in, rounded, in v2', async () => {
+    if (window.innerWidth < 600) return; // a narrow test window uses the phone layout in every look
+    const before = await sheet();
+    expect([before.top, before.end, before.radius]).toEqual([0, 0, '0px']);
+    expect(before.title).toEqual(['14px', '500']);
+    root.setAttribute('data-cm-look', 'v2');
+    const after = await sheet();
+    expect([after.top, after.end, after.radius]).toEqual([12, 12, '16px']);
+    expect([after.head, after.bg]).toEqual(['62px', rgb('#000000')]);
+    expect(after.title).toEqual(['16px', '600']);
+  });
+  it('the highlighted menu row is black in the default look and light grey with dark text in v2', async () => {
+    const row = async () => {
+      await mount('<cm-action-menu id="m" label="Menu"><cm-menu-item label="Rename"></cm-menu-item><cm-menu-item label="Copy"></cm-menu-item></cm-action-menu>');
+      const m = document.querySelector('#m') as HTMLElement & { updateComplete: Promise<unknown> };
+      shadow('#m', '.trigger').focus();
+      await userEvent.keyboard('{ArrowDown}'); await m.updateComplete; await nextFrame();
+      const cs = getComputedStyle(shadow('#m', '.item.active'));
+      const out = [cs.backgroundColor, cs.color, cs.fontWeight];
+      await userEvent.keyboard('{Escape}');
+      return out;
+    };
+    const before = await row();
+    expect(before.slice(1)).toEqual([rgb('#ffffff'), '400']);
+    root.setAttribute('data-cm-look', 'v2');
+    expect(await row()).toEqual([rgb('#f1f1f3'), rgb('#111113'), '500']);
+  });
+});
+
+describe('v2: a plain toast hides its close button with a mouse, but never from the keyboard', () => {
+  const close = async (attrs: string) => {
+    await mount(`<cm-toast-region id="r"><cm-toast message="Saved" ${attrs}></cm-toast></cm-toast-region>`);
+    return document.querySelector('cm-toast')!.shadowRoot!.querySelector('.close') as HTMLElement;
+  };
+  it('hidden when plain, shown when it takes focus; a failure and a toast with an action keep it', async () => {
+    if (!matchMedia('(pointer: fine)').matches) return;
+    expect(getComputedStyle(await close('')).position).not.toBe('absolute');
+    root.setAttribute('data-cm-look', 'v2');
+    const plain = await close('');
+    expect(getComputedStyle(plain).position).toBe('absolute');
+    plain.focus();
+    expect(getComputedStyle(plain).position).not.toBe('absolute');
+    expect(getComputedStyle(await close('tone="critical"')).position).not.toBe('absolute');
+    expect(getComputedStyle(await close('action-label="Undo"')).position).not.toBe('absolute');
+  });
+});
+
+describe('cm-side-navigation variant="list": the light list of a section\'s own pages', () => {
+  const M = `<cm-side-navigation id="n" variant="list" label="Tasks" collapsed collapsible>
+    <cm-nav-item label="My tasks" icon="tasks" href="#mine" current badge="3"></cm-nav-item>
+    <cm-nav-item label="Projects"><cm-nav-item label="Website" icon="folder" href="#w"></cm-nav-item><cm-nav-item label="Stores" href="#s"></cm-nav-item></cm-nav-item></cm-side-navigation>`;
+  const sr = () => document.querySelector('#n')!.shadowRoot!;
+  for (const look of ['', 'v2']) it(`${look || 'default'} look: a light card, dark text, a marked current row`, async () => {
+    if (look) root.setAttribute('data-cm-look', look);
+    await mount(M);
+    expect(getComputedStyle(sr().querySelector('nav')!).backgroundColor).toBe(rgb('#ffffff'));
+    const cur = sr().querySelector('.item[aria-current]')!;
+    expect(getComputedStyle(cur).fontWeight).toBe('600');
+    expect(getComputedStyle(cur).color).toBe(getComputedStyle(document.querySelector('#away')!).color === '' ? '' : look ? rgb('#111113') : rgb('#000000'));
+    expect(getComputedStyle(cur, '::before').width).toBe('3px');
+    expect(getComputedStyle(sr().querySelector('.badge')!).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+  });
+  it('groups are headings over rows that are always open, and it never collapses to a rail', async () => {
+    await mount(M);
+    const group = sr().querySelector('.group ul')!;
+    expect(document.querySelector('#n')!.shadowRoot!.getElementById(group.getAttribute('aria-labelledby')!)!.textContent).toBe('Projects');
+    expect([...group.querySelectorAll('.item')].map((e) => e.textContent!.trim())).toEqual(['Website', 'Stores']);
+    expect(sr().querySelector('.toggle')).toBe(null);
+    expect(sr().querySelector('cm-tooltip')).toBe(null);
+    expect(getComputedStyle(sr().querySelector('.item')!).display).toBe('flex');
+  });
+  it('the arrow keys move through every row, and a choice fires cm-navigate', async () => {
+    await mount(M);
+    const rows = [...sr().querySelectorAll<HTMLElement>('.item')];
+    rows[0].focus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(sr().activeElement).toBe(rows[1]);
+    await userEvent.keyboard('{End}');
+    expect(sr().activeElement).toBe(rows[2]);
+    const seen: string[] = [];
+    document.querySelector('#n')!.addEventListener('cm-navigate', (e) => { e.preventDefault(); seen.push((e as CustomEvent).detail.value); });
+    rows[1].click();
+    expect(seen).toEqual(['#w']);
   });
 });

@@ -139,7 +139,7 @@ export class CmRadioGroup extends CmLocalizedElement {
     css`
       :host { display: block; }
       .group { display: flex; flex-direction: column; gap: var(--cm-space-8); }
-      .label { font-size: var(--cm-type-label-size); line-height: var(--cm-type-label-line-height); font-weight: var(--cm-type-label-weight); color: var(--cm-text-default); }
+      .label { font-size: var(--cm-type-label-size); line-height: var(--cm-type-label-line-height); font-weight: var(--cm-type-label-weight); color: var(--cm-label-text, var(--cm-text-default)); }
       .req { color: var(--cm-text-critical); margin-inline-start: 2px; }
       .help, .error { margin: 0; font-size: var(--cm-type-body-xs-size); line-height: var(--cm-type-body-xs-line-height); color: var(--cm-text-tertiary); }
       .error { color: var(--cm-text-critical); }

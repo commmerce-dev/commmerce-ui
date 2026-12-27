@@ -42,13 +42,13 @@ export class CmAvatar extends LitElement {
   static styles = [
     base,
     css`
-      :host { --_size: var(--cm-avatar-size, 36px); display: inline-flex; vertical-align: middle; flex: none; }
-      :host([size='small']) { --_size: var(--cm-avatar-size, 24px); }
+      :host { --_size: var(--cm-avatar-size, var(--cm-avatar-size-md, 36px)); --_text: var(--cm-avatar-letters, 0.4); display: inline-flex; vertical-align: middle; flex: none; }
+      :host([size='small']) { --_size: var(--cm-avatar-size, 24px); --_text: var(--cm-avatar-letters-sm, 0.4); }
       :host([size='large']) { --_size: var(--cm-avatar-size, 48px); }
       .avatar {
         display: grid; place-items: center; overflow: hidden; inline-size: var(--_size); block-size: var(--_size);
         border-radius: 50%; background: var(--cm-avatar-fill, var(--cm-avatar-bg)); color: var(--cm-text-default);
-        font-size: calc(var(--_size) * 0.4); font-weight: 500; line-height: 1; user-select: none;
+        font-size: calc(var(--_size) * var(--_text)); font-weight: var(--cm-avatar-weight, 500); line-height: 1; user-select: none;
       }
       :host([shape='square']) .avatar { border-radius: var(--cm-radius-sm); }
       .icon { background: var(--cm-thumb-bg); color: var(--cm-icon-selected); }

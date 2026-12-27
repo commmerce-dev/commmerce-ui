@@ -70,7 +70,7 @@ export class CmOptionGroup extends CmLocalizedElement {
       :host { display: block; }
       .label {
         display: block; margin-bottom: var(--cm-space-8);
-        font-size: var(--cm-type-label-size); line-height: var(--cm-type-label-line-height); font-weight: var(--cm-type-label-weight);
+        font-size: var(--cm-type-label-size); line-height: var(--cm-type-label-line-height); font-weight: var(--cm-type-label-weight); color: var(--cm-label-text, inherit);
       }
       .req { color: var(--cm-text-critical); margin-inline-start: 2px; }
       .options { display: flex; flex-wrap: wrap; gap: var(--cm-space-8); }

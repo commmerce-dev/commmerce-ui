@@ -108,10 +108,10 @@ const LIGHT_CSS = `
 cm-data-table > table { width: 100%; border-collapse: separate; border-spacing: 0; font: inherit; font-size: var(--cm-font-size-13); line-height: var(--cm-line-height-13); font-variant-numeric: tabular-nums; color: var(--cm-text-default); }
 cm-data-table > table caption { text-align: start; font-weight: 600; font-size: var(--cm-font-size-16); line-height: var(--cm-line-height-16); padding-block-end: var(--cm-space-8); }
 cm-data-table > table th, cm-data-table > table td { box-sizing: border-box; }
-cm-data-table > table thead th { height: var(--cm-table-header-height, 40px); font-size: var(--cm-font-size-12); line-height: var(--cm-line-height-12); font-weight: var(--cm-table-header-weight, 600); color: var(--cm-text-tertiary); text-align: start; padding: 0 var(--cm-space-12); background: var(--cm-bg-hover); border-block: var(--cm-border-1) solid var(--cm-border-subtle); white-space: nowrap; }
+cm-data-table > table thead th { height: var(--cm-table-header-height, 40px); font-size: var(--cm-font-size-12); line-height: var(--cm-line-height-12); font-weight: var(--cm-table-header-weight, 600); color: var(--cm-text-tertiary); text-align: start; padding: 0 var(--cm-space-12); background: var(--cm-table-header-bg, var(--cm-bg-hover)); border-block: var(--cm-border-1) solid var(--cm-border-subtle); white-space: nowrap; }
 cm-data-table > table thead th:first-child { border-inline-start: var(--cm-border-1) solid var(--cm-border-subtle); border-start-start-radius: var(--cm-radius-md); }
 cm-data-table > table thead th:last-child { border-inline-end: var(--cm-border-1) solid var(--cm-border-subtle); border-start-end-radius: var(--cm-radius-md); }
-cm-data-table > table tbody td, cm-data-table > table tbody th, cm-data-table > table tfoot td, cm-data-table > table tfoot th { height: var(--cm-table-row-height, 48px); padding: 10px var(--cm-space-12); border-block-end: var(--cm-border-1) solid var(--cm-border-subtle); vertical-align: middle; text-align: start; } /* scale-exempt: the table standard (#33) pads cells 10px down */
+cm-data-table > table tbody td, cm-data-table > table tbody th, cm-data-table > table tfoot td, cm-data-table > table tfoot th { height: var(--cm-table-row-height, var(--cm-table-row, 48px)); padding: 10px var(--cm-space-12); border-block-end: var(--cm-border-1) solid var(--cm-border-subtle); vertical-align: middle; text-align: start; } /* scale-exempt: the table standard (#33) pads cells 10px down */
 cm-data-table > table tbody th { font-weight: 400; }
 /* The frame (1.26): the heading band and the body share one border-subtle outline, rounded on all four corners (the
    body had no sides and a square bottom). */
@@ -129,7 +129,7 @@ cm-data-table[data-cm-in-card] > table tbody:last-child > tr:last-child > :last-
 cm-data-table[data-cm-in-card] > table caption { padding-inline: var(--cm-card-padding, var(--cm-space-24)); }
 cm-data-table[density="compact"] { --cm-table-row-height: 40px; }
 cm-data-table[density="comfortable"] { --cm-table-row-height: 48px; }
-@media (pointer: coarse) { cm-data-table > table tbody td, cm-data-table > table tbody th, cm-data-table > table tfoot td { height: max(var(--cm-table-row-height, 48px), var(--cm-control-height-touch, 44px)); } }
+@media (pointer: coarse) { cm-data-table > table tbody td, cm-data-table > table tbody th, cm-data-table > table tfoot td { height: max(var(--cm-table-row-height, var(--cm-table-row, 48px)), var(--cm-control-height-touch, 44px)); } }
 cm-data-table > table tfoot td, cm-data-table > table tfoot th { font-weight: 500; background: var(--cm-bg-surface); border-block: var(--cm-border-1) solid var(--cm-border-subtle); color: var(--cm-text-default); }
 @media (hover: hover) { cm-data-table > table tbody tr:hover td, cm-data-table > table tbody tr:hover th { background: var(--cm-bg-hover); } }
 cm-data-table > table th > button.cm-sort { display: inline-flex; align-items: center; gap: 4px; padding: 2px 0; font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: inherit; }
@@ -487,13 +487,13 @@ export class CmDataTable extends CmLocalizedElement {
       thead th {
         position: relative; block-size: var(--cm-table-header-height, 40px);
         font-size: var(--cm-font-size-12); line-height: var(--cm-line-height-12); font-weight: var(--cm-table-header-weight, 600); white-space: nowrap; color: var(--cm-text-tertiary);
-        background: var(--cm-bg-hover); border-block: var(--cm-border-1) solid var(--cm-border-subtle);
+        background: var(--cm-table-header-bg, var(--cm-bg-hover)); border-block: var(--cm-border-1) solid var(--cm-border-subtle);
       }
       thead th:first-child { border-inline-start: var(--cm-border-1) solid var(--cm-border-subtle); border-start-start-radius: var(--cm-radius-md); }
       thead th:last-child { border-inline-end: var(--cm-border-1) solid var(--cm-border-subtle); border-start-end-radius: var(--cm-radius-md); }
       /* Body rows: 48px (compact 40px), cells padded 12px across and 10px down, 13px text. */
       tbody td, tbody th, tfoot td {
-        block-size: var(--cm-table-row-height, 48px);
+        block-size: var(--cm-table-row-height, var(--cm-table-row, 48px));
         padding-block: 10px; /* scale-exempt: the table standard (#33) pads cells 10px down */
         border-block-end: var(--cm-border-1) solid var(--cm-border-subtle); background: var(--cm-bg-surface);
       }
@@ -515,7 +515,7 @@ export class CmDataTable extends CmLocalizedElement {
       :host([data-cm-in-card]) .hint { padding-block-end: var(--cm-space-8); }
       :host([data-cm-in-card]) .cards { padding: 0 var(--cm-card-padding, var(--cm-space-24)) var(--cm-space-16); }
       @media (pointer: coarse) {
-        tbody td, tbody th, tfoot td { block-size: max(var(--cm-table-row-height, 48px), var(--cm-control-height-touch, 44px)); }
+        tbody td, tbody th, tfoot td { block-size: max(var(--cm-table-row-height, var(--cm-table-row, 48px)), var(--cm-control-height-touch, 44px)); }
       }
       @media (hover: hover) { tbody tr:hover td, tbody tr:hover th { background: var(--cm-bg-hover); } }
       tfoot td { font-weight: 500; }

@@ -228,7 +228,7 @@ export class CmColorField extends CmLocalizedElement {
         width: 11ch; min-width: 0; flex: 0 1 auto; height: calc(var(--_cm-field-h) - 2px); padding: 0 var(--_cm-field-pad);
         font: inherit; font-size: var(--_cm-field-font); font-variant-numeric: tabular-nums; color: var(--cm-text-default);
         background: var(--cm-bg-surface); border: var(--cm-border-1) solid var(--cm-border-input);
-        border-radius: var(--cm-radius-sm); outline: none; box-sizing: content-box;
+        border-radius: var(--cm-radius-sm); outline: none; box-sizing: content-box; box-shadow: var(--cm-field-shadow, none);
       }
       .input::placeholder { color: var(--cm-text-tertiary); }
       /* Hover (1.6): the outline darkens; focus adds the 2px ring. */
