@@ -164,7 +164,7 @@ describe('density', () => {
     // A coarse pointer can't be switched on in this browser; the rule itself is checked instead.
     const tableCss = (customElements.get('cm-data-table') as unknown as { elementStyles: unknown[] }).elementStyles
       .map((s) => (s as unknown as { cssText: string }).cssText).join('\n');
-    expect(tableCss).toMatch(/@media \(pointer: coarse\)[^@]*max\(var\(--cm-table-row-height, 48px\), var\(--cm-control-height-touch, 44px\)\)/);
+    expect(tableCss).toMatch(/@media \(pointer: coarse\)[^@]*max\(var\(--cm-table-row-height, var\(--cm-table-row, 48px\)\), var\(--cm-control-height-touch, 44px\)\)/);
     const itemCss = (customElements.get('cm-resource-item') as unknown as { elementStyles: unknown[] }).elementStyles
       .map((s) => (s as unknown as { cssText: string }).cssText).join('\n');
     expect(itemCss).toMatch(/@media \(pointer: coarse\)[^@]*max\(var\(--cm-resource-row-height, 56px\), var\(--cm-control-height-touch, 44px\)\)/);
