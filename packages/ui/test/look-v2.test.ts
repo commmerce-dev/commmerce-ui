@@ -241,13 +241,14 @@ describe('v2 look: secondary buttons (1.33.2)', () => {
     expect(b.borderTopColor).toBe(rgb('#8b8b8b'));
     expect(b.boxShadow).toBe('none');
   });
-  it('v2: a light border and a hairline shadow on secondary only; primary, tertiary and disabled have no shadow', async () => {
+  it('v2: a light border on secondary only; secondary and primary have a hairline shadow, tertiary and disabled none', async () => {
     root.setAttribute('data-cm-look', 'v2');
     await mount(M);
     const b = getComputedStyle(shadow('#s', '.btn'));
     expect(b.borderTopColor).toBe(rgb('#dcdce1'));
     expect(b.boxShadow).not.toBe('none');
-    for (const id of ['#p', '#t', '#d']) expect(getComputedStyle(shadow(id, '.btn')).boxShadow, id).toBe('none');
+    expect(getComputedStyle(shadow('#p', '.btn')).boxShadow).not.toBe('none');
+    for (const id of ['#t', '#d']) expect(getComputedStyle(shadow(id, '.btn')).boxShadow, id).toBe('none');
     // Fields keep the darker outline: a field has no label inside it to mark its edge.
     document.body.insertAdjacentHTML('beforeend', '<cm-text-field id="f" label="Name"></cm-text-field>');
     await (document.querySelector('#f') as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete;
@@ -299,7 +300,7 @@ describe('v2 look: sub-items in the side menu (1.34)', () => {
     expect(guide.width).toBe('1px');
     // The label has not moved: what the row gained in margin it lost in padding.
     const cs = getComputedStyle(cur);
-    expect(parseFloat(cs.marginInlineStart) + parseFloat(cs.paddingInlineStart)).toBe(52);
+    expect(parseFloat(cs.marginInlineStart) + parseFloat(cs.paddingInlineStart)).toBe(50);
     expect(parseFloat(cs.marginInlineStart)).toBeGreaterThan(10);
     // The guide sits outside the row's fill, and the accent marker lies on it.
     expect(parseFloat(guide.left)).toBeLessThan(0);
@@ -402,7 +403,7 @@ describe('v2: menu weights (1.34.1)', () => {
   });
 });
 
-describe('v2: menu row geometry, as in Workspace and Connect (1.34.3)', () => {
+describe('v2: menu row geometry', () => {
   const M = `<cm-side-navigation id="n" label="Main" style="width: 220px"><cm-nav-item label="Home" icon="home" href="#home" current></cm-nav-item>
     <cm-nav-item label="Tasks" icon="tasks" href="#t"></cm-nav-item>
     <cm-nav-item label="Customers" icon="users" expanded><cm-nav-item label="Merchants" href="#m"></cm-nav-item><cm-nav-item label="Brands" href="#b"></cm-nav-item></cm-nav-item></cm-side-navigation>`;
@@ -414,15 +415,15 @@ describe('v2: menu row geometry, as in Workspace and Connect (1.34.3)', () => {
     expect([cs.marginInlineStart, cs.paddingInlineStart, cs.columnGap, cs.borderTopLeftRadius]).toEqual(['8px', '12px', '8px', '6px']);
     expect(Math.round(b.getBoundingClientRect().top - a.getBoundingClientRect().bottom)).toBe(0);
   });
-  it('v2: 36px rows 10px in, 10px padding, 12px gap, 7px corner, 2px apart; a short square-ended marker', async () => {
+  it('v2: 34px rows 10px in, 10px padding, 10px gap, 8px corner, 2px apart; a short square-ended marker', async () => {
     root.setAttribute('data-cm-look', 'v2');
     await mount(M);
     const [a, b] = [...sr().querySelectorAll<HTMLElement>('.item')];
     const cs = getComputedStyle(a);
-    expect([cs.minHeight, cs.marginInlineStart, cs.paddingInlineStart, cs.columnGap, cs.borderTopLeftRadius]).toEqual(['36px', '10px', '10px', '12px', '7px']);
+    expect([cs.minHeight, cs.marginInlineStart, cs.paddingInlineStart, cs.columnGap, cs.borderTopLeftRadius]).toEqual(['34px', '10px', '10px', '10px', '8px']);
     expect(Math.round(b.getBoundingClientRect().top - a.getBoundingClientRect().bottom)).toBe(2);
     const m = getComputedStyle(a, '::before');
-    expect([m.top, m.bottom, m.left, m.width, m.borderTopRightRadius]).toEqual(['10px', '10px', '-10px', '3px', '2px']);
+    expect([m.top, m.bottom, m.left, m.width, m.borderTopRightRadius]).toEqual(['9px', '9px', '-10px', '3px', '2px']);
   });
   it('v2: the guide beside sub-items bridges the space between rows', async () => {
     root.setAttribute('data-cm-look', 'v2');
@@ -464,8 +465,8 @@ describe('v2: the parts take the prototype\'s values, the default look keeps its
     await mount(M);
     expect(read()).toEqual({
       button: ['16px', true, true], tag: ['24px', '1px', '9999px', '400'], label: ['13px', rgb('#000000')], field: ['12px', true],
-      search: ['40px', false], box: ['4px', '36px'], card: ['24px', '16px', '16px'], avatar: ['36px', '500', '24px'], progress: '8px',
-      segment: ['1px', '6px'], count: ['9999px', rgb('#1ec81a')], row: '36px', th: rgb('#f2f2f2'), td: '48px',
+      search: ['40px', false], box: ['4px', '36px'], card: ['16px', '16px', '16px'], avatar: ['36px', '500', '24px'], progress: '8px',
+      segment: ['1px', '6px'], count: ['9999px', rgb('#446beb')], row: '36px', th: rgb('#f7f7f7'), td: '48px',
     });
   });
   it('v2: the prototype\'s sizes and weights', async () => {
