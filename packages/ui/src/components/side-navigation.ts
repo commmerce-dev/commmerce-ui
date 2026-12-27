@@ -200,7 +200,7 @@ export class CmSideNavigation extends CmLocalizedElement {
       :host([variant='list']) .item:focus-visible, :host([variant='list']) .expander:focus-visible { outline-color: var(--cm-border-strong); }
       :host([variant='list']) .item[aria-current='page']::before { background: var(--cm-border-strong); }
       :host([variant='list']) .item cm-icon { flex: none; color: var(--cm-text-tertiary); }
-      :host([variant='list']) .badge { min-inline-size: 0; padding: 0; font-weight: 400; color: var(--cm-text-tertiary); background: none; }
+      :host([variant='list']) .badge { min-inline-size: 0; padding: 0; font-weight: inherit; color: var(--cm-text-tertiary); background: none; }
       :host([variant='list']) .item.deep { padding-inline-start: calc(var(--_pad) + var(--cm-space-20)); }
       .group-label {
         display: block; margin: var(--cm-space-8) var(--_inset) var(--cm-space-4); padding: var(--cm-space-12) var(--_pad) 0; border-block-start: var(--cm-border-1) solid var(--cm-border-subtle);
