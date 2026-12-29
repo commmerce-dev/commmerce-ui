@@ -117,10 +117,10 @@ describe('v2 look (1.33)', () => {
     expect(getComputedStyle(shadow('cm-banner', '.banner')).backgroundColor).toBe(rgb('#81bb47'));
     root.setAttribute('data-cm-look', 'v2');
     await nextFrame();
-    expect(getComputedStyle(tabs()).backgroundColor).toBe(rgb('#e6e6ea'));
+    expect(getComputedStyle(tabs()).backgroundColor).toBe(rgb('#ebebef'));
     expect(getComputedStyle(chosen()).backgroundColor).toBe(rgb('#ffffff'));
     expect(getComputedStyle(chosen(), '::after').height).toBe('0px');
-    expect(getComputedStyle(shadow('cm-board-column', 'section')).backgroundColor).toBe(rgb('#e6e6ea'));
+    expect(getComputedStyle(shadow('cm-board-column', 'section')).backgroundColor).toBe(rgb('#f1f1f3'));
     const banner = getComputedStyle(shadow('cm-banner', '.banner'));
     expect(banner.backgroundColor).toBe(rgb('#ffffff'));
     expect(banner.borderTopWidth).toBe('1px');

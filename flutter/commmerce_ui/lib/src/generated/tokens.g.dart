@@ -273,7 +273,7 @@ class CmColors {
   final Color bgSelected;
   /// Ring around the account avatar button in the header (since 1.19). The refined look uses the light border.
   final Color accountRing;
-  /// Fill of a cm-board column (since 1.33). The page colour in the default and refined looks; the v2 look sets a darker well so the cards stand out. Text on it: text-default, text-tertiary.
+  /// Fill of a cm-board column (since 1.33). The page colour in the default and refined looks; the v2 look sets a quiet grey, and the column and its cards have lines. Text on it: text-default, text-tertiary.
   final Color boardColumnBg;
   /// Chart series 1 (Commmerce blue): marks only (bars, lines, areas, swatches), never text. Series take slots in this fixed order and keep their slot when others are hidden; past 8 fold into Other (since 1.25). Validated with the dataviz checks against bg-surface in both themes (adjacent-pair colour-blind and normal-vision separation pass); slots 3-5 are under 3:1 on light, so every chart ships a legend and a table view.
   final Color chart1;
