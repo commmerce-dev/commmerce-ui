@@ -33,6 +33,62 @@ const MARKUP = `
   <cm-header-bar store-name="Urban Loom"></cm-header-bar>
   <cm-side-navigation label="Main"><cm-nav-item label="Home" icon="home" href="#home" current></cm-nav-item><cm-nav-item label="Orders" icon="bag" href="#orders"></cm-nav-item></cm-side-navigation>`;
 
+describe('v2 look: bottom navigation (1.35)', () => {
+  const NAV = `<cm-bottom-navigation label="Main">
+    <cm-nav-item label="Home" icon="home" href="#home" current></cm-nav-item>
+    <cm-nav-item label="Quick add" icon="plus" primary value="add"></cm-nav-item>
+    <cm-nav-item label="Orders" icon="bag" href="#orders"></cm-nav-item></cm-bottom-navigation>`;
+  const parts = () => {
+    const sr = document.querySelector('cm-bottom-navigation')!.shadowRoot!;
+    const [cur, add, other] = [...sr.querySelectorAll('.item')] as HTMLElement[];
+    return { nav: sr.querySelector('nav') as HTMLElement, cur, add, other };
+  };
+  it('the default and refined looks keep the surface bar, with no fill or marker on the current tab', async () => {
+    await mount(NAV);
+    for (const look of ['', 'refined']) {
+      if (look) root.setAttribute('data-cm-look', look);
+      await nextFrame();
+      const { nav, cur } = parts();
+      expect(getComputedStyle(nav).backgroundColor).toBe(rgb(getComputedStyle(root).getPropertyValue('--cm-bg-surface').trim()));
+      expect(getComputedStyle(nav).marginInlineStart).toBe('0px');
+      expect(getComputedStyle(nav).borderEndStartRadius).toBe('0px');
+      expect(getComputedStyle(cur).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+      expect(getComputedStyle(cur, '::before').height).toBe('0px');
+    }
+  });
+  it('v2: a floating black bar; the current tab is white on a raised chip under the accent marker', async () => {
+    await mount(NAV);
+    const before = getComputedStyle(parts().nav).backgroundColor;
+    root.setAttribute('data-cm-look', 'v2');
+    await nextFrame();
+    const { nav, cur, add, other } = parts();
+    const navBg = getComputedStyle(nav).backgroundColor;
+    expect(navBg).not.toBe(before);
+    expect(navBg).toBe(rgb(getComputedStyle(root).getPropertyValue('--cm-bg-dashboard').trim()));
+    expect(getComputedStyle(nav).marginInlineStart).toBe('8px');
+    expect(getComputedStyle(nav).marginBlockEnd).toBe('8px');
+    expect(getComputedStyle(nav).borderEndStartRadius).toBe('14px');
+    expect(getComputedStyle(cur).backgroundColor).toBe(rgb('#1c1c1f'));
+    expect(getComputedStyle(cur).color).toBe(rgb(getComputedStyle(root).getPropertyValue('--cm-text-on-dark').trim()));
+    expect(getComputedStyle(other).color).toBe(rgb('#a1a1aa'));
+    const marker = getComputedStyle(cur, '::before');
+    expect(marker.height).toBe('3px');
+    expect(marker.backgroundColor).toBe(rgb('#d4f542'));
+    // The current icon has no tinted pill of its own, and the quick-add square stays visible on black.
+    expect(getComputedStyle(cur.querySelector('.icon')!).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    expect(getComputedStyle(add.querySelector('.icon')!).backgroundColor).not.toBe(navBg);
+    expect(getComputedStyle(other, '::before').content).toBe('none');
+  });
+  it('v2: the same in the dark theme', async () => {
+    await mount(NAV);
+    root.setAttribute('data-cm-look', 'v2'); root.setAttribute('data-cm-theme', 'dark');
+    await nextFrame();
+    const { nav, cur } = parts();
+    expect(getComputedStyle(nav).backgroundColor).toBe(rgb(getComputedStyle(root).getPropertyValue('--cm-bg-dashboard').trim()));
+    expect(getComputedStyle(cur, '::before').backgroundColor).toBe(rgb('#d4f542'));
+  });
+});
+
 describe('v2 look (1.33)', () => {
   it('the default look is unchanged by the switches the v2 look reads', async () => {
     await mount(MARKUP);
