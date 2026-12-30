@@ -111,6 +111,13 @@ describe('cm-calendar: month view', () => {
     expect(e1.classList.contains('tone-attention')).toBe(true);
     expect(e1.querySelector('cm-icon')!.getAttribute('name')).toBe('phone'); // the month chip shows the icon
     expect(e1.textContent).toMatch(/3:00\s?pm/i);
+    // The tint alone carries the tone: the same thin edge on every side, no bar on one of them.
+    const edge = getComputedStyle(e1);
+    expect([edge.borderTopWidth, edge.borderRightWidth, edge.borderBottomWidth, edge.borderLeftWidth]).toEqual(['1px', '1px', '1px', '1px']);
+    expect(edge.borderLeftColor).toBe('rgba(0, 0, 0, 0)');
+    const tint = document.createElement('div'); tint.style.background = getComputedStyle(e1).getPropertyValue('--fill'); document.body.append(tint);
+    expect(edge.backgroundColor).toBe(getComputedStyle(tint).backgroundColor); // in the month too, not the table's white
+    tint.remove();
     // No icon: the kind is written on the chip.
     expect(chip(c, 'e2').querySelector('.k')!.textContent).toBe('Demo');
     // All-day: no time, named "all day".

@@ -395,8 +395,8 @@ export class CmCalendar extends CmLocalizedElement {
 
       /* Chips */
       .chip {
-        position: relative; display: flex; align-items: center; gap: 4px; width: 100%; min-width: 0; min-height: 24px; padding: 2px var(--cm-space-4);
-        border: 0; border-inline-start: 3px solid var(--bar); border-radius: var(--cm-radius-xs);
+        position: relative; display: flex; align-items: center; gap: 4px; width: 100%; min-width: 0; min-height: 24px; padding: 1px var(--cm-space-4);
+        border: 1px solid transparent; /* drawn in forced colours, where the tint is not */ border-radius: var(--cm-radius-xs);
         background: var(--fill); color: var(--cm-text-default);
         font-size: 12px; line-height: 16px; text-align: start; text-decoration: none; white-space: nowrap; overflow: hidden;
         cursor: grab; touch-action: manipulation; -webkit-touch-callout: none;
@@ -430,7 +430,8 @@ export class CmCalendar extends CmLocalizedElement {
       /* Month */
       /* Separate borders: collapsed ones spill half a pixel outside the table (sideways scroll at 320px in WebKit). */
       /* Rounded like the week and day grids (radius-md); the corner days round their fill just inside the border. */
-      .month { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; background: var(--cm-bg-surface); border: var(--cm-border-1) solid var(--cm-border-subtle); border-radius: var(--cm-radius-md); }
+      /* table.month, not .month: an event in the month is .chip.month, and this would take its tint away. */
+      table.month { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; background: var(--cm-bg-surface); border: var(--cm-border-1) solid var(--cm-border-subtle); border-radius: var(--cm-radius-md); }
       .month tbody tr:last-child td:first-child { border-end-start-radius: calc(var(--cm-radius-md) - var(--cm-border-1)); }
       .month tbody tr:last-child td:last-child { border-end-end-radius: calc(var(--cm-radius-md) - var(--cm-border-1)); }
       .month th { padding: var(--cm-space-4) var(--cm-space-8); font-size: 12px; line-height: 16px; font-weight: 500; color: var(--cm-text-tertiary); text-align: start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -521,7 +522,7 @@ export class CmCalendar extends CmLocalizedElement {
       @media (hover: hover) { .slot:hover::after { content: '+'; } }
       .slot:focus-visible { outline-offset: -2px; }
       .chip.time {
-        position: absolute; z-index: 1; flex-direction: column; align-items: stretch; gap: 0; padding: 2px 4px;
+        position: absolute; z-index: 1; flex-direction: column; align-items: stretch; gap: 0; padding: 1px var(--cm-space-4);
         inset-inline-start: calc(var(--lane) * 100% / var(--lanes)); width: calc(100% / var(--lanes) - 2px);
         inset-block-start: calc(var(--top) * var(--h)); height: calc(var(--len) * var(--h) - 1px); min-height: 24px;
         box-shadow: 0 0 0 1px var(--cm-bg-surface);

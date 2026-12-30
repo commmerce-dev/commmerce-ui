@@ -1527,9 +1527,9 @@ class CmCalendarState extends State<CmCalendar> {
       borderRadius: BorderRadius.circular(CmRadius.xs),
       child: Container(
         constraints: BoxConstraints(minHeight: list ? 40 : 24),
-        padding: list ? const EdgeInsetsDirectional.fromSTEB(8, 4, 8, 4) : const EdgeInsetsDirectional.fromSTEB(4, 2, 4, 2),
+        padding: list ? const EdgeInsetsDirectional.fromSTEB(8, 4, 8, 4) : const EdgeInsetsDirectional.fromSTEB(6, 2, 6, 2),
         alignment: where == _Where.time ? AlignmentDirectional.topStart : AlignmentDirectional.centerStart,
-        decoration: BoxDecoration(color: bg, border: BorderDirectional(start: BorderSide(color: tone.bar, width: 3))),
+        decoration: BoxDecoration(color: bg),
         child: body,
       ),
     );

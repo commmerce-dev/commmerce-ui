@@ -522,16 +522,18 @@ class _CmGlobalSearchState extends State<CmGlobalSearch> {
     final active = index == _active;
     final it = row.item;
     final key = _rowKeys.putIfAbsent(index, GlobalKey.new);
+    // The highlighted row is filled like a CmActionMenu item's, the same as in CmCommandPalette.
+    final fg = active ? c.textOnDark : c.textDefault;
     final content = it == null
         ? Text(row.group.seeAllLabel ?? widget.seeAllLabel ?? s.seeAll,
-            style: CmType.bodyMd.copyWith(fontSize: 13, height: 20 / 13, color: c.textDefault, decoration: TextDecoration.underline))
+            style: CmType.bodyMd.copyWith(fontSize: 13, height: 20 / 13, color: fg, decoration: TextDecoration.underline, decorationColor: fg))
         : Row(children: [
-            if (it.icon != null) ...[CmIcon(it.icon!, size: 16, color: c.iconSelected), const SizedBox(width: CmSpace.s8)],
+            if (it.icon != null) ...[CmIcon(it.icon!, size: 16, color: active ? c.textOnDark : c.iconSelected), const SizedBox(width: CmSpace.s8)],
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                Text(it.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: CmType.bodyMd.copyWith(height: 20 / 14, color: c.textDefault)),
+                Text(it.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: CmType.bodyMd.copyWith(height: 20 / 14, color: fg)),
                 if (it.description != null)
-                  Text(it.description!, maxLines: 1, overflow: TextOverflow.ellipsis, style: CmType.bodySm.copyWith(height: 16 / 12, color: c.textTertiary)),
+                  Text(it.description!, maxLines: 1, overflow: TextOverflow.ellipsis, style: CmType.bodySm.copyWith(height: 16 / 12, color: active ? c.textOnDarkSecondary : c.textTertiary)),
               ]),
             ),
           ]);
@@ -553,10 +555,7 @@ class _CmGlobalSearchState extends State<CmGlobalSearch> {
             constraints: const BoxConstraints(minHeight: 40),
             padding: const EdgeInsets.symmetric(horizontal: CmSpace.s20, vertical: CmSpace.s8),
             alignment: AlignmentDirectional.centerStart,
-            decoration: BoxDecoration(
-              color: active ? c.bgHover : null,
-              border: active ? BorderDirectional(start: BorderSide(color: c.borderStrong, width: 2)) : null,
-            ),
+            decoration: BoxDecoration(color: active ? c.bgPanelHeader : null),
             child: content,
           ),
         ),

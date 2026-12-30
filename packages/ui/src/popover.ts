@@ -80,8 +80,8 @@ export function groupRuns<T extends { group?: string }>(rows: T[]): Array<{ grou
 
 /**
  * Rows of a grouped results listbox, shared by `cm-global-search` and `cm-command-palette`: options with an
- * optional icon, a title and a grey second line, the highlighted one with a grey fill and a bar on the start
- * edge, "See all" rows (`.all`), and key hints (`kbd`).
+ * optional icon, a title and a grey second line, the highlighted one filled like a menu's
+ * highlighted item, "See all" rows (`.all`), and key hints (`kbd`).
  */
 export const resultStyles = css`
   [role='listbox'] { padding-block: var(--cm-space-4); }
@@ -90,8 +90,6 @@ export const resultStyles = css`
     display: flex; align-items: center; gap: var(--cm-space-8); min-height: var(--cm-control-height-md); padding: var(--cm-space-8) var(--cm-space-12);
     font-size: 14px; line-height: 20px; color: var(--cm-text-default); text-decoration: none; cursor: pointer;
   }
-  [role='option'].active { background: var(--cm-bg-hover); box-shadow: inset 2px 0 0 var(--cm-border-strong); }
-  [role='option'].active:dir(rtl) { box-shadow: inset -2px 0 0 var(--cm-border-strong); }
   [role='option'] cm-icon { flex: none; color: var(--cm-icon-selected); }
   .text { flex: 1; min-width: 0; }
   .title, .desc { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -102,6 +100,11 @@ export const resultStyles = css`
     flex: none; min-width: 20px; padding: 0 var(--cm-space-4); font: inherit; font-size: var(--cm-font-size-12); line-height: var(--cm-line-height-12); text-align: center;
     color: var(--cm-text-tertiary); border: var(--cm-border-1) solid var(--cm-border-subtle); border-radius: var(--cm-radius-xs);
   }
+  /* The highlighted row, last so it wins over the rows above: the same row as the highlighted cm-action-menu item. */
+  [role='option'].active { background: var(--cm-menu-active-bg, var(--cm-bg-panel-header)); color: var(--cm-menu-active-text, var(--cm-text-on-dark)); }
+  [role='option'].active cm-icon { color: var(--cm-menu-active-icon, var(--cm-text-on-dark)); }
+  [role='option'].active .desc, [role='option'].active kbd { color: var(--cm-menu-active-quiet, var(--cm-text-on-dark-secondary)); }
+  [role='option'].active kbd { border-color: var(--cm-menu-active-quiet, var(--cm-text-on-dark-secondary)); }
 `;
 
 /** What a result row shows: `cm-global-search` and `cm-command-palette` items. */

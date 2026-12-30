@@ -208,7 +208,7 @@ describe('right-to-left', () => {
     expect(scaleX(icon.shadowRoot!.querySelector('svg')!)).toBe(-1);
   });
 
-  it('global search: results line up with the box, the icon sits at the right and the active bar on the right edge', async () => {
+  it('global search: results line up with the box, the icon sits at the right and the highlighted row has no side bar', async () => {
     const el = await mountRtl<CmGlobalSearch>('<cm-global-search value="ravi" style="width:360px;--cm-border-strong:#000"></cm-global-search>', 'cm-global-search');
     el.results = [{ label: 'Leads', items: [{ title: 'Ravi Stores', href: '#a', icon: 'user' }] }];
     el.open = true; await el.updateComplete;
@@ -221,7 +221,8 @@ describe('right-to-left', () => {
     expect(opt.getBoundingClientRect().right - opt.querySelector('cm-icon')!.getBoundingClientRect().right).toBeLessThan(25);
     (shadow(el, 'input') as HTMLInputElement).focus();
     await userEvent.keyboard('{ArrowDown}'); await el.updateComplete;
-    expect(getComputedStyle(opt).boxShadow).toContain('-2px 0px 0px');
+    expect(opt.classList.contains('active')).toBe(true);
+    expect(getComputedStyle(opt).boxShadow).toBe('none');
   });
 
   it('header bar: the search sits after the store (to its left) and the layer close button at the left end', async () => {

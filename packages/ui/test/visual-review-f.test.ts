@@ -164,6 +164,21 @@ describe('one selected style and one highlight style for list rows', () => {
     expect(getComputedStyle(parts(el, '[role=option]')[1]).backgroundColor).toBe('rgba(0, 0, 0, 0)');
     el.close(); await settle(el);
   });
+  it('global search: the highlighted row is the same row as in the palette, with no bar on one side', async () => {
+    const el = await mount<any>('<cm-global-search value="ravi"></cm-global-search>');
+    el.results = [{ label: 'Leads', items: [{ title: 'Ravi Stores', description: 'Lead', icon: 'user' }, { title: 'Ravi Foods' }] }];
+    el.open = true; await settle(el);
+    part(el, 'input').focus();
+    part(el, 'input').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, composed: true }));
+    await settle(el);
+    const row = parts(el, '[role=option]')[0], cs = getComputedStyle(row);
+    expect(row.classList.contains('active')).toBe(true);
+    expect([cs.boxShadow, cs.borderInlineStartWidth]).toEqual(['none', '0px']);
+    expect(cs.backgroundColor).toBe(bg('bg-panel-header'));
+    expect(cs.color).toBe(bg('text-on-dark'));
+    expect(getComputedStyle(part(el, '.desc')).color).toBe(bg('text-on-dark-secondary'));
+    expect(getComputedStyle(parts(el, '[role=option]')[1]).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+  });
   for (const look of ['default', 'refined']) {
     it(`date range presets (report, ${look} look): the pressed preset is the black row, no bar, no bold`, async () => {
       if (look === 'refined') document.documentElement.setAttribute('data-cm-look', 'refined');
