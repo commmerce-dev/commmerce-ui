@@ -147,6 +147,19 @@ describe('mobile menu in the app frame', () => {
     expect(Math.round(a.height)).toBe(48);
     expect(rect(row('Reports').querySelector('.icon')!).width).toBe(20);
   });
+  it('v2: a count stays on the label\'s line at 360px; one column at 320px, no word broken, and a fade where it scrolls', async () => {
+    await page.viewport(360, 740);
+    await mount(SHELL({ inMenu: true }), 'v2'); await open();
+    const mid = (e: Element) => rect(e).top + rect(e).height / 2;
+    const c = row('Customers'), badge = c.querySelector('.badge')!;
+    expect(Math.abs(mid(badge) - mid(c.querySelector('.label')!))).toBeLessThan(3);
+    expect(Math.round(rect(row('Reports')).top)).toBe(Math.round(rect(c).top));
+    await page.viewport(320, 480); await frames(5);
+    expect(rect(row('Reports')).top).toBeGreaterThan(rect(c).bottom);
+    const menu = inner('cm-app-frame', '.menu');
+    expect(menu.scrollHeight > menu.clientHeight + 1).toBe(menu.hasAttribute('data-cm-more-below'));
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
+  });
   it('v2: the current row has the chip, white text, the accent marker at its start edge, and a white count', async () => {
     await mount(SHELL({ inMenu: true }), 'v2'); await open();
     const cur = row('Customers');

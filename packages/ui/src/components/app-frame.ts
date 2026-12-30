@@ -1,6 +1,7 @@
 import { LitElement, html, css } from 'lit';
 import { base, define } from '../base.js';
 import { lockScroll, unlockScroll } from '../overlay.js';
+import { ScrollFade, scrollFadeStyles } from '../popover.js';
 
 /** Frames at least this wide show the side navigation; narrower ones show the bottom navigation. */
 const WIDE = 1024;
@@ -78,9 +79,11 @@ export class CmAppFrame extends LitElement {
   #ro?: ResizeObserver;
   #returnFocus: HTMLElement | null = null;
   #locked = false;
+  #menuFade = new ScrollFade();
 
   static styles = [
     base,
+    scrollFadeStyles,
     css`
       :host { display: block; min-block-size: var(--cm-app-frame-height, 100dvh); background: var(--cm-bg-page); --_header: 0px; --_bottom: 0px; }
       .header { position: sticky; inset-block-start: 0; z-index: 30; padding-block-start: env(safe-area-inset-top, 0px); background: var(--cm-header-bg, var(--cm-bg-surface)); }
@@ -143,6 +146,11 @@ export class CmAppFrame extends LitElement {
       }
       .scrim { position: fixed; inset: 0; z-index: 34; background: var(--cm-mmenu-scrim, transparent); }
       .menu::-webkit-scrollbar { display: none; }
+      /* v2: a panel taller than its room fades at the edge with more. Zero elsewhere, so the other looks do not change. */
+      .menu { --_fade: calc(var(--cm-space-24) * var(--_f)); scroll-padding-block: var(--_fade); }
+      .menu[data-cm-more-above]::before, .menu[data-cm-more-below]::after { block-size: var(--_fade); }
+      .menu[data-cm-more-above]::before { margin-block-end: calc(-1 * var(--_fade)); background: linear-gradient(var(--cm-mmenu-bg, transparent), transparent); }
+      .menu[data-cm-more-below]::after { margin-block-start: calc(-1 * var(--_fade)); background: linear-gradient(transparent, var(--cm-mmenu-bg, transparent)); }
       .probe { block-size: 0; }
       [hidden] { display: none !important; }
     `,
@@ -169,6 +177,7 @@ export class CmAppFrame extends LitElement {
     this.removeEventListener('cm-menu-current', this.#syncBottom);
     window.removeEventListener('scroll', this.#onScroll);
     this.#ro?.disconnect();
+    this.#menuFade.stop();
     this.#ro = undefined;
     if (this.#locked) { unlockScroll(); this.#locked = false; }
   }
@@ -193,6 +202,7 @@ export class CmAppFrame extends LitElement {
     let raf = 0;
     this.#ro = new ResizeObserver(() => {
       this.#heights();
+      requestAnimationFrame(this.#menuFade.update); // the menu changed height (a sub-page opened)
       const w = this.renderRoot.querySelector('.probe')!.getBoundingClientRect().width;
       if (w > 0 && w >= WIDE !== this._wide) {
         cancelAnimationFrame(raf);
@@ -214,6 +224,9 @@ export class CmAppFrame extends LitElement {
     if (changed.has('_wide')) this.#heights();
     if (changed.has('menuOpen') || changed.has('menuItem')) this.#syncBottom();
     this.#syncLock();
+    const covered = this.#covered(), menu = this.querySelector(':scope > [slot="mobile-menu"]');
+    this.#menuFade.watch(covered ? this.renderRoot.querySelector<HTMLElement>('.menu') : null);
+    if (covered && menu) this.#ro?.observe(menu);
   }
 
   /** True while the mobile menu covers the page: open, narrow, and a menu is slotted. */

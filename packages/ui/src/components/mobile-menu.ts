@@ -78,14 +78,16 @@ export class CmMobileMenu extends CmLocalizedElement {
         color: var(--cm-mmenu-text, var(--cm-text-tertiary)); padding-inline: var(--cm-mmenu-row-pad, 0px);
       }
       .card {
-        display: var(--cm-mmenu-list, block); grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--cm-space-4);
+        display: var(--cm-mmenu-list, block); gap: var(--cm-space-4);
+        /* Two columns; one when a column would be under 156px (a 320px phone), so words stay whole. */
+        grid-template-columns: repeat(auto-fill, minmax(max(156px, calc(50% - var(--cm-space-4))), 1fr));
         list-style: none; margin: 0; padding: 0 var(--cm-mmenu-card-pad, var(--cm-space-16)); background: var(--cm-mmenu-card-bg, var(--cm-bg-surface)); border-radius: var(--cm-radius-lg);
       }
       .card.one { grid-template-columns: minmax(0, 1fr); }
       .card > .full { grid-column: 1 / -1; }
       .card > li + li { border-top: var(--cm-mmenu-rule, var(--cm-border-1)) solid var(--cm-border-subtle); }
       .row {
-        display: flex; align-items: center; gap: var(--cm-space-12); width: 100%; min-height: 48px; padding-block: var(--cm-space-8); padding-inline: var(--_pad);
+        display: flex; align-items: center; gap: var(--cm-mmenu-row-gap, var(--cm-space-12)); width: 100%; min-height: 48px; padding-block: var(--cm-space-8); padding-inline: var(--_pad);
         --_pad: var(--cm-mmenu-row-pad, var(--cm-space-4)); position: relative;
         font: inherit; font-size: var(--cm-mmenu-row-size, var(--cm-font-size-16)); line-height: var(--cm-line-height-16); font-weight: 500; color: var(--cm-mmenu-text, var(--cm-text-default)); text-align: start; text-decoration: none;
         background: none; border: 0; cursor: pointer;
