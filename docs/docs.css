@@ -319,7 +319,7 @@ th[scope='row'] { font-size: var(--cm-font-size-14); line-height: var(--cm-line-
 /* Callouts and misc */
 .note { padding: var(--cm-space-12) var(--cm-space-16); border-radius: var(--cm-radius-lg); background: var(--cm-bg-attention); margin: var(--cm-space-16) 0; font-size: var(--cm-font-size-14); line-height: var(--cm-line-height-14); }
 .note.warn { background: var(--cm-bg-critical); }
-.note a { padding-block: 2px; } /* 24px link targets inside the 14px note text, without moving the lines */
+.note a { padding-block: 4px; } /* 24px link targets inside the note text, without moving the lines */
 .steps { counter-reset: s; list-style: none; padding: 0; }
 .steps > li { counter-increment: s; position: relative; padding-left: var(--cm-space-40); margin: 0 0 var(--cm-space-24); }
 .steps > li::before { content: counter(s); position: absolute; left: 0; top: 0; width: var(--cm-space-24); height: var(--cm-space-24); border-radius: 50%; background: var(--cm-bg-tag); color: var(--cm-text-default); display: grid; place-items: center; font-size: var(--cm-font-size-12); line-height: var(--cm-line-height-12); font-weight: 600; font-variant-numeric: tabular-nums; }
