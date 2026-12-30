@@ -1,6 +1,16 @@
 // Release notes, newest first. Cloud build sessions add an entry here when a batch ships
 // (an <h2 id="vX-Y-Z"> heading and a list). Plain HTML; internal links use href="#/path".
 export const releaseNotes = `
+  <h2 id="v1-35-0">v1.35.0</h2>
+  <p>The v2 look on phones, and one rule for "you are here".</p>
+  <ul>
+    <li>v2 look, <a href="#/components/bottom-navigation">bottom navigation</a>: a floating black bar, 8px from the edges, with the current tab as a chip and the accent marker. Counts (<code>badge</code>) are white with black text, and "99+" from 100. The default and refined looks draw no count, as before.</li>
+    <li>v2 look, <a href="#/components/mobile-menu">mobile menu</a>: "More" opens a black panel just above the bar, with rows in two columns. The page behind is dimmed, and a tap on it closes the menu. On a page that lives in the menu, "More" is the current tab; <a href="#/components/app-frame">app frame</a> with <code>menu-item</code> sets this. Screen readers hear it in every look.</li>
+    <li>v2 look, <a href="#/components/app-frame">app frame</a>: the header and the side navigation stay put while the page scrolls. A menu taller than the window scrolls inside its card, with a fade at the edge that has more.</li>
+    <li>New: <a href="#/components/link-tabs">link tabs</a> with <code>panel</code>, for the second level inside a page (four or more sections). A column beside the content, and one row of chips at 1000px or less. In v2 the current section is a chip with a black line, never the accent.</li>
+    <li>DESIGN.md: on black, a chip and the accent line; on white, a chip and a black line; tabs, the white segment and no line. Filters beside tabs and buttons are <code>cm-select size="medium"</code>.</li>
+    <li>React: <code>MobileMenu</code> has <code>onMenuCurrent</code>.</li>
+  </ul>
   <h2 id="v1-34-4">v1.34.4</h2>
   <p>One arrow for open menu sections, the same as Connect.</p>
   <ul>

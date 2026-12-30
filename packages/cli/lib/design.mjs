@@ -113,7 +113,10 @@ the token names are the same in every look, so never write a look's values into 
 - Type: Inter. Body text is 13px with a mouse and 16px on touch screens; page titles are 26px with tight tracking.
 - Colour: cool greys, near-black ink, one neon accent (${ref('accent')}) used only as a fill; counts are black.
 - Frame: the header is 60px tall in the page colour; the black side navigation has 12px corners and marks the
-  current row with a filled row and an accent bar; menu and content start 4px under the header, 12px apart.
+  current row with a filled row and an accent bar; menu and content start 4px under the header, 12px apart. Header
+  and menu stay put while the page scrolls; a menu taller than the window scrolls inside its card.
+- Phones: the bottom navigation is a floating black bar, 8px from the edges with 14px corners. "More" opens a black
+  panel just above it, with rows in two columns. Counts on both are white with black text.
 - Surfaces: cards have 12px corners, 16px padding and one hairline shadow; controls have 9px corners.
 - Controls: buttons are 34px (slim 32px, large 40px), fields 36px with a mouse and 44px on touch screens.
   Secondary buttons have a light border and a hairline shadow; fields keep the darker ${ref('border-input')} line.
@@ -141,14 +144,20 @@ Layout
 - L5 A list or table that is not inside a card MUST still read as a card: surface colour, 1px ${ref('border-subtle')},
   ${ref('radius-md')} corners.
 - L6 At most about seven blocks above the fold on a first screen. Group the rest or move it behind a tab.
+- L7 A second level inside a page (report sections, settings groups): tabs for two or three sections, a section panel
+  (\`cm-link-tabs panel\`) at the start side for four or more. NEVER both, and NEVER a second black menu. The panel
+  becomes one row of chips at 1000px or less, so its layout must wrap.
 
 Colour and emphasis
 - C1 One primary (black) button per group: card, panel, sheet, toolbar.
-- C2 Neon budget per screen: one accent tile (\`cm-metric emphasis="accent"\`) and the menu's current-row marker.
+- C2 Neon budget per screen: one accent tile (\`cm-metric emphasis="accent"\`) and the menu's current-item marker.
 - C2a Sub-items in the menu hang off a hairline guide under their section's icon. The current sub-item's fill starts
   to the right of the guide and its marker lies on the guide. A folded section, and every section in the rail, takes
   the fill and the marker for the page inside it. \`cm-side-navigation\` draws all of this: NEVER restyle its rows.
   NEVER neon as text, an icon or an outline on a light surface.
+- C2b The marker for "you are here" depends on the ground. On black (side navigation, bottom navigation, its menu):
+  a chip and the accent line. On white or grey (a section panel): a chip and a black line. Tabs: the white segment and
+  no line. NEVER the accent line on a light surface, and NEVER an accent count.
 - C3 NEVER a tinted banner or strip with a darker dot, icon or left border. Say it in a card with a badge, or
   beside the thing it is about.
 - C4 Status is a word plus the badge's square dot. NEVER colour alone, and NEVER the same state shown twice in one
@@ -157,6 +166,8 @@ Colour and emphasis
 
 Controls
 - K1 Use the size the look gives. NEVER set a height on a button or field.
+- K1a Filters beside tabs and buttons are \`cm-select size="medium"\`: 34px like them, 44px on touch screens. NEVER a
+  bare browser \`<select>\`.
 - K2 Settings is a gear, theme is sun and moon, sort is arrows, drag is a grip. NEVER swap them.
 - K3 Every control has default, hover, focus, pressed, disabled and (where it loads) loading states, and every
   icon-only control has a label. NEVER leave a control that does nothing.
@@ -165,6 +176,8 @@ Controls
 Phones (nothing is desktop only)
 - M1 The page NEVER scrolls sideways: document width minus window width is 0 at 360, 390 and 430px.
 - M2 Text does not shrink to fit: shorten the words. Labels in the bottom navigation fit in about eight letters.
+- M2a On a page that is reached from the menu and has no tab of its own, "More" is the current tab. \`cm-app-frame\`
+  with \`menu-item\` does this.
 - M3 Fields are 16px text on touch screens (the look does this; never set a smaller size, or iOS zooms the page).
 - M4 Tap targets are 44px or more. Filter rows wrap two to a row, not one long column.
 - M5 Menus and pickers open as a bottom sheet (\`cm-bottom-sheet\`), which can be pulled down to close.

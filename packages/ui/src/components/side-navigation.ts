@@ -2,6 +2,7 @@ import { html, css, nothing } from 'lit';
 import { base, define, nextId, logicalKey, safeHref } from '../base.js';
 import { CmLocalizedElement, defineStrings } from '../localize.js';
 import { type NavItem, readNavItems, watchNavItems, hasCurrent, fireNavigate, navValue } from './nav-item.js';
+import { ScrollFade, scrollFadeStyles } from '../popover.js';
 import './icon.js';
 import './tooltip.js';
 
@@ -68,6 +69,7 @@ export class CmSideNavigation extends CmLocalizedElement {
 
   static styles = [
     base,
+    scrollFadeStyles,
     css`
       :host { display: block; width: var(--cm-side-navigation-width, 220px); }
       nav {
@@ -76,7 +78,15 @@ export class CmSideNavigation extends CmLocalizedElement {
         /* A hairline edge: in the dark theme the black card on the near-black page had no visible edge; in light it
            sits next to bg-page in almost the same grey, so the card looks as before. */
         border: var(--cm-border-1) solid var(--cm-border-subtle);
+        /* v2 (1.35): in cm-app-frame a menu taller than the window scrolls inside the card. No scrollbar is drawn (owner,
+           24 Nov 2026): the edge with more past it fades. The other looks set no overflow, so nothing changes there. */
+        max-block-size: var(--_cm-nav-max, none); overflow-y: var(--cm-nav-overflow, visible); overscroll-behavior: contain;
       }
+      /* A sticky edge stops at the card's padding, so the fade reaches over it (--_fade) to the edge itself. */
+      nav { --_pad: var(--cm-nav-pad, var(--cm-space-12)); --_fade: calc((var(--cm-space-24) + var(--_pad)) * var(--cm-nav-hold, 0)); }
+      nav[data-cm-more-above]::before, nav[data-cm-more-below]::after { block-size: var(--_fade); }
+      nav[data-cm-more-above]::before { inset-block-start: calc(-1 * var(--_pad)); margin-block-end: calc(-1 * var(--_fade)); background: linear-gradient(var(--cm-bg-dashboard), transparent); }
+      nav[data-cm-more-below]::after { inset-block-end: calc(-1 * var(--_pad)); margin-block-start: calc(-1 * var(--_fade)); background: linear-gradient(transparent, var(--cm-bg-dashboard)); }
       ul { list-style: none; margin: 0; padding: 0; }
       /* Row geometry (1.34.3). Each has the value it always had as its fallback; the v2 look sets them to the
          Workspace and Connect menu: 36px rows 10px in from the card's edge, 10px side padding, 12px between icon and
@@ -188,16 +198,21 @@ export class CmSideNavigation extends CmLocalizedElement {
     super.connectedCallback();
     this.#read();
     this.#observer = watchNavItems(this, () => this.#read());
+    if (this.hasUpdated) this.requestUpdate(); // moved: watch the scroll edges again
   }
   disconnectedCallback() {
     super.disconnectedCallback();
     this.#observer?.disconnect();
+    this.#fade.stop();
   }
 
   /** The items in use. */
   get navItems(): NavItem[] { return this.items.length ? this.items : this._slotted; }
 
   #read() { this._slotted = readNavItems(this); }
+
+  #fade = new ScrollFade();
+  updated() { this.#fade.watch(this.renderRoot.querySelector<HTMLElement>('nav')); }
 
   willUpdate() {
     // Sections open when they hold the current page or ask to, the first time they are seen.

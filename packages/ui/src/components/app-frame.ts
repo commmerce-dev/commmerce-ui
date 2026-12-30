@@ -1,6 +1,7 @@
 import { LitElement, html, css } from 'lit';
 import { base, define } from '../base.js';
 import { lockScroll, unlockScroll } from '../overlay.js';
+import { ScrollFade, scrollFadeStyles } from '../popover.js';
 
 /** Frames at least this wide show the side navigation; narrower ones show the bottom navigation. */
 const WIDE = 1024;
@@ -26,6 +27,10 @@ const deepActive = (): HTMLElement | null => {
  * The mobile menu is a full-screen layer above the page and below the bottom navigation, shown while
  * `menu-open` is set. Set `menu-item` to the value of the bottom navigation item that opens it (usually `more`)
  * and the frame opens and closes it for you; otherwise listen for `cm-navigate` and set `menu-open` yourself.
+ *
+ * Since 1.35, in the v2 look, the menu is a black panel just above the bottom navigation with the page dimmed behind it
+ * (a tap outside closes it), "More" is the current tab while the page is one of the menu's, and a side navigation taller
+ * than the window scrolls inside its card, which keeps its place and its corners.
  *
  * The frame adds one landmark, `main`, around the page. The header bar (`banner`) and the navigations (`nav`)
  * bring their own, so don't wrap them, and don't put another `main` in the page.
@@ -74,9 +79,11 @@ export class CmAppFrame extends LitElement {
   #ro?: ResizeObserver;
   #returnFocus: HTMLElement | null = null;
   #locked = false;
+  #menuFade = new ScrollFade();
 
   static styles = [
     base,
+    scrollFadeStyles,
     css`
       :host { display: block; min-block-size: var(--cm-app-frame-height, 100dvh); background: var(--cm-bg-page); --_header: 0px; --_bottom: 0px; }
       .header { position: sticky; inset-block-start: 0; z-index: 30; padding-block-start: env(safe-area-inset-top, 0px); background: var(--cm-header-bg, var(--cm-bg-surface)); }
@@ -107,6 +114,8 @@ export class CmAppFrame extends LitElement {
         max-block-size: calc(var(--cm-app-frame-height, 100dvh) - var(--_header));
         overflow-y: auto; overscroll-behavior: contain;
         padding: var(--_gutter); padding-inline-end: 0; padding-block-start: var(--_top);
+        /* v2 (1.35, --cm-nav-hold: 1): the card fits the window and scrolls inside itself. Without it the limit is out of reach. */
+        --_cm-nav-max: calc(var(--cm-app-frame-height, 100dvh) - var(--_header) - var(--_top) - var(--_gutter) + (1 - var(--cm-nav-hold, 0)) * 100000px);
       }
       .frame { --_gutter: var(--cm-app-frame-gutter, var(--cm-space-20)); --_top: var(--cm-app-frame-gutter-top, var(--_gutter)); --_gap: var(--cm-app-frame-gap, var(--_gutter)); --_end: var(--cm-app-frame-panel-inset, var(--_gutter)); --_pr: var(--cm-app-frame-panel-radius, var(--cm-radius-lg)); }
       main { display: block; min-inline-size: 0; padding-block-end: calc(var(--_bottom) + var(--cm-app-frame-bottom-offset, 0px)); }
@@ -126,11 +135,22 @@ export class CmAppFrame extends LitElement {
       .bottom { position: fixed; inset-inline: 0; inset-block-end: 0; z-index: 40; }
       ::slotted([slot='bottom-navigation']) { position: static; }
       .menu {
-        position: fixed; inset: 0; z-index: 35; overflow-y: auto; overscroll-behavior: contain;
+        /* v2 (1.35): a panel just above the floating bar, as tall as its rows need up to the header. --_f is 1 there and 0
+           elsewhere, where the menu covers the window and pads for the bar. */
+        --_f: var(--cm-bnav-float, 0); --_i: var(--cm-bnav-inset, 0px);
+        position: fixed; inset: var(--cm-mmenu-top, 0px) var(--_i) calc((var(--_bottom) + var(--_i)) * var(--_f)); z-index: 35; overflow-y: auto; overscroll-behavior: contain;
+        box-sizing: border-box; max-block-size: calc(var(--cm-app-frame-height, 100dvh) - (var(--_header) + var(--_bottom) + 2 * var(--_i)) * var(--_f));
         scrollbar-width: none; /* scrolls without a scrollbar, like .nav */
-        padding-block: env(safe-area-inset-top, 0px) var(--_bottom); background: var(--cm-bg-page);
+        padding-block: calc(env(safe-area-inset-top, 0px) * (1 - var(--_f))) calc(var(--_bottom) * (1 - var(--_f))); background: var(--cm-mmenu-bg, var(--cm-bg-page));
+        border: var(--cm-mmenu-edge, 0px) solid var(--cm-nav-divider); border-radius: var(--cm-mmenu-radius, 0px); box-shadow: var(--cm-bnav-shadow, none);
       }
+      .scrim { position: fixed; inset: 0; z-index: 34; background: var(--cm-mmenu-scrim, transparent); }
       .menu::-webkit-scrollbar { display: none; }
+      /* v2: a panel taller than its room fades at the edge with more. Zero elsewhere, so the other looks do not change. */
+      .menu { --_fade: calc(var(--cm-space-24) * var(--_f)); scroll-padding-block: var(--_fade); }
+      .menu[data-cm-more-above]::before, .menu[data-cm-more-below]::after { block-size: var(--_fade); }
+      .menu[data-cm-more-above]::before { margin-block-end: calc(-1 * var(--_fade)); background: linear-gradient(var(--cm-bg-dashboard), transparent); }
+      .menu[data-cm-more-below]::after { margin-block-start: calc(-1 * var(--_fade)); background: linear-gradient(transparent, var(--cm-bg-dashboard)); }
       .probe { block-size: 0; }
       [hidden] { display: none !important; }
     `,
@@ -140,6 +160,7 @@ export class CmAppFrame extends LitElement {
     super.connectedCallback();
     this.addEventListener('cm-navigate', this.#onNavigate);
     this.addEventListener('keydown', this.#onKey);
+    this.addEventListener('cm-menu-current', this.#syncBottom);
     window.addEventListener('scroll', this.#onScroll, { passive: true });
     // Pick the layout before the first render, so a wide frame never flashes the narrow one.
     const w = this.getBoundingClientRect().width;
@@ -153,8 +174,10 @@ export class CmAppFrame extends LitElement {
     super.disconnectedCallback();
     this.removeEventListener('cm-navigate', this.#onNavigate);
     this.removeEventListener('keydown', this.#onKey);
+    this.removeEventListener('cm-menu-current', this.#syncBottom);
     window.removeEventListener('scroll', this.#onScroll);
     this.#ro?.disconnect();
+    this.#menuFade.stop();
     this.#ro = undefined;
     if (this.#locked) { unlockScroll(); this.#locked = false; }
   }
@@ -179,6 +202,7 @@ export class CmAppFrame extends LitElement {
     let raf = 0;
     this.#ro = new ResizeObserver(() => {
       this.#heights();
+      requestAnimationFrame(this.#menuFade.update); // the menu changed height (a sub-page opened)
       const w = this.renderRoot.querySelector('.probe')!.getBoundingClientRect().width;
       if (w > 0 && w >= WIDE !== this._wide) {
         cancelAnimationFrame(raf);
@@ -200,6 +224,9 @@ export class CmAppFrame extends LitElement {
     if (changed.has('_wide')) this.#heights();
     if (changed.has('menuOpen') || changed.has('menuItem')) this.#syncBottom();
     this.#syncLock();
+    const covered = this.#covered(), menu = this.querySelector(':scope > [slot="mobile-menu"]');
+    this.#menuFade.watch(covered ? this.renderRoot.querySelector<HTMLElement>('.menu') : null);
+    if (covered && menu) this.#ro?.observe(menu);
   }
 
   /** True while the mobile menu covers the page: open, narrow, and a menu is slotted. */
@@ -218,14 +245,15 @@ export class CmAppFrame extends LitElement {
     else if (!covered && this.#locked) { unlockScroll(); this.#locked = false; }
   }
 
-  /** Tells the bottom navigation which item opens the menu and whether it is open, so that item shows as current. */
-  #syncBottom() {
+  /** Tells the bottom navigation which item opens the menu, whether it is open and whether the page is in it, so that item shows as current. */
+  #syncBottom = () => {
     if (!this.menuItem) return;
-    const bar = this.querySelector<HTMLElement & { menuItem: string; menuOpen: boolean }>(':scope > [slot="bottom-navigation"]');
+    const bar = this.querySelector<HTMLElement & { menuItem: string; menuOpen: boolean; menuCurrent: boolean }>(':scope > [slot="bottom-navigation"]');
     if (!bar) return;
     bar.menuItem = this.menuItem;
     bar.menuOpen = this.menuOpen;
-  }
+    bar.menuCurrent = !!this.querySelector<HTMLElement & { hasCurrentPage?: boolean }>(':scope > [slot="mobile-menu"]')?.hasCurrentPage;
+  };
 
   /** Opens the mobile menu and moves focus into it. */
   openMenu() { this.#set(true); }
@@ -282,7 +310,8 @@ export class CmAppFrame extends LitElement {
         <div class="nav" part="navigation" ?hidden=${!wide}><slot name="navigation"></slot></div>
         <main part="main" ?inert=${covered}><div class="hold cap-a" aria-hidden="true"></div><slot></slot><div class="hold cap-z" aria-hidden="true"></div></main>
       </div>
-      <div class="menu" part="mobile-menu" ?hidden=${!covered}><slot name="mobile-menu" @slotchange=${() => this.requestUpdate()}></slot></div>
+      <div class="scrim" ?hidden=${!covered} @click=${() => { if (this.menuItem) this.#set(false); }}></div>
+      <div class="menu" part="mobile-menu" ?hidden=${!covered}><slot name="mobile-menu" @slotchange=${() => { this.requestUpdate(); this.#syncBottom(); }}></slot></div>
       <div class="bottom" part="bottom-navigation" ?hidden=${wide}><slot name="bottom-navigation" @slotchange=${() => this.#syncBottom()}></slot></div>
     </div>`;
   }

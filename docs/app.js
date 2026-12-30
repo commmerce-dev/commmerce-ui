@@ -1062,7 +1062,7 @@ pages['/start/themes'] = () => ({ title: 'Themes and tokens', html: `
     '<tr><th scope="row">Toned badges</th><td>No dot</td><td>A dot before the label</td></tr>',
   ])}
   <p>Both looks work in light, dark and auto themes and use the same tokens, so your CSS needs no changes. Status colours (success, critical, attention) are the same in both. Apps shown inside the admin should follow the admin and not set a look of their own.</p>
-  <p>A third look, <code>data-cm-look="v2"</code>, is the CommmerceUI v2 language: cool greys and near-black ink, Inter for interface text, one neon accent used as a fill, black counts, 9px controls, 12px cards with a hairline shadow, white outlined badges with a square dot, a marked current row in the side navigation, a header and page title that sit on the page, tabs drawn as a segmented switch, board columns as a darker well, and banners as outlined surfaces. Body text is 13px with a mouse and 16px on touch screens. It overrides tokens only, so it works with every component and in every theme.</p>
+  <p>A third look, <code>data-cm-look="v2"</code>, is the CommmerceUI v2 language: cool greys and near-black ink, Inter for interface text, one neon accent used as a fill, black counts, 9px controls, 12px cards with a hairline shadow, white outlined badges with a square dot, a marked current row in the side navigation, a floating black bottom navigation and menu panel on phones (since 1.35), a header and page title that sit on the page, tabs drawn as a segmented switch, board columns as a darker well, and banners as outlined surfaces. Body text is 13px with a mouse and 16px on touch screens. It overrides tokens only, so it works with every component and in every theme.</p>
   ${h2('Use tokens in your CSS')}
   <p>Use semantic tokens (<code>--cm-bg-surface</code>, <code>--cm-text-default</code>, <code>--cm-border-input</code>) so your styles follow the theme and future changes. The <code>gray-*</code> scale is raw palette and does not change between themes. Browse every token in <a href="#/foundations/tokens">Tokens</a>.</p>` });
 
@@ -3213,7 +3213,7 @@ const MENU_LABEL = {
   '/patterns/product-editor': 'Product editor', '/patterns/states': 'States', '/patterns/pipeline-board': 'Board or list',
   '/patterns/pick-record': 'Pick a record', '/patterns/inventory-fulfilment': 'Inventory states', '/patterns/search-filter-sort': 'Search and filter',
   '/patterns/undo-instead-of-confirm': 'Undo', '/patterns/confirm-delete': 'Confirm delete', '/patterns/unsaved-changes': 'Unsaved changes',
-  '/patterns/app-layout': 'App layout', '/foundations/localisation': 'Localisation and RTL', '/releases/stability': 'Versioning', '/support': 'Support',
+  '/patterns/app-layout': 'App layout', '/patterns/reconcile-a-bank-account': 'Bank reconciliation', '/templates/dashboard': 'Home page', '/foundations/localisation': 'Localisation and RTL', '/releases/stability': 'Versioning', '/support': 'Support',
 };
 const pageItem = (p, path) => p.query ? { label: p.title, href: `#${p.path}?${p.query}`, value: `${p.path}?${p.query}` } : ({ label: MENU_LABEL[p.path] ?? p.title, href: `#${p.path}`, value: p.path, current: p.path === path || undefined,
   // Experimental shows on the component's own page and in the component list, not in every menu row (a long badge wrapped under the label).

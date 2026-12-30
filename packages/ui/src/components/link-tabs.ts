@@ -16,6 +16,11 @@ declare module '../localize.js' { interface CmStrings { linkTabs: typeof strings
  * 640px (its own width, not the window's) the tabs sit 16px apart instead of 24. Too many tabs for the width scroll sideways: the row fades at the edge that
  * has more tabs past it (1.20.1), and the current tab is scrolled into view.
  *
+ * With `panel` (1.35) the links are a section panel: a second-level menu beside the content, for a page with four or
+ * more sections (reports, settings groups). In a window 1000px wide or less it becomes one row of chips above the content.
+ * In the v2 look the current item is a filled chip with a black line on the panel's start edge (under the chip in the
+ * row), never the accent, which marks the black menus only. For two or three sections use the tabs.
+ *
  * To filter one list without leaving the page, use Status tabs instead.
  * @element cm-link-tabs
  * @slot - `cm-nav-item` elements with `href`; mark the page you are on `current`.
@@ -25,6 +30,7 @@ export class CmLinkTabs extends CmLocalizedElement {
   static properties = {
     items: { type: Array },
     label: { string: 'label' },
+    panel: { type: Boolean, reflect: true },
     _slotted: { state: true },
     _more: { state: true },
     _narrow: { state: true },
@@ -34,6 +40,11 @@ export class CmLinkTabs extends CmLocalizedElement {
   items: NavItem[] = [];
   /** Accessible name of the navigation, e.g. "Settings sections". Default: the built-in string `label` ("Sections"). */
   label!: string;
+  /**
+   * Draws the links as a section panel, one under the other, to sit beside the content. The panel fills the width you
+   * give it (200 to 240px suits most labels). In a window 1000px wide or less it is a row of chips. Since 1.35.
+   */
+  panel = false;
 
   // Narrow by the tabs' own width (not the window's): a ResizeObserver, not a CSS container, so the tabs can still
   // size to their content in a flex row.
@@ -96,6 +107,23 @@ export class CmLinkTabs extends CmLocalizedElement {
       :host(:dir(rtl)) ul.more-start { mask-image: linear-gradient(to right, var(--cm-bg-surface) calc(100% - var(--cm-space-32)), transparent); }
       ul.narrow { gap: var(--cm-space-16); } /* 640px wide or less (its own width, from a ResizeObserver) */
 
+      /* Section panel (1.35). The v2 look sets --cm-section-marker and --cm-section-current-bg; elsewhere the current item
+         is the selected-row fill and the bold label. First the parts both layouts share, drawn as the row of chips. */
+      :host([panel]) ul { inline-size: auto; gap: var(--cm-space-4); padding: 0 0 var(--cm-space-8); background: none; border-radius: 0; box-shadow: none; }
+      :host([panel]) a { min-block-size: var(--cm-control-height-md); padding: 0 var(--cm-space-12); border-radius: var(--cm-radius-sm); }
+      :host([panel]) a[aria-current='page'] { background: var(--cm-section-current-bg, var(--cm-bg-selected)); box-shadow: none; }
+      :host([panel]) a::after { inset-inline: var(--cm-space-12); bottom: calc(-1 * var(--cm-space-8)); block-size: var(--cm-section-marker, 0px); border-radius: var(--cm-nav-marker-radius, 0px); }
+      :host([panel]) a[aria-current='page']::after { background: var(--cm-text-default); }
+      :host([panel]) a:focus-visible { outline-offset: -2px; border-radius: var(--cm-radius-sm); }
+      @media (hover: hover) { :host([panel]) a:not([aria-current='page']):hover { background: var(--cm-bg-hover); } }
+      @media (pointer: coarse) { :host([panel]) a { min-block-size: var(--cm-control-height-touch); } }
+      @media (min-width: 1001px) {
+        :host([panel]) ul { flex-direction: column; gap: 2px; padding: 0; white-space: normal; }
+        :host([panel]) a { flex: 1; min-inline-size: 0; margin-inline-start: var(--cm-space-12); padding-block: var(--cm-space-4); }
+        :host([panel]) a::after { inset-block: var(--cm-space-8); inset-inline: calc(-1 * var(--cm-space-12)) auto; block-size: auto; inline-size: var(--cm-section-marker, 0px); }
+        :host([panel]) .label { min-inline-size: 0; overflow-wrap: break-word; }
+        :host([panel]) .badge { margin-inline-start: auto; }
+      }
     `,
   ];
 
