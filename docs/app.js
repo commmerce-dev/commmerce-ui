@@ -3213,7 +3213,7 @@ const MENU_LABEL = {
   '/patterns/product-editor': 'Product editor', '/patterns/states': 'States', '/patterns/pipeline-board': 'Board or list',
   '/patterns/pick-record': 'Pick a record', '/patterns/inventory-fulfilment': 'Inventory states', '/patterns/search-filter-sort': 'Search and filter',
   '/patterns/undo-instead-of-confirm': 'Undo', '/patterns/confirm-delete': 'Confirm delete', '/patterns/unsaved-changes': 'Unsaved changes',
-  '/patterns/app-layout': 'App layout', '/foundations/localisation': 'Localisation and RTL', '/releases/stability': 'Versioning', '/support': 'Support',
+  '/patterns/app-layout': 'App layout', '/patterns/reconcile-a-bank-account': 'Bank reconciliation', '/templates/dashboard': 'Home page', '/foundations/localisation': 'Localisation and RTL', '/releases/stability': 'Versioning', '/support': 'Support',
 };
 const pageItem = (p, path) => p.query ? { label: p.title, href: `#${p.path}?${p.query}`, value: `${p.path}?${p.query}` } : ({ label: MENU_LABEL[p.path] ?? p.title, href: `#${p.path}`, value: p.path, current: p.path === path || undefined,
   // Experimental shows on the component's own page and in the component list, not in every menu row (a long badge wrapped under the label).

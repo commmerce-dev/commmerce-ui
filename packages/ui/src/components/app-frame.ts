@@ -149,8 +149,8 @@ export class CmAppFrame extends LitElement {
       /* v2: a panel taller than its room fades at the edge with more. Zero elsewhere, so the other looks do not change. */
       .menu { --_fade: calc(var(--cm-space-24) * var(--_f)); scroll-padding-block: var(--_fade); }
       .menu[data-cm-more-above]::before, .menu[data-cm-more-below]::after { block-size: var(--_fade); }
-      .menu[data-cm-more-above]::before { margin-block-end: calc(-1 * var(--_fade)); background: linear-gradient(var(--cm-mmenu-bg, transparent), transparent); }
-      .menu[data-cm-more-below]::after { margin-block-start: calc(-1 * var(--_fade)); background: linear-gradient(transparent, var(--cm-mmenu-bg, transparent)); }
+      .menu[data-cm-more-above]::before { margin-block-end: calc(-1 * var(--_fade)); background: linear-gradient(var(--cm-bg-dashboard), transparent); }
+      .menu[data-cm-more-below]::after { margin-block-start: calc(-1 * var(--_fade)); background: linear-gradient(transparent, var(--cm-bg-dashboard)); }
       .probe { block-size: 0; }
       [hidden] { display: none !important; }
     `,

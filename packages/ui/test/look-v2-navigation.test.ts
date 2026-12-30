@@ -243,9 +243,14 @@ describe('link tabs as a section panel', () => {
     <cm-nav-item label="Sales" href="#sales" current></cm-nav-item><cm-nav-item label="Stock" href="#stock" badge="12"></cm-nav-item>
     <cm-nav-item label="Staff" href="#staff"></cm-nav-item><cm-nav-item label="Tax" href="#tax"></cm-nav-item></cm-link-tabs></div>`;
   const links = () => all('cm-link-tabs', 'a');
+  // Mounts, then waits for the layout of that width: WebKit applies a resize of the test's frame to the styles later (a
+  // real window is at once).
+  const at = async (width: number, ...what: Parameters<typeof mount>) => {
+    await page.viewport(width === 1000 ? 1200 : 1000, 800); await mount(...what); await frames(); await page.viewport(width, 800);
+    await vi.waitFor(() => { const [a, b] = links(); expect(Math.round(rect(a).top) === Math.round(rect(b).top)).toBe(width === 1000); }, 5000);
+  };
   it('v2, wide: a column; the current item has a chip, 600 weight and a 3px line in the text colour on the panel\'s start edge', async () => {
-    await page.viewport(1200, 800);
-    await mount(PANEL(), 'v2');
+    await at(1200, PANEL(), 'v2');
     for (const [theme, ink, chip] of [['light', '#111113', '#e6e6ea'], ['dark', '#ededf0', '#18181b']]) {
       root.setAttribute('data-cm-theme', theme); await frames();
       const [cur, next] = links();
@@ -261,15 +266,12 @@ describe('link tabs as a section panel', () => {
     }
   });
   it('v2, rtl: the line is on the right edge', async () => {
-    await page.viewport(1200, 800);
-    await mount(`<div dir="rtl">${PANEL()}</div>`, 'v2');
+    await at(1200, `<div dir="rtl">${PANEL()}</div>`, 'v2');
     const [cur] = links();
     expect(Math.round(rect(cur).right - parseFloat(css(cur, '::after').right))).toBe(Math.round(rect(document.querySelector('cm-link-tabs')!).right));
   });
   it('v2, 1000px and below: one row of chips with the line under the current one, not clipped', async () => {
-    await page.viewport(1000, 800);
-    await vi.waitFor(() => expect(matchMedia('(min-width: 1001px)').matches).toBe(false)); // WebKit applies the resize later
-    await mount(PANEL(), 'v2');
+    await at(1000, PANEL(), 'v2');
     const [cur, next] = links(), line = css(cur, '::after'), ul = rect(inner('cm-link-tabs', 'ul'));
     expect(Math.round(rect(cur).top)).toBe(Math.round(rect(next).top));
     expect(line.height).toBe('3px');
@@ -278,8 +280,7 @@ describe('link tabs as a section panel', () => {
     expect(bottom).toBeLessThanOrEqual(ul.bottom + 0.5);
   });
   it('default and refined: the current item is the selected-row fill, with no line', async () => {
-    await page.viewport(1200, 800);
-    await mount(PANEL());
+    await at(1200, PANEL());
     for (const v of ['', 'refined']) {
       await look(v);
       expect(css(links()[0], '::after').width).toBe('0px');
