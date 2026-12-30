@@ -495,6 +495,15 @@ export const components = [
   </cm-select>
   <cm-button size="slim">Clear filters</cm-button>
 </div>` },
+      { title: 'Beside tabs and buttons', description: '`size="medium"` is as tall as a standard button: 36px, and 34px in the v2 look, where tabs are 34px too. 44px on touch screens. The box has one chevron, never the browser\'s own arrows.',
+        html: `<div style="display:flex;flex-wrap:wrap;gap:var(--cm-space-8);align-items:center">
+  <cm-segmented-control aria-label="View"><option value="board" selected>Board</option><option value="list">List</option></cm-segmented-control>
+  <cm-select size="medium" accessible-label="Status" style="min-width:160px">
+    <option value="any" selected>Any status</option>
+    <option value="open">Open</option>
+  </cm-select>
+  <cm-button>Export</cm-button>
+</div>` },
       { title: 'Preselected', html: `<cm-select name="status" label="Status">
   <option value="active">Active</option>
   <option value="inactive" selected>Inactive</option>
@@ -3169,7 +3178,7 @@ ${outreachEvents}
     do: ['Make it the top element of every page of a Commmerce product, with the same navigation items on every page.', 'Use `panel` for products built on the merchant dashboard frame (the admin, CRM). It replaces hand-written margins and corners around the page: delete those when you add it.', 'Set `menu-item="more"` and give the bottom navigation\'s More item `value="more"`, unless you need to open the menu yourself.', 'Remember the merchant\'s collapsed side navigation: listen for `cm-collapse` and set `collapsed` from what you stored.'],
     dont: ['Don\'t use it inside an app: the admin already draws this frame around apps.', 'Don\'t put another `main`, `header` or `nav` around its parts: the frame and the parts bring their own landmarks.', 'Don\'t set `fixed` on the bottom navigation or position the parts yourself: the frame does it.'],
     content: ['The frame has no text of its own. Words come from the parts.'],
-    a11y: ['Adds one landmark, `main`, around the page. The header bar is the `banner` and each navigation is a `nav`; only the one that fits the width is shown, so screen readers find a single main menu.', 'While the mobile menu is open, the header and page behind it are inert, so Tab and screen readers stay in the menu and the bottom navigation.', 'With `menu-item`, opening the menu moves focus to its first row; Esc or More closes it and focus goes back to More. Choosing a row closes it.', 'Logical CSS: in right-to-left languages the side navigation is on the right.', 'The bottom navigation\'s More button does not say whether the menu is open (no `aria-expanded`): it is a navigation item, like the other tabs.'],
+    a11y: ['In the v2 look (since 1.35) the open menu is a panel above the bottom navigation. The page behind it is dimmed and inert as in the other looks; Escape, More or a tap outside closes it.', 'In the v2 look a side navigation taller than the window scrolls inside its card. No scrollbar is drawn; the edge with more past it fades.', 'Adds one landmark, `main`, around the page. The header bar is the `banner` and each navigation is a `nav`; only the one that fits the width is shown, so screen readers find a single main menu.', 'While the mobile menu is open, the header and page behind it are inert, so Tab and screen readers stay in the menu and the bottom navigation.', 'With `menu-item`, opening the menu moves focus to its first row; Esc or More closes it and focus goes back to More. Choosing a row closes it.', 'Logical CSS: in right-to-left languages the side navigation is on the right.', 'The bottom navigation\'s More button does not say whether the menu is open (no `aria-expanded`): it is a navigation item, like the other tabs.'],
     related: ['side-navigation', 'header-bar', 'bottom-navigation', 'mobile-menu', 'page'],
   },
   {
@@ -3285,7 +3294,7 @@ ${outreachEvents}
   {
     slug: 'bottom-navigation', tag: 'cm-bottom-navigation', react: 'BottomNavigation', name: 'Bottom navigation', group: 'Navigation', adminOnly: true,
     summary: 'The admin\'s tab bar on phones: five destinations along the bottom of the screen.',
-    lead: 'A white bar with 12px top corners and a hairline along its top. Each item is a 20px line icon over a 12px label in sentence case. The current item is black, the others grey; the main action (`primary`, Quick add) is a black square with a white plus. The last item, "More", opens the Mobile menu.',
+    lead: 'A white bar with 12px top corners and a hairline along its top. Each item is a 20px line icon over a 12px label in sentence case. The current item is black, the others grey; the main action (`primary`, Quick add) is a black square with a white plus. The last item, "More", opens the Mobile menu. In the [[v2 look|/start/themes?s=looks]] (since 1.35) the bar is black like the side navigation and floats 8px from the edges with 14px corners; the current tab is white on a raised chip under the accent marker, and counts are white with black text.',
     examples: [
       { title: 'Commmerce admin on a phone', html: `<div style="max-width:414px">
 <cm-bottom-navigation>
@@ -3296,17 +3305,25 @@ ${outreachEvents}
   <cm-nav-item label="More" icon="more" value="more"></cm-nav-item>
 </cm-bottom-navigation>
 </div>` },
+      { title: 'Counts, and a page that lives in the menu', description: 'Since 1.35, v2 look. `badge` is a count on the icon: a number, "99+" at most, or a dot for a word. `menu-current` says the page is one of the Mobile menu\'s, so "More" is the current tab; the [[App frame|/components/app-frame]] sets it for you. The other looks draw neither.', html: `<div style="max-width:414px">
+<cm-bottom-navigation menu-item="more" menu-current>
+  <cm-nav-item label="Home" icon="home" href="#home"></cm-nav-item>
+  <cm-nav-item label="Inbox" icon="inbox" href="#inbox" badge="4"></cm-nav-item>
+  <cm-nav-item label="Orders" icon="bag" href="#orders" badge="120"></cm-nav-item>
+  <cm-nav-item label="More" icon="more" value="more"></cm-nav-item>
+</cm-bottom-navigation>
+</div>` },
     ],
     do: ['Show it below 1024px instead of the Side navigation, pinned with `fixed`, or put it in the [[App frame|/components/app-frame]]\'s `bottom-navigation` slot, which pins it and pads the page for you.', 'Keep to five items; the fifth is "More" and opens the Mobile menu (listen for `cm-navigate` with `value` "more").', 'While the Mobile menu is open, "More" is the current tab: set `menu-item="more"` and toggle `menu-open` with the menu, so More is highlighted and reports `aria-expanded`. The page\'s own tab keeps `aria-current`. In the [[App frame|/components/app-frame]] with `menu-item`, the frame does this for you.', 'Leave space at the bottom of the page so the bar never covers content.', '`fixed` pins the bar with `position: fixed` on the element itself, so a `position` you set on `cm-bottom-navigation` in your own CSS (for example `position: relative` from a reset or a utility class) wins and the bar stops being pinned. Don\'t set `position` on a fixed bar, or wrap it in your own fixed container. The [[App frame|/components/app-frame]] handles this for you: in its `bottom-navigation` slot the bar is pinned by the frame\'s own container, whatever position the element has.'],
     dont: ['Don\'t use it inside an app.', 'Don\'t mark more than one item `primary`.', 'Don\'t use labels longer than one word: they are truncated.'],
     content: ['One word per item: "Home", "Products", "Orders", "More". Write them in sentence case; they are shown as written.'],
-    a11y: ['A `nav` landmark named "Main". Items are links (current one with `aria-current="page"`) or buttons for actions such as Quick add and More.', 'Targets are at least 48px tall and a fifth of the width.', 'Labels are 12px, the smallest text in the system; unselected items are `text-tertiary` grey. With `fixed`, the bar pads for the device\'s home indicator.'],
+    a11y: ['A `nav` landmark named "Main". Items are links (current one with `aria-current="page"`) or buttons for actions such as Quick add and More.', 'With `menu-current`, the menu\'s button has `aria-current="true"`: the page is inside it. In the v2 look a count is part of its item\'s name ("Orders 99+").', 'Targets are at least 48px tall and a fifth of the width.', 'Labels are 12px, the smallest text in the system; unselected items are `text-tertiary` grey. With `fixed`, the bar pads for the device\'s home indicator.'],
     related: ['app-frame', 'mobile-menu', 'side-navigation'],
   },
   {
     slug: 'mobile-menu', tag: 'cm-mobile-menu', react: 'MobileMenu', name: 'Mobile menu', group: 'Navigation', adminOnly: true,
     summary: 'The admin\'s full menu on phones, opened from "More": store, user and every section.',
-    lead: 'A grey page of white cards with 12px corners. The Profile card shows the store ("Logged in to store") and the signed-in user. Then come labelled sections (13px grey headings in sentence case) of 48px rows with 16px text, a grey 20px icon and a chevron. Rows with sub-items open them on a second screen with a back arrow. A section can end with a centred action such as "Add channel".',
+    lead: 'A grey page of white cards with 12px corners. The Profile card shows the store ("Logged in to store") and the signed-in user. Then come labelled sections (13px grey headings in sentence case) of 48px rows with 16px text, a grey 20px icon and a chevron. Rows with sub-items open them on a second screen with a back arrow. A section can end with a centred action such as "Add channel". In the [[v2 look|/start/themes?s=looks]] (since 1.35) it is a black panel with rows in two columns: 48px rows with a 20px icon, the current one on a raised chip with the accent marker at its start edge. In the [[App frame|/components/app-frame]] the panel floats just above the bottom navigation.',
     examples: [
       { title: 'Commmerce admin', html: `<div style="max-width:414px">
 <cm-mobile-menu store="Obiroye Garments Zix" user-name="Robinson Jain" user-email="robinson@example.com">
@@ -3372,7 +3389,7 @@ ${outreachEvents}
   },
   {
     slug: 'link-tabs', tag: 'cm-link-tabs', react: 'LinkTabs', name: 'Link tabs', group: 'Navigation',
-    responsive: ["Tabs stay on one line; when they don't fit the component's width, the row scrolls sideways.", "When the tabs are 640px wide or less (their own width, not the window's), they are 16px apart instead of 24px."],
+    responsive: ["Tabs stay on one line; when they don't fit the component's width, the row scrolls sideways.", "When the tabs are 640px wide or less (their own width, not the window's), they are 16px apart instead of 24px.", "With `panel`: one item per row in a window wider than 1000px, one row of chips that scrolls sideways at 1000px or less. Rows are 44px on touch screens."],
     summary: 'Links between sibling pages, such as the sections of Settings.',
     lead: 'A 40px row of 14px medium links over a thin rule, 24px apart, like Status tabs. The page you are on is black and semibold with a 2px underline (black, or Commmerce blue in the [[refined look|/start/themes?s=looks]]); the others are grey. Counts sit after the label in a small neutral pill. Each tab is its own page with its own address, so it can be bookmarked and opened in a new tab. To filter one list in place, use Status tabs.',
     examples: [
@@ -3390,9 +3407,20 @@ ${outreachEvents}
   <cm-nav-item label="Inventory" href="#inventory"></cm-nav-item>
   <cm-nav-item label="Reviews" href="#reviews" badge="233"></cm-nav-item>
 </cm-link-tabs>` },
+      { title: 'Section panel, beside the content', description: 'Since 1.35. `panel` puts the links under each other: a second-level menu for a page with four or more sections. In the v2 look the current item is a filled chip with a black line on the panel\'s start edge. In a window 1000px wide or less it is one row of chips, so let the layout wrap.',
+        html: `<div style="display:flex;flex-wrap:wrap;gap:var(--cm-space-24)">
+  <cm-link-tabs panel label="Report sections" style="flex:1 1 200px;min-width:0">
+    <cm-nav-item label="Sales" href="#sales" current></cm-nav-item>
+    <cm-nav-item label="Stock" href="#stock" badge="12"></cm-nav-item>
+    <cm-nav-item label="Staff" href="#staff"></cm-nav-item>
+    <cm-nav-item label="Payments" href="#payments"></cm-nav-item>
+    <cm-nav-item label="Tax" href="#tax"></cm-nav-item>
+  </cm-link-tabs>
+  <cm-card heading="Sales" style="flex:3 1 320px;min-width:0">The report for the chosen section.</cm-card>
+</div>` },
     ],
-    do: ['Put it under the Page header, above the page content.', 'Give each tab its own URL and mark the page you are on `current`.', 'Name it with `label` ("Settings sections").'],
-    dont: ['Don\'t use it to filter a list: use Status tabs.', 'Don\'t use it for steps in a sequence.', 'Don\'t use more than about seven tabs.'],
+    do: ['For a second level inside a page, use tabs for two or three sections and `panel` for four or more.', 'Put it under the Page header, above the page content.', 'Give each tab its own URL and mark the page you are on `current`.', 'Name it with `label` ("Settings sections").'],
+    dont: ['Don\'t use it to filter a list: use Status tabs.', 'Don\'t use it for steps in a sequence.', 'Don\'t use more than about seven tabs.', 'Don\'t mark an item of a section panel with the accent: the accent line belongs to the black menus.'],
     content: ['One or two words per tab, in sentence case.', 'Counts (`badge`) are whole numbers.'],
     a11y: ['A `nav` landmark of links, not ARIA tabs: each tab loads a page, so links and `aria-current="page"` are the right semantics. Tab moves between them.', 'The current page is marked with `aria-current`, not only colour and underline.', 'Link tabs share the Status tabs styling, with 14px labels.'],
     related: ['status-tabs', 'page-header', 'side-navigation'],

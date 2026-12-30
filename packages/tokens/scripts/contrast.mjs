@@ -79,6 +79,11 @@ const PAIRS = [
   ['text-tertiary', ['board-column-bg'], TEXT],
   ['count-text', ['count-bg'], TEXT],
   ['text-on-accent', ['accent'], TEXT],
+  // 1.35, v2 look: a count on the black bar and menu is black on white; the accent marker sits on the chip and the bar;
+  // the black line of a section panel sits on the panel, the page and the current chip.
+  ['bg-dashboard', ['text-on-dark'], TEXT],
+  ['accent', ['bg-dashboard', 'nav-active'], UI],
+  ['text-default', ['bg-surface', 'bg-page', 'board-column-bg'], UI],
   ['accent-text', ['bg-surface', 'bg-page', 'accent-soft'], TEXT],
   ['text-default', ['bg-selected', 'accent-soft'], TEXT],
   ['text-tertiary', ['bg-selected'], TEXT],

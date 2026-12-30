@@ -18,7 +18,7 @@ export interface NavItem {
   value?: string;
   /** Marks the page the merchant is on (`aria-current="page"`). */
   current?: boolean;
-  /** Short text after the label, e.g. "New". */
+  /** Short text after the label, e.g. "New". In the bottom navigation: a count on the icon, in the v2 look only (since 1.35). */
   badge?: string;
   /** Children start open. A parent of the current item opens on its own. */
   expanded?: boolean;
@@ -56,7 +56,7 @@ export class CmNavItem extends LitElement {
   value = '';
   /** The page the merchant is on. */
   current = false;
-  /** Short text after the label, e.g. "New". */
+  /** Short text after the label, e.g. "New". In the bottom navigation: a count on the icon, in the v2 look only (since 1.35). */
   badge = '';
   /** Sub-items start open. A section also opens when the current page moves into it, and closes when it moves out. */
   expanded = false;

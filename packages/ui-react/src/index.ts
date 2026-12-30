@@ -572,6 +572,7 @@ export const MobileMenu = createComponent({
     onNavigate: 'cm-navigate' as EventName<CustomEvent<NavigateDetail>>,
     onStoreSwitch: 'cm-store-switch' as EventName<CustomEvent>,
     onAccount: 'cm-account' as EventName<CustomEvent>,
+    onMenuCurrent: 'cm-menu-current' as EventName<CustomEvent<{ current: boolean }>>,
   },
 });
 
